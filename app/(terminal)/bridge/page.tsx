@@ -5,9 +5,9 @@ import { flowLive } from "@/city/lib/money/flag";
 import { shelfOn } from "@/terminal/shell/shelves";
 import { BridgeScreen } from "@/terminal/swap/BridgeScreen";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Bridge", path: "/bridge" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Bridge", path: "/bridge" });
 
 /* The Bridge: money between Solana and another network, both ways, on a page of its own in
    «Trade» — no longer a tab of the Swap. It stands where the Swap's shelf does and only while the engine lets money

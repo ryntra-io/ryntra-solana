@@ -167,7 +167,12 @@ export type ProLeadInput = Readonly<{
  */
 export function proLead(rows: readonly ProPoolRow[], input: ProLeadInput): ProPoolRow | null {
   const shown = rows.filter((row) => proQuiet(row) === null);
-  const usable = shown.filter((row) => proVerified(row) && (row.tvlUsd ?? 0) >= input.leadUsd);
+  // A pool whose pair has a deeper pool that charges less does not lead — trades of the pair go there, so its
+  // limit orders do not fill and its bonus is a figure on paper (SOL · USDC at 6 % with $277 led over SOL · USDC at 0.04 %
+  // with $101K, «+2.4 %» on the card, $0.18 of fees in a day — the pass of 24.11).
+  const pairOfRow = (row: ProPoolRow) => [row.x.mint, row.y.mint].sort().join(':');
+  const outdone = (row: ProPoolRow) => shown.some((other) => other !== row && pairOfRow(other) === pairOfRow(row) && (other.tvlUsd ?? 0) > (row.tvlUsd ?? 0) && other.fee.totalBps < row.fee.totalBps);
+  const usable = shown.filter((row) => proVerified(row) && (row.tvlUsd ?? 0) >= input.leadUsd && !outdone(row));
   const best = [...usable].sort((a, b) => b.bonusBps - a.bonusBps || byDepth(a, b))[0];
   if (best) return best;
   const deep = shown.filter((row) => (row.tvlUsd ?? 0) >= input.deepUsd).sort(byDepth);
@@ -179,6 +184,11 @@ export type ProListInput = ProLeadInput &
     which: 'deep' | 'every';
     /** The pools the city adds to from here: their ticket is the add, with «My shape». */
     adds: (row: ProPoolRow) => boolean;
+    /**
+     * The pools that hold nothing at their price while it stands far from the market's — no deposit goes in
+     * until it meets it. They invite nobody, stay out of «Active» and stand last in «All».
+     */
+    held?: (row: ProPoolRow) => boolean;
   }>;
 
 /**
@@ -190,11 +200,12 @@ export type ProListInput = ProLeadInput &
  */
 export function proListRows(rows: readonly ProPoolRow[], input: ProListInput): ProPoolRow[] {
   const deep = (row: ProPoolRow) => (row.tvlUsd ?? 0) >= input.deepUsd;
-  const listed = rows.filter((row) => proQuiet(row) === null && (input.which === 'every' || deep(row) || input.adds(row)));
+  const held = (row: ProPoolRow) => input.held?.(row) ?? false;
+  const listed = rows.filter((row) => proQuiet(row) === null && (input.which === 'every' || deep(row) || (input.adds(row) && !held(row))));
   const lead = proLead(listed, input);
-  const tier = (row: ProPoolRow) => (row === lead && deep(row) ? 0 : deep(row) ? (proVerified(row) ? 1 : 2) : input.adds(row) ? 3 : 4);
+  const tier = (row: ProPoolRow) => (held(row) ? 5 : row === lead && deep(row) ? 0 : deep(row) ? (proVerified(row) ? 1 : 2) : input.adds(row) ? 3 : 4);
   return [...listed].sort((a, b) => tier(a) - tier(b) || byDepth(a, b));
 }
 
 /** Whether a row is one of the city's own pools that holds nothing yet: its row invites the first position. */
-export const proInvites = (row: ProPoolRow, input: Pick<ProListInput, 'adds' | 'deepUsd'>): boolean => input.adds(row) && (row.tvlUsd ?? 0) < input.deepUsd;
+export const proInvites = (row: ProPoolRow, input: Pick<ProListInput, 'adds' | 'deepUsd' | 'held'>): boolean => input.adds(row) && !(input.held?.(row) ?? false) && (row.tvlUsd ?? 0) < input.deepUsd;

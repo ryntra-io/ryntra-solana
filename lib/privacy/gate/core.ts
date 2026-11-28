@@ -50,10 +50,11 @@ export type GateAnswer = Readonly<{ paused: boolean; cap: Cap; marks: Readonly<R
 
 /**
  * A move as the gate sees it. `to` is where the money goes: the owner's own address for «Return», another wallet for a
- * private send, `null` for a link (whoever opens it is not known when it is made).
+ * private send, `null` for a link (whoever opens it is not known when it is made). `mint` — the coin a «Hide» puts in when
+ * it is not SOL; `amount` is then in that coin's own units.
  */
 export type GateMove =
-  | Readonly<{ kind: 'hide'; owner: string; amount: bigint }>
+  | Readonly<{ kind: 'hide'; owner: string; amount: bigint; mint?: string }>
   | Readonly<{ kind: 'return' | 'send'; owner: string; to: string | null }>;
 
 /** A Solana address as text: base58, 32–44 characters. */
@@ -91,7 +92,8 @@ export function decide(move: GateMove, answer: GateAnswer | null, held: bigint |
     if (mark === 'flagged') return no('refuse', 'GATE_FLAGGED');
     if (mark !== 'clear') return no('refuse', 'GATE_UNCHECKED');
     if (answer.cap) {
-      if (answer.cap.lamports === null || held === null) return no('refuse', 'GATE_UNCHECKED');
+      // The cap is priced in SOL; another coin cannot be weighed against it here, so it waits — never slips past.
+      if (move.mint !== undefined || answer.cap.lamports === null || held === null) return no('refuse', 'GATE_UNCHECKED');
       const room = answer.cap.lamports > held ? answer.cap.lamports - held : 0n;
       if (move.amount > room) return no('refuse', 'GATE_OVER_CAP', room);
     }

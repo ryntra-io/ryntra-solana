@@ -11,11 +11,11 @@ import { PRO_REWARDS } from './words.ts';
  */
 
 /**
- * The step's switch: closed unless the deployment opens it — `NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS=open`. The
+ * The step's switch: open unless the deployment closes it — `NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS=closed`. The
  * engine holds its own beside it: a screen
  * whose switch was opened alone builds nothing the engine has not opened.
  */
-export const PRO_REWARDS_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS === 'open';
+export const PRO_REWARDS_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS !== 'closed';
 
 export const REWARD = DLMM_PRO_LAUNCH_TERMS.reward;
 /** The shares and the days the step offers, as the engine's terms list them. */

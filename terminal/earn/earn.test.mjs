@@ -106,6 +106,11 @@ test("the Pro pools stand in the same table: depth in dollars at the venue's SOL
   assert.equal(staked.takes, false, "a pool that takes no deposit offers none");
   assert.equal(proPoolRows([{ ...PRO, depthLamports: null }], solUsd)[0].depthUsd, null);
   assert.equal(proPoolRows([PRO], null)[0].depthUsd, null, "no SOL price, no dollars");
+  // The engine's word on a pool with nothing at its price, far from the market's — no deposit until it meets it.
+  assert.equal(usdc.held, false);
+  assert.equal(proPoolRows([{ ...PRO, empty: true, market: { price: 71.5, gapPct: -4.57, steps: -46.8, far: true } }], solUsd)[0].held, true);
+  assert.equal(proPoolRows([{ ...PRO, empty: false, market: { price: 71.5, gapPct: -4.57, steps: -46.8, far: true } }], solUsd)[0].held, false, "liquidity at its price: the line, not a hold");
+  assert.equal(proPoolRows([{ ...PRO, empty: true, market: null }], solUsd)[0].held, false, "no market read: nothing held back");
   assert.equal(lamportsUsd(2_000_000_000n, 150), 300);
 });
 
@@ -193,10 +198,10 @@ test("figures in the language's own way: cents, short dollars, fees and the tone
   assert.equal(sumText(0.001, "en", true), "$0.00", "no sign on what rounds to nothing");
   assert.equal(sumText(null, "en"), "—");
   assert.equal(shortUsd(8_840.46, "en"), "$8.8K");
-  assert.equal(shortUsd(8_840.46, "uk"), "$8,8 тис.");
-  assert.equal(shortUsd(21_246_438, "uk"), "$21,2 млн");
+  assert.equal(shortUsd(8_840.46, "uk"), "$8,8K");
+  assert.equal(shortUsd(21_246_438, "uk"), "$21,2M");
   assert.equal(shortUsd(21_246_438, "en"), "$21.2M");
-  assert.equal(shortUsd(999_960, "en"), "$1.0M", "never $1000.0K");
+  assert.equal(shortUsd(999_960, "en"), "$1M", "never $1000.0K");
   assert.equal(shortUsd(90.57, "en"), "$90.57");
   assert.equal(shortUsd(null, "en"), "—");
   assert.equal(feeText(0.0400003, "uk"), "0,04%");

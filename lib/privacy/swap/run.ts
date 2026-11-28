@@ -23,9 +23,10 @@ import { choosePath, depositAmount, type EdgeShape, type Holding, type Path } fr
 import { factsOf, onChainOf, whereAreCoins, type ChainRead, type PackFacts, type PackRecord, type Where } from './recover.ts';
 import { boughtAccount, routeInstructions, routeOf } from './route.ts';
 import { PRIVATE_CHAIN, RING_SOL } from '../network.ts';
+import { MAX_SIGNATURES } from '../relay.ts';
 
 export const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
-export const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EpFLC1PTNBfn9oCrxDNSRF';
+export const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 
 /** The most blocks a blockhash lives (150) with room: the ceiling for a step that does not say its own. */
 export const BLOCKHASH_LIFE = 300n;
@@ -301,14 +302,39 @@ export async function swapPrivately(ask: SwapAsk): Promise<SwapEnd> {
   return { path, record, where: await readWhere(ctx, record) };
 }
 
+export type StatusRead = { err?: unknown; confirmationStatus?: string | null } | null;
+
+/**
+ * The statuses of a record's steps, in order — asked in calls of at most `MAX_SIGNATURES`, the most the mainnet relay
+ * takes in one: an income pack of more than seven claim transactions is read back whole, never refused for
+ * its length. `history` — searched in the chain's history: only once the record's life is over. Before, the node's recent
+ * statuses (about 300 slots after a step lands) answer, and a step not seen there is only waited for (`landing`): one that
+ * landed early and has already left them near the record's end is waited for a few seconds longer, then found by the
+ * history once the record expires. So the screen that reads a landing record every few seconds spends none of the
+ * relay's history ceiling. An answer for another count of signatures is no answer.
+ */
+export async function statusesOf(ctx: Ctx, signatures: readonly string[], history: boolean): Promise<readonly StatusRead[]> {
+  const out: StatusRead[] = [];
+  for (let at = 0; at < signatures.length; at += MAX_SIGNATURES) {
+    const part = signatures.slice(at, at + MAX_SIGNATURES);
+    const { value } = await ctx.client.solanaRpc.getSignatureStatuses(part, { searchTransactionHistory: history }).send();
+    if (!Array.isArray(value) || value.length !== part.length) throw new PrivateError('SEND_FAILED', 'the chain did not answer for every step');
+    out.push(...(value as readonly StatusRead[]));
+  }
+  return out;
+}
+
+/** Whether a record's life is over: the chain's height now past the last height any of its steps could land at. */
+export async function recordExpired(ctx: Ctx, lastValidBlockHeight: string): Promise<boolean> {
+  return BigInt(await ctx.client.solanaRpc.getBlockHeight({ commitment: 'confirmed' }).send()) > BigInt(lastValidBlockHeight);
+}
+
 /** What the chain says of a record now. */
 export async function readChain(ctx: Ctx, record: PackRecord): Promise<ChainRead> {
-  const { client } = ctx;
   const facts = factsOf(record);
-  const { value: statuses } = await client.solanaRpc.getSignatureStatuses(record.signatures, { searchTransactionHistory: true }).send();
-  const steps = (statuses as readonly ({ err?: unknown; confirmationStatus?: string | null } | null)[]).map((s) => ({ status: onChainOf(s) }));
-  const height = BigInt(await client.solanaRpc.getBlockHeight({ commitment: 'confirmed' }).send());
-  const expired = height > BigInt(record.lastValidBlockHeight);
+  // The height first: the history is searched only for a record whose life is over.
+  const expired = await recordExpired(ctx, record.lastValidBlockHeight);
+  const steps = (await statusesOf(ctx, record.signatures, expired)).map((s) => ({ status: onChainOf(s) }));
   const [inHeld, outHeld] = await Promise.all([walletHeld(ctx, record.owner, facts.inMint), walletHeld(ctx, record.owner, facts.outMint)]);
   const swapStep = record.kind === 'pack' ? steps[1] : steps[0];
   const received = swapStep?.status === 'landed' ? await receivedBy(ctx, record.signatures[record.kind === 'pack' ? 1 : 0], record.owner, facts.outMint) : null;

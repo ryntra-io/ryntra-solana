@@ -251,10 +251,14 @@ test("the accounts: the position's own comes back; a ledger nobody opened is pai
   assert.equal(rentView({ ...rent, ledgers: rent.ledgers.slice(0, 1) }, -4_290, 34), null);
 });
 
-test("the pool's price against the market's: a line only from one per cent, or two of the pool's steps", () => {
+test("the pool's price against the market's: a line only beyond one per cent and two of the pool's steps", () => {
   assert.equal(gapView(null, 4), null);
-  assert.deepEqual(gapView(0.4, 4), { pct: 0.4, far: false, dearer: true });
-  assert.deepEqual(gapView(-1.8, 4), { pct: 1.8, far: true, dearer: false });
+  assert.deepEqual(gapView(0.4, 4), { pct: 0.4, far: false, dearer: true, held: false });
+  assert.deepEqual(gapView(-1.8, 4), { pct: 1.8, far: true, dearer: false, held: false });
+  // Nothing at the price as well — no deposit until the price meets the market's; near the market, nothing to hold.
+  assert.deepEqual(gapView(-4.57, 4, true), { pct: 4.57, far: true, dearer: false, held: true });
+  assert.equal(gapView(0.4, 4, true).held, false);
+  assert.equal(gapView(1, 4).far, false, "exactly one per cent is the market's breathing, not a gap");
   assert.equal(gapView(1.5, 100).far, false, "a pool of one-per-cent steps stands a step away without a word");
   assert.equal(gapView(2.5, 100).far, true);
   assert.deepEqual([pctText(1.369), pctText(0.2), pctText(12.34), pctText(123.4), pctText(-0.64)], ["1.37", "0.2", "12.3", "123", "0.64"]);
@@ -310,8 +314,10 @@ test("the range's one line and the market's one line", () => {
   assert.equal(rangeLine(RANGE.en, "en", rangeView(150, 4, 16), "USDC", "bins"), "149.04 – 150.96 USDC · 33 bins");
   assert.equal(rangeLine(RANGE.uk, "uk", rangeView(150, 4, 16), "USDC", "bins"), "149,04 – 150,96 USDC · 33 біни");
   assert.equal(gapLine(RANGE.en, "en", gapView(0.3, 4)), null);
-  assert.equal(gapLine(RANGE.en, "en", gapView(1.84, 4)), "The pool’s price is 1.84% above the market.");
-  assert.equal(gapLine(RANGE.uk, "uk", gapView(-2.5, 4)), "Ціна пулу на 2,5% нижча за ринкову.");
+  // The line says its side — above or below the market.
+  assert.equal(gapLine(RANGE.en, "en", gapView(1.84, 4)), "The pool’s price is 1.84% above the market");
+  assert.equal(gapLine(RANGE.uk, "uk", gapView(-2.5, 4)), "Ціна пулу нижча за ринкову на 2,5%");
+  assert.equal(gapLine(RANGE.uk, "uk", gapView(4.57, 4)), "Ціна пулу вища за ринкову на 4,57%");
   assert.equal(gapLine(RANGE.en, "en", null), null);
 });
 

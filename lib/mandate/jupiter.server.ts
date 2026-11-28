@@ -23,7 +23,7 @@ import { JUPITER_SWAP_V2_BASE_URL, asAmount, asInteger, asObject, asText, readBo
 import { apiInstruction, type ApiInstruction } from "./agent.ts";
 import { agentFeeAccount, feeAccountRefusal, pairFeeBps, type FeeSides } from "./fee.ts";
 import { jupiterFeeOf } from "./result.ts";
-import { JUPITER_PROGRAM_ID, ROUTE_V2, SHARED_ACCOUNTS_ROUTE_V2, SLIPPAGE_MAX_BPS, LAYOUT, feeMintOf, proceedsAccountOf } from "./terms.ts";
+import { JUPITER_PROGRAM_ID, ROUTE_V2, SHARED_ACCOUNTS_ROUTE_V2, SLIPPAGE_MAX_BPS, LAYOUT, feeMintOf, payeeOf, proceedsAccountOf } from "./terms.ts";
 import type { Mandate } from "./human.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID } from "./ssa.ts";
 import { readShelfCoin, stocksOf, type StockShelf } from "./stocks.server.ts";
@@ -222,7 +222,7 @@ async function routeUnderMandate(
   const lookupTables = tables.map((table) => table.value).filter((table): table is AddressLookupTableAccount => table !== null);
   if (lookupTables.length !== tables.length) throw new Error("a lookup table of the route is not on chain");
   const hers = answer.route.setup.some((instruction) => instruction.keys[1]?.pubkey.equals(input.receiver)) || (await connection.getAccountInfo(input.receiver, "confirmed")) !== null;
-  const setup = hers ? answer.route.setup : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, input.receiver, input.receiverOwner ?? mandate.terms.human, input.outputMint, input.outputProgram), ...answer.route.setup];
+  const setup = hers ? answer.route.setup : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, input.receiver, input.receiverOwner ?? payeeOf(mandate.terms), input.outputMint, input.outputProgram), ...answer.route.setup];
   return { route: answer.route, setup, lookupTables };
 }
 
@@ -250,7 +250,7 @@ export function jupiterVenue(connection: Connection, selection: JupiterSwapEndpo
       const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), feeMint);
       if (feeAccount) throw new Error(feeAccount);
       /* A coin the agent keeps lands in the vault's own account of it — as every coin of her copy. */
-      const receiverOwner = mandate.terms.heldCoin || mandate.terms.copyCoins ? mandate.vault : mandate.terms.human;
+      const receiverOwner = mandate.terms.heldCoin || mandate.terms.copyCoins ? mandate.vault : payeeOf(mandate.terms);
       const { route, setup, lookupTables } = await routeUnderMandate(connection, selection, dependencies, { mandate, outputMint: coin, outputProgram: bought.coin.program, amount, receiver, fee, receiverOwner });
       return { instruction: route.swap, setup, promisedOut: route.outAmount, feeSides, lookupTables, coin: bought.coin, ...(epoch === undefined ? {} : { epoch }) };
     },

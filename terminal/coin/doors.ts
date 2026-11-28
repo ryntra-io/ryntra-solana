@@ -5,6 +5,7 @@ import { pairKey, useSpot } from '../../city/lib/trade/spot-store.ts';
 import { useTrade } from '../../city/lib/trade/store.ts';
 import { payAssetFor } from '../../city/lib/trade/tiles.ts';
 import { ticketFree } from './ticket-rules.ts';
+import { leaveHold } from '../../city/lib/launch/hold-fill.ts';
 
 /**
  * The doors a sentence from the agent's line may knock on at a coin's screen (`city/lib/command/run.ts`): «buy 50»,
@@ -99,5 +100,10 @@ export function coinDoors(mint: string): Doors {
     openCrew: nothing,
     // «Buy BONK cheaper», «sell half at 2x»: the ticket's Limit tab, filled; the person reads the ladder and signs there.
     openLadder: (ask) => fillLadder(mint, ask),
+    // «Hold my KITE above ×2 for 6 months»: the multiple and the lock left for this coin's «Hold & believe»; the person signs there.
+    openHold: (coin, ask, said) => {
+      if (coin.mint === mint) leaveHold(mint, ask, new Date(), said);
+    },
+    openPool: nothing,
   };
 }

@@ -5,9 +5,9 @@ import { payoutFeeSetting } from "@/lib/privacy/payouts/fee";
 import { MoneyScreen } from "@/terminal/money/MoneyScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Money", path: "/money", index: false });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Money", path: "/money", index: false });
 
 /* «Money»: everything a person sends and receives — «Send», «Receive» and «Invoices» as tabs of
    one page (`?tab=receive`, `?tab=invoices`), «Recent transfers» beside them. It stands where the Portfolio's shelf

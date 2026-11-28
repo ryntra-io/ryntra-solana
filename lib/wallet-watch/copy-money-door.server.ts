@@ -135,6 +135,8 @@ export const COPY_REVIEW_SCHEMA = z
     boundPct: z.number().refine((value) => (COPY_BOUNDS as readonly number[]).includes(value)),
     /** The leader's coins she keeps of those the server read; absent — all of them (at most ten). */
     coins: z.array(Base58).min(1).max(COPY_COINS_MAX).optional(),
+    /** A sale's money into her private balance by itself — where the deployment opens it (devnet); else as before. */
+    income: z.boolean().optional(),
   })
   .strict();
 
@@ -353,7 +355,7 @@ export async function reviewMoneyCopy(door: OpenDoor<z.output<typeof COPY_REVIEW
   if (!coins.length) return copyFailure(422, "NO_COINS", "The wallet has no coin to copy yet.", rate);
   const { connection, now, dayCoins, ...enable } = deps;
   const review = await reviewCopyEnable(
-    { owner: body.owner, leader: body.leader, budget: copyBudgetOf(body), sharePct: body.sharePct, boundPct: body.boundPct, coins: coins.map((mint) => ({ mint })), smartAccount: null },
+    { owner: body.owner, leader: body.leader, budget: copyBudgetOf(body), sharePct: body.sharePct, boundPct: body.boundPct, coins: coins.map((mint) => ({ mint })), smartAccount: null, ...(body.income ? { income: true } : {}) },
     gate,
     connection,
     { ...enable, dayCoins: dayCoins ?? jupiterDayCoins, store, ...(now ? { now } : {}) },

@@ -16,7 +16,8 @@
  *    programs only); on strict networks the body that goes on is the one rebuilt from what was checked, an RPC call's or
  *    an indexer query's, never the bytes as they came;
  * 7. the shared limit (`relay-limit.server.ts`): counted only now, so a refused call writes no row — on strict networks
- *    against the address and the session's wallet, a proof besides against the prover's own ceiling; no count — 503;
+ *    against the address and the session's wallet, a proof besides against the prover's own ceiling, a signature looked
+ *    up in the chain's history besides against the history's own; no count — 503;
  * 8. Helius; on strict networks an account read's answer goes back only when every account in it is the ring's.
  *
  * It builds nothing and signs nothing; no body is logged or kept.
@@ -29,7 +30,7 @@ import { networkOf } from '../vault/identity.ts';
 import type { PrivateNetwork } from './network.ts';
 import { MAX_ANSWER_BYTES, MAX_BODY_BYTES, RELAY_SESSION_HEADER, passInHeaders, passOutHeaders, rpcAllowed, sameSite, strictRelay, upstreamUrl } from './relay.ts';
 import { RELAY_LIMIT, consumeRelayQuotas, relayBuckets, type RelayBucket } from './relay-limit.server.ts';
-import { answerAllowed, isProofCall, sprRouteRefusal, strictBodyCap, strictIndexerBody, strictRpcCheck } from './relay-strict.ts';
+import { answerAllowed, historyLookups, isProofCall, sprRouteRefusal, strictBodyCap, strictIndexerBody, strictRpcCheck } from './relay-strict.ts';
 import { issueRelaySession, relaySessionWallet, verifyRelaySession } from './relay-session.server.ts';
 
 export type RelayDeps = Readonly<{
@@ -155,7 +156,7 @@ export async function relayCall(request: Request, call: RelayCall, deps: RelayDe
     if (target === 'rpc') {
       parsed = parseJson(body);
       if (strict) {
-        const check = strictRpcCheck(parsed);
+        const check = strictRpcCheck(parsed, relaySessionWallet(token));
         if (!check.ok) return rpcRefusal(parsed, 'Not served here.');
         calls = check.calls;
         forward = utf8(check.body);
@@ -172,8 +173,11 @@ export async function relayCall(request: Request, call: RelayCall, deps: RelayDe
   }
 
   // Counted only now: a call refused above never writes a row in the store. On strict networks against the
-  // address and the session's wallet, a proof besides against the prover's own ceiling.
-  const buckets = strict ? relayBuckets({ address, wallet: relaySessionWallet(token), proof: isProofCall(request.method, target, path) }) : [{ subject: address, limit: RELAY_LIMIT.limit }];
+  // address and the session's wallet, a proof besides against the prover's own ceiling, and
+  // each signature a call looks up in the chain's history besides against the history's own, tighter one.
+  const buckets = strict
+    ? relayBuckets({ address, wallet: relaySessionWallet(token), proof: isProofCall(request.method, target, path), history: calls ? historyLookups(calls) : 0 })
+    : [{ subject: address, limit: RELAY_LIMIT.limit }];
   const rate = await sharedLimit(deps, network, buckets, local);
   if (!rate) return refusedNoStore();
   if (!rate.allowed) return empty(429, rateLimitHeaders(rate));

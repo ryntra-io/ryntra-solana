@@ -106,6 +106,8 @@ test("flaws 74–79, 124: a stock's facts once, the head's controls in one place
   const screen = read("./CoinScreen.tsx");
   assert.match(screen, /<StockCoinFacts mint=\{mint\} headSays=\{!narrow\} \/>/);
   assert.match(screen, /aria-pressed=\{held !== null && Number\(held\) === Number\(sum\)\}/, "the sum the ticket holds stands chosen");
-  assert.match(read("./head.module.css"), /\.stock \{\s*display: none;/, "a phone's head leaves the stock's line to «About»");
+  // A phone's head leaves whose token it is to «About», and keeps the exchange's chip beside «Buy».
+  assert.match(read("./head.module.css"), /\.stock \.issuer \{\s*display: none;/, "a phone's head leaves the issuer to «About»");
+  assert.doesNotMatch(read("./head.module.css"), /\.stock \{\s*display: none;/, "a phone's head keeps the exchange's state");
   assert.doesNotMatch(read("./CoinFacts.tsx"), /about\.sentence/);
 });

@@ -13,6 +13,7 @@ import { takenByTerminal } from "./terminal/shell/shelves.ts";
 import { asTerminalHome, terminalHomeRedirects, terminalHomeRewrites } from "./terminal/shell/home.ts";
 import { RETIRED_PAGE_REDIRECTS, retiredPage } from "./lib/site/retired-pages.ts";
 import { withPureBigintBuffer } from "./lib/build/bigint-buffer.ts";
+import { proverKeyRewrites } from "./lib/privacy/prover-keys.ts";
 
 /* The landing is a page again — English at `/`, Ukrainian at `/uk`. What stays of it is the language map of the
    home page:
@@ -260,6 +261,13 @@ const nextConfig: NextConfig = {
      import compile to the same thing. */
   experimental: {
     optimizePackageImports: ["@phosphor-icons/react"],
+    /* How the build merges stylesheets into files. The default («loose») merges a page's styles with other
+       pages' to save requests, guessing their order: the terminal's pages carried 14–18 files and 76–98 KB (gzip) of
+       styles before their first frame, much of it other screens' — and any new split of the code regrouped the whole
+       site (a pool's ticket coming later made the grid's first frame wait for the ticket's styles). «strict» keeps the
+       order styles are imported in and adds another page's styles only to a file under 30 KB: a terminal page's first
+       frame waits for 53–83 KB, a few more files over the one connection. The city's view takes ≈7 KB more. */
+    cssChunking: "strict",
   },
   async headers() {
     return [
@@ -478,7 +486,8 @@ const nextConfig: NextConfig = {
       beforeFiles: [...appHostRewrites(), ...terminalHomeRewrites()],
       /* «Ryntra from A to Z» (`public/learn/`) was the city's guide: `/learn` leads to the documentation now
          (`lib/site/retired-pages.ts`), so it has no rewrite. */
-      afterFiles: [],
+      /* The device prover's proving keys from Ryntra's own address (`lib/privacy/prover-keys.ts`). */
+      afterFiles: [...proverKeyRewrites()],
       fallback: [],
     };
   },

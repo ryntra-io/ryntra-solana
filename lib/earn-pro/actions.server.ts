@@ -3,7 +3,7 @@
  *
  * | Action | What the wallet signs | Transactions |
  * |---|---|---|
- * | `open` | a position from a goal or from a shape of one's own (behind `RYNTRA_EARN_PRO_SHAPE`), paid in SOL alone: the pool swaps the part the shape needs, then «open and deposit» | 2 (3 for a shape wider than one message) |
+ * | `open` | a position from a goal or from a shape of one's own (behind `RYNTRA_EARN_PRO_SHAPE`), paid in SOL alone: the pool swaps the part the shape needs, then «open and deposit» | 2 (3 for a shape wider than one message); 1 through Meteora's Zap where `RYNTRA_EARN_PRO_ZAP` is open and the opening fits one |
  * | `compound` | «take and put back»: the fees collected and deposited again | 1 |
  * | `collect` | the fees, and the pool's reward where it has one | 1–3 |
  * | `leave` | all the liquidity out, with the fees and the reward | 1–4 |
@@ -22,14 +22,16 @@
 
 import { Keypair, type Connection } from "@solana/web3.js";
 
+import { stepBpsOfSpacing } from "../earn-pools/bins.ts";
+import { farFrom, firstDeposit, swapJumpPct } from "../earn-pools/first-deposit.ts";
 import { signatureStates, type LiquidityRelay, type RelayState } from "../liquidity/studio/actions.ts";
 import { PRO_CARE_STOP_PCTS, isProCareStopPct, stopBelowOf, watchOf } from "./care.ts";
 import { endProCare, holdProCare, proCareGate, recordProCare, type ProCareDeps, type ProCareHold } from "./care.server.ts";
 import { SOL_MINT, coinKindOf } from "./coins.ts";
-import { EARN_PRO_ACTIONS, earnProGate, earnProShapeOpen, earnProStopped, earnProWaveOpen, heldByStop, type EarnProAction, type EarnProNetwork } from "./gate.ts";
+import { EARN_PRO_ACTIONS, earnProGate, earnProShapeOpen, earnProStopped, earnProWaveOpen, earnProZapOpen, heldByStop, type EarnProAction, type EarnProNetwork } from "./gate.ts";
 import { lamportsOf, priceOfTick, readPier, type ProPier } from "./piers.server.ts";
 import type { StockSeats } from "./stocks.ts";
-import { MAX_TICKET_MESSAGES, checkEarnProSigned, digestOf, issueEarnProTicket, openCosigners, readEarnProTicket, sealCosigners, ticketKeyHere, type Cosigner } from "./ticket.ts";
+import { MAX_TICKET_MESSAGES, checkEarnProSigned, digestOf, withoutComputeBudget, issueEarnProTicket, openCosigners, readEarnProTicket, sealCosigners, ticketKeyHere, type Cosigner } from "./ticket.ts";
 import { CARE_RIGHTS, CUSTOM_GOAL, DlmmProRefusal, earnProConnection, earnProVenue, isEarnStyle, isOpenGoal, isShapeColumns, type DlmmProBuild, type DlmmProRefusalCode, type DlmmProTx, type DlmmProVenue, type EarnStyle, type OpenGoal } from "./venue.server.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -71,20 +73,23 @@ const isAddress = (value: unknown): value is string => typeof value === "string"
 
 export type EarnProReviewInput =
   /** `columns` — only with the goal `custom`: the person's own grid, 32 columns of 0 to 8 cells, painted on both sides of the price. */
-  | Readonly<{ action: "open"; owner: string; pool: string; goal: OpenGoal; style: EarnStyle; lamports: string; columns?: readonly number[] }>
+  /** `zap` — the client asks an opening in one transaction through Meteora's Zap and reads what may stay in the wallet; without it, the two transactions as always. */
+  | Readonly<{ action: "open"; owner: string; pool: string; goal: OpenGoal; style: EarnStyle; lamports: string; columns?: readonly number[]; zap?: true }>
   | Readonly<{ action: "compound" | "collect" | "leave" | "close" | "care_off"; owner: string; pool: string; nftMint: string }>
   | Readonly<{ action: "care_on"; owner: string; pool: string; nftMint: string; stopPct: (typeof PRO_CARE_STOP_PCTS)[number] }>;
 
 /** A request's body as a Review's input; null for anything that is not one. */
 export function parseEarnProReview(body: unknown): EarnProReviewInput | null {
   if (!body || typeof body !== "object") return null;
-  const { action, owner, pool, nftMint, goal, style, lamports, stopPct, columns } = body as Record<string, unknown>;
+  const { action, owner, pool, nftMint, goal, style, lamports, stopPct, columns, zap } = body as Record<string, unknown>;
   if (typeof action !== "string" || !(EARN_PRO_ACTIONS as readonly string[]).includes(action) || !isAddress(owner) || !isAddress(pool)) return null;
   if (action === "open") {
     if (!isOpenGoal(goal) || !isEarnStyle(style) || typeof lamports !== "string" || !/^\d{1,20}$/.test(lamports)) return null;
-    if (goal === CUSTOM_GOAL) return isShapeColumns(columns) ? { action, owner, pool, goal, style, lamports, columns: [...columns] } : null;
+    if (zap !== undefined && zap !== true) return null;
+    const asks = zap === true ? { zap: true as const } : {};
+    if (goal === CUSTOM_GOAL) return isShapeColumns(columns) ? { action, owner, pool, goal, style, lamports, columns: [...columns], ...asks } : null;
     if (columns !== undefined) return null;
-    return { action, owner, pool, goal, style, lamports };
+    return { action, owner, pool, goal, style, lamports, ...asks };
   }
   if (!isAddress(nftMint)) return null;
   if (action === "care_on") return isProCareStopPct(stopPct) ? { action, owner, pool, nftMint, stopPct } : null;
@@ -98,6 +103,10 @@ export type EarnProSummary =
       action: "open";
       /** What goes into the position at the price it is built for. */
       goesIn: Amounts;
+      /** A Zap opening: the least that goes in anywhere in the band — under it the transaction does not land. */
+      leastIn?: Amounts;
+      /** A Zap opening: the most that may stay in the wallet, in SOL or the other coin — what is named less `leastIn` and the swap's fee. */
+      staysUpToLamports?: string;
       /** What the opening may leave in the wallet of what was named: a deposit is sized to land anywhere in its band. */
       staysLamports: string;
       /** The band of the price, basis points either way: outside it nothing lands. */
@@ -116,7 +125,8 @@ export type EarnProSummary =
     }>
   | Readonly<{ action: "compound"; collected: Amounts; bandBps: number; networkLamports: number }>
   | Readonly<{ action: "collect"; fees: Amounts | null; rewards: readonly Readonly<{ mint: string; symbol: string | null; leastRaw: string }>[]; networkLamports: number; depositLamports: number }>
-  | Readonly<{ action: "leave"; expected: Amounts; minimum: Amounts; bandBps: number; fees: Amounts | null; rewards: readonly Readonly<{ mint: string; symbol: string | null; leastRaw: string }>[]; networkLamports: number }>
+  /** `minimum` — the removal's own least of each coin, as it always was; `leastWorthLamports` — the least worth at the price now. */
+  | Readonly<{ action: "leave"; expected: Amounts; minimum: Amounts; leastWorthLamports?: string; bandBps: number; fees: Amounts | null; rewards: readonly Readonly<{ mint: string; symbol: string | null; leastRaw: string }>[]; networkLamports: number }>
   | Readonly<{ action: "close"; networkLamports: number }>
   /** The stop watches `stopCoin` counted in `stopUnit`: SOL in dollars on a dollar pier, the staked SOL in SOL on a staked one. */
   | Readonly<{ action: "care_on"; agent: string; rights: readonly string[]; stopBelow: number | null; stopCoin: string; stopUnit: string; networkLamports: number }>
@@ -133,7 +143,10 @@ export type EarnProReview = Readonly<{
 }>;
 
 /** `stocks` — the stocks engine's shelf a deployment that opened stock pools reads; none — no coin is a stock. */
-export type EarnProDeps = Readonly<{ env?: Env; connection?: Connection; venue?: DlmmProVenue; now?: () => number; freshKey?: () => Keypair; care?: ProCareDeps; relayMs?: number; pollMs?: number; stocks?: StockSeats }>;
+export type EarnProDeps = Readonly<{ env?: Env; connection?: Connection; venue?: DlmmProVenue; now?: () => number; freshKey?: () => Keypair; care?: ProCareDeps; relayMs?: number; pollMs?: number; stocks?: StockSeats; market?: (mints: readonly string[]) => Promise<Readonly<Record<string, number>>> }>;
+
+/** A per cent as a reason says it: «4.6». */
+const pctWord = (pct: number): string => String(Number(Math.abs(pct).toFixed(Math.abs(pct) >= 10 ? 1 : 2)));
 
 const REFUSALS: Readonly<Partial<Record<DlmmProRefusalCode, Readonly<{ status: number; code: EarnProFailureCode }>>>> = {
   BAD_INPUT: { status: 422, code: "REFUSED" },
@@ -194,7 +207,8 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
   const connection = deps.connection ?? earnProConnection(gate.network);
   const venue = deps.venue ?? earnProVenue(gate.network, connection, env);
   try {
-    const read = await readPier(gate.network, input.pool, { env, connection, venue, ...(deps.stocks ? { stocks: deps.stocks } : {}) });
+    /* New money reads the market's price beside the pool; taking out never waits on that read. */
+    const read = await readPier(gate.network, input.pool, { env, connection, venue, priced: input.action === "open", ...(deps.stocks ? { stocks: deps.stocks } : {}), ...(deps.market ? { market: deps.market } : {}) });
     if (!read) return fail(404, "NOT_A_PIER", "No DLMM Pro pier lives at this address.");
     /* New money and a new care only where the pier is served; taking out and taking back wherever the person holds. */
     if (heldByStop(input.action) && !read.served) return fail(404, "NOT_A_PIER", "No DLMM Pro pier lives at this address.");
@@ -210,18 +224,45 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
       const lamports = BigInt(input.lamports);
       if (lamports < EARN_PRO_MIN_LAMPORTS) return fail(422, "AMOUNT_LOW", "The least one opening takes is 0.05 SOL.");
       if (!pier.takesDeposits) return fail(409, "PIER_NOT_OPEN", "The pier takes no deposit now.");
+      /*
+       * Nothing at the pool's price, and the price far from the market's — a deposit would go in at the old
+       * price and the first arbitrage would take the difference out of it. No swap can pull the price there first: the
+       * program swaps an exact input whole, with no price limit, and there is nothing at the price to swap against.
+       */
+      if (firstDeposit(pier.market, pier.empty) === "held") return fail(409, "PIER_NOT_OPEN", `The pool's price stands ${pctWord(pier.market!.gapPct)} % ${pier.market!.gapPct > 0 ? "above" : "below"} the market's and nothing is in it at that price: a deposit would go in at the old price and arbitrage would take the difference. Nothing was built.`);
       const fresh = (deps.freshKey ?? Keypair.generate)();
       nftMint = fresh.publicKey.toBase58();
-      const built = await venue.earn.open({ pool: input.pool, wallet: input.owner, nftMint, goal: input.goal, style: input.style, ...(input.columns ? { columns: input.columns } : {}), pay: { mint: SOL_MINT, amountRaw: input.lamports }, slippageBps: OPEN_BAND_BPS });
+      const opening = { pool: input.pool, wallet: input.owner, nftMint, goal: input.goal, style: input.style, ...(input.columns ? { columns: input.columns } : {}), pay: { mint: SOL_MINT, amountRaw: input.lamports }, slippageBps: OPEN_BAND_BPS };
+      /* One transaction through Meteora's Zap where it is open and the opening fits one; the two it always was otherwise. */
+      /* Whatever stops the Zap's build — a node that did not answer, a ledger that would not count right — the opening is the two transactions. */
+      /* Only for a client that asks it (`zap`): it alone reads `leastIn` and `staysUpToLamports` — what may stay in the wallet. */
+      const zapped = input.zap === true && earnProZapOpen(env, input.owner) ? await venue.zap.open(opening).catch(() => null) : null;
+      const built = zapped ?? (await venue.earn.open(opening));
       if (!built.swap) return fail(422, "REFUSED", "The opening was not built from SOL.");
+      /*
+       * Where little or nothing stands at the pool's price — a crumb of liquidity included — the opening's own
+       * swap walks over the empty steps to the nearest liquidity, and the position would stand on the price it jumped to.
+       * Held to the same bound as the market's gap, whatever the pool holds.
+       */
+      const jump = swapJumpPct(built.swap.priceBefore, built.swap.priceAfter);
+      if (jump !== null && farFrom(jump, stepBpsOfSpacing(pier.tickSpacing))) return fail(409, "PIER_NOT_OPEN", `Too little is in the pool at its price: the opening's own swap would move it ${pctWord(jump)} %, and the position would stand on that price. Nothing was built.`);
       builds = built.steps;
       cosigners = built.steps.flatMap((step, index) => (step.cosigners.includes(nftMint) ? [{ index, key: fresh }] : []));
       const goesIn = amountsOf(pier, built.deposit.xRaw, built.deposit.yRaw);
       /* The swap's own fee is paid out of what was named; what neither went in nor was paid as that fee stays in the wallet. */
-      const stays = lamports - BigInt(goesIn.lamports) - (BigInt(built.swap.amountInRaw) * BigInt(Math.round(built.swap.feeBps * 100))) / 1_000_000n;
+      const swapFee = (BigInt(built.swap.amountInRaw) * BigInt(Math.round(built.swap.feeBps * 100))) / 1_000_000n;
+      const stays = lamports - BigInt(goesIn.lamports) - swapFee;
+      /* Only `leastIn.lamports` is a bound — the deposit's least worth at the Review's price. */
+      const leastIn = built.least ? amountsOf(pier, built.least.xRaw, built.least.yRaw) : null;
+      /*
+       * The Zap lands anywhere in its band, down to `leastIn` — what does not go in stays in the wallet, in SOL
+       * or in the other coin the swap bought. The most that may stay is said before the signature, not only `stays`.
+       */
+      const staysUpTo = leastIn ? lamports - BigInt(leastIn.lamports) - swapFee : null;
       summary = {
         action: "open",
         goesIn,
+        ...(leastIn && staysUpTo !== null ? { leastIn, staysUpToLamports: (staysUpTo > 0n ? staysUpTo : 0n).toString() } : {}),
         staysLamports: (stays > 0n ? stays : 0n).toString(),
         bandBps: built.bandBps,
         lowerPrice: priceOfTick(built.plan.tickLowerId, pier.x.decimals, pier.y.decimals),
@@ -262,7 +303,10 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
       summary = {
         action: "leave",
         expected: amountsOf(pier, removal?.expected.xRaw ?? "0", removal?.expected.yRaw ?? "0"),
+        /* The removal's own least of each coin, as the transaction holds it — what readers of 1.109.0 and before read. */
         minimum: amountsOf(pier, removal?.minimum.xRaw ?? "0", removal?.minimum.yRaw ?? "0"),
+        /* The least worth at the price now — the removal never pays under it, counted at that price; a new field, so `minimum` keeps its meaning. */
+        ...(removal ? { leastWorthLamports: amountsOf(pier, removal.floor.xRaw, removal.floor.yRaw).lamports } : {}),
         bandBps: LEAVE_BAND_BPS,
         fees: found.fees ? amountsOf(pier, found.fees.expected.xRaw, found.fees.expected.yRaw) : null,
         rewards: found.rewards.map(({ mint, symbol, leastRaw }) => ({ mint, symbol, leastRaw })),
@@ -299,7 +343,9 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
     const messages = builds.map((build) => digestOf(build.wireBase64));
     if (messages.some((digest) => digest === null)) return fail(503, "UNAVAILABLE", "A built transaction could not be read back; nothing is offered.");
     const issuedAt = now();
-    const ticket = issueEarnProTicket({ network: gate.network, owner: input.owner, action: input.action, pool: input.pool, nftMint, messages: messages as string[], cosign: sealCosigners(cosigners, env), stopBelow }, env, issuedAt);
+    /* A transaction built with no compute limit takes no Compute Budget instruction from the wallet either. */
+    const bare = builds.flatMap((build, index) => (withoutComputeBudget(build.wireBase64) ? [index] : []));
+    const ticket = issueEarnProTicket({ network: gate.network, owner: input.owner, action: input.action, pool: input.pool, nftMint, messages: messages as string[], cosign: sealCosigners(cosigners, env), stopBelow, ...(bare.length ? { bare } : {}) }, env, issuedAt);
     if (!ticket) return fail(503, "UNAVAILABLE", "This server cannot seal a Review; nothing was built.");
     const read$ = readEarnProTicket(ticket, env, issuedAt);
     return { ok: true, value: { network: gate.network, action: input.action, ticket, transactions: builds.map((build) => build.wireBase64), expiresAt: read$.ok ? read$.ticket.expiresAt : issuedAt, summary } };

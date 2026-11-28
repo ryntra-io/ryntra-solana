@@ -16,6 +16,9 @@
 import { TOKEN_2022_PROGRAM_ID, getPausableConfig, unpackMint } from "@solana/spl-token";
 import { PublicKey, type Connection } from "@solana/web3.js";
 
+import { marketPriceOf, stepBpsOfSpacing } from "../earn-pools/bins.ts";
+import { priceDrift } from "../earn-pools/first-deposit.ts";
+import { jupiterUsd } from "../earn-pools/market-price.ts";
 import { fetchTokenCatalog } from "../solana/catalog.ts";
 import { isOffensiveName } from "../spot/offensive-names.ts";
 import { earnProCoins, pierPairOf, shortMint, type EarnProCoin } from "./coins.ts";
@@ -45,6 +48,17 @@ export type ProPier = Readonly<{
   takesDeposits: boolean;
   /** The other coin is a checked stock of the stocks engine's shelf — its issuer's name; null for any other coin. */
   stock: Readonly<{ issuer: string }> | null;
+  /**
+   * Nothing stands at the pool's price — no liquidity in range there (limit orders are not counted). No swap
+   * can be made at that price, so nothing pulls it back to the market's.
+   */
+  empty: boolean;
+  /**
+   * Where the market prices the pair (Jupiter, as the bins' answer) and how far the pool's price stands from
+   * it — per cent, and in the pool's own steps; `far` beyond two steps and one per cent (`lib/earn-pools/first-deposit.ts`).
+   * Null where the market's price was not read: mainnet's coins only.
+   */
+  market: Readonly<{ price: number; gapPct: number; steps: number; far: boolean }> | null;
 }>;
 
 export type ProBoat = Readonly<{
@@ -88,8 +102,14 @@ export function lamportsOf(pier: Pick<ProPier, "solIsX" | "price" | "x" | "y">, 
 type NameOf = ((mint: string) => string) | null;
 
 /** What a pier is told of its other coin beyond the chain: its seat on the stocks shelf, and whether its issuer paused it now. */
-type PierExtra = Readonly<{ seat: StockSeat | null; paused: boolean }>;
+type PierExtra = Readonly<{ seat: StockSeat | null; paused: boolean; usd?: Readonly<Record<string, number>> }>;
 const PLAIN: PierExtra = { seat: null, paused: false };
+
+/** The market's view of a pool: its price from the two coins' dollar prices, and how far the pool's own stands from it. */
+function marketOf(pool: DlmmProPool, usd: Readonly<Record<string, number>>): ProPier["market"] {
+  const drift = priceDrift(pool.price, marketPriceOf(usd[pool.tokenX.mint] ?? null, usd[pool.tokenY.mint] ?? null), stepBpsOfSpacing(pool.tickSpacing));
+  return drift ? { price: drift.marketPrice, gapPct: drift.gapPct, steps: drift.steps, far: drift.far } : null;
+}
 
 function pierOf(pool: DlmmProPool, coins: readonly EarnProCoin[], reserves: Readonly<{ x: bigint | null; y: bigint | null }>, nameOf: NameOf = null, extra: PierExtra = PLAIN): ProPier | null {
   const pair = pierPairOf(coins, pool.tokenX.mint, pool.tokenY.mint, nameOf);
@@ -112,6 +132,9 @@ function pierOf(pool: DlmmProPool, coins: readonly EarnProCoin[], reserves: Read
     rewards: pool.rewards.map((reward) => ({ index: reward.index, mint: reward.mint, symbol: symbolOf(reward.mint), perDayRaw: ((BigInt(reward.emissionPerSecondX64) * 86_400n) >> 64n).toString(), running: reward.running, endsAt: reward.endsAt })),
     takesDeposits: pool.open.addLiquidity.open && !pool.paused.deposits && !extra.paused,
     stock: extra.seat ? { issuer: extra.seat.issuer } : null,
+    /* A liquidity that did not read is not called empty: nothing is held back on what was not seen. */
+    empty: /^\d+$/.test(String(pool.liquidity)) && BigInt(pool.liquidity) === 0n,
+    market: marketOf(pool, extra.usd ?? {}),
   };
 }
 
@@ -165,7 +188,23 @@ export type PierDeps = Readonly<{
   fresh?: boolean;
   names?: (mints: readonly string[]) => Promise<Readonly<Record<string, Readonly<{ symbol: string | null; name: string | null }>>>>;
   stocks?: StockSeats;
+  /**
+   * The coins' dollar prices the market's price of a pair is made of — Jupiter's on mainnet, none elsewhere
+   * (devnet's coins have no market); a test or a rehearsal hands its own. A market that does not answer prices nothing.
+   */
+  market?: (mints: readonly string[]) => Promise<Readonly<Record<string, number>>>;
 }>;
+
+/** The coins' dollar prices for the pools' pairs — fifty mints a call; nothing where the market did not answer. */
+async function marketUsd(network: EarnProNetwork, pools: readonly DlmmProPool[], deps: PierDeps): Promise<Readonly<Record<string, number>>> {
+  const ask = deps.market ?? (network === "mainnet" ? (mints: readonly string[]) => jupiterUsd(mints) : null);
+  const mints = [...new Set(pools.flatMap((pool) => [pool.tokenX.mint, pool.tokenY.mint]))];
+  if (!ask || mints.length === 0) return {};
+  const chunks: string[][] = [];
+  for (let start = 0; start < mints.length; start += 50) chunks.push(mints.slice(start, start + 50));
+  const reads = await Promise.all(chunks.map((chunk) => ask(chunk).catch(() => ({}) as Readonly<Record<string, number>>)));
+  return Object.assign({}, ...reads);
+}
 
 /**
  * The seats on the stocks shelf of the coins of `pools` Earn does not know — asked only where a deployment opened stock
@@ -235,11 +274,11 @@ export async function readPiers(network: EarnProNetwork, deps: PierDeps = {}): P
     return any || coins.some((coin) => coin.mint === other) || (stocks && seats.has(other));
   });
   const stockMints = [...new Set(pools.map((pool) => otherMintOf(pool, sol.mint)).filter((mint) => seats.has(mint)))];
-  const [reserves, paused] = await Promise.all([reservesOf(connection, pools), stockMints.length ? pausedMintsOf(connection, stockMints) : Promise.resolve(new Set<string>())]);
+  const [reserves, paused, usd] = await Promise.all([reservesOf(connection, pools), stockMints.length ? pausedMintsOf(connection, stockMints) : Promise.resolve(new Set<string>()), marketUsd(network, pools, deps)]);
   const piers = pools
     .flatMap((pool) => {
       const other = otherMintOf(pool, sol.mint);
-      return pierOf(pool, coins, { x: reserves.get(pool.tokenX.reserve) ?? null, y: reserves.get(pool.tokenY.reserve) ?? null }, nameOf, { seat: seats.get(other) ?? null, paused: paused.has(other) }) ?? [];
+      return pierOf(pool, coins, { x: reserves.get(pool.tokenX.reserve) ?? null, y: reserves.get(pool.tokenY.reserve) ?? null }, nameOf, { seat: seats.get(other) ?? null, paused: paused.has(other), usd }) ?? [];
     })
     .sort((a, b) => Number(BigInt(b.depthLamports ?? "0") - BigInt(a.depthLamports ?? "0")));
   const answer = { piers, at: now };
@@ -252,9 +291,10 @@ export async function readPiers(network: EarnProNetwork, deps: PierDeps = {}): P
  * pool of a coin Earn knows, or, where any pool is open, of any other coin whose name bars nothing, or, where
  * stock pools are open, of a checked stock of the stocks engine's shelf. For what
  * takes money out, any pool of SOL is read as a pier whatever the switch says: a switch closed again, or a name barred
- * later, never holds a position in. Null — no pool at the address, or no SOL on a side.
+ * later, never holds a position in. Null — no pool at the address, or no SOL on a side. `priced` — the market's price is
+ * read beside it (what new money is held to); what takes money out never waits on that read.
  */
-export async function readPier(network: EarnProNetwork, address: string, deps: PierDeps = {}): Promise<Readonly<{ pier: ProPier; pool: DlmmProPool; served: boolean }> | null> {
+export async function readPier(network: EarnProNetwork, address: string, deps: PierDeps & Readonly<{ priced?: boolean }> = {}): Promise<Readonly<{ pier: ProPier; pool: DlmmProPool; served: boolean }> | null> {
   const env = deps.env ?? process.env;
   const connection = deps.connection ?? earnProConnection(network);
   const venue = deps.venue ?? earnProVenue(network, connection, env);
@@ -282,8 +322,8 @@ export async function readPier(network: EarnProNetwork, address: string, deps: P
     /* A stock's issuer may pause it: no deposit while it holds. */
     if (seat) paused = (await pausedMintsOf(connection, [seat.mint])).has(seat.mint);
   }
-  const reserves = await reservesOf(connection, [pool]);
-  const pier = pierOf(pool, coins, { x: reserves.get(pool.tokenX.reserve) ?? null, y: reserves.get(pool.tokenY.reserve) ?? null }, nameOf, { seat, paused });
+  const [reserves, usd] = await Promise.all([reservesOf(connection, [pool]), deps.priced ? marketUsd(network, [pool], deps) : Promise.resolve({})]);
+  const pier = pierOf(pool, coins, { x: reserves.get(pool.tokenX.reserve) ?? null, y: reserves.get(pool.tokenY.reserve) ?? null }, nameOf, { seat, paused, usd });
   return pier ? { pier, pool, served: known || (earnProAnyPool(env) && !barred) || (earnProStocks(env) && seat !== null) } : null;
 }
 

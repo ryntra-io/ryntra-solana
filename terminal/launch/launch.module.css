@@ -1181,6 +1181,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A creator's coin — its row and, where the engine counts fees to take, one quiet «Take» beside it; how the
+   take ended, under it. */
+.mineRow {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+
+.mineRow > .listRow {
+  flex: 1 1 0;
+  min-width: 0;
+  border-top: 0;
+}
+
+.mineTake {
+  flex: none;
+  padding-right: 18px;
+}
+
+.mineEnd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 18px 12px;
+  font-size: var(--type-small);
+  color: var(--dim);
+}
+
 /* On a short desk the beside-list keeps to its first rows; a tall one shows them all. */
 @media (min-width: 768px) and (max-height: 1199px) {
   .listRows > li:nth-child(n + 7) {
@@ -1282,6 +1310,20 @@
 /* ── a phone: one column, the action in the thumb's reach ──────────────── */
 
 @media (max-width: 767px) {
+  /* A phone: the coin's row keeps its whole width, «Take» goes under it, at its end. */
+  .mineRow {
+    flex-wrap: wrap;
+  }
+
+  .mineRow > .listRow {
+    flex-basis: 100%;
+  }
+
+  .mineTake {
+    margin-left: auto;
+    padding: 0 18px 12px;
+  }
+
   .freshMini,
   .deskList {
     display: none;

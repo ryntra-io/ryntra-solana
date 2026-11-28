@@ -33,7 +33,8 @@ import {
   type ProgramConfig,
   type SettingsState,
 } from "./ssa.ts";
-import { budgetProgramOf, budgetToken, copyChunks, copySalePolicyOf, heldAccountOf, mandatePolicy, salePolicyOf, termsRefusal, type HeldCoin, type MandateTerms } from "./terms.ts";
+import { budgetProgramOf, budgetToken, copyChunks, copySalePolicyOf, heldAccountOf, mandatePolicy, payeeOf, salePolicyOf, termsRefusal, type HeldCoin, type MandateTerms } from "./terms.ts";
+import { INCOME_RESERVE_LAMPORTS, INCOME_VAULT_INDEX, incomeAccountOf, incomePolicyOf } from "./income.ts";
 
 export type Cluster = "devnet" | "mainnet";
 
@@ -51,6 +52,8 @@ export type Mandate = Readonly<{
   salePolicy?: PublicKey | undefined;
   /** Her copy's sales' policies, one for each group of its coins (`terms.copyCoins`, `copyChunks`), in that order. */
   salePolicies?: readonly PublicKey[] | undefined;
+  /** The income policy, when her income goes into her private balance by itself (`terms.income`). */
+  incomePolicy?: PublicKey | undefined;
 }>;
 
 /** The person's smart account as the chain has it: none yet (the program's config names the next one), or hers. */
@@ -116,8 +119,11 @@ export function planEnable(
   const fixed = terms.fixedBuy;
   const held = terms.heldCoin;
   const receive = [...(input.receiveMints ?? []).map(receiveOf), ...(fixed ? [{ mint: fixed.outputMint, program: fixed.outputProgram ?? TOKEN_PROGRAM_ID }] : []), ...(held ? [held] : [])];
+  /* With her income going private, what the agent brings her lands in the income vault — its accounts open instead. */
+  const payee = payeeOf(terms);
   for (const { mint, program } of new Map(receive.map((entry) => [entry.mint.toBase58(), entry])).values()) {
-    instructions.push(createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, mint, program), human, mint, program));
+    /* A coin the agent keeps lands in the budget's vault, never in the income vault: no account of it opens there. */
+    if (!(terms.income && held && held.mint.equals(mint))) instructions.push(createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(payee, mint, program), payee, mint, program));
     /*
      * Jupiter's `route_v2` lands the output in the vault's own account of the mint first, then hands it on to her.
      * The coin the agent keeps lands there and stays, on either venue.
@@ -127,7 +133,7 @@ export function planEnable(
   if (input.agentFeeLamports && input.agentFeeLamports > 0n) instructions.push(SystemProgram.transfer({ fromPubkey: human, toPubkey: terms.agent, lamports: input.agentFeeLamports }));
 
   /* A copy's sales' policies follow its buy's, the next seeds of the same account, in the same approval. */
-  if (terms.copyCoins) return planCopyEnable({ ...input, instructions, settings, vault, policy, policySeed, budgetAccount });
+  if (terms.copyCoins) return withIncome(planCopyEnable({ ...input, instructions, settings, vault, policy, policySeed, budgetAccount }), terms, policySeed + 1n + BigInt(copyChunks(terms.copyCoins).length));
   /* The sale's policy follows the buy's, the next seed of the same account, in the same approval. */
   const salePolicy = terms.heldCoin ? ssaAddress.policy(settings, policySeed + 1n) : undefined;
   const saleCreate =
@@ -168,9 +174,42 @@ export function planEnable(
   const mandate: Mandate = { cluster: input.cluster, terms, settings, vault, policy, policySeed, budgetAccount, ...(salePolicy ? { salePolicy } : {}) };
   const sale: (readonly TransactionInstruction[])[] = saleCreate ? [[saleCreate]] : [];
   if (saleCreate && !fits(human, [saleCreate])) throw new Error("The mandate's sale policy does not fit one transaction.");
-  if (fits(human, [...instructions, policyCreate])) return { mandate, transactions: [[...instructions, policyCreate], ...sale] };
+  const next = policySeed + (saleCreate ? 2n : 1n);
+  if (fits(human, [...instructions, policyCreate])) return withIncome({ mandate, transactions: [[...instructions, policyCreate], ...sale] }, terms, next);
   if (!fits(human, [policyCreate]) || !fits(human, instructions)) throw new Error("The mandate's policy does not fit one transaction.");
-  return { mandate, transactions: [instructions, [policyCreate], ...sale] };
+  return withIncome({ mandate, transactions: [instructions, [policyCreate], ...sale] }, terms, next);
+}
+
+/**
+ * Her income into her private balance by itself: the income vault's account of wrapped SOL opened and its reserve
+ * put in (what a sale's SOL is unwrapped through, `./income.ts`), its account of the budget's coin when it is not SOL, and
+ * the income policy at the next seed — its own transaction, in the same approval. Nothing when the terms have no income.
+ */
+function withIncome(plan: EnablePlan, terms: MandateTerms, seed: bigint): EnablePlan {
+  const income = terms.income;
+  if (!income) return plan;
+  const { mandate } = plan;
+  const human = terms.human;
+  const incomePolicy = ssaAddress.policy(mandate.settings, seed);
+  const setup: TransactionInstruction[] = [createAssociatedTokenAccountIdempotentInstruction(human, incomeAccountOf(income.vault, NATIVE_MINT), income.vault, NATIVE_MINT, TOKEN_PROGRAM_ID)];
+  if (!terms.budgetMint.equals(NATIVE_MINT) && !terms.budgetCoin) setup.push(createAssociatedTokenAccountIdempotentInstruction(human, incomeAccountOf(income.vault, terms.budgetMint), income.vault, terms.budgetMint, TOKEN_PROGRAM_ID));
+  setup.push(SystemProgram.transfer({ fromPubkey: human, toPubkey: income.vault, lamports: INCOME_RESERVE_LAMPORTS }));
+  const create = incomePolicyCreate(mandate.settings, terms, incomePolicy, seed);
+  if (!fits(human, [create])) throw new Error("The income policy does not fit one transaction.");
+  const transactions = fits(human, [...setup, create]) ? [[...setup, create]] : [setup, [create]];
+  return { mandate: { ...mandate, incomePolicy }, transactions: [...plan.transactions, ...transactions] };
+}
+
+/** The income policy written by her one signature — the agent its one signer, until the mandate's end. */
+export function incomePolicyCreate(settings: PublicKey, terms: Pick<MandateTerms, "human" | "agent" | "expiresAt" | "income">, at: PublicKey, seed: bigint): TransactionInstruction {
+  if (!terms.income) throw new Error("No income terms.");
+  return settingsSyncInstruction({
+    settings,
+    rentPayer: terms.human,
+    signers: [terms.human],
+    policyAccounts: [at],
+    actions: [{ kind: "policyCreate", create: { seed, policy: incomePolicyOf(terms.income), signers: [{ key: terms.agent, permissions: ALL_PERMISSIONS }], threshold: 1, start: null, expiresAt: terms.expiresAt } }],
+  });
 }
 
 /**
@@ -230,7 +269,7 @@ export function fits(payer: PublicKey, instructions: readonly TransactionInstruc
  */
 export function planStop(mandate: Mandate): readonly TransactionInstruction[] {
   const human = mandate.terms.human;
-  const policies = [mandate.policy, ...(mandate.salePolicy ? [mandate.salePolicy] : []), ...(mandate.salePolicies ?? [])];
+  const policies = [mandate.policy, ...(mandate.salePolicy ? [mandate.salePolicy] : []), ...(mandate.salePolicies ?? []), ...(mandate.incomePolicy ? [mandate.incomePolicy] : [])];
   return [settingsSyncInstruction({ settings: mandate.settings, rentPayer: human, signers: [human], policyAccounts: policies, actions: policies.map((policy) => ({ kind: "policyRemove" as const, policy })) })];
 }
 
@@ -250,6 +289,38 @@ export function planWithdrawHeld(mandate: Mandate, held: HeldBalance): readonly 
   inner.push(createCloseAccountInstruction(account, human, mandate.vault, [], held.program));
   const sweep = held.transferFee ? [createHarvestWithheldTokensToMintInstruction(held.mint, [account], held.program)] : [];
   return [createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, held.mint, held.program), human, held.mint, held.program), ...sweep, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner })];
+}
+
+/** What the income vault holds — its accounts of coins (with what is left in them) and its own SOL. */
+export type IncomeHoldings = Readonly<{
+  coins: readonly Readonly<{ mint: PublicKey; program: PublicKey; decimals: number; balance: bigint }>[];
+  /** Whether its account of wrapped SOL is open (its lamports — rent and any wrapped SOL — go back to her on close). */
+  wrapped: boolean;
+  lamports: bigint;
+}>;
+
+/**
+ * The income vault emptied to her, as the settings signer, when her agent stops: what a trade gave over its
+ * minimum since the last deposit, the rent of its accounts and its reserve. The vault keeps nothing; no policy, no agent.
+ */
+export function planIncomeWithdraw(mandate: Mandate, holdings: IncomeHoldings): readonly TransactionInstruction[] {
+  const income = mandate.terms.income;
+  if (!income) return [];
+  const human = mandate.terms.human;
+  const before: TransactionInstruction[] = [];
+  const inner: TransactionInstruction[] = [];
+  for (const coin of holdings.coins) {
+    const account = incomeAccountOf(income.vault, coin.mint, coin.program);
+    if (coin.balance > 0n) {
+      before.push(createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, coin.mint, coin.program), human, coin.mint, coin.program));
+      inner.push(createTransferCheckedInstruction(account, coin.mint, tokenAccountOf(human, coin.mint, coin.program), income.vault, coin.balance, coin.decimals, [], coin.program));
+    }
+    inner.push(createCloseAccountInstruction(account, human, income.vault, [], coin.program));
+  }
+  if (holdings.wrapped) inner.push(createCloseAccountInstruction(incomeAccountOf(income.vault, NATIVE_MINT), human, income.vault, [], TOKEN_PROGRAM_ID));
+  if (holdings.lamports > 0n) inner.push(SystemProgram.transfer({ fromPubkey: income.vault, toPubkey: human, lamports: holdings.lamports }));
+  if (!inner.length) return [];
+  return [...before, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner, accountIndex: INCOME_VAULT_INDEX })];
 }
 
 /**
@@ -273,6 +344,25 @@ export function planWithdraw(mandate: Mandate, balance: bigint, options: Readonl
   const before = mint.equals(NATIVE_MINT) ? [] : [createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, mint, program), human, mint, program)];
   const sweep = !keep && mandate.terms.budgetCoin?.transferFee ? [createHarvestWithheldTokensToMintInstruction(mint, [mandate.budgetAccount], program)] : [];
   return [...before, ...sweep, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner })];
+}
+
+/**
+ * Part of the budget back while another budget of the same smart account still lives on its account
+ * (`./shared-vault.server.ts`): `amount` to her, as the settings signer, and the account stays open. SOL lands in her own
+ * account of wrapped SOL and — `unwrap` — that account is closed into her wallet, all of it SOL (what else of hers was
+ * wrapped there with it); USDC or a coin — into her own account of it.
+ */
+export function planWithdrawPart(mandate: Mandate, amount: bigint, options: Readonly<{ unwrap: boolean }>): readonly TransactionInstruction[] {
+  if (amount <= 0n) return [];
+  const mint = mandate.terms.budgetMint;
+  if (!mint.equals(NATIVE_MINT)) return planWithdraw(mandate, amount, { keepOpen: true });
+  const human = mandate.terms.human;
+  const hers = tokenAccountOf(human, NATIVE_MINT);
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(human, hers, human, NATIVE_MINT, TOKEN_PROGRAM_ID),
+    ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: [createTransferCheckedInstruction(mandate.budgetAccount, NATIVE_MINT, hers, mandate.vault, amount, budgetDecimalsOf(mandate.terms), [], TOKEN_PROGRAM_ID)] }),
+    ...(options.unwrap ? [createCloseAccountInstruction(hers, human, human)] : []),
+  ];
 }
 
 /** The decimals of the budget's token: SOL's or USDC's, or the coin's own. */

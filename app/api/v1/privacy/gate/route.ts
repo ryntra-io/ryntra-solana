@@ -5,7 +5,7 @@ import { FixedWindowLimiter, clientIp, rateLimitHeaders } from "@/lib/http-contr
 import { answerFor, stateOf, type AnswerDeps } from "@/lib/privacy/gate/answer";
 import { ADDRESS, MAX_ADDRESSES, answerJson } from "@/lib/privacy/gate/core";
 import { gateSettings } from "@/lib/privacy/gate/settings";
-import { sourceFor } from "@/lib/privacy/gate/sources";
+import { sourceFor } from "@/lib/privacy/gate/sources.server";
 import { sameSite } from "@/lib/privacy/relay";
 import { openNetwork } from "@/lib/privacy/relay-key.server";
 import { nativeSolPriceMint } from "@/lib/solana/catalog";

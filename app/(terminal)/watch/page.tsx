@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { shelfOn } from "@/terminal/shell/shelves";
 import { WatchScreen } from "@/terminal/watch/WatchScreen";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Watch", path: "/watch", index: false });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Watch", path: "/watch", index: false });
 
 /* «Watch» — the wallets a person watches and what they buy and sell, each trade with «Buy» on the coin's own page, and
    the coins' alerts («tell me when the price or the cap crosses X»). A page of the Market's shelf; with the switch

@@ -83,5 +83,5 @@ test("the ticket gives to the agent only by its own action, and only where the c
   assert.match(source, /CARE_MODE !== 'closed' && !copied/u, "offered only where the care's switch is open");
   assert.match(source, /useState\(false\)/u, "off until she turns it on");
   assert.match(source, /useCare\.getState\(\)\.give\(connection, \{ pool: pier\.pool\.address, lamports: choice\.lamports, width: careWidth, shape: GOAL_SHAPE\[goal\] \}\)/u);
-  assert.match(source, /if \(caring \|\| !connection/u, "the plain add's figures are not built while the care is on");
+  assert.match(source, /if \((?:held \|\| )?caring \|\| !connection/u, "the plain add's figures are not built while the care is on");
 });

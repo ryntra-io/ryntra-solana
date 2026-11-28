@@ -6,9 +6,10 @@
  *
  * 1. **The lease.** Taken in the database for the network; while it is held — or where a step began less than `gapS`
  *    seconds ago — the step does nothing. So one indexer runs at a time whoever starts it (the cron every minute, or
- *    an answer that saw the count grow old), and the node's budget of reads holds for every instance together: a
- *    step reads at most half of `TAPE_LIMITS.readsPerMinute` and steps begin at least `gapS` apart, so no minute —
- *    wherever it starts — holds the reads of more than two steps.
+ *    an answer that saw the count grow old), and steps begin at least `gapS` apart. A step reads at most
+ *    `readsPerStep` — twice `TAPE_LIMITS.readsPerMinute` — at `concurrency` calls at once, and stops at the node's
+ *    first burst of refusals. What is read is what landed: the cap moves only how fast a backlog after a pause is read
+ *    (a day of the pools is some fifty thousand transactions), not how many are read.
  * 2. **The lists.** For each listed pool, deepest first, the node's list of its signatures from where the last step
  *    stopped (`PoolCursor`): what landed since, and an older page while the day counted is still open. A pool listed
  *    for the first time keeps its last `tapeMin` transactions too, so a quiet pool's page still shows its last trades.
@@ -33,7 +34,7 @@
 
 import type { EarnProNetwork } from "../earn-pro/gate.ts";
 import type { ProPoolRow } from "./model.ts";
-import { dayStartOf, sidesIn, summaryOf, summaryOfCount, type PendingTx, type PoolCursor, type PoolState, type PoolStateWrite, type PoolSummary, type ProStore, type StoredTx } from "./store.ts";
+import { dayStartOf, ProStoreUnavailable, sidesIn, summaryOf, summaryOfCount, type PendingTx, type PoolCursor, type PoolState, type PoolStateWrite, type PoolSummary, type ProStore, type StoredTx } from "./store.ts";
 import { recordsOf, tapePoolOf, type TapePool } from "./tape.ts";
 import { TAPE_LIMITS, withTimeout, type TapeListing, type TapeSource } from "./tape.server.ts";
 
@@ -57,8 +58,18 @@ export type IndexerLimits = Readonly<{
   freshShare: number;
   /** Of a pool not counted yet, how many of the day's newest are read before anything else. */
   firstShare: number;
-  /** Transactions one step reads from the node at most: half the minute's budget (the module's header). */
+  /**
+   * Transactions one step reads from the node at most. The node's own refusals cut it short (`readBackoff`): a step
+   * reads as fast as the node answers, never past its first burst of refusals.
+   */
   readsPerStep: number;
+  /** Of a batch of reads, the share the node refused after which the step reads no more. */
+  readBackoff: number;
+  /** Pools whose open day is small caught up in one step from their own list, the smallest first; and how small. */
+  catchUpPools: number;
+  catchUpDay: number;
+  /** Of one pool caught up, the reads in one step. */
+  catchUpShare: number;
   /** Calls to the node at once. */
   concurrency: number;
   /** Misses after which a transaction is the node's refusal: asked again only after a while, longer each time. */
@@ -78,10 +89,19 @@ export type IndexerLimits = Readonly<{
   kept: number;
   /** A pool that did not change is counted again after this long, ms: old trades leave the day, prices move. */
   recount: number;
+  /**
+   * A pool that changed is counted again no sooner than this, ms, and at most `countConcurrency` days are counted at
+   * once: a day is counted in the database over all of its rows, and a busy pool counted every minute, six at a time,
+   * was what took a small database's memory and disk on 28.11 — every other call of the site waited behind it.
+   */
+  countEvery: number;
+  countConcurrency: number;
   /** Days a transaction is kept. */
   keepDays: number;
   /** Rows in one write. */
   batch: number;
+  /** Listed rows in one write: a write of the lists after a long pause stays well inside the database's time. */
+  listBatch: number;
 }>;
 
 export const INDEXER_LIMITS: IndexerLimits = Object.freeze({
@@ -95,7 +115,11 @@ export const INDEXER_LIMITS: IndexerLimits = Object.freeze({
   tapeMin: 100,
   freshShare: 20,
   firstShare: 3,
-  readsPerStep: Math.floor(TAPE_LIMITS.readsPerMinute / 2),
+  readsPerStep: TAPE_LIMITS.readsPerMinute * 2,
+  readBackoff: 0.5,
+  catchUpPools: 8,
+  catchUpDay: 500,
+  catchUpShare: 40,
   concurrency: 6,
   tries: 3,
   lostRetry: 120_000,
@@ -106,9 +130,12 @@ export const INDEXER_LIMITS: IndexerLimits = Object.freeze({
   gapS: 50,
   pending: 5_000,
   kept: 5_000,
-  recount: 120_000,
+  recount: 10 * 60_000,
+  countEvery: 5 * 60_000,
+  countConcurrency: 2,
   keepDays: 3,
   batch: 60,
+  listBatch: 100,
 });
 
 export type StepReport = Readonly<{
@@ -127,6 +154,14 @@ export type StepReport = Readonly<{
   lost: number;
   counted: number;
   purged: number;
+  /** The pools whose day the database did not count this step: each keeps the day counted before. */
+  uncounted?: number;
+  /** The pools whose lists the step's time did not let it write: listed again, from where they stood, next step. */
+  unwritten?: number;
+  /** Where the store did not answer: the function's name and the kind of refusal, for the log. */
+  failed?: string;
+  /** How long the lists took, ms. */
+  listMs?: number;
   ms: number;
 }>;
 
@@ -136,7 +171,8 @@ export type StepReport = Readonly<{
  */
 export function stepLine(network: string, report: StepReport): string {
   const said = report.ran ? "ran" : `skipped:${report.reason ?? "unknown"}`;
-  return `pro-pools step ${said} network=${network} lease=${report.leased ? "taken" : "no"} ms=${report.ms} pools=${report.pools} lists=${report.lists} unlisted=${report.unlisted} listed=${report.listed} reads=${report.read + report.lost} lost=${report.lost} counted=${report.counted} purged=${report.purged}`;
+  const tail = `${report.listMs !== undefined ? ` listMs=${report.listMs}` : ""}${report.unwritten ? ` unwritten=${report.unwritten}` : ""}${report.uncounted ? ` uncounted=${report.uncounted}` : ""}${report.failed ? ` failed=${report.failed}` : ""}`;
+  return `pro-pools step ${said} network=${network} lease=${report.leased ? "taken" : "no"} ms=${report.ms} pools=${report.pools} lists=${report.lists} unlisted=${report.unlisted} listed=${report.listed} reads=${report.read + report.lost} lost=${report.lost} counted=${report.counted} purged=${report.purged}${tail}`;
 }
 
 /** The lease went to another indexer mid-step: this one stops writing. */
@@ -152,12 +188,16 @@ type Work = {
   listed: Map<string, StoredTx>;
   reset: boolean;
   changed: boolean;
+  /** Where the pool's list stood before this step: kept again where the step's time does not let its rows be written. */
+  from: Readonly<{ cursor: PoolCursor; checkedAt: number | null }>;
   was: PoolSummary | null;
   summary: PoolSummary | null;
   /** When the pool's newest known transaction landed, unix seconds. */
   newest: number | null;
   /** In this step: the node listed the pool; it did not; it did not give a transaction of the pool. */
   listedNow: boolean;
+  /** Its rows did not all go in this step: its day is not counted from a part of them — it keeps the day before. */
+  unwritten: boolean;
   listFailed: boolean;
   refused: boolean;
 };
@@ -241,6 +281,27 @@ export type IndexerDeps = Readonly<{
   holder?: string;
 }>;
 
+/**
+ * The store's function that did not answer and the kind of refusal, for the log — never the database's own words: the
+ * database's own time for a statement (`timeout`), our wait for the answer or the network (`wait`), a function it does
+ * not know (`missing`), a row it refused (`refused`), anything else (`other`).
+ */
+export function failedIn(error: unknown): string {
+  if (!(error instanceof ProStoreUnavailable)) return "error";
+  const name = /^(pro_pool_[a-z_]+)/.exec(error.message)?.[1] ?? "store";
+  const said = error.message.slice(name.length);
+  const kind = /statement timeout|canceling statement/i.test(said)
+    ? "timeout"
+    : /temporarily unavailable|not configured|timed? ?out|abort/i.test(said)
+      ? "wait"
+      : /could not find the function|does not exist|PGRST202/i.test(said)
+        ? "missing"
+        : /violates|invalid input|bad_request/i.test(said)
+          ? "refused"
+          : "other";
+  return `${name}:${kind}`;
+}
+
 const holderId = (): string => `idx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 /** One step of the indexer (the module's header). Never throws: what went wrong is in the report. */
@@ -251,12 +312,15 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
   const holder = deps.holder ?? holderId();
   const start = clock();
   const deadline = start + limits.time;
-  const report = { ran: false as boolean, reason: undefined as StepReport["reason"], leased: false as boolean, pools: 0, lists: 0, unlisted: 0, listed: 0, read: 0, lost: 0, counted: 0, purged: 0 };
+  const report = { ran: false as boolean, reason: undefined as StepReport["reason"], leased: false as boolean, pools: 0, lists: 0, unlisted: 0, listed: 0, read: 0, lost: 0, counted: 0, purged: 0, unwritten: 0, uncounted: 0, failed: undefined as string | undefined, listMs: undefined as number | undefined };
   const done = (): StepReport => ({ ...report, ms: clock() - start });
+  /** Reads the node failed in this step — errors and no answer in time, not a transaction it does not give. */
+  let busy = 0;
 
   try {
     if (!(await store.take(network, holder, limits.leaseS, limits.gapS))) return { ...done(), reason: "lease" };
-  } catch {
+  } catch (error) {
+    report.failed = failedIn(error);
     return { ...done(), reason: "store" };
   }
   report.leased = true;
@@ -280,10 +344,21 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
       await listPool(work);
     });
     const listed = works.flatMap((work) => [...work.listed.values()]);
-    const reset = works.filter((work) => work.reset).map((work) => work.pool.address);
     report.listed = listed.length;
+    /* From the step's start: the lease, the pools and their rows, then the lists. */
+    report.listMs = clock() - start;
     report.unlisted = works.filter((work) => work.listFailed).length;
-    for (let at = 0; at < listed.length || (at === 0 && reset.length > 0); at += 1_000) await write(listed.slice(at, at + 1_000), at === 0 ? reset : []);
+    /*
+     * The lists, a hundred rows a write. A pool that starts over keeps the rows it had: letting go of a busy pool's days
+     * of rows in one statement ran past the database's time every step, and no day moved. Its new run is joined to them
+     * by the older pages the open day lists anyway; a row listed twice is the same row.
+     */
+    await writeLists(works);
+    /*
+     * Where each list now stands is kept at once, the day counted before untouched: a step that dies after this lists
+     * from here next time — a failure is never a backlog listed again, larger, every minute.
+     */
+    if (due.length > 0) await putStates(works.map((work) => stateOf(work, null)));
 
     /*
      * 3. The reads. A pool not counted yet goes first, straight from its own list: the store gives what is unread
@@ -304,32 +379,57 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
           .slice(0, limits.firstShare)
           .map((tx): PendingTx => known.get(`${tx.pool}:${tx.signature}`) ?? { pool: tx.pool, signature: tx.signature, slot: tx.slot, blockTime: tx.blockTime, state: "unread", misses: 0, lostAt: null }),
       );
-    const taken = new Set(first.map((tx) => `${tx.pool}:${tx.signature}`));
-    const pending = unread.filter((tx) => !taken.has(`${tx.pool}:${tx.signature}`) && readable(tx, start, limits));
-    const plan = [...first, ...planReads(pending, works.map((work) => work.pool.address), limits.freshShare, limits.readsPerStep, dayStart)].slice(0, limits.readsPerStep);
     const readUntil = deadline - limits.countTime;
+    /*
+     * A small pool whose day stays open behind the others' backlog: the store gives the newest unread across every
+     * pool, so a quiet pool's few unread rows of the morning wait until every busier pool's day is read — hours after a
+     * pause. Its own list and its read rows say what is left; that goes first.
+     */
+    const caught = await catchUp(works, dayStart, readUntil - limits.timeout, new Set(first.map((tx) => `${tx.pool}:${tx.signature}`)), known);
+    /* A row caught up that is not among the unread the store gave may be stored already with its misses: a read of it the node refuses is not written, so its misses and its wait stay as they are. */
+    const blind = new Set(caught.filter((tx) => !known.has(`${tx.pool}:${tx.signature}`)).map((tx) => `${tx.pool}:${tx.signature}`));
+    const ahead = [...first, ...caught];
+    const taken = new Set(ahead.map((tx) => `${tx.pool}:${tx.signature}`));
+    const pending = unread.filter((tx) => !taken.has(`${tx.pool}:${tx.signature}`) && readable(tx, start, limits));
+    const plan = [...ahead, ...planReads(pending, works.map((work) => work.pool.address), limits.freshShare, limits.readsPerStep, dayStart)].slice(0, limits.readsPerStep);
     for (let at = 0; at < plan.length && clock() < readUntil; at += limits.batch) {
       const results: StoredTx[] = [];
-      await pooled(plan.slice(at, at + limits.batch), limits.concurrency, async (tx) => {
+      const busyBefore = busy;
+      const batch = plan.slice(at, at + limits.batch);
+      await pooled(batch, limits.concurrency, async (tx) => {
         if (clock() >= readUntil) return;
-        results.push(await readTx(tx, byAddress.get(tx.pool)!));
+        const row = await readTx(tx, byAddress.get(tx.pool)!);
+        if (row.state === "read" || !blind.has(`${tx.pool}:${tx.signature}`)) results.push(row);
       });
       await write(results, []);
+      /* The node fails a good part of a batch (errors, no answer in time): it is busy — the step reads no more. */
+      if (busy - busyBefore >= Math.max(1, batch.length * limits.readBackoff)) break;
     }
 
     /* 4. The counts: the pools that changed first, then those whose count grew old. */
-    const stale = works.filter((work) => work.changed || work.was === null || start - Date.parse(work.was.at) >= limits.recount).sort((a, b) => Number(b.changed) - Number(a.changed));
-    await pooled(stale, limits.concurrency, (work) => (clock() < deadline ? count(work) : Promise.resolve()));
+    /* A pool whose lists did not all go in is not counted: a day from a part of them would read as whole and new. */
+    const age = (work: Work): number => (work.was === null ? Number.POSITIVE_INFINITY : start - Date.parse(work.was.at));
+    const stale = works.filter((work) => !work.unwritten && (work.was === null || (work.changed && age(work) >= limits.countEvery) || age(work) >= limits.recount)).sort((a, b) => Number(b.changed) - Number(a.changed));
+    await pooled(stale, limits.countConcurrency, (work) => (clock() < deadline ? count(work) : Promise.resolve()));
     works.forEach(settle);
-    const writes: PoolStateWrite[] = works.map((work) => ({ pool: work.pool.address, summary: work.summary, cursor: work.cursor, checkedAt: work.checkedAt, fails: work.fails, failedAt: work.failedAt }));
-    if (!(await store.putStates(network, holder, writes))) throw new LeaseLost();
+    await putStates(works.map((work) => stateOf(work, work.summary)));
 
     /* 5. The broom. */
-    report.purged = await store.purge(network, holder, limits.keepDays, limits.tapeMin);
+    /* The broom, while the step's time allows one more call: a step that ran long leaves it to the next. */
+    if (clock() < deadline + limits.countTime) {
+      try {
+        report.purged = await store.purge(network, holder, limits.keepDays, limits.tapeMin);
+      } catch (error) {
+        /* The days are written; a broom the database cut short is the next step's to try. */
+        if (!(error instanceof ProStoreUnavailable)) throw error;
+        report.failed ??= failedIn(error);
+      }
+    }
     report.ran = true;
     return done();
   } catch (error) {
     /* What was written stands and the next step goes on from it. */
+    if (!(error instanceof LeaseLost)) report.failed = failedIn(error);
     return { ...done(), reason: error instanceof LeaseLost ? "lease" : "store" };
   } finally {
     await store.free(network, holder).catch(() => undefined);
@@ -346,10 +446,12 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
       listed: new Map(),
       reset: false,
       changed: false,
+      from: { cursor: state?.cursor ?? { head: null, tail: null, tailTime: null, end: false }, checkedAt: state?.checkedAt ?? null },
       was: state?.summary ?? null,
       summary: null,
       newest: state?.summary?.newest ?? null,
       listedNow: false,
+      unwritten: false,
       listFailed: false,
       refused: false,
     };
@@ -366,6 +468,115 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
       work.fails += 1;
       work.failedAt = start;
     } else if (work.listedNow && counted) work.fails = 0;
+  }
+
+  /** A pool's row as written: `summary` null keeps the day counted before. */
+  function stateOf(work: Work, summary: PoolSummary | null): PoolStateWrite {
+    return { pool: work.pool.address, summary, cursor: work.cursor, checkedAt: work.checkedAt, fails: work.fails, failedAt: work.failedAt };
+  }
+
+  async function putStates(writes: readonly PoolStateWrite[]): Promise<void> {
+    if (!(await store.putStates(network, holder, writes))) throw new LeaseLost();
+  }
+
+  /**
+   * The lists' rows, pool after pool, a few hundred rows a write, within the first half of the step's time — and the
+   * first pool whatever the time, so every step moves on: a pool whose rows did not all go in keeps where its list
+   * stood and its day, and is listed from there next step. A long pause is written over a few steps, and no step runs
+   * far past its time writing it.
+   */
+  async function writeLists(works: readonly Work[]): Promise<void> {
+    const until = start + limits.time / 2;
+    const written = new Set<Work>();
+    let batch: StoredTx[] = [];
+    let ready: Work[] = [];
+    let stopped = false;
+    /* A write the store refuses stops the writes: the pools written before it keep where their lists now stand. */
+    const flush = async (): Promise<boolean> => {
+      try {
+        if (batch.length > 0) await write(batch, []);
+      } catch (error) {
+        if (!(error instanceof ProStoreUnavailable)) throw error;
+        report.failed ??= failedIn(error);
+        return false;
+      }
+      batch = [];
+      for (const work of ready) written.add(work);
+      ready = [];
+      return true;
+    };
+    for (const work of works) {
+      if (stopped) break;
+      // Only a pool with rows to write counts as written: the first such pool goes in whatever the time.
+      if (work.listed.size === 0) continue;
+      for (const tx of work.listed.values()) {
+        batch.push(tx);
+        if (batch.length < limits.listBatch) continue;
+        if ((clock() >= until && written.size > 0) || !(await flush())) {
+          stopped = true;
+          break;
+        }
+      }
+      // Its last rows went in with the write just made: it is written; else with the next one.
+      if (!stopped) (batch.length === 0 ? written.add(work) : ready.push(work));
+    }
+    if (!stopped) await flush();
+    for (const work of works) {
+      if (written.has(work) || work.listed.size === 0) continue;
+      work.cursor = work.from.cursor;
+      work.checkedAt = work.from.checkedAt;
+      work.listed.clear();
+      work.listedNow = false;
+      work.changed = false;
+      work.unwritten = true;
+      report.unwritten += 1;
+    }
+  }
+
+  /**
+   * What is left of the open day of the smallest pools behind, from their own list against their read rows: at most
+   * `catchUpPools` pools whose day was counted with no more than `catchUpDay` transactions and is not whole, and only
+   * where the list holds the pool's whole day. A pool the store or the node does not answer for is left to the backlog.
+   */
+  async function catchUp(works: readonly Work[], dayStart: number, until: number, taken: ReadonlySet<string>, known: ReadonlyMap<string, PendingTx>): Promise<PendingTx[]> {
+    const behind = works
+      .filter((work) => !work.unwritten && work.was !== null && !work.was.depth.whole && work.was.depth.transactions <= limits.catchUpDay)
+      .sort((a, b) => a.was!.depth.transactions - b.was!.depth.transactions)
+      .slice(0, limits.catchUpPools);
+    const out: PendingTx[] = [];
+    await pooled(behind, limits.concurrency, async (work) => {
+      if (clock() >= until) return;
+      const address = work.pool.address;
+      try {
+        const day = await store.recent(network, address, { kind: "any", since: dayStart, limit: limits.catchUpDay, tries: limits.tries });
+        /* Nothing to read; or more read than the answer holds — the pool is not small, and what it holds would not say what is read. */
+        if (day.pending === 0 || day.txs.length >= limits.catchUpDay) return;
+        report.lists += 1;
+        const head = await withTimeout(source.list(address, { limit: limits.page }), limits.timeout);
+        const inDay = head.filter((listing) => listing.blockTime === null || listing.blockTime >= dayStart);
+        /* A list that is all of the day and full may not hold the whole day: the pool is not small. */
+        if (head.length >= limits.page && inDay.length === head.length) return;
+        const read = new Set(day.txs.map((tx) => tx.moment.signature));
+        let share = limits.catchUpShare;
+        for (const listing of inDay) {
+          if (share <= 0) break;
+          const key = `${address}:${listing.signature}`;
+          if (!landed(listing) || read.has(listing.signature) || taken.has(key)) continue;
+          /*
+           * A row among the unread the store gave keeps its misses and its wait. One outside them may be stored with
+           * misses the step cannot see: asking it again is bounded by the share, and a refusal of it is not written.
+           */
+          const was = known.get(key);
+          if (was && !readable(was, start, limits)) continue;
+          out.push(was ?? { pool: address, signature: listing.signature, slot: listing.slot, blockTime: listing.blockTime ?? null, state: "unread", misses: 0, lostAt: null });
+          share -= 1;
+        }
+      } catch (error) {
+        if (error instanceof LeaseLost) throw error;
+        if (error instanceof ProStoreUnavailable) report.failed ??= failedIn(error);
+      }
+    });
+    return out;
   }
 
   async function write(txs: readonly StoredTx[], reset: readonly string[]): Promise<void> {
@@ -414,7 +625,10 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
           work.cursor = { ...work.cursor, head: run[0]!.signature };
           run.forEach(keep);
         } else if (run.length > 0 && pages >= limits.bridgePages) {
-          /* More landed than a step may join to what is known: the pool starts over from now, as a new one. */
+          /*
+           * More landed than a step may join to what is known: the pool's list starts over from now, and its older pages
+           * walk back through the day to what is known — its stored rows stay, and its day is open until then.
+           */
           work.reset = true;
           begin(run, false);
         }
@@ -448,7 +662,8 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
         return { pool: tx.pool, ...moment, state: "read", misses: tx.misses, records: recordsOf(moment, events, work.pool) };
       }
     } catch {
-      /* Counted below. */
+      /* The node failed, not the transaction: what the step's back-off counts. Counted below too. */
+      busy += 1;
     }
     report.lost += 1;
     work.refused = true;
@@ -460,6 +675,21 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
    * (`ProStore.day`), the records left where they are; where it cannot count yet, from the records it gives, as before.
    */
   async function count(work: Work): Promise<void> {
+    try {
+      await countDay(work);
+    } catch (error) {
+      /*
+       * The database did not count this pool's day in its time (the busiest pool's can take the longest): the pool keeps
+       * the day counted before and the step goes on — one slow pool once failed every step, and no pool's day moved.
+       */
+      if (!(error instanceof ProStoreUnavailable)) throw error;
+      work.summary = null;
+      report.uncounted += 1;
+      report.failed ??= failedIn(error);
+    }
+  }
+
+  async function countDay(work: Work): Promise<void> {
     const now = clock();
     const address = work.pool.address;
     const since = dayStartOf(now);

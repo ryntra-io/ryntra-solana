@@ -1,3 +1,4 @@
+import { lockOf } from '../../city/lib/command/hold.ts';
 import type { Command } from '../../city/lib/command/parse.ts';
 import { digits, type Same } from '../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
@@ -16,7 +17,7 @@ function paid(amount: string | null, pay: 'SOL' | 'USDC' | null, share: number |
 }
 
 /** What a row under the agent's line says, in the language given: the action and its numbers, nothing technical. */
-export function askLabel(command: Command, lang: Lang): string {
+export function askLabel(command: Command, lang: Lang, now: Date = new Date()): string {
   const w: AskWords = ASK[lang];
   const n = (text: string) => digits(text, lang);
   switch (command.kind) {
@@ -46,8 +47,19 @@ export function askLabel(command: Command, lang: Lang): string {
       return w.earn;
     case 'dollar':
       return w.dollar;
-    case 'launch':
-      return w.launch(command.symbol ? `$${sym(command.symbol)}` : '');
+    case 'launch': {
+      const launch = w.launch(command.symbol ? `$${sym(command.symbol)}` : '');
+      // The multiple and the lock taken — the nearest of the engine's to what was said — are said in the row.
+      return command.hold ? `${launch} · ${n(w.holdAbove(String(command.hold.x), String(lockOf(command.hold.term, now))))}` : launch;
+    }
+    case 'hold':
+    {
+      const coin = sym(command.coin.symbol) || shortAddress(command.coin.mint);
+      const what = command.amount ? `${command.amount} ${coin}` : command.share !== null ? `${command.share}% ${coin}` : coin;
+      return n(w.hold(what, String(command.ask.x), String(lockOf(command.ask.term, now))));
+    }
+    case 'pool':
+      return n(w.pool(`${sym(command.pair[0].symbol)}-${sym(command.pair[1].symbol)}`, command.amount ?? '', command.pro));
     // A regular purchase opens Recurring buys: the row says the coin and the sum with its rhythm, as said.
     case 'instruct': {
       const order = command.instruction;

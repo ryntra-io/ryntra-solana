@@ -5,6 +5,7 @@ import type { HireAsk } from '../crew/read.ts';
 import type { Instruction } from '../instruct/types.ts';
 import { learnAsk } from '../learn/ask.ts';
 import { poolAskOf, withoutPoolWords } from '../launch/pool-ask.ts';
+import { readHold, type HoldAsk, type HoldReading } from './hold.ts';
 import type { LadderAsk } from '../trade/pro-read.ts';
 import { SOL, USDC } from '../trade/tiles.ts';
 
@@ -50,8 +51,18 @@ export type Command =
   | Readonly<{ kind: 'mint'; mint: string }>
   | Readonly<{ kind: 'money'; place: MoneyPlace; send: Readonly<{ to: string | null; amount: string | null; asset: Coin | null }> | null }>
   | Readonly<{ kind: 'earn' }>
-  /** `pool` — the sentence as it was said, when it asks for a launch straight into a pool: the sheet reads the time and the pair from it. */
-  | Readonly<{ kind: 'launch'; symbol: string | null; name: string | null; pool?: string }>
+  /**
+   * `pool` — the sentence as it was said, when it asks for a launch straight into a pool: the sheet reads the time and the pair from it.
+   * `hold` — «… and hold my coins above ×2 until summer»: the form's Conviction switch on, at the multiple and the term said.
+   */
+  | Readonly<{ kind: 'launch'; symbol: string | null; name: string | null; pool?: string; hold?: HoldAsk }>
+  /** «Hold my KITE above ×2 for 6 months»: the coin's «Hold & believe», filled; the person signs there. */
+  | Readonly<{ kind: 'hold'; coin: Coin; ask: HoldAsk; amount: string | null; share: number | null }>
+  /**
+   * «Put 1 SOL into SOL-USDC on DLMM Pro»: a pool of the pair on Earn with the amount in SOL written — DLMM
+   * Pro's own ticket when `pro`, else the pair's best pool. `amount` is SOL only: the tickets take SOL.
+   */
+  | Readonly<{ kind: 'pool'; pair: readonly [Coin, Coin]; amount: string | null; pro: boolean }>
   /** The agent's card: a regular purchase, a limit or a stop read from the sentence — the person signs there. */
   | Readonly<{ kind: 'instruct'; instruction: Instruction }>
   /** What the agent set from sentences, with their state and «Cancel». */
@@ -370,6 +381,12 @@ const POOL_EPOCH = new Date(0);
 export function parse(input: string, book: Book, context: Context = { subject: null }): Command {
   /* «… в пул о 20:00» — where the pool's door is open, its own words are taken out before the coin's name and ticker are read, and kept for the sheet. */
   const said = input.slice(0, COMMAND_MAX).trim();
+  /* «… and hold my coins above ×2 until summer» — the hold clause is taken out first; what is left is read as always. */
+  // A question, the guide's question, a condition or a refusal is never a hold: read as always below.
+  const holdable =
+    !/\?\s*$/u.test(said) && learnAsk(said) === undefined && !tokens(said).some((t, at) => IF.test(t.text) || NOT.test(t.text) || (at === 0 && QUESTION.test(t.text)));
+  const held = holdable ? readHold(said) : null;
+  if (held) return holdCommand(held, said, book, context);
   if (context.pools === true && poolAskOf(said, POOL_EPOCH).asked) {
     const plain = withoutPoolWords(said);
     if (plain && !poolAskOf(plain, POOL_EPOCH).asked) {
@@ -398,6 +415,11 @@ export function parse(input: string, book: Book, context: Context = { subject: n
   const unsure = shouted(text) && list.some((t) => findCoin(t, book) === null && book.coins.some((c) => bare(c.symbol) === t.text.toUpperCase()));
   const unknown = unsure || list.some((token) => !known(token, book));
   const subject = unknown ? null : context.subject;
+
+  // «Put 1 SOL into SOL-USDC on DLMM Pro», «поклади 1 SOL у пул Pro SOL-USDC»: a pool of the pair, before any other verb
+  // the words share («deposit» is a top-up, «stake» is Earn's): the pair written as one word names it.
+  const deposit = poolDeposit(list, book, nums);
+  if (deposit) return deposit;
 
   // A limit or a stop names its window even beside «buy» or «sell»: «limit buy JUP 0.8», «sell JUP stop 0.8».
   if (verbs.has('stop') || verbs.has('limit')) {
@@ -458,6 +480,80 @@ export function parse(input: string, book: Book, context: Context = { subject: n
     if (BASE58.test(raw)) return { kind: 'mint', mint: raw };
   }
   return { kind: 'ask', question };
+}
+
+/** «Hold», «keep» on a coin the clause does not name: the coin on screen — «hold them», «тримай їх», «hold my coins». */
+const POINTING = /^(them|it|its|coins|tokens|bag|монети|монет|токени|їх|її|його|это|их|мої|my|мій|моя|моє|свої|мои)$/u;
+
+/**
+ * The hold clause read (`./hold.ts`) as the line's command: with a launch said beside it, the launch with the
+ * Conviction switch on; alone, the coin it names — or the coin on screen when it points at it — on «Hold & believe».
+ * Anything else said beside it, or a coin the city does not know, is a question for Ryntra: never another coin's hold.
+ */
+function holdCommand(held: HoldReading, question: string, book: Book, context: Context): Command {
+  // What the clause holds — «my coins», «мої KITE», «them» — is only pointing words, a term, or one coin: «keep an eye on
+  // KITE above 2x» or «keep the price above 2x» are not a hold of anyone's coins.
+  const words = tokens(held.what).filter((t) => !FILLER.has(t.text) || findCoin(t, book) !== null);
+  const strange = (t: Token, own: readonly string[]) => !POINTING.test(t.text) && !TERMISH.test(t.text) && !SHARE.some(([pattern]) => pattern.test(t.text)) && !own.includes(t.text);
+  if (held.rest) {
+    const inner = parse(held.rest, book, context);
+    if (inner.kind !== 'launch') return { kind: 'ask', question };
+    // Beside a launch the coins held are the launch's own: «my coins», or its ticker or name — never another coin's.
+    const own = [inner.symbol, inner.name].filter((w): w is string => Boolean(w)).map((w) => w.toLowerCase().replace(/^\$+/u, ''));
+    if (words.some((t) => strange({ raw: t.raw, text: t.text.replace(/^\$+/u, '') }, own))) return { kind: 'ask', question };
+    return { ...inner, hold: held.ask };
+  }
+  const coins = words.map((t) => findCoin(t, book) ?? (BASE58.test(t.raw) ? ({ mint: t.raw, symbol: '', name: '', icon: null, tower: false } as Coin) : null));
+  const named = coins.filter((coin): coin is Coin => coin !== null);
+  if (named.length > 1 || words.some((t, at) => coins[at] === null && strange(t, []))) return { kind: 'ask', question };
+  const pointing = tokens(held.what).some((t) => POINTING.test(t.text));
+  const coin = named[0] ?? (context.subject && pointing ? context.subject : null);
+  if (!coin || isBase(coin)) return { kind: 'ask', question };
+  // How many of the coin go in (a holder names the amount): «hold 1000 KITE», «тримай половину моїх KITE»;
+  // a number before the coin itself only — «for 6 months» is the term's.
+  const list = tokens(held.what);
+  const count = numbers(list, book).find((n) => n.value !== null && n.unit === 'coin' && n.coin === coin.mint);
+  const share = count ? null : shareIn(list, []);
+  return { kind: 'hold', coin, ask: held.ask, amount: count?.value ?? null, share };
+}
+
+/** The words of a term said inside the clause: «hold my KITE for 6 months above 2x». */
+const TERMISH = /^(for|на|протягом|впродовж|until|till|до|\d+|a|one|half|пів|півроку|months?|mo|міс\p{L}*|years?|рік|року|років|weeks?|тиж\p{L}*|quarter|квартал)$/u;
+/** «Put», «add», «deposit», «поклади», «додай», «внеси»: what is said of money going into a pool. */
+const PUT = /^(put|add|deposit|provide|supply|lp|поклади|покласти|покладу|додай|додати|внеси|внести|вклади|вкласти|закинь|положи|положить|добавь|внеси)$/u;
+/** A pair as one word: «SOL-USDC», «$JUP/SOL». */
+const PAIR = /^\$?([A-Za-z0-9]{2,12})[-/]\$?([A-Za-z0-9]{2,12})$/u;
+const POOL_WORD = /^(pool|pools|пул|пулу|пулі|пул\p{L}*|liquidity|ліквідн\p{L}*)$/u;
+/** Another way for the money: out of a pool, a trade, a send — never a deposit. */
+const OTHER_WAY = /^(remove|withdraw|take|out|exit|leave|close|swap|buy|sell|send|transfer|виведи|вивести|забери|забрати|вийди|вийти|закрий|обміняй|купи|купити|продай|продати|надішли|watchlist|список)$/u;
+
+/**
+ * «Put 1 SOL into SOL-USDC on DLMM Pro», «add 1 SOL to the SOL-USDC pool», «поклади 1 SOL у пул Pro SOL-USDC»: the
+ * pair's pool on Earn, the amount in SOL written (the tickets take SOL; dollars or another coin are left for the person).
+ * DLMM Pro when the sentence says «Pro»; otherwise the pair's best pool. Null without a word that puts money in and a
+ * pair the city knows both coins of.
+ */
+function poolDeposit(list: readonly Token[], book: Book, nums: readonly Num[]): Command | null {
+  // Money going in is said with its own word, into a pool or DLMM Pro or with SOL said: «remove 1 SOL from the SOL-USDC
+  // pool», «swap … in the pool» or «add JUP-SOL to my watchlist» are not this.
+  if (!list.some((t) => PUT.test(t.text)) || list.some((t) => OTHER_WAY.test(t.text))) return null;
+  const pooled = list.some((t) => POOL_WORD.test(t.text) || t.text === 'pro');
+  if (!pooled && !nums.some((n) => n.value !== null && n.unit === 'SOL')) return null;
+  let pair: [Coin, Coin] | null = null;
+  for (const token of list) {
+    const written = PAIR.exec(token.raw);
+    if (!written) continue;
+    const a = findCoin({ raw: written[1]!.toUpperCase(), text: written[1]!.toLowerCase() }, book);
+    const b = findCoin({ raw: written[2]!.toUpperCase(), text: written[2]!.toLowerCase() }, book);
+    if (!a || !b || a.mint === b.mint) return null;
+    pair = [a, b];
+    break;
+  }
+  if (!pair) return null;
+  // «Pro», «DLMM Pro»; in Ukrainian «про» is also «about», so only right after «пул».
+  const pro = list.some((t, at) => t.text === 'pro' || (t.text === 'про' && /^пул\p{L}*$/u.test(list[at - 1]?.text ?? '')));
+  const sol = nums.find((n) => n.value !== null && n.unit === 'SOL');
+  return { kind: 'pool', pair, amount: sol?.value ?? null, pro };
 }
 
 /** A price said after «at»: dollars, unless it was said in SOL or another coin — then none is written, never as dollars. */
@@ -592,6 +688,11 @@ export type Gates = Readonly<{
   pilot?: boolean;
   /** Ladders in the coin's window: the window's switch, over trading's. */
   ladder?: boolean;
+  /**
+   * «Hold my coins above ×N»: the Conviction Pool's screens stand — the launch form's switch and the coin's
+   * «Hold & believe». Shut — a launch said with it opens as a plain launch, and a hold alone goes to Ryntra.
+   */
+  hold?: boolean;
 }>;
 
 /**
@@ -609,8 +710,16 @@ export function fit(command: Command, gates: Gates): Command | null {
       return gates.money ? command : null;
     case 'earn':
       return gates.earn ? command : null;
-    case 'launch':
-      return gates.launch ? command : null;
+    case 'launch': {
+      if (!gates.launch) return null;
+      if (!command.hold || gates.hold === true) return command;
+      const { hold: _shut, ...plain } = command;
+      return plain;
+    }
+    case 'hold':
+      return gates.hold === true && gates.trade ? command : null;
+    case 'pool':
+      return gates.earn ? command : null;
     case 'instruct':
     case 'instructions':
       return gates.instruct === true ? command : null;
@@ -659,6 +768,10 @@ export function keyOf(command: Command): string {
       return `order:${command.mode}:${command.coin.mint}`;
     case 'mint':
       return `mint:${command.mint}`;
+    case 'hold':
+      return `hold:${command.coin.mint}`;
+    case 'pool':
+      return `pool:${command.pro ? 'pro' : 'any'}:${command.pair[0].mint}:${command.pair[1].mint}`;
     case 'instruct':
       return `instruct:${command.instruction.kind}:${command.instruction.coin?.mint ?? ''}`;
     case 'money':

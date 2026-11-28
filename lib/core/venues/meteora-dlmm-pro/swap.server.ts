@@ -31,7 +31,7 @@
 
 import { CollectFeeMode, PoolExtension, decodeTicksFromData, isSupportExtension, type DlmmProClient, type QuoteExactInResult } from "@meteora-ag/dlmm-pro-sdk";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, type TransactionInstruction } from "@solana/web3.js";
 import BN from "bn.js";
 
 import type { Address } from "../../contracts.ts";
@@ -45,6 +45,12 @@ import { DLMM_PRO_UNITS, bpsOf, keyOf, minimumAfterSlippage, rawOf, seal, unitsO
 export const MAX_SLIPPAGE_BPS = 5_000;
 /** How far a quote's walk is widened before the pool is said to have too little: tick arrays, 32 bytes of the message each. */
 export const QUOTE_TICK_ARRAYS = [3, 6, 10] as const;
+/**
+ * The walk of a swap inside one Zap transaction, narrowest first — two arrays (the price's and the next one
+ * the swap goes into) are 64 bytes fewer than the usual three, the difference between a Zap that fits a message and one
+ * that does not. A walk the price leaves before landing fails the whole transaction, never half of it.
+ */
+export const ZAP_QUOTE_TICK_ARRAYS = [2, 3, 6, 10] as const;
 
 export type DlmmProSwapRequest = Readonly<{
   pool: Address;
@@ -116,7 +122,7 @@ export function createDlmmProSwap(context: DlmmProContext) {
     return isPayableTokenAccount(await connection.getAccountInfo(account, "confirmed"), mint, program) ? account : null;
   }
 
-  async function quoted(request: DlmmProSwapRequest) {
+  async function quoted(request: DlmmProSwapRequest, widths: readonly number[] = QUOTE_TICK_ARRAYS) {
     const amount = rawOf(request.amountInRaw, "The amount");
     if (amount <= 0n) throw new DlmmProRefusal("AMOUNT_ZERO", "The amount is zero.");
     const slippageBps = bpsOf(request.slippageBps, "The slippage", 0, MAX_SLIPPAGE_BPS);
@@ -134,7 +140,7 @@ export function createDlmmProSwap(context: DlmmProContext) {
     const referral = await referralAccount(feeMint, feeProgram);
 
     let answer: Awaited<ReturnType<DlmmProClient["pool"]["quoteExactIn"]>> | null = null;
-    for (const maxTickArrays of QUOTE_TICK_ARRAYS) {
+    for (const maxTickArrays of widths) {
       answer = await client.pool.quoteExactIn({ pool: poolKey, inputAmount: new BN(amount.toString()), swapForY, hasReferral: referral !== null, swapper: wallet, maxTickArrays });
       /* Spent whole, or the walk ended before its limit: more arrays would add nothing. */
       if (answer.quote.amountLeft.isZero() || answer.tickArrays.length < maxTickArrays) break;
@@ -190,38 +196,45 @@ export function createDlmmProSwap(context: DlmmProContext) {
     return refusing(async () => (await quoted(request)).quote);
   }
 
+  /** The swap's instructions as the SDK builds them from a quote made now, and their compute ceiling. */
+  async function assembled(request: DlmmProSwapRequest, widths: readonly number[] = QUOTE_TICK_ARRAYS) {
+    const fresh = await quoted(request, widths);
+    const { pool, wallet, swapForY } = fresh;
+    const inputProgram = tokenProgramOf(swapForY ? pool.tokenXFlag : pool.tokenYFlag);
+    const sdk = await clientPastDust(context, [wallet], [
+      { mint: pool.tokenXMint, program: tokenProgramOf(pool.tokenXFlag) },
+      { mint: pool.tokenYMint, program: tokenProgramOf(pool.tokenYFlag) },
+    ]);
+    const built = await sdk.pool.swap({
+      pool: fresh.poolKey,
+      tokenXMint: pool.tokenXMint,
+      tokenYMint: pool.tokenYMint,
+      user: wallet,
+      swapForY,
+      tickArrays: fresh.answer.tickArrays,
+      tickArrayBitmapExtension: fresh.answer.tickArrayBitmapExtension,
+      referral: fresh.referral,
+      parameters: { inputAmount: new BN(fresh.quote.amountInRaw), minimumOutputAmount: new BN(fresh.quote.minimumOutRaw) },
+    });
+    /*
+     * The ceiling follows the ticks somebody stands on between the pool's price now and the price the quote ends at —
+     * read off the walk's own tick arrays — with a few to spare for ticks stood on before the swap lands; never more
+     * than those arrays can hold. A read that fails throws: a ceiling is not guessed.
+     */
+    const [low, high] = [Math.min(pool.tickCurrentId, fresh.quote.tickAfter) - pool.tickSpacing, Math.max(pool.tickCurrentId, fresh.quote.tickAfter) + pool.tickSpacing];
+    const withReward = isSupportExtension(pool.extensions, PoolExtension.LiquidityMining);
+    const walked = fresh.answer.tickArrays.length ? await connection.getMultipleAccountsInfo(fresh.answer.tickArrays, "confirmed") : [];
+    const stoodOn = walked.reduce((count, info) => (info && info.owner.equals(client.program.programId) ? count + decodeTicksFromData(Buffer.from(info.data), withReward).filter((tick) => tick.tickId >= low && tick.tickId <= high).length : count), 0);
+    const crossed = Math.min(stoodOn + Math.max(DLMM_PRO_UNITS.swap.spareTicks, Math.ceil(stoodOn / 4)), TICKS_PER_ARRAY * fresh.answer.tickArrays.length);
+    const units = unitsOf(DLMM_PRO_UNITS.swap.base, DLMM_PRO_UNITS.swap.perArray, fresh.answer.tickArrays.length, DLMM_PRO_UNITS.swap.perTick * crossed + (fresh.referral ? DLMM_PRO_UNITS.swap.referral : 0) + 2 * DLMM_PRO_UNITS.tokenAccount);
+    return { fresh, built, units, inputProgram };
+  }
+
   /** The unsigned swap, built from a quote made now. Refuses a wallet that does not hold the amount. */
   async function build(request: DlmmProSwapRequest, options: SealOptions = {}): Promise<DlmmProSwapBuild> {
     return refusing(async () => {
-      const fresh = await quoted(request);
+      const { fresh, built, units, inputProgram } = await assembled(request);
       const { pool, wallet, inputMint, swapForY } = fresh;
-      const inputProgram = tokenProgramOf(swapForY ? pool.tokenXFlag : pool.tokenYFlag);
-      const sdk = await clientPastDust(context, [wallet], [
-        { mint: pool.tokenXMint, program: tokenProgramOf(pool.tokenXFlag) },
-        { mint: pool.tokenYMint, program: tokenProgramOf(pool.tokenYFlag) },
-      ]);
-      const built = await sdk.pool.swap({
-        pool: fresh.poolKey,
-        tokenXMint: pool.tokenXMint,
-        tokenYMint: pool.tokenYMint,
-        user: wallet,
-        swapForY,
-        tickArrays: fresh.answer.tickArrays,
-        tickArrayBitmapExtension: fresh.answer.tickArrayBitmapExtension,
-        referral: fresh.referral,
-        parameters: { inputAmount: new BN(fresh.quote.amountInRaw), minimumOutputAmount: new BN(fresh.quote.minimumOutRaw) },
-      });
-      /*
-       * The ceiling follows the ticks somebody stands on between the pool's price now and the price the quote ends at —
-       * read off the walk's own tick arrays — with a few to spare for ticks stood on before the swap lands; never more
-       * than those arrays can hold. A read that fails throws: a ceiling is not guessed.
-       */
-      const [low, high] = [Math.min(pool.tickCurrentId, fresh.quote.tickAfter) - pool.tickSpacing, Math.max(pool.tickCurrentId, fresh.quote.tickAfter) + pool.tickSpacing];
-      const withReward = isSupportExtension(pool.extensions, PoolExtension.LiquidityMining);
-      const walked = fresh.answer.tickArrays.length ? await connection.getMultipleAccountsInfo(fresh.answer.tickArrays, "confirmed") : [];
-      const stoodOn = walked.reduce((count, info) => (info && info.owner.equals(client.program.programId) ? count + decodeTicksFromData(Buffer.from(info.data), withReward).filter((tick) => tick.tickId >= low && tick.tickId <= high).length : count), 0);
-      const crossed = Math.min(stoodOn + Math.max(DLMM_PRO_UNITS.swap.spareTicks, Math.ceil(stoodOn / 4)), TICKS_PER_ARRAY * fresh.answer.tickArrays.length);
-      const units = unitsOf(DLMM_PRO_UNITS.swap.base, DLMM_PRO_UNITS.swap.perArray, fresh.answer.tickArrays.length, DLMM_PRO_UNITS.swap.perTick * crossed + (fresh.referral ? DLMM_PRO_UNITS.swap.referral : 0) + 2 * DLMM_PRO_UNITS.tokenAccount);
       const sealed = await seal({ connection, wallet, instructions: built.tx.instructions, units, options });
       /* What the swap pays out arrives in the wallet's account of the other coin: one that is there and frozen takes nothing. */
       const outputMint = swapForY ? pool.tokenYMint : pool.tokenXMint;
@@ -231,7 +244,21 @@ export function createDlmmProSwap(context: DlmmProContext) {
     });
   }
 
-  return { quote, build, referralAccount };
+  /**
+   * The program's own swap instruction alone, from a quote made now, with Ryntra's referral where its account
+   * exists: for a build that does its own token-account plumbing around it (Meteora's Zap, which wraps the SOL first and
+   * reads what the swap paid through its ledger). Its ceiling counts the swap's walk, not the accounts the SDK would open.
+   */
+  async function instructionOf(request: DlmmProSwapRequest, widths: readonly number[] = QUOTE_TICK_ARRAYS): Promise<Readonly<{ quote: DlmmProQuote; instruction: TransactionInstruction; units: number }>> {
+    return refusing(async () => {
+      const { fresh, built, units } = await assembled(request, widths);
+      const own = built.tx.instructions.filter((ix) => ix.programId.equals(client.program.programId));
+      if (own.length !== 1) throw new DlmmProRefusal("FAILED", "The swap was not built as one call of the program.");
+      return { quote: fresh.quote, instruction: own[0]!, units: units - 2 * DLMM_PRO_UNITS.tokenAccount };
+    });
+  }
+
+  return { quote, build, instructionOf, referralAccount };
 }
 
 export type DlmmProSwap = ReturnType<typeof createDlmmProSwap>;

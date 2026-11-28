@@ -2,8 +2,10 @@ import { digits } from '../../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../../city/lib/i18n/langs.ts';
 import { weightOf, type CheckedRow, type Issue } from '../../../lib/privacy/payouts/check.ts';
 import { chargesFee, feePercent, type FeeRule } from '../../../lib/privacy/payouts/fee.ts';
-import { privateNetwork } from '../../../lib/privacy/network.ts';
+import { RING_SOL, privateNetwork } from '../../../lib/privacy/network.ts';
 import type { ReportWords } from '../../../lib/privacy/ledger/ledger.ts';
+import { PAY_COINS, type PayCoin } from '../../../lib/privacy/payouts/list.ts';
+import type { SendCoin } from '../private/send-view.ts';
 
 /**
  * «Payouts» as data: when the tab stands, what each line of the list shows, the report's words. Pure — the
@@ -26,7 +28,7 @@ export function feeText(w: FeeWords, rule: FeeRule, fee: bigint, signatures: num
 }
 
 /** What a line shows first: what stops it, then what to look at again, then what is only said. */
-const ORDER: readonly Issue[] = ['who', 'address', 'amount', 'coin', 'self', 'small', 'duplicate', 'noPrivate', 'new'];
+const ORDER: readonly Issue[] = ['who', 'address', 'solName', 'finding', 'noName', 'unchecked', 'amount', 'coin', 'mixed', 'self', 'lookalike', 'nameMismatch', 'onlyPrivate', 'small', 'duplicate', 'noPrivate', 'new'];
 
 export function shownIssue(row: Pick<CheckedRow, 'issues'>): Issue | null {
   return ORDER.find((issue) => row.issues.includes(issue)) ?? null;
@@ -64,3 +66,14 @@ export function reportName(at: number): string {
 /** A list file the person picks is read as text only when it is one: small, and a list's kind. */
 export const LIST_FILE_MAX_BYTES = 256 * 1024;
 export const LIST_FILE_ACCEPT = '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values';
+
+/**
+ * The coins a payout pays in: what the private balance holds, as «Send» reads them (`sendCoins`), SOL always
+ * among them — a list in SOL is checked even before the balance holds any, and the plan says what it is short.
+ */
+export function payCoins(held: readonly SendCoin[]): PayCoin[] {
+  const out: PayCoin[] = held.map((c) => ({ symbol: c.symbol.toUpperCase(), mint: c.mint, decimals: c.decimals }));
+  if (!out.some((c) => c.mint === RING_SOL)) out.unshift(PAY_COINS[0]);
+  // Two coins under one symbol cannot be told apart in a list: only the first (SOL, then the most held) is read by it.
+  return out.filter((c, i) => out.findIndex((o) => o.symbol === c.symbol) === i);
+}

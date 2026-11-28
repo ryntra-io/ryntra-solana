@@ -10,8 +10,8 @@ import { STOCK_BAND } from '@/lib/privacy/stocks/band';
 import { backCoinOf, splitIncome } from '@/lib/privacy/stocks/plan';
 import { useStockPrivate } from '@/lib/privacy/stocks/useStockPrivate';
 import { useStockPoolFacts } from '@/terminal/stocks/useStockPoolFacts';
-import { Info, PrivacyBand, PrivacyToggle, Quiet, privateModeOpen, usePrivateMode } from '@/terminal/ui';
-import { STOCK_SCOPE, type ShownFlow } from './PrivateStockBuy';
+import { Info, PrivacyBand, Quiet, privateModeOpen, usePrivateHere, usePrivateMode } from '@/terminal/ui';
+import type { ShownFlow } from './PrivateStockBuy';
 import { flowLine, incomeClaimOf, type ReviewLike, type Units } from './view';
 import { PRIVATE_STOCK } from './words';
 import t from '@/terminal/coin/ticket.module.css';
@@ -19,9 +19,6 @@ import x from './private.module.css';
 
 /** A side of a position as the position's ticket names it: the coin, its ticker, its unclaimed fees in its own unit. */
 export type IncomeSideView = Readonly<{ mint: string; symbol: string; unclaimed: number }>;
-
-/** A stand's toggle shows its state and changes nothing. */
-const standToggle = () => undefined;
 
 /** The network the pool's engine builds its Review for. */
 const POOL_CHAIN = 'solana:mainnet';
@@ -32,10 +29,10 @@ const BACK_DECIMALS = { sol: 9, usdc: 6 } as const;
 /**
  * Whether a position's ticket offers «Fees to private balance»: the build has the private mode, one side of the pool is
  * SOL or USDC and the other a checked stock; and whether the person turned it on. The stock's facts are read only where
- * the pool has such a pair.
+ * the pool has such a pair. «Turned on» is the terminal's one mode — the header's switch.
  */
 export function usePrivateIncome(xMint: string, yMint: string): Readonly<{ offered: boolean; on: boolean }> {
-  const [mode] = usePrivateMode(STOCK_SCOPE);
+  const [mode] = usePrivateMode();
   const xBack = backCoinOf(xMint) !== null;
   const yBack = backCoinOf(yMint) !== null;
   const pair = privateModeOpen() && xBack !== yBack;
@@ -59,8 +56,9 @@ export function startPrivateIncome(review: ReviewLike, xMint: string, yMint: str
 }
 
 /**
- * «Fees to private balance» in a stock pool's position ticket, above its one amber button: the toggle
- * «Public ⇄ Private» on its own row; with «Private» on, the band «what others see» for a deposit (all four seen) and its
+ * «Fees to private balance» in a stock pool's position ticket, above its one amber button, while the terminal
+ * is private (the header's one switch; it stands whenever the ticket offers it, so the header knows this
+ * screen goes private): the band «what others see» for a deposit (all four seen) and its
  * one line, «i» saying that only SOL and USDC fees go private and the stock's part stays in the wallet; that part, in one
  * line, when the position has any; where the fees are after the press, from the chain; and one quiet «Return to private
  * balance» only when a break left them on the wallet. The button is the ticket's own. `shown` — a stand's flow in place
@@ -85,42 +83,38 @@ export function PrivateIncomePart({ x: xs, y: ys, review, on, shown }: { x: Inco
   const claim = incomeClaimOf(review, xs.mint, ys.mint, POOL_CHAIN);
   const back = claim ? splitIncome(claim.shown).back : null;
   const stock = backCoinOf(xs.mint) === null ? xs : ys;
+  // The ticket offers the private income: this screen has a private path while it stands.
+  usePrivateHere(!shown);
+
   const line = on ? flowLine('income', state, w, incomeUnits(symbol), { back }) : null;
+  if (!on) return null;
   return (
-    <div className={x.part} data-private-income={on ? 'private' : 'open'}>
-      <div className={x.mode}>
-        {/* A stand holds the toggle with its own state; a ticket's toggle is the remembered mode itself. */}
-        <PrivacyToggle scope={STOCK_SCOPE} {...(shown ? { on, onChange: standToggle } : {})} />
+    <div className={x.part} data-private-income="private">
+      <PrivacyBand action={STOCK_BAND.income} />
+      <div className={x.line}>
+        <span className={t.note} data-tone="info">
+          {w.incomeSeen}
+        </span>
+        <Info label={w.incomeLabel}>
+          <span className={x.how}>
+            <span>{w.incomeWhy}</span>
+          </span>
+        </Info>
       </div>
-      {on ? (
-        <>
-          <PrivacyBand action={STOCK_BAND.income} />
-          <div className={x.line}>
-            <span className={t.note} data-tone="info">
-              {w.incomeSeen}
-            </span>
-            <Info label={w.incomeLabel}>
-              <span className={x.how}>
-                <span>{w.incomeWhy}</span>
-              </span>
-            </Info>
-          </div>
-          {stock.unclaimed > 0 ? (
-            <p className={t.note} data-tone="info">
-              {w.incomeStays(num(stock.unclaimed, { maximumFractionDigits: 6 }, lang), stock.symbol)}
-            </p>
-          ) : null}
-          {line ? (
-            <p className={t.note} data-tone={line.tone} role={line.tone === 'error' ? 'alert' : 'status'}>
-              {line.text}
-            </p>
-          ) : null}
-          {state.flow === 'income' && where?.place === 'wallet' && (connection || shown) ? (
-            <Quiet full disabled={state.stage !== null} onClick={() => connection && void useStockPrivate.getState().giveBack(connection.wallet, connection.address)}>
-              {w.giveBack}
-            </Quiet>
-          ) : null}
-        </>
+      {stock.unclaimed > 0 ? (
+        <p className={t.note} data-tone="info">
+          {w.incomeStays(num(stock.unclaimed, { maximumFractionDigits: 6 }, lang), stock.symbol)}
+        </p>
+      ) : null}
+      {line ? (
+        <p className={t.note} data-tone={line.tone} role={line.tone === 'error' ? 'alert' : 'status'}>
+          {line.text}
+        </p>
+      ) : null}
+      {state.flow === 'income' && where?.place === 'wallet' && (connection || shown) ? (
+        <Quiet full disabled={state.stage !== null} onClick={() => connection && void useStockPrivate.getState().giveBack(connection.wallet, connection.address)}>
+          {w.giveBack}
+        </Quiet>
       ) : null}
     </div>
   );

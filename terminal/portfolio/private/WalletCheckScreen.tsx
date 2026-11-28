@@ -6,6 +6,7 @@ import { useWallet } from '@/city/lib/trade/wallet';
 import {
   declaredVersions,
   deviceOf,
+  keysDeclined,
   keysFromAnswer,
   keysLine,
   keysRequest,
@@ -13,6 +14,7 @@ import {
   recordVerdict,
   reportText,
   sameBytes,
+  signedFits,
   signsV1,
   v1Line,
   type CheckReport,
@@ -22,9 +24,9 @@ import {
 import type { Ctx } from '@/lib/privacy/flows';
 import { PRIVATE_TEST, explorerUrl } from '@/lib/privacy/network';
 import { loadPrivate } from '@/lib/privacy/sdk.client';
-import { signMessageBytes, walletFeatures, walletSigner } from '@/lib/privacy/wallet.client';
+import { keysAnswerBytes, walletFeatures, walletSigner } from '@/lib/privacy/wallet.client';
 import { connectWallet } from '@/terminal/shell/Wallet';
-import { Action, ActionBody, Chip, Kick, Page, PageHead, Panel, Quiet } from '@/terminal/ui';
+import { Action, ActionBody, Chip, Info, Kick, Page, PageHead, Panel, Quiet, cx } from '@/terminal/ui';
 import { PRIVATE } from './words';
 import s from './private.module.css';
 
@@ -72,7 +74,7 @@ function lines(report: CheckReport, w: Words) {
     keys.line === 'yes'
       ? w.check1Yes
       : keys.line === 'no'
-        ? { 'no-sign': w.check1NoSign, changed: w.check1Changed, differs: w.check1Differs }[keys.why ?? 'no-sign']
+        ? { 'no-sign': w.check1NoSign, changed: w.check1Changed, differs: w.check1Differs, declined: w.check1Declined }[keys.why ?? 'no-sign']
         : keys.line === 'refused'
           ? w.refusedWith(report.keys.refused ?? '')
           : w.notChecked;
@@ -122,7 +124,7 @@ export function WalletCheckScreen() {
   const features = connection ? walletFeatures(connection.wallet) : null;
   const versions = features ? declaredVersions(features.signTransaction) : null;
   const report: CheckReport | null = connection
-    ? { wallet: connection.wallet, address: connection.address, device: 'desktop', versions, signMessage: features?.signMessage ?? false, keys, v1, registry }
+    ? { wallet: connection.wallet, address: connection.address, device: 'desktop', versions, signMessage: features?.signMessage ?? false, deriveSeed: features?.deriveSeed ?? false, keys, v1, registry }
     : null;
 
   async function run(kind: Busy, act: (ctx: Ctx) => Promise<void>) {
@@ -142,13 +144,14 @@ export function WalletCheckScreen() {
   async function askOnce({ sdk, client }: Ctx, owner: string, wallet: string, request: Uint8Array) {
     let answer;
     try {
-      answer = await signMessageBytes(wallet, owner, request);
+      answer = await keysAnswerBytes(wallet, owner, request);
     } catch (failure) {
-      setKeys((was) => ({ ...was, refused: said(failure) }));
+      // The wallet's own refusal is a «no», not a cancel — the owner's matrix says which.
+      setKeys((was) => ({ ...was, refused: said(failure), declined: keysDeclined(failure) }));
       return null;
     }
     if (!answer) return null;
-    const kept = sameBytes(answer.signedMessage, request);
+    const kept = signedFits(answer.signedMessage, request, answer.signature);
     const valid: Verdict = (await sdk.verifySignature(await sdk.getPublicKeyFromAddress(owner), answer.signature, request)) ? 'yes' : 'no';
     const got = keysFromAnswer(sdk, client.proofService, owner, request, answer);
     const found = got.ok ? publicOf(got.keys) : null;
@@ -243,26 +246,25 @@ export function WalletCheckScreen() {
   return (
     <Page data-screen="private-check">
       <PageHead title={w.checkTitle} mark={PRIVATE_TEST ? <Chip>{w.net}</Chip> : undefined} />
-      <ActionBody
-        sideLabel={w.howTitle}
-        side={
-          <Panel gap={10} edge label={w.howTitle}>
-            <ul className={s.howList}>
-              <li>{w.checkHow1}</li>
-              <li>{PRIVATE_TEST ? w.checkHow2 : w.checkHow2Real}</li>
-              <li>{w.checkHow3}</li>
-            </ul>
-          </Panel>
-        }
-      >
+      <ActionBody>
         <Panel tone="hi" gap={16} edge label={w.checkTitle}>
-          <p className={s.line}>{PRIVATE_TEST ? w.checkLine : w.checkLineReal}</p>
+          {/* How each check works stays behind the «i»: on the screen — one line and the three checks. */}
+          <div className={s.row}>
+            <p className={cx(s.line, s.grow)}>{PRIVATE_TEST ? w.checkLine : w.checkLineReal}</p>
+            <Info label={w.howTitle}>
+              <ul className={s.howList}>
+                <li>{w.checkHow1}</li>
+                <li>{PRIVATE_TEST ? w.checkHow2 : w.checkHow2Real}</li>
+                <li>{w.checkHow3}</li>
+              </ul>
+            </Info>
+          </div>
           {!connection || !report || !said3 ? (
             <Action onClick={connectWallet}>{w.connect}</Action>
           ) : (
             <>
               <Check name={w.check1} result={said3.keys.text} tone={said3.keys.tone}>
-                <Quiet disabled={busy !== null || !report.signMessage} aria-busy={busy === 'keys' || undefined} onClick={() => void checkKeys()}>
+                <Quiet disabled={busy !== null || !(report.signMessage || report.deriveSeed)} aria-busy={busy === 'keys' || undefined} onClick={() => void checkKeys()}>
                   {label('keys', w.check1Do)}
                 </Quiet>
               </Check>

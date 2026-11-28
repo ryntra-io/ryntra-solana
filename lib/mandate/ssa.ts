@@ -319,14 +319,19 @@ export function compileInner(instructions: readonly TransactionInstruction[]): R
  * The agent's trade: inner instructions executed through `policy`, signed by its one signer. `constraintIndices` names,
  * for each inner instruction, which of the policy's constraints it claims to meet; the program checks exactly that one.
  */
-export function policyExecuteInstruction(input: Readonly<{ policy: PublicKey; signer: PublicKey; instructions: readonly TransactionInstruction[]; constraintIndices: readonly number[] }>): TransactionInstruction {
+export function policyExecuteInstruction(
+  input: Readonly<{ policy: PublicKey; signer: PublicKey; instructions: readonly TransactionInstruction[]; constraintIndices: readonly number[]; accountIndex?: number }>,
+): TransactionInstruction {
   if (input.constraintIndices.length !== input.instructions.length) throw new Error("one constraint index per inner instruction");
+  /* The income policy acts for a vault of its own; every other policy of the mandate, for the budget's (0). */
+  const index = input.accountIndex ?? 0;
+  if (!Number.isInteger(index) || index < 0 || index > 255) throw new Error("a vault index is 0 to 255");
   const { bytes, accounts } = compileInner(input.instructions);
   const w = new Borsh().raw(DISCRIMINATOR.executeTransactionSyncV2);
-  w.u8(0).u8(1); // accountIndex 0 (the vault), one signer
+  w.u8(index).u8(1); // accountIndex (0 — the budget's vault), one signer
   w.u8(1).u8(1); // SyncPayload::Policy → PolicyPayload::ProgramInteraction
   w.option(Uint8Array.from(input.constraintIndices), (indices) => w.bytes(indices));
-  w.u8(1).u8(0).bytes(bytes); // ProgramInteractionTransactionPayload::SyncTransaction { accountIndex 0, instructions }
+  w.u8(1).u8(index).bytes(bytes); // ProgramInteractionTransactionPayload::SyncTransaction { accountIndex, instructions }
   return new TransactionInstruction({
     programId: SSA_PROGRAM_ID,
     data: w.done(),
@@ -335,10 +340,12 @@ export function policyExecuteInstruction(input: Readonly<{ policy: PublicKey; si
 }
 
 /** The settings signer acting on the vault at once — the person moving her own budget, with no policy and no Ryntra. */
-export function ownerExecuteInstruction(input: Readonly<{ settings: PublicKey; signer: PublicKey; instructions: readonly TransactionInstruction[] }>): TransactionInstruction {
+export function ownerExecuteInstruction(input: Readonly<{ settings: PublicKey; signer: PublicKey; instructions: readonly TransactionInstruction[]; accountIndex?: number }>): TransactionInstruction {
+  const index = input.accountIndex ?? 0;
+  if (!Number.isInteger(index) || index < 0 || index > 255) throw new Error("a vault index is 0 to 255");
   const { bytes, accounts } = compileInner(input.instructions);
   const w = new Borsh().raw(DISCRIMINATOR.executeTransactionSyncV2);
-  w.u8(0).u8(1);
+  w.u8(index).u8(1);
   w.u8(0).bytes(bytes); // SyncPayload::Transaction
   return new TransactionInstruction({
     programId: SSA_PROGRAM_ID,
@@ -355,8 +362,11 @@ export type PolicyExecuteView = Readonly<{
   instructions: readonly Readonly<{ programId: PublicKey; accounts: readonly PublicKey[]; data: Uint8Array }>[];
 }>;
 
-/** The inverse of `policyExecuteInstruction`; throws on any other shape — an owner execution, a settings change, a stray byte. */
-export function readPolicyExecute(input: Readonly<{ programId: PublicKey; keys: readonly PublicKey[]; data: Uint8Array }>): PolicyExecuteView {
+/**
+ * The inverse of `policyExecuteInstruction`; throws on any other shape — an owner execution, a settings change, a stray byte,
+ * or a vault other than `accountIndex` (the budget's, 0, unless the caller names another — the income vault).
+ */
+export function readPolicyExecute(input: Readonly<{ programId: PublicKey; keys: readonly PublicKey[]; data: Uint8Array }>, accountIndex = 0): PolicyExecuteView {
   if (!input.programId.equals(SSA_PROGRAM_ID)) throw new Error("not the smart account program");
   const data = input.data;
   if (!hasDiscriminator(data, DISCRIMINATOR.executeTransactionSyncV2)) throw new Error("not a synchronous execution");
@@ -373,12 +383,12 @@ export function readPolicyExecute(input: Readonly<{ programId: PublicKey; keys: 
     take(4);
     return view.getUint32(at - 4, true);
   };
-  if (u8() !== 0) throw new Error("not the vault's account index");
+  if (u8() !== accountIndex) throw new Error("not the vault's account index");
   const numSigners = u8();
   if (u8() !== 1 || u8() !== 1) throw new Error("not a program-interaction policy payload");
   const constraintIndices = u8() === 1 ? Array.from(take(u32())) : null;
   if (u8() !== 1) throw new Error("not a synchronous policy payload");
-  if (u8() !== 0) throw new Error("not the vault's account index");
+  if (u8() !== accountIndex) throw new Error("not the vault's account index");
   const inner = take(u32());
   if (at !== data.length) throw new Error("bytes after the execution");
   if (input.keys.length < 2 + numSigners) throw new Error("the execution names too few accounts");

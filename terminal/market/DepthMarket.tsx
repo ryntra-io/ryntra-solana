@@ -555,7 +555,8 @@ function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort }
     { id: 'price', key: 'price', head: w.price, min: 96, grow: 1, rank: 1, end: true, cell: (coin) => <b className={d.price}>{coin.price === null ? '—' : priceText(coin.price, lang)}</b> },
     ...moves,
     { id: 'volume', key: 'volume', head: w.volume, min: 76, grow: 0.8, rank: 4, end: true, cell: (coin) => moneyOr(volumeOf(coin, window), lang) },
-    { id: 'mcap', key: 'mcap', head: w.mcap, min: 80, grow: 0.85, rank: 5, end: true, cell: (coin) => moneyOr(coin.mcap, lang) },
+    // A company's token: its supply at its price, not the company's worth — xStocks mint ahead.
+    { id: 'mcap', key: 'mcap', head: kind === 'stock' || kind === 'preipo' ? w.tokenCap : w.mcap, min: 80, grow: 0.85, rank: 5, end: true, cell: (coin) => moneyOr(coin.mcap, lang) },
     { id: 'liquidity', key: 'liquidity', head: w.liquidity, min: 86, grow: 0.85, rank: 7, end: true, cell: (coin) => moneyOr(coin.liquidity, lang) },
     { id: 'holders', key: 'holders', head: w.holders, min: 76, grow: 0.8, rank: 6, end: true, cell: (coin) => countText(coin.holders, lang) },
     {

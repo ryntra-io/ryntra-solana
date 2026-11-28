@@ -72,6 +72,30 @@ export const earnProAnyPool = (env: Env): boolean => env[EARN_PRO_ANY_POOL_ENV]?
 export const EARN_PRO_STOCKS_ENV = "RYNTRA_EARN_PRO_STOCKS";
 export const earnProStocks = (env: Env): boolean => env[EARN_PRO_STOCKS_ENV]?.trim() === "open";
 
+/**
+ * An opening from SOL in **one** transaction, through Meteora's Zap (`zap_in_dlmm_pro`): the swap and the
+ * deposit land together or not at all. Closed unless a deployment sets it to `open` (exactly); closed — or where an
+ * opening does not fit one transaction — the opening is the two transactions it always was. Opening it is a release
+ * with a way back, the operator's own try, then his word.
+ */
+export const EARN_PRO_ZAP_ENV = "RYNTRA_EARN_PRO_ZAP";
+const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+/**
+ * `open` — for every wallet; `wallets:<address>,<address>` — only for the wallets named (the operator's own try on the
+ * live site), closed for everyone else; anything else — closed. An entry that is not an address names nobody.
+ *
+ * `wallet` is the owner the Review's request names — the client says it; nothing here ties it to a session. Nothing
+ * needs to: the bytes are built for that wallet, only its own signature lands them, and the relay checks it. A request
+ * that names a listed wallet it does not hold gets bytes it cannot sign.
+ */
+export function earnProZapOpen(env: Env, wallet: string | null = null): boolean {
+  const value = env[EARN_PRO_ZAP_ENV]?.trim() ?? "";
+  if (value === "open") return true;
+  if (!value.startsWith("wallets:") || wallet === null) return false;
+  const named = value.slice("wallets:".length).split(",").map((entry) => entry.trim()).filter((entry) => ADDRESS.test(entry));
+  return named.includes(wallet);
+}
+
 /** The actions a person's wallet signs here. The first three put money in or give a right; the rest take out or take back. */
 export const EARN_PRO_ACTIONS = ["open", "compound", "care_on", "collect", "leave", "close", "care_off"] as const;
 export type EarnProAction = (typeof EARN_PRO_ACTIONS)[number];

@@ -1,4 +1,5 @@
-import type { EarnBinsAnswer, EarnBinsRent } from '../../../lib/earn-pools/bins.ts';
+import type { EarnBin, EarnBinsAnswer, EarnBinsRent } from '../../../lib/earn-pools/bins.ts';
+import { farFrom, firstDeposit } from '../../../lib/earn-pools/first-deposit.ts';
 import { placedFigure, placesFor, stepSignificant } from '../../ui/figures.ts';
 
 /**
@@ -256,16 +257,24 @@ export function rentView(rent: EarnBinsRent | null, activeId: number, half: numb
   return { pay: back + BigInt(rent.ledgerLamports) * BigInt(ledgers), back, ledgers };
 }
 
-/** From this far the pool's price is said to stand away from the market's: one per cent, or two of the pool's steps. */
-const GAP_FLOOR_PCT = 1;
+/**
+ * How far the pool's price stands from the market's, and whether that is worth a line before the signature: beyond two
+ * of the pool's steps and one per cent, the engine's own bound (`lib/earn-pools/first-deposit.ts`). `held` —
+ * nothing stands at the pool's price as well: no deposit goes in until the price meets the market's.
+ */
+export type GapView = Readonly<{ pct: number; far: boolean; dearer: boolean; held: boolean }>;
 
-export type GapView = Readonly<{ pct: number; far: boolean; dearer: boolean }>;
-
-/** How far the pool's price stands from the market's, and whether that is worth a line before the signature. */
-export function gapView(gapPct: number | null, stepBps: number): GapView | null {
+export function gapView(gapPct: number | null, stepBps: number, empty = false): GapView | null {
   if (gapPct === null || !Number.isFinite(gapPct)) return null;
-  const floor = Math.max(GAP_FLOOR_PCT, (stepBps / 100) * 2);
-  return { pct: Math.abs(gapPct), far: Math.abs(gapPct) >= floor, dearer: gapPct > 0 };
+  const far = farFrom(gapPct, stepBps);
+  return { pct: Math.abs(gapPct), far, dearer: gapPct > 0, held: firstDeposit({ far }, empty) === 'held' };
+}
+
+/** Whether nothing lies on the step the price stands in — no swap can be made at that price; null — the step was not read. */
+export function binsEmpty(bins: readonly Pick<EarnBin, 'offset' | 'x' | 'y'>[] | null): boolean | null {
+  const here = bins?.find((bin) => bin.offset === 0);
+  if (!here) return null;
+  return BigInt(here.x) === 0n && BigInt(here.y) === 0n;
 }
 
 /** A per cent for the eye: «1.37», «0.2», «12» — two places under ten, one under a hundred. */

@@ -160,6 +160,56 @@ export function ticketTabs(o: Readonly<{ venue: DeskVenue; ladder: boolean; trad
   return { tabs, first };
 }
 
+/**
+ * Whether the ticket has a Position tab (`ticketTabs`' `adds`): a position opens here (`way` — `usePositionWay`), a
+ * stock's pool takes two coins here (`stock`), or — while it is not known whether a position opens — the page would
+ * open on it: a pool Earn may add to, a pool that holds nothing, an address that names the tab (`named`), as a waiting
+ * box, never a swap a person starts typing in that then jumps away; elsewhere the tab comes only once it is
+ * known to open. The ticket reads it, and the page reads it before the ticket's code is there. Pure.
+ */
+export function positionAdds(o: Readonly<{ way: 'open' | 'waiting' | 'none'; stock: boolean; venue: DeskVenue; empty: boolean; named: string | null }>): boolean {
+  return o.way === 'open' || o.stock || (o.way === 'waiting' && (o.venue !== 'pro' || o.empty || o.named === 'position'));
+}
+
+/**
+ * How the ticket stands on a phone the moment its code comes — the kind of its frame while it comes and until it stands
+ * (`.ticketHold[data-ticket]`), so the tables under it hold still. It opens on the tab its address
+ * names, else on its first (`useTabInAddress`): a limit order — the ladder's wait, or the ladder itself where the coin's
+ * market is read already (`ladder` — a person opened the coin's ticket on its own page: the ladder comes drawn, as tall
+ * as its width and its language make it, which no frame knows — the tables under it come once it stands); a position not
+ * known to open yet — the tab's own wait; a position that opens — DLMM's form or DLMM Pro's; a swap — alone or under its
+ * tabs, a line taller with a wallet (its balance). `tabs` and `first` — the ticket's as it comes (`ticketTabs`, with the
+ * coin's ladder as its store knows it, before its own read of a stock's pool). No tab — null: the ticket comes as
+ * nothing, and no frame stands for it to come and go. Pure.
+ */
+export type TicketFrame = 'wait' | 'ladder' | 'position' | 'pro-position' | 'swap' | 'swap-wallet' | 'swap-tabs' | 'swap-tabs-wallet';
+
+export function ticketFrameOf(o: Readonly<{ tabs: readonly TicketTab[]; first: TicketTab | null; named: string | null; way: 'open' | 'waiting' | 'none'; venue: DeskVenue; wallet: boolean; ladder: boolean }>): TicketFrame | null {
+  if (o.tabs.length === 0) return null;
+  const opens = o.named !== null && (o.tabs as readonly string[]).includes(o.named) ? (o.named as TicketTab) : o.first;
+  if (opens === 'limit') return o.ladder ? 'ladder' : 'wait';
+  if (opens === 'position') return o.way !== 'open' ? 'wait' : o.venue === 'pro' ? 'pro-position' : 'position';
+  if (o.tabs.length > 1) return o.wallet ? 'swap-tabs-wallet' : 'swap-tabs';
+  return o.wallet ? 'swap-wallet' : 'swap';
+}
+
+/** How long a phone's ticket that came shorter than its frame keeps the frame's height at most, ms (`ticketHold`). */
+export const TICKET_HOLD_MS = 300;
+
+/**
+ * Whether the phone's ticket keeps its frame's height (`hold`) or stands as tall as it is (`stand`). While
+ * its code comes, and where it did not come (its «Try again», as tall as its wait) — held. Once it came: held while it
+ * is shorter than its frame, for at most `TICKET_HOLD_MS` (`late`) — a ticket's first frame may be its own state before
+ * its own first reads land, a frame or two later: a swap with a wallet stood 434.9 px, then 464.9 px 11–14 ms after; a
+ * pool Earn adds to its wait, 410 px, then its form, 614.4 px, 24–29 ms after (`place()`); the tables under it dipped
+ * and came back. As tall as its frame or taller — it stands at once; a ticket that draws nothing — at once. Pure.
+ */
+export function ticketHold(o: Readonly<{ part: 'wait' | 'fell' | 'ticket' | null; height: number; floor: number; late: boolean }>): 'hold' | 'stand' {
+  if (o.part === 'wait' || o.part === 'fell') return 'hold';
+  if (o.part === null || o.late) return 'stand';
+  return o.height >= o.floor - 0.5 ? 'stand' : 'hold';
+}
+
 /** What the Position tab draws. `ticket` — the pool's own form, signed; `preview` — the signature not open here yet: «soon» and the way to a pool where it is; `soon` — one quiet line. */
 export type PositionOffer = 'ticket' | 'preview' | 'soon';
 

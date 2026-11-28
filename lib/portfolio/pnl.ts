@@ -152,6 +152,20 @@ export type PortfolioPnl = Readonly<{
 
 const finite = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value);
 
+/**
+ * Below a cent of capital there is nothing at work to take a share of: two of a coin's smallest
+ * units left after a sale — about $0.0002, worth less than the network's fee to sell — leave at nothing, and «−100 %» of
+ * them stood as the card's head on a wallet of $75K. The result itself is still said, in SOL; only its share is not.
+ */
+export const PNL_DUST_USD = 0.01;
+
+/** The result as a share of the capital at work, per cent — null when the capital is dust (`PNL_DUST_USD`) or none. */
+export function shareOfCapital(result: number | null, capital: number, solUsd: number | null): number | null {
+  if (result === null || !finite(capital) || !(capital > EPS)) return null;
+  const floor = solUsd !== null && solUsd > 0 ? PNL_DUST_USD / solUsd : ESTIMATED_NETWORK_FEE_SOL;
+  return capital < floor ? null : (result / capital) * 100;
+}
+
 /* ------------------------------------------------------------- the input */
 
 /**
@@ -220,7 +234,7 @@ export function pnlInput(args: Readonly<{ trades: readonly WalletTrade[]; solUsd
 
 /* ------------------------------------------------------------- the result */
 
-function figuresOf(window: HonestPnlWindow, covered: boolean): PnlFigures {
+function figuresOf(window: HonestPnlWindow, covered: boolean, solUsd: number | null): PnlFigures {
   const result = covered ? window.result : null;
   /* A window the read does not reach is not known — even one with no trade read in it. */
   const verdict: PnlVerdict = !covered ? "UNKNOWN" : window.verdict;
@@ -230,7 +244,7 @@ function figuresOf(window: HonestPnlWindow, covered: boolean): PnlFigures {
     unrealized: window.unrealized,
     known: window.known,
     fees: window.fees,
-    pct: result === null ? null : window.pct,
+    pct: window.pct === null ? null : shareOfCapital(result, window.capital, solUsd),
     completenessPct: window.completenessPct,
     verdict,
     covered,
@@ -289,7 +303,7 @@ export function portfolioPnl(args: Readonly<{ read: PnlRead; solUsd: number | nu
   const covered = (from: number | null) => !skipped && (read.complete || (from !== null && read.oldestAt !== null && read.oldestAt <= from));
 
   const periods = {} as Record<PnlPeriodDays, PnlPeriod>;
-  for (const days of PNL_PERIOD_DAYS) periods[days] = { ...figuresOf(pnl.periods[days], covered(nowS - days * DAY_S)), days };
+  for (const days of PNL_PERIOD_DAYS) periods[days] = { ...figuresOf(pnl.periods[days], covered(nowS - days * DAY_S), solUsd), days };
 
   const legsOf = new Map<string, PnlLeg[]>();
   for (const leg of input.legs ?? []) legsOf.set(leg.asset, [...(legsOf.get(leg.asset) ?? []), leg]);
@@ -323,7 +337,7 @@ export function portfolioPnl(args: Readonly<{ read: PnlRead; solUsd: number | nu
       realized: asset.realized,
       unrealized: asset.unrealized,
       result,
-      pct: result !== null && capital > EPS ? (result / capital) * 100 : null,
+      pct: shareOfCapital(result, capital, solUsd),
       completenessPct: asset.completenessPct,
       verdict: result === null ? "UNKNOWN" : Math.abs(result) <= Math.max(EPS, capital * 1e-9) ? "FLAT" : result > 0 ? "PLUS" : "MINUS",
       arrived,
@@ -352,7 +366,7 @@ export function portfolioPnl(args: Readonly<{ read: PnlRead; solUsd: number | nu
     unit: "SOL",
     asOf: nowS,
     solUsd,
-    whole: figuresOf(pnl.whole, covered(null)),
+    whole: figuresOf(pnl.whole, covered(null), solUsd),
     periods,
     coins,
     days: pnlDays(input, args.calendarDays ?? PNL_CALENDAR_DAYS, (from) => covered(from)),

@@ -36,6 +36,15 @@ export function stockLineOf(facts: PoolFacts | null | undefined, lang: 'en' | 'u
 }
 
 /**
+ * The line itself: the issuer's one short sentence, and while its pause is on now, that the transfers are
+ * paused (the shelf and the coin say the same, `issuerPowersLine`) — a person adding liquidity sees the pause, not that it
+ * could come. Pure.
+ */
+export function stockLineText(w: Readonly<{ line: string; paused: string }>, facts: PoolFacts | null | undefined): string {
+  return facts?.isStock && facts.powers?.paused === true ? w.paused : w.line;
+}
+
+/**
  * What stands behind the line's «i», in order (the line itself is the issuer's one short sentence): whose token
  * it is and what its pause does, the off-hours sentence while the exchange is not in its regular session, the
  * exchange's hours, where the issuer does not offer it, who looks after the position.

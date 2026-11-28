@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { PortfolioScreen } from "@/terminal/portfolio/PortfolioScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Portfolio", path: "/portfolio", index: false });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Portfolio", path: "/portfolio", index: false });
 
 /* The Portfolio shelf — «Everything in Solana»: whatever a wallet holds across Solana, by its address alone or
    connected (`?owner=<address>` opens on a wallet, read only): the total with its parts, «Collect fees», «Exit

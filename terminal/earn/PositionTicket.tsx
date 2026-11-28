@@ -23,6 +23,8 @@ import { ResultFacts } from './ResultFacts';
 import { pick, type PoolAct, type ProAct } from './ticket';
 import { useRefreshAfter } from './useReads';
 import { EARN } from './words';
+import { PrivateBackPart, namesOf, proNamesOf, usePocketReady, usePrivateBusy, usePrivateEarnOn, usePrivateLabel } from './private/PrivateEarn';
+import { usePrivateEarn } from './private/usePrivateEarn';
 import e from './earn.module.css';
 
 /** The figures of the chosen action follow the ticket after this pause. */
@@ -58,6 +60,12 @@ export function PositionTicket({ view, row, act, exitOpen, solPriceUsd, onConnec
   // A stock pool's fees into the private balance: the same ticket and button; the part is `terminal/stocks/private`'s.
   const priv = usePrivateIncome(view.x.mint, view.y.mint);
   const privButton = usePrivateStockButton();
+  // In the private mode what the pool pays goes back into the private balance; every other claim, and every leave, this way.
+  const privateOn = usePrivateEarnOn();
+  const fromPrivate = privateOn && !(priv.on && act === 'claim');
+  const pocketReady = usePocketReady();
+  const privStep = usePrivateEarn((st) => (st.on === view.address ? st.step : null));
+  const privBusy = usePrivateBusy();
   const wanted = connection ? targetKey(connection.address, { kind: act, position: view }) : null;
   const shown = wanted && reviewed?.key === wanted ? reviewed : null;
   const review = poolReviewOf(shown);
@@ -72,6 +80,9 @@ export function PositionTicket({ view, row, act, exitOpen, solPriceUsd, onConnec
     return () => clearTimeout(timer);
   }, [connection, possible, phase, notice, shown, outcome, act, view]);
   useRefreshAfter(outcome?.kind === 'done' || outcome?.kind === 'partial', connection?.address ?? null);
+
+  const privateLabel = usePrivateLabel(phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : act === 'claim' ? w.take : w.leave);
+  const names = namesOf(view);
 
   const head = <TicketHead coins={row.coins} name={row.name} sub={row.mark ? digits(row.mark, lang) : w.kindPool} extra={<RangeChip inRange={row.inRange} />} />;
 
@@ -89,7 +100,8 @@ export function PositionTicket({ view, row, act, exitOpen, solPriceUsd, onConnec
           link={signature ? explorerTxUrl('mainnet', signature) : null}
           linkLabel={w.explorer}
         />
-        {outcome.kind === 'unknown' && connection ? (
+        {fromPrivate ? <PrivateBackPart position={view} name={names} band={false} /> : null}
+        {privStep !== null ? null : outcome.kind === 'unknown' && connection ? (
           <Action onClick={() => void usePier.getState().recheck(connection.address)} busy={phase === 'sending'} disabled={phase === 'sending'}>
             {w.checking}
           </Action>
@@ -106,10 +118,12 @@ export function PositionTicket({ view, row, act, exitOpen, solPriceUsd, onConnec
   const said = notice ? noticeKey(notice.text, 'pool') : null;
   const waiting = phase === 'reviewing' || PIER_LOCKED.has(phase);
   const verb = act === 'claim' ? w.take : w.leave;
-  const label = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : verb;
+  const poolLabel = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : verb;
+  const label = (privStep ? privateLabel : null) ?? poolLabel;
   const press = () => {
     if (!connection) return onConnect();
-    if (priv.on && review) return startPrivateIncome(review, view.x.mint, view.y.mint, connection.wallet, connection.address);
+    if (priv.on && review && act === 'claim') return startPrivateIncome(review, view.x.mint, view.y.mint, connection.wallet, connection.address);
+    if (fromPrivate) return void usePrivateEarn.getState().back(connection, act, view);
     if (shown) void usePier.getState().confirm(connection, holdings);
     else void usePier.getState().prepare(connection, { kind: act, position: view }, holdings);
   };
@@ -151,8 +165,9 @@ export function PositionTicket({ view, row, act, exitOpen, solPriceUsd, onConnec
       {near ? <Note>{near === 'over' ? w.feeOver : w.feeNear}</Note> : null}
       {figures?.note && !notice ? <Note>{figures.note}</Note> : null}
       {notice ? <Note tone={notice.tone}>{said ? w[said] : notice.text}</Note> : null}
-      {priv.offered ? <PrivateIncomePart x={view.x} y={view.y} review={review} on={priv.on} /> : null}
-      <Action onClick={press} busy={waiting || (priv.on && privButton.busy)} disabled={waiting || (connection !== null && !possible) || (priv.on && privButton.busy)}>
+      {priv.offered && !fromPrivate ? <PrivateIncomePart x={view.x} y={view.y} review={review} on={priv.on} /> : null}
+      {fromPrivate ? <PrivateBackPart position={view} name={names} /> : null}
+      <Action onClick={press} busy={waiting || privStep !== null || (priv.on && privButton.busy)} disabled={waiting || privBusy || (fromPrivate && connection !== null && !pocketReady) || (connection !== null && !possible) || (priv.on && privButton.busy)}>
         {connection ? ((priv.on ? privButton.label : null) ?? label) : w.connect}
       </Action>
     </>
@@ -182,6 +197,15 @@ export function ProPositionTicket({ boat, pier, row, act, solPriceUsd, onConnect
   // What there is to do: an empty position only gives its deposit back.
   const acts: readonly ProAct[] = boat.empty ? ['close'] : hasLiquidity ? ['collect', 'compound', 'leave'] : ['collect', 'close'];
   const possible = acts.includes(act) && !((act === 'compound' && !hasFees) || (act === 'collect' && !hasFees && !hasRewards));
+  // «Add back» pays nothing to the wallet: it stays as it is.
+  const privateOn = usePrivateEarnOn();
+  const fromPrivate = privateOn && act !== 'compound';
+  const pocketReady = usePocketReady();
+  const privStep = usePrivateEarn((st) => (st.on === boat.nftMint ? st.step : null));
+  const privBusy = usePrivateBusy();
+  const privateLabel = usePrivateLabel(phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w[PRO_VERB[act]]);
+  const names = proNamesOf(pier);
+  const privTarget = { address: boat.nftMint };
 
   useEffect(() => {
     if (!connection || !possible || phase !== 'idle' || notice || shown || outcome) return;
@@ -189,13 +213,15 @@ export function ProPositionTicket({ boat, pier, row, act, solPriceUsd, onConnect
     return () => clearTimeout(timer);
   }, [connection, possible, phase, notice, shown, outcome, act, boat.nftMint]);
 
-  if (outcome) return <ProOutcome row={{ coins: row.coins, name: row.name, feePct: pier.feeBps / 100 }} other={pier.solIsX ? pier.y.symbol : pier.x.symbol} />;
+  if (outcome) return <ProOutcome row={{ coins: row.coins, name: row.name, feePct: pier.feeBps / 100 }} other={pier.solIsX ? pier.y.symbol : pier.x.symbol} on={boat.nftMint} part={fromPrivate ? <PrivateBackPart position={privTarget} name={names} band={false} /> : null} />;
 
   const said = notice ? noticeKey(notice.text, 'pro') : null;
   const waiting = phase === 'reviewing' || PRO_LOCKED.has(phase);
-  const label = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w[PRO_VERB[act]];
+  const poolLabel = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w[PRO_VERB[act]];
+  const label = (privStep ? privateLabel : null) ?? poolLabel;
   const press = () => {
     if (!connection) return onConnect();
+    if (fromPrivate) return void usePrivateEarn.getState().backPro(connection, act, boat, pier);
     if (shown) void useProPier.getState().confirm(connection, holdings);
     else void useProPier.getState().prepare(connection, { kind: act, nftMint: boat.nftMint }, holdings);
   };
@@ -237,7 +263,8 @@ export function ProPositionTicket({ boat, pier, row, act, solPriceUsd, onConnect
         <div className={e.getCol}>
           <span className={e.cap}>{w.youGetBack}</span>
           <span className={e.amounts}>{digits(proAmounts(pier, summary.expected.xRaw, summary.expected.yRaw), lang) || '—'}</span>
-          <span className={`${e.cap} ${e.capWrap}`}>{lineOf([w.atLeast(digits(proAmounts(pier, summary.minimum.xRaw, summary.minimum.yRaw), lang) || '0'), w.band(digits(bandPct(summary.bandBps), lang)), network])}</span>
+          {/* One worth where the engine tells it; the removal's own least of each coin where it does not (1.109.0). */}
+          <span className={`${e.cap} ${e.capWrap}`}>{lineOf([summary.leastWorthLamports ? w.worthAtLeast(digits(`${proSolText(summary.leastWorthLamports)} SOL`, lang)) : w.atLeast(digits(proAmounts(pier, summary.minimum.xRaw, summary.minimum.yRaw), lang) || '0'), w.band(digits(bandPct(summary.bandBps), lang)), network])}</span>
         </div>
       ) : summary?.action === 'close' ? (
         <div className={e.getCol}>
@@ -249,7 +276,8 @@ export function ProPositionTicket({ boat, pier, row, act, solPriceUsd, onConnect
       ) : null}
       {!boat.inRange && !boat.empty ? <span className={`${e.cap} ${e.capWrap}`}>{`${digits(proPrice(boat.lowerPrice), lang)} – ${digits(proPrice(boat.upperPrice), lang)} ${pier.y.symbol}. ${w.rangeText}`}</span> : null}
       {notice ? <Note tone={notice.tone}>{w[said ?? 'notSent']}</Note> : null}
-      <Action onClick={press} busy={waiting} disabled={waiting || (connection !== null && !possible)}>
+      {fromPrivate ? <PrivateBackPart position={privTarget} name={names} /> : null}
+      <Action onClick={press} busy={waiting || privStep !== null} disabled={waiting || privBusy || (fromPrivate && connection !== null && !pocketReady) || (connection !== null && !possible)}>
         {connection ? label : w.connect}
       </Action>
     </>

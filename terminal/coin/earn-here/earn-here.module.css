@@ -154,6 +154,14 @@
   opacity: 0.4;
 }
 
+/* The pick in the pool page's right column — the drawer's own parts, in the page's flow. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  background: var(--panel-up);
+}
+
 .body {
   display: flex;
   flex-direction: column;

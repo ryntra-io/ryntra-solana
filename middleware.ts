@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { LANG_COOKIE, langOf } from "./city/lib/i18n/langs.ts";
 import { refParamRedirect } from "./lib/growth/ref-param.ts";
 import { LANGUAGE_COOKIE, ukAddressRoute, withLanguageCookie } from "./lib/site/localized.ts";
 import { homeAsk } from "./terminal/shell/home.ts";
@@ -43,7 +44,7 @@ export function middleware(request: NextRequest) {
   }
   const landing = pathname === "/uk";
   const path = landing ? null : ukAddressRoute(pathname, request.headers.get("host"));
-  if (!landing && !path) return NextResponse.next();
+  if (!landing && !path) return linkLang(request) ?? NextResponse.next();
 
   const headers = new Headers(request.headers);
   headers.set("cookie", withLanguageCookie(request.headers.get("cookie"), "uk"));
@@ -56,6 +57,26 @@ export function middleware(request: NextRequest) {
     response = NextResponse.rewrite(url, { request: { headers } });
   }
   response.cookies.set(LANGUAGE_COOKIE, "uk", { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+  return response;
+}
+
+/**
+ * A link that names the terminal's language is the person's choice, as the browser keeps it
+ * (`city/lib/i18n/lang.ts`): the page is painted in it from the first frame — the request goes on with the language
+ * cookie the server reads (`terminal/shell/lang.server.ts`), and the answer keeps it for the pages beyond. A link with
+ * no language of the city's, or none at all, passes as it came.
+ */
+function linkLang(request: NextRequest): NextResponse | null {
+  const lang = langOf(request.nextUrl.searchParams.get("lang"));
+  if (!lang) return null;
+  const kept = (request.headers.get("cookie") ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part && !part.startsWith(`${LANG_COOKIE}=`));
+  const headers = new Headers(request.headers);
+  headers.set("cookie", [...kept, `${LANG_COOKIE}=${lang}`].join("; "));
+  const response = NextResponse.next({ request: { headers } });
+  response.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
   return response;
 }
 
@@ -75,5 +96,7 @@ export const config = {
     /* The city's home asked for a window or a coin: the terminal's section, once it is the home page. */
     { source: "/", has: [{ type: "query", key: "open" }] },
     { source: "/", has: [{ type: "query", key: "coin" }] },
+    /* A link in the terminal's language: painted in it from the first frame. Pages only. */
+    { source: "/((?!api/|_next/).*)", has: [{ type: "query", key: "lang" }] },
   ],
 };

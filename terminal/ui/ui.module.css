@@ -396,8 +396,13 @@
 
 .segItem {
   height: 42px;
+  /* A word keeps air from the edges, and a long one breaks in two even lines rather than touch them
+     («Ловити рухи» stood 2 px from its edges in a pool's ticket; «Своя форма» of five touched both). */
+  padding-inline: 6px;
   font-size: var(--type-base);
   font-weight: 650;
+  line-height: 1.15;
+  text-wrap: balance;
   color: var(--dim);
   transition: color 0.15s, background-color 0.15s;
 }
@@ -1029,11 +1034,13 @@
   padding-top: 24px;
 }
 
-/* One axis from the menu and the whole screen on every width. An action page stands on the working area's left line and runs its whole width, as the laptop's
-   1440 shows it: the two columns keep the laptop's measure (720 : 376) and grow with the screen. */
+/* One axis from the menu and the whole screen on every width. An action page keeps the laptop's measure on every screen — the form `--page-main` (720) and
+   the side `--page-side` (376) — and stands in the middle of the working area: never stretched across a wide screen,
+   never left in its corner. The page's width never
+   depends on its state — with a side column or without one, its head stands at the same place. */
 .page[data-page='action'] {
-  max-width: none;
-  margin-inline: 0;
+  max-width: calc(var(--page-main) + 24px + var(--page-side));
+  margin-inline: auto;
 }
 
 .pageHead {
@@ -1073,14 +1080,6 @@
   margin-left: auto;
 }
 
-/* The page's mode (the private toggle): last on the right; on a phone it stays beside the name. */
-.pageMode {
-  display: flex;
-  flex: none;
-  align-items: center;
-  margin-left: auto;
-}
-
 /* An action page of a section whose other tabs are desks (`head="desk"` — the Bots' forms beside the Grid):
    the page runs the working width as the desk does, so the head and its tabs stand on the desk's line on every tab; what
    is under the head keeps the action page's width and stands on the same line, under the head's first letter — one axis
@@ -1100,16 +1099,22 @@
    page's whole width. */
 .actionBody {
   display: grid;
-  /* The laptop's measure, grown with the screen: at 1440 the main column is `--page-main` and the side `--page-side`; on
-     a wider screen both grow in the same ratio, the side never under its own width. */
-  grid-template-columns: minmax(0, 720fr) minmax(var(--page-side), 376fr);
-  justify-content: stretch;
+  /* The laptop's measure on every screen: the main column up to `--page-main`, the side at `--page-side`; a narrower
+     working area takes from the main column first. */
+  grid-template-columns: minmax(0, var(--page-main)) var(--page-side);
+  justify-content: start;
   align-items: start;
   gap: 24px;
 }
 
 .actionBody:not([data-side]) {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* An action page's own body without a side column keeps the form's measure, on the page's left line under the head; a
+   desk-headed page's body (the Bots catalogue) and a body nested in a view (Launch's lists) run their whole width. */
+.page[data-page='action']:not([data-head='desk']) > .actionBody:not([data-side]) {
+  grid-template-columns: minmax(0, var(--page-main));
 }
 
 .actionMain,
@@ -1156,13 +1161,15 @@
 @media (max-width: 1099px) {
   .page[data-page='action'] {
     max-width: max(var(--page-main), (var(--page-main) + 128px - 100%) * 10000);
+    margin-inline: 0;
   }
 
   .page[data-head='desk'] > :not(.pageHead) {
     max-width: var(--page-main);
   }
 
-  .actionBody {
+  .actionBody,
+  .page[data-page='action']:not([data-head='desk']) > .actionBody:not([data-side]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1191,10 +1198,6 @@
 
   .pageMark {
     display: none;
-  }
-
-  .pageMode {
-    order: 2;
   }
 
   .actionBody {

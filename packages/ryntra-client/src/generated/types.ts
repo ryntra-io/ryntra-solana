@@ -496,6 +496,13 @@ export type EarnProPiersResponse = {
     readonly stock?: {
       readonly issuer: string;
     } | null;
+    readonly empty?: boolean;
+    readonly market?: {
+      readonly price: number;
+      readonly gapPct: number;
+      readonly steps: number;
+      readonly far: boolean;
+    } | null;
   })[];
   readonly at: string;
   readonly care: boolean;
@@ -2748,6 +2755,20 @@ export type LaunchTokenResponse = {
     readonly changes: readonly ("program" | "decimals" | "mintAuthority" | "freezeAuthority" | "extensions" | "transferFee" | "transferFeeAuthority" | "permanentDelegate" | "defaultAccountState" | "transferHook" | "closeAuthority" | "pausable")[];
     readonly since: string | null;
     readonly checkedAt: string;
+  } | null;
+  readonly conviction?: {
+    readonly owner: string;
+    readonly floorPriceUsd: number;
+    readonly lockedUntil: string;
+    readonly nextReleaseAt: string | null;
+    readonly coinsInLadderRaw: string;
+    readonly ladderShareOfFirstBuyBps: number | null;
+    readonly schedule: {
+      readonly cliffAt: string;
+      readonly parts: number;
+      readonly periodSeconds: number;
+      readonly endsAt: string;
+    };
   } | null;
   readonly observedAt: string;
 };

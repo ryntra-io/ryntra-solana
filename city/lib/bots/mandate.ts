@@ -31,6 +31,12 @@ export const MANDATE_NET: MandateNetwork | null = mandateNetwork(process.env.NEX
  * where the deployment says `NEXT_PUBLIC_RYNTRA_AGENT_EXIT=on` (the server's own switch is `RYNTRA_AGENT_EXIT`).
  */
 export const MANDATE_EXIT = MANDATE_NET !== null && process.env.NEXT_PUBLIC_RYNTRA_AGENT_EXIT === 'on';
+/**
+ * Her income goes into her private balance by itself (the income policy, the same approval) — only on devnet,
+ * where the deployment says `NEXT_PUBLIC_RYNTRA_AGENT_INCOME_PRIVATE=devnet` (the server's own switch is
+ * `RYNTRA_AGENT_INCOME_PRIVATE`). Nothing here opens it on mainnet.
+ */
+export const MANDATE_INCOME = MANDATE_NET === 'devnet' && process.env.NEXT_PUBLIC_RYNTRA_AGENT_INCOME_PRIVATE === 'devnet';
 /** The Wallet Standard chain the wallet signs for. */
 export const MANDATE_CHAIN: 'solana:devnet' | 'solana:mainnet' = MANDATE_NET === 'mainnet' ? 'solana:mainnet' : 'solana:devnet';
 
@@ -51,11 +57,19 @@ export type MandateRecord = Readonly<{
   held?: string;
   heldProgram?: string;
   heldDaily?: string;
+  /** The income policy and the owner hash of her private address it pins, when her income goes private by itself. */
+  incomePolicy?: string;
+  incomeHash?: string;
 }>;
 
 export type MandateStatus = Readonly<{ active: boolean; budgetLamports: string | null }>;
-/** `reason` — the engine's own words when it stopped before the wallet: a screen says it in the person's language. */
-export type MandateNote = Readonly<{ kind: 'on' | 'stopped' | 'walletNo' | 'refused' | 'unreachable'; at: number; reason?: string }> | null;
+/**
+ * `reason` — the engine's own words when it stopped before the wallet: a screen says it in the person's language.
+ * `kept` — lamports of this bot her stop left in her vault, where her other bots still work (its last trade, or
+ * all of it when nothing could come home now — then `held`); `mixed` — this bot's own share is not known, and `kept` is
+ * all that stayed, her other bots' money with it.
+ */
+export type MandateNote = Readonly<{ kind: 'on' | 'stopped' | 'walletNo' | 'refused' | 'unreachable'; at: number; reason?: string; kept?: string; held?: true; mixed?: true }> | null;
 
 /** Devnet keeps the key it always had; mainnet's mandates are never read as devnet's, nor devnet's as mainnet's. */
 export const keyFor = (network: MandateNetwork | null): string => (network === 'mainnet' ? 'ryntra.city.mandate.mainnet.v1' : 'ryntra.city.mandate.v1');

@@ -27,6 +27,7 @@ import { ed25519Valid } from "../solana/limits/trigger-tx.ts";
 import { PAYMENT_COMPUTE_UNITS, PAYMENT_UNIT_PRICE_MAX, type Autopay } from "./enable.ts";
 import { paymentConstraint } from "./policy.ts";
 import { windowAt } from "./schedule.ts";
+import { messageVersionRefusal } from "../solana/signed-version.ts";
 
 export class AutopaySignerRefused extends Error {
   readonly reason: string;
@@ -81,6 +82,9 @@ export function paymentRefusal(message: Uint8Array, autopay: Autopay, request: P
   } catch (error) {
     return `not a transaction message (${error instanceof Error ? error.message.split("\n")[0] : "unreadable"})`;
   }
+  /* A version-1 message names its fee in its own config, which the bounds below never read. */
+  const version = messageVersionRefusal(decoded);
+  if (version) return version;
   const { agent } = autopay.terms;
   if (!decoded.staticAccountKeys[0]?.equals(agent)) return "the executor does not pay this transaction";
   if (decoded.header.numRequiredSignatures !== 1) return "the transaction has signers other than the executor";

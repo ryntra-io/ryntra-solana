@@ -32,19 +32,15 @@ export function Page({ kind = 'action', head, className, children, ...marks }: {
 /**
  * The page's head, one line: the section's name, its tabs straight after it, and on the right a quiet mark of the
  * state, where there is one («No launch fee»). On a phone the tabs take their own row and scroll sideways; the mark
- * stays on a desk.
- *
- * `mode` — the page's mode, the toggle «Public ⇄ Private» (`PrivacyToggle`): last on the right, and on a
- * phone too, beside the section's name.
+ * stays on a desk. The private mode is the terminal's, not a page's: its switch stands in the header.
  */
-export function PageHead({ title, tabs, mark, mode, className }: { title: ReactNode; tabs?: ReactNode; mark?: ReactNode; mode?: ReactNode; className?: string }) {
+export function PageHead({ title, tabs, mark, className }: { title: ReactNode; tabs?: ReactNode; mark?: ReactNode; className?: string }) {
   return (
     <div className={cx(s.pageHead, className)} data-page-head="">
       <h1 className={s.pageTitle}>{title}</h1>
       {tabs ? <div className={s.pageTabs}>{tabs}</div> : null}
       <span className={s.pageGrow} />
       {mark ? <div className={s.pageMark}>{mark}</div> : null}
-      {mode ? <div className={s.pageMode}>{mode}</div> : null}
     </div>
   );
 }

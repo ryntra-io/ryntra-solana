@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { EarnScreen } from "@/terminal/earn/EarnScreen";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Earn", path: "/earn" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Earn", path: "/earn" });
 
 /* The Earn shelf: pools, staking and lending, and what the wallet has at work. The frame around it — the switch, the
    faces, the language and the market — is `app/(terminal)/layout.tsx`. */

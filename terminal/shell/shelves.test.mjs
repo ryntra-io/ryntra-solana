@@ -139,7 +139,7 @@ test("a shelf turned on has its screen: its page, and for the Market a coin's pa
 
 test("with the switch closed nothing of the terminal answers: the frame and the kit pages stop at 404 first", () => {
   const layout = read("app/(terminal)/layout.tsx");
-  assert.match(layout, /export default function TerminalLayout\([^)]*\)\s*\{\s*if \(!terminalOpen\(\)\) notFound\(\);/, "the frame refuses every address under it before anything else");
+  assert.match(layout, /export default (?:async )?function TerminalLayout\([^)]*\)\s*\{\s*if \(!terminalOpen\(\)\) notFound\(\);/, "the frame refuses every address under it before anything else");
   for (const page of ["app/(terminal)/terminal/kit/page.tsx", "app/(terminal)/terminal/kit/[shelf]/page.tsx"]) {
     assert.match(read(page), /if \(!kitOpen\(\).*\) notFound\(\);/, `${page} answers only on a stand`);
   }

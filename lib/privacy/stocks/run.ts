@@ -24,7 +24,7 @@ import { PrivateError, passGate, submit, sync, type Book, type Ctx, type Landed 
 import { PRIVATE_CHAIN, RING_SOL } from '../network.ts';
 import type { EdgeShape, Holding } from '../swap/plan.ts';
 import { ASSOCIATED_TOKEN_PROGRAM, boughtAccount, compiledOf, routeInstructions, routeOf } from '../swap/route.ts';
-import { BLOCKHASH_LIFE, TOKEN_PROGRAM, abilities, receivedBy, tokenAccountOf, walletHeld, type OpenOrder, type Stage, type SwapSigner } from '../swap/run.ts';
+import { BLOCKHASH_LIFE, TOKEN_PROGRAM, abilities, receivedBy, recordExpired, statusesOf, tokenAccountOf, walletHeld, type OpenOrder, type Stage, type SwapSigner } from '../swap/run.ts';
 import { buyWithdrawal, chooseBuyPath, chooseIncomePath, splitIncome, USDC_MINTS, WSOL, type BuyPath, type ClaimShape, type IncomePath, type IncomeShown, type IssuerState } from './plan.ts';
 import { buyFactsOf, incomeFactsOf, onChainOf, whereAfterBuy, whereAfterIncome, type BuyRecord, type BuyWhere, type IncomeRecord, type IncomeWhere, type StockRecord } from './recover.ts';
 import { ringAdmits, type Admission } from './ring-admits.ts';
@@ -273,12 +273,10 @@ export async function buyStockPrivately(ask: BuyAsk): Promise<BuyEnd> {
 
 /** Where the coins of a buy are now, from the chain. */
 export async function readBuyWhere(ctx: Ctx, record: BuyRecord): Promise<BuyWhere> {
-  const { client } = ctx;
   const facts = buyFactsOf(record);
-  const { value } = await client.solanaRpc.getSignatureStatuses(record.signatures, { searchTransactionHistory: true }).send();
-  const steps = (value as readonly ({ err?: unknown; confirmationStatus?: string | null } | null)[]).map((s) => ({ status: onChainOf(s) }));
-  const height = BigInt(await client.solanaRpc.getBlockHeight({ commitment: 'confirmed' }).send());
-  const expired = height > BigInt(record.lastValidBlockHeight);
+  // The height first: the history is searched only for a record whose life is over.
+  const expired = await recordExpired(ctx, record.lastValidBlockHeight);
+  const steps = (await statusesOf(ctx, record.signatures, expired)).map((s) => ({ status: onChainOf(s) }));
   const routeAt = record.kind === 'pack' ? 1 : 0;
   const routeStep = steps[routeAt];
   const [walletPay, received] = await Promise.all([walletHeld(ctx, record.owner, facts.payMint), routeStep?.status === 'landed' ? receivedBy(ctx, record.signatures[routeAt], record.owner, facts.stockMint) : Promise.resolve(null)]);
@@ -335,6 +333,8 @@ export function claimShapeOf(claim: IncomeClaim, owner: string): ClaimShape {
     route: routeOf(wires[0]),
     count: wires.length,
     presigned: claim.transactions.flatMap((t) => t.presigned),
+    // The fee payer of each transaction — its message's first account — as its own bytes name it.
+    payers: wires.map((wire) => compiledOf(wire).staticAccounts[0] ?? ''),
     unwrapsSol: claimUnwrapsSol(wires, owner),
   };
 }
@@ -419,12 +419,10 @@ export async function incomeToPrivate(ask: IncomeAsk): Promise<IncomeEnd> {
 
 /** Where a pool's income is now, from the chain. */
 export async function readIncomeWhere(ctx: Ctx, record: IncomeRecord): Promise<IncomeWhere> {
-  const { client } = ctx;
   const facts = incomeFactsOf(record);
-  const { value } = await client.solanaRpc.getSignatureStatuses(record.signatures, { searchTransactionHistory: true }).send();
-  const steps = (value as readonly ({ err?: unknown; confirmationStatus?: string | null } | null)[]).map((s) => ({ status: onChainOf(s) }));
-  const height = BigInt(await client.solanaRpc.getBlockHeight({ commitment: 'confirmed' }).send());
-  const expired = height > BigInt(record.lastValidBlockHeight);
+  // The height first: the history is searched only for a record whose life is over.
+  const expired = await recordExpired(ctx, record.lastValidBlockHeight);
+  const steps = (await statusesOf(ctx, record.signatures, expired)).map((s) => ({ status: onChainOf(s) }));
   const walletNow = await walletHeld(ctx, record.owner, facts.mint);
   if (record.kind === 'one') return whereAfterIncome({ kind: 'one', claims: [steps[0]], expired, walletHeld: walletNow }, facts);
   return whereAfterIncome({ kind: 'pack', claims: steps.slice(0, -1), deposit: steps.at(-1), expired, walletHeld: walletNow }, facts);

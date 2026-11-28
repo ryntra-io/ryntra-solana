@@ -20,7 +20,7 @@ import { logoChain } from '@/terminal/market/depth-view';
 import { coinHref, shelfOn } from '@/terminal/shell/shelves';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
-import { ActionBody, CoinLogo, Icon, Page, PageHead, Panel, PrivacyToggle, changeText, changeTone, priceText, privateModeOpen, usdText } from '@/terminal/ui';
+import { ActionBody, CoinLogo, Icon, Page, PageHead, Panel, changeText, changeTone, priceText, usdText } from '@/terminal/ui';
 import { swapDoors, type Place } from './doors';
 import { lookalikeOf } from '@/lib/world/text-safety/lookalike';
 import { BRIDGE_PATH, FILL_LIFE_MS, SOL_REF, addFill, sayTrade, showMoney, useSwapScreen } from './state';
@@ -81,8 +81,8 @@ export function SwapScreen() {
   // says no name of its own —, and beside it the pair's two coins and the recent swaps.
   return (
     <Page>
-      {/* «Open ⇄ Private» only where the private balance is open; elsewhere the Swap is as it was. */}
-      <PageHead title={w.title} mode={privateModeOpen() ? <PrivacyToggle scope="swap" /> : undefined} />
+      {/* The private mode is the header's one switch: the form below reads it. */}
+      <PageHead title={w.title} />
       <ActionBody
         sideLabel={w.side}
         side={

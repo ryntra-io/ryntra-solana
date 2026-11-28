@@ -8,6 +8,7 @@ import type { SpotMarket } from '@/lib/spot/markets';
 import { buyShare } from '@/terminal/market/depth-view';
 import { IssuerPowers } from '@/terminal/stocks/IssuerPowers';
 import { Info } from '@/terminal/ui';
+import { ConvictionFact } from './conviction/Conviction';
 import { DESK } from './desk-words';
 import { aboutOf } from './head-view';
 import type { CoinPassport } from './passport/passport-data';
@@ -30,7 +31,7 @@ const WINDOW_WORDS: Readonly<Record<DepthWindow, Readonly<{ en: string; uk: stri
  * nobody can fill is not drawn: a creator nobody names leaves no «—» behind. Where the sources stand — behind «i».
  * `issuerPowers` — a stock's issuer's powers in «Rights»; off where the stock's own facts stand beside and say them.
  */
-export function CoinFacts({ market, depth, passport, flow = true, issuerPowers = true }: { market: SpotMarket | null; depth: DepthCoin | null; passport?: CoinPassport | null; flow?: boolean; issuerPowers?: boolean }) {
+export function CoinFacts({ market, depth, passport, flow = true, issuerPowers = true, conviction }: { market: SpotMarket | null; depth: DepthCoin | null; passport?: CoinPassport | null; flow?: boolean; issuerPowers?: boolean; conviction?: string }) {
   const d = useWords(DESK);
   const p = useWords(PASSPORT);
   const lang = useLang();
@@ -100,6 +101,9 @@ export function CoinFacts({ market, depth, passport, flow = true, issuerPowers =
           })}
         </div>
       ) : null}
+      {/* The creator's ladder from the chain, the holders who hold above, and «Hold & believe» — last, so nothing
+          above it moves when it comes; only on the coin's own screen, where its sheet stands (`conviction` — its mint). */}
+      {conviction ? <ConvictionFact mint={conviction} /> : null}
     </section>
   );
 }

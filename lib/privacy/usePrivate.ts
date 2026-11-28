@@ -23,6 +23,7 @@
 
 import { create } from 'zustand';
 import {
+  askKeysWith,
   keysFromAnswer,
   keysRequest,
   phaseOf,
@@ -61,7 +62,8 @@ import {
 import { PRIVATE_NET, privateNetwork } from './network.ts';
 import { loadPrivate, proveForRelay } from './sdk.client.ts';
 import { copiedId, dropKeys, forget, heldKeys, holdKeys, ids, keysId, linkId, seal, unseal, type StoredKeys, type StoredLink } from './vault.client.ts';
-import { signMessageBytes, walletFeatures, walletSigner, watchedSigner } from './wallet.client.ts';
+import { keysAnswerBytes, walletFeatures, walletSigner, watchedSigner } from './wallet.client.ts';
+import { useKeysNow } from './keys-now.ts';
 
 export type { PrivatePhase } from './check.ts';
 
@@ -109,10 +111,13 @@ type Actions = Readonly<{
   /** Older keys only: the key copy and the links nobody has taken yet, for the file the person saves. */
   keyCopy: () => Promise<Readonly<{ code: string; links: readonly string[] }> | null>;
   copySaved: () => Promise<void>;
-  hide: (lamports: bigint) => Promise<boolean>;
-  giveBack: (lamports: bigint) => Promise<boolean>;
-  /** 'sent' — privately to a wallet with a private balance; 'link' — that wallet has none, a link is the way. */
-  send: (to: string, lamports: bigint) => Promise<'sent' | 'link' | null>;
+  /** `mint` — the coin, SOL when absent; `amount` in that coin's own units. */
+  /** `setup` — run first in the same signature (wrapped SOL unwrapped for SOL income). */
+  hide: (amount: bigint, mint?: string, setup?: readonly unknown[]) => Promise<boolean>;
+  /** `tokenProgram` — a Token-2022 coin's program, for the wallet's account of it. */
+  giveBack: (amount: bigint, mint?: string, tokenProgram?: string) => Promise<boolean>;
+  /** 'sent' — privately to a wallet with a private balance; 'link' — that wallet has none, a link is the way (SOL only). */
+  send: (to: string, amount: bigint, mint?: string) => Promise<'sent' | 'link' | null>;
   makeLink: (lamports: bigint) => Promise<string | null>;
   takeBack: (address: string) => Promise<boolean>;
   clearFailure: () => void;
@@ -124,6 +129,14 @@ let ctx: Ctx | null = null;
 let book: Book | null = null;
 let ticket = 0;
 
+/**
+ * The private balance open in this browser for `owner` — its context and book — or null. A deposit alongside a
+ * stop goes only to keys this browser holds, so it can always be read and taken back here.
+ */
+export function openPrivateBook(owner: string): Readonly<{ ctx: Ctx; book: Book }> | null {
+  return ctx && book && book.owner === owner && usePrivate.getState().phase === 'ready' && usePrivate.getState().owner === owner ? { ctx, book } : null;
+}
+
 function failureOf(error: unknown): PrivateFailure {
   if (error instanceof PrivateError) return { code: error.code, detail: error.message };
   const codes = sdkCodes(error);
@@ -132,13 +145,6 @@ function failureOf(error: unknown): PrivateFailure {
 
 /** The balance could not be read after a step that landed: the step is done, the figure is late. */
 const NOT_READ: PrivateFailure = { code: 'NOT_READ', detail: 'landed; the balance was not read' };
-
-/** The wallet did not sign the key request: nothing was written. */
-function refused(error: unknown): Error {
-  const failure = new Error(error instanceof Error ? error.message : String(error)) as Error & { code: string };
-  failure.code = 'KEYS_REFUSED';
-  return failure;
-}
 
 function linkUrl(fragment: string): string {
   return `${window.location.origin}/private/claim#${fragment}`;
@@ -152,16 +158,12 @@ async function readRecord(context: Ctx, owner: string): Promise<RecordKeys | nul
   return (records[0] as RecordKeys | null | undefined) ?? null;
 }
 
-/** One signature of the key request; 'no-sign' — the wallet has no message signing; a refusal is thrown. */
-async function askKeys(wallet: string, owner: string, request: Uint8Array): Promise<KeysAnswer | 'no-sign'> {
-  let answer: KeysAnswer | null;
-  try {
-    answer = await signMessageBytes(wallet, owner, request);
-  } catch (error) {
-    throw refused(error);
-  }
-  return answer ?? 'no-sign';
-}
+/**
+ * One signature of the key request (`askKeysWith`) — through `tspp:deriveSeed` where the wallet has it, `signMessage`
+ * otherwise: 'no-sign' — the wallet has neither; 'declined' — the wallet itself turns the key request down for
+ * a website; the person's «Cancel» is thrown, as before.
+ */
+const askKeys = (wallet: string, owner: string, request: Uint8Array) => askKeysWith(() => keysAnswerBytes(wallet, owner, request));
 
 const destroy = (keys: WalletKeys | null) => (keys as { destroy?: () => void } | null)?.destroy?.();
 
@@ -176,6 +178,9 @@ export const usePrivate = create<State & Actions>((set, get) => {
     facts = { ...facts, ...patch };
     const { phase, keys } = phaseOf({ open: Boolean(privateNetwork()), owner: get().owner, ...facts });
     set({ phase, keys, cannot: facts.cannot });
+    // The band's mirror: whether this wallet cannot give the keys — only while the block says so, never over
+    // a balance that opened (keys in this tab, an older key copy) — and which wallet and address it was said for.
+    useKeysNow.setState({ cannot: privateNetwork() && phase === 'cannot' ? facts.cannot : null, wallet: get().wallet, owner: get().owner });
   }
 
   const stage = (next: PrivateStage | null) => set({ stage: next, since: next ? Date.now() : null });
@@ -242,7 +247,8 @@ export const usePrivate = create<State & Actions>((set, get) => {
   async function open(owner: string): Promise<void> {
     const mine = ++ticket;
     const wallet = get().wallet;
-    const noSign = wallet && !walletFeatures(wallet).signMessage ? ('no-sign' as const) : null;
+    const can = wallet ? walletFeatures(wallet) : null;
+    const noSign = can && !can.signMessage && !can.deriveSeed ? ('no-sign' as const) : null;
     set({ held: null, failure: null });
     settle({ record: 'reading', inTab: null, sealed: null, cannot: facts.cannot ?? noSign });
     try {
@@ -298,31 +304,42 @@ export const usePrivate = create<State & Actions>((set, get) => {
     const request = keysRequest(context.sdk, owner);
     stage('keys');
     const first = await askKeys(wallet, owner, request);
-    if (first === 'no-sign') {
-      cannot('no-sign');
+    if (first === 'no-sign' || first === 'declined') {
+      cannot(first);
       return null;
     }
     const got = keysFromAnswer(context.sdk, context.client.proofService, owner, request, first);
     if (!got.ok) {
       first.signature.fill(0);
+      first.signedMessage?.fill(0);
       cannot(got.why);
       return null;
     }
     stage('again');
-    let second: KeysAnswer | 'no-sign';
+    let second: KeysAnswer | 'no-sign' | 'declined';
     try {
       second = await askKeys(wallet, owner, request);
     } catch (error) {
       first.signature.fill(0);
+      first.signedMessage?.fill(0);
       destroy(got.keys);
       throw error;
     }
-    const repeatable = second !== 'no-sign' && sameBytes(first.signature, second.signature) === 'yes';
+    if (second === 'no-sign' || second === 'declined') {
+      first.signature.fill(0);
+      first.signedMessage?.fill(0);
+      destroy(got.keys);
+      cannot(second);
+      return null;
+    }
+    const repeatable = sameBytes(first.signature, second.signature) === 'yes';
     first.signature.fill(0);
-    if (second !== 'no-sign') second.signature.fill(0);
+    second.signature.fill(0);
+    first.signedMessage?.fill(0);
+    second.signedMessage?.fill(0);
     if (repeatable) return got.keys;
     destroy(got.keys);
-    cannot(second === 'no-sign' ? 'no-sign' : 'differs');
+    cannot('differs');
     return null;
   }
 
@@ -436,9 +453,10 @@ export const usePrivate = create<State & Actions>((set, get) => {
         const request = keysRequest(ctx.sdk, owner);
         stage('keys');
         const answer = await askKeys(wallet, owner, request);
-        if (answer === 'no-sign') return cannot('no-sign');
+        if (answer === 'no-sign' || answer === 'declined') return cannot(answer);
         const got = keysFromAnswer(ctx.sdk, ctx.client.proofService, owner, request, answer);
         answer.signature.fill(0);
+        answer.signedMessage?.fill(0);
         if (!got.ok) return cannot(got.why);
         keys = got.keys;
         stage('read');
@@ -516,10 +534,10 @@ export const usePrivate = create<State & Actions>((set, get) => {
       set({ copyDue: false });
     },
 
-    hide: (lamports) => step('hide', () => hide(ctx!, signer(), book!, lamports)),
-    giveBack: (lamports) => step('return', () => giveBack(ctx!, signer(), book!, lamports)),
+    hide: (amount, mint, setup) => step('hide', () => hide(ctx!, signer(), book!, amount, mint, setup)),
+    giveBack: (amount, mint, tokenProgram) => step('return', () => giveBack(ctx!, signer(), book!, amount, mint, tokenProgram)),
 
-    send: async (to, lamports) => {
+    send: async (to, amount, mint) => {
       if (!ctx || !book) return null;
       // Busy from the first moment: the recipient is read inside the step, so a second tap changes nothing.
       let needsLink = false;
@@ -528,7 +546,7 @@ export const usePrivate = create<State & Actions>((set, get) => {
           needsLink = true;
           return null;
         }
-        return send(ctx!, signer(), book!, to, lamports);
+        return send(ctx!, signer(), book!, to, amount, mint);
       });
       return needsLink ? 'link' : ok ? 'sent' : null;
     },
@@ -581,3 +599,8 @@ export const usePrivate = create<State & Actions>((set, get) => {
     clearFailure: () => set({ failure: null }),
   };
 });
+
+/* Development only, as `window.__private` (as `__privateEarn`): the shots set where the private balance stands
+   without a test network key (`terminal/portfolio/private/first-shots.mjs`). Never in a production bundle; keys live in
+   the vault's memory, not in this store. */
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') Object.assign(window, { __private: usePrivate });

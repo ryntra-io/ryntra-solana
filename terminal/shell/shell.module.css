@@ -13,6 +13,29 @@
     var(--ground);
 }
 
+/* ── the one mode «Private»: a thin violet light along the window's top and violet edges on the frame —
+   never a banner, never a word. Lit by the root's mark (`html[data-private]`), so it stands from the first paint; it
+   fades in and out with the switch. Under the frame's sheets (z 29 and up), over the rail and the header. ── */
+
+.app::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 22;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--violet) 16%, var(--lilac) 50%, var(--violet) 84%, transparent);
+  box-shadow: 0 0 16px 1px color-mix(in srgb, var(--violet) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease-out;
+}
+
+:global(html[data-private]) .app::before {
+  opacity: 1;
+}
+
 /* ── the rail: every shelf by its name; a person may fold it to its icons (rail-fold.ts), a narrow desk folds it itself ── */
 
 .rail {
@@ -2006,5 +2029,32 @@
     border-top: 1px solid var(--line);
     background: rgba(9, 8, 16, 0.92);
     backdrop-filter: blur(16px);
+  }
+}
+
+/* The private mode's edges: the rail's, the stuck header's and a phone's tab bar take the violet edge. */
+:global(html[data-private]) .rail {
+  border-right-color: var(--edge-soft);
+}
+
+:global(html[data-private]) .top[data-stuck] {
+  box-shadow: 0 1px 0 var(--edge-soft);
+}
+
+:global(html[data-private]) .tabbar {
+  border-top-color: var(--edge-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app::before {
+    transition: none;
+  }
+}
+
+/* The narrowest phones with the private switch: the header's steps a little closer, so the home page's
+   «Connect» keeps the header's 16 px edge at 360 px. */
+@media (max-width: 374px) {
+  .top:has([data-private-switch]) {
+    gap: 6px;
   }
 }

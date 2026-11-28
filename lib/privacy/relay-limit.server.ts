@@ -17,6 +17,12 @@
  * refuses is taken back from the others it was counted in (`releaseRelayQuota`), so a person whose wallet's
  * minute is spent does not spend the minute of everyone behind the same address.
  *
+ * **A signature looked up in the chain's history** — `getTransaction`, or a status with
+ * `searchTransactionHistory` (`historyLookups` in `relay-strict.ts`) — is counted besides against `RELAY_HISTORY_LIMIT`,
+ * on the address and on the wallet, once for each signature it looks up: public data, but dearer Helius credits than any
+ * other call the relay carries. The store steps a count by one at a time, so a call of `n` signatures takes `n` steps;
+ * one that finds no room takes its own steps back before it is refused.
+ *
  * **A limit that cannot be counted is not a limit.** When the store does not answer, the call is refused (503) rather
  * than let through: an unhealthy store is exactly when an unbounded caller
  * spends most. Off the test network the store must be shared between instances, or every call is refused
@@ -54,6 +60,14 @@ import type { PrivateNetwork } from './network.ts';
 export const RELAY_LIMIT = Object.freeze({ limit: 300, windowMs: 60_000 });
 /** Proofs per address and per wallet per minute: the prover's enclave works up to a minute on each; a step asks a few. */
 export const RELAY_PROVE_LIMIT = Object.freeze({ limit: 12, windowMs: RELAY_LIMIT.windowMs });
+/**
+ * Signatures looked up in the chain's history per address and per wallet per minute. A private trade searches
+ * the history only for a record whose life is over — once, when the page reopens or its last wait runs out: at most
+ * `INCOME_MOST` (24) statuses, a stock's income claims and the deposit. While a step is landing, the screen reads every few
+ * seconds the node's recent statuses, which are not counted here, and a landed swap's own transaction (one a read).
+ * Room for that and for a few people behind one address; never hundreds a minute, as any other call may.
+ */
+export const RELAY_HISTORY_LIMIT = Object.freeze({ limit: 64, windowMs: RELAY_LIMIT.windowMs });
 
 export const RELAY_COLLECTION = 'privacyRelayQuotas';
 
@@ -70,8 +84,11 @@ export type RelayQuotaRecord = Readonly<{ version: number; windowStartMs: number
 /** A minute's place in a network's ledger of minutes that hold rows. */
 export type RelayMinute = Readonly<{ minute: number }>;
 
-/** One count a call is counted against: a subject (`address:…`, `wallet:…`, `prove:…`) and its ceiling. */
-export type RelayBucket = Readonly<{ subject: string; limit: number }>;
+/**
+ * One count a call is counted against: a subject (`address:…`, `wallet:…`, `prove:…`, `history:…`) and its ceiling;
+ * `weight` — how many the call counts there (the signatures a history read looks up; one when absent).
+ */
+export type RelayBucket = Readonly<{ subject: string; limit: number; weight?: number }>;
 
 /** Why a call could not be counted: the store did not answer, or the store is not shared. */
 export type RelayLimitRefusal = 'UNAVAILABLE' | 'NOT_SHARED';
@@ -105,12 +122,16 @@ export function relayMinutePrefix(network: PrivateNetwork): string {
 
 /**
  * What a mainnet call is counted against: its address (the caller passes an IPv6 one by its /64) and the wallet its
- * session names, each with `RELAY_LIMIT`; a proof besides against `RELAY_PROVE_LIMIT` on both.
+ * session names, each with `RELAY_LIMIT`; a proof besides against `RELAY_PROVE_LIMIT` on both; a read of `history`
+ * signatures in the chain's history besides against `RELAY_HISTORY_LIMIT` on both, each signature once.
  */
-export function relayBuckets(input: Readonly<{ address: string; wallet: string | null; proof: boolean }>): readonly RelayBucket[] {
+export function relayBuckets(input: Readonly<{ address: string; wallet: string | null; proof: boolean; history?: number }>): readonly RelayBucket[] {
   const subjects = [`address:${input.address}`, ...(input.wallet ? [`wallet:${input.wallet}`] : [])];
-  const calls = subjects.map((subject) => ({ subject, limit: RELAY_LIMIT.limit }));
-  return input.proof ? [...calls, ...subjects.map((subject) => ({ subject: `prove:${subject}`, limit: RELAY_PROVE_LIMIT.limit }))] : calls;
+  const out: RelayBucket[] = subjects.map((subject) => ({ subject, limit: RELAY_LIMIT.limit }));
+  if (input.proof) out.push(...subjects.map((subject) => ({ subject: `prove:${subject}`, limit: RELAY_PROVE_LIMIT.limit })));
+  const history = input.history ?? 0;
+  if (Number.isSafeInteger(history) && history > 0) out.push(...subjects.map((subject) => ({ subject: `history:${subject}`, limit: RELAY_HISTORY_LIMIT.limit, weight: history })));
+  return out;
 }
 
 function decisionOf(used: number, windowStartMs: number, nowMs: number, allowed: boolean, limit: number, windowMs: number): RateLimitDecision {
@@ -215,49 +236,72 @@ async function sweepNow(store: GuardStore, network: PrivateNetwork, nowMs: numbe
  * Count one call of `address` (any subject) on `network` against the shared window: one atomic step of the store
  * (`countStep`), so calls in parallel — a person's page sends several at once — are each counted once, with no retry and
  * no refusal for contention, and none past the limit. Never throws: a store that fails is a refusal.
+ *
+ * `weight` — how many the call counts (a history read's signatures): that many steps, one after another, each
+ * atomic and each refusing past the ceiling; a step that finds no room takes the call's earlier steps back, so a refused
+ * call leaves the count as it found it (a moment higher in between, as `consumeRelayQuotas` says of its buckets).
  */
 export async function consumeRelayQuota(
   store: GuardStore,
-  input: Readonly<{ network: PrivateNetwork; address: string; nowMs: number; limit?: number; windowMs?: number }>,
+  input: Readonly<{ network: PrivateNetwork; address: string; nowMs: number; limit?: number; windowMs?: number; weight?: number }>,
 ): Promise<RelayLimitAnswer> {
   const { network, address, nowMs } = input;
   const limit = input.limit ?? RELAY_LIMIT.limit;
   const windowMs = input.windowMs ?? RELAY_LIMIT.windowMs;
+  const weight = input.weight ?? 1;
   /* Devnet keeps the instance's own window, as before the shared one (the lead's review of #1984): the test network never
      waits on the database, nor fails with it; the shared window is mainnet's, where the key is a paid one. */
   if (network === 'devnet') return { kind: 'local' };
   if (!storeSupportsConcurrentInstances(store)) return { kind: 'refused', refusal: 'NOT_SHARED' };
+  if (!Number.isSafeInteger(weight) || weight < 1 || weight > limit) return { kind: 'counted', decision: decisionOf(limit, Math.floor(nowMs / windowMs) * windowMs, nowMs, false, limit, windowMs) };
   const start = Math.floor(nowMs / windowMs) * windowMs;
+  const key = relayQuotaKey(network, address, start);
+  const quotas = store.versioned<RelayQuotaRecord>(RELAY_COLLECTION);
+  let taken = 0;
   try {
     // The minute is in the ledger before any of its rows: no row a sweep cannot find.
     await noteRelayMinute(store, network, start);
-    const used = await store.versioned<RelayQuotaRecord>(RELAY_COLLECTION).countStep(relayQuotaKey(network, address, start), { by: 1, windowStartMs: start, limit });
-    if (used === null) return { kind: 'counted', decision: decisionOf(limit, start, nowMs, false, limit, windowMs) };
-    // A count of one opened its row — the only moment the table grows: the moment to sweep the minutes that are over.
-    if (used === 1) await sweepNow(store, network, nowMs, windowMs);
+    let used = 0;
+    for (; taken < weight; taken += 1) {
+      const step = await quotas.countStep(key, { by: 1, windowStartMs: start, limit });
+      if (step === null) {
+        // No room for the whole call: the steps it took go back, and it is refused.
+        await takeBack(store, key, start, taken);
+        return { kind: 'counted', decision: decisionOf(limit, start, nowMs, false, limit, windowMs) };
+      }
+      used = step;
+      // A count of one opened its row — the only moment the table grows: the moment to sweep the minutes that are over.
+      if (used === 1) await sweepNow(store, network, nowMs, windowMs);
+    }
     return { kind: 'counted', decision: decisionOf(used, start, nowMs, true, limit, windowMs) };
   } catch {
+    await takeBack(store, key, start, taken);
     return { kind: 'refused', refusal: 'UNAVAILABLE' };
   }
 }
 
+/** Takes `steps` back from one record, one atomic step each; a step that fails stays — the limit errs toward refusing. */
+async function takeBack(store: GuardStore, key: string, start: number, steps: number): Promise<void> {
+  const quotas = store.versioned<RelayQuotaRecord>(RELAY_COLLECTION);
+  for (let i = 0; i < steps; i += 1) await quotas.countStep(key, { by: -1, windowStartMs: start }).catch(() => null);
+}
+
 /**
  * Takes one call back from a subject's count in the minute of `nowMs` — a call another of its counts refused
- * (`consumeRelayQuotas`). One atomic step, as it was counted: never below zero, never another minute's record. Never
- * throws: a count that cannot be taken back stays — the limit errs toward refusing, never toward letting through.
+ * (`consumeRelayQuotas`). As it was counted: `weight` atomic steps (one when absent), never below zero, never another
+ * minute's record. Never throws: a count that cannot be taken back stays — the limit errs toward refusing, never toward
+ * letting through.
  */
 export async function releaseRelayQuota(
   store: GuardStore,
-  input: Readonly<{ network: PrivateNetwork; address: string; nowMs: number; windowMs?: number }>,
+  input: Readonly<{ network: PrivateNetwork; address: string; nowMs: number; windowMs?: number; weight?: number }>,
 ): Promise<void> {
   const { network, address, nowMs } = input;
   if (network === 'devnet') return;
   const windowMs = input.windowMs ?? RELAY_LIMIT.windowMs;
   const start = Math.floor(nowMs / windowMs) * windowMs;
-  await store
-    .versioned<RelayQuotaRecord>(RELAY_COLLECTION)
-    .countStep(relayQuotaKey(network, address, start), { by: -1, windowStartMs: start })
-    .catch(() => null);
+  const weight = input.weight ?? 1;
+  await takeBack(store, relayQuotaKey(network, address, start), start, Number.isSafeInteger(weight) && weight > 0 ? weight : 0);
 }
 
 /**
@@ -278,7 +322,7 @@ export async function consumeRelayQuotas(
   const { network, buckets, nowMs, windowMs } = input;
   if (network === 'devnet') return { kind: 'local' };
   if (buckets.length === 0) return { kind: 'refused', refusal: 'UNAVAILABLE' };
-  const answers = await Promise.all(buckets.map((bucket) => consumeRelayQuota(store, { network, address: bucket.subject, nowMs, limit: bucket.limit, windowMs })));
+  const answers = await Promise.all(buckets.map((bucket) => consumeRelayQuota(store, { network, address: bucket.subject, nowMs, limit: bucket.limit, windowMs, weight: bucket.weight })));
   const counted = buckets.filter((_, i) => {
     const answer = answers[i];
     return answer.kind === 'counted' && answer.decision.allowed;
@@ -286,7 +330,7 @@ export async function consumeRelayQuotas(
   const refused = answers.find((answer) => answer.kind !== 'counted');
   const shut = answers.find((answer) => answer.kind === 'counted' && !answer.decision.allowed);
   if (refused || shut) {
-    await Promise.all(counted.map((bucket) => releaseRelayQuota(store, { network, address: bucket.subject, nowMs, windowMs })));
+    await Promise.all(counted.map((bucket) => releaseRelayQuota(store, { network, address: bucket.subject, nowMs, windowMs, weight: bucket.weight })));
     if (refused) return refused.kind === 'local' ? { kind: 'refused', refusal: 'NOT_SHARED' } : refused;
     return shut!;
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { dateText, digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { Lang } from '@/city/lib/i18n/langs';
@@ -24,12 +24,18 @@ import { NARROW, useNarrow } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { WALLET } from '@/terminal/shell/words';
 import { useOffHoursRisk } from '@/terminal/stocks/useStockPoolFacts';
-import { Action, AmountField, Chip, CoinLogo, Figure, Icon, Info, Kick, Panel, Quiet, Shares, Slider, Title, amountOf, changeText, changeTone, priceText, usdText } from '@/terminal/ui';
+import { Action, AmountField, Chip, CoinLogo, Figure, Icon, Info, Kick, Panel, Quiet, Segment, Shares, Slider, Title, amountOf, changeText, changeTone, priceText, privateModeOpen, usdText, usePrivateMode } from '@/terminal/ui';
+import { placesOf } from '@/lib/privacy/earn/read';
+import { PrivateBackPart, type CoinName } from '@/terminal/earn/private/PrivateEarn';
+import { usePrivateEarn } from '@/terminal/earn/private/usePrivateEarn';
 import { FEE } from '@/terminal/ui/words';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { BotBadge, CoinAmount, HowInfo, Note, coinOf, useTowers, type PickedCoin } from './parts';
 import { pricesLive, startPrice, startStep, type Started } from './grid-start';
 import { GRID } from './grid-words';
+import { GRID_AUTO } from './grid-auto-words';
+import { gridAutoFor, gridAutoLeft, gridAutoSeen, gridAutoShown, useGridAuto, type GridAutoRow } from '@/city/lib/bots/grid-auto';
+import { GRID_ENTRY_ESTIMATE } from '@/lib/grid-auto/costs';
 import { CLASSIC_NET, GRID_NET, MET_MINT, WARN_NOTES, netOf, ordersKey, useGrid, type GridAction } from './grid-store';
 import { venueOf, type CoinVenue } from './rows';
 import b from './bots.module.css';
@@ -176,6 +182,7 @@ function useClassicPool(mint: string | null): Readonly<{ pool: LadderPoolInfo | 
  */
 export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
   const w = useWords(GRID);
+  const aw = useWords(GRID_AUTO);
   const wallet = useWords(WALLET);
   const fw = useWords(FEE);
   const lang = useLang();
@@ -379,12 +386,27 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
   const fee = proNet ? (plan?.buy ? ORDER_FEE : 0) + (plan?.sell ? ORDER_FEE : 0) : legCosts ? legCosts.networkLamports + legCosts.rentKeptLamports : 0;
   const ready = venue === 'pro' ? Boolean(market?.placing && (plan?.buy || plan?.sell)) : venue === 'dlmm' ? Boolean(legs && !legs.issue && legs.legs.length) : false;
   const canPlace = Boolean(owner && plan && !plan.issue && !issue && !busy && ready);
+  /*
+   * «By itself»: where the switch names this grid's network and the grid rests on DLMM Pro, the person picks who
+   * places again; «By itself» is one approval, and the agent runs the rounds from her smart account. No cap on any sum: the grid works with what she puts in; how it runs stands behind the «i».
+   */
+  const autoHere = venue === 'pro' && Boolean(market) && gridAutoFor(network);
+  const autoPicked = useGridAuto((st) => st.on);
+  const autoPhase = useGridAuto((st) => st.phase);
+  const autoNotice = useGridAuto((st) => st.notice);
+  const autoReviewed = useGridAuto((st) => st.cost);
+  const auto = autoHere && autoPicked;
+  const autoBusy = autoPhase === 'building' || autoPhase === 'wallet' || autoPhase === 'sending';
 
   const place = () => {
     if (!owner) return connect();
     if (!canPlace || !plan || !shown || !decimals) return;
     const shape = { lower: plan.prices[0]!, upper: plan.prices[plan.prices.length - 1]!, levels };
     const total = (amountUsd ?? 0) / (basis?.perQuote ?? 1);
+    if (auto && market && connection) {
+      void useGridAuto.getState().start(connection, { pool: market.pool, lower: shape.lower, upper: shape.upper, levels, amount: total });
+      return;
+    }
     if (venue === 'pro' && market) {
       void useGrid.getState().place({ owner, market, coin: { mint: shown.mint, symbol: shown.symbol, decimals: market.coin.decimals }, shape, amount: total, intents: { buy: plan.buy, sell: plan.sell } });
       return;
@@ -396,7 +418,37 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
   };
 
   const said = placing ? null : note ? w[note.kind] : null;
-  const actionWord = placing ? (placing.phase === 'sending' ? w.sending : w.signing) : !network ? w.soon : w.place;
+  // The line under the fields: a «no», the step's answer, or what is still read. While the pool is only being read, its
+  // sweep of light, not the words (П3 — «Reading the pool…» stood there for seconds on a slow phone).
+  const line = issue ?? said ?? (waitWord && !venueIssue ? waitWord : reading ? w.reading : null);
+  const actionWord = auto
+    ? autoPhase === 'building'
+      ? aw.building
+      : autoPhase === 'wallet'
+        ? aw.wallet
+        : autoPhase === 'sending'
+          ? aw.sending
+          : aw.start
+    : placing
+      ? placing.phase === 'sending'
+        ? w.sending
+        : w.signing
+      : !network
+        ? w.soon
+        : w.place;
+  const autoSaid = auto ? (autoPhase === 'done' ? aw.done : autoNotice ? aw[autoNotice] : null) : null;
+  /* «By itself»: what the one approval takes in SOL — the review's own count once it answered, the estimate before. */
+  const autoCost = autoReviewed
+    ? { total: Number(autoReviewed.totalLamports), back: Number(autoReviewed.backLamports), parts: Object.fromEntries(Object.entries(autoReviewed.parts).map(([part, value]) => [part, Number(value)])) as Record<keyof typeof GRID_ENTRY_ESTIMATE.parts, number> }
+    : { total: Number(GRID_ENTRY_ESTIMATE.totalLamports), back: Number(GRID_ENTRY_ESTIMATE.backLamports), parts: Object.fromEntries(Object.entries(GRID_ENTRY_ESTIMATE.parts).map(([part, value]) => [part, Number(value)])) as Record<keyof typeof GRID_ENTRY_ESTIMATE.parts, number> };
+  const autoCostLines = [
+    aw.costVault(lamportsSol(autoCost.parts.vaultRent, lang)),
+    aw.costAgent(lamportsSol(autoCost.parts.agentFees, lang)),
+    aw.costPolicies(lamportsSol(autoCost.parts.policies, lang)),
+    aw.costAccounts(lamportsSol(autoCost.parts.accounts, lang)),
+    ...(autoCost.parts.smartAccount > 0 ? [aw.costAccount(lamportsSol(autoCost.parts.smartAccount, lang))] : []),
+    aw.costShare,
+  ];
   /* The venue in the head once it is known: never «DLMM Pro» over a coin whose pool is not read yet. */
   const kick = venue === 'dlmm' ? (network === 'devnet' ? w.testKickDlmm : w.kickDlmm) : venue === 'pro' ? (network === 'devnet' ? w.testKick : w.kick) : w.kickNone;
   const costText = venue === 'dlmm' ? `${fw.none} · ${w.costLineDlmm(lamportsSol(fee, lang), lamportsSol(rent, lang))}` : w.costLine(lamportsSol(fee, lang), lamportsSol(rent, lang));
@@ -430,7 +482,7 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
             {w.title}
           </Title>
         </div>
-        <HowInfo lines={venue === 'dlmm' ? [w.howOrdersDlmm, w.howCycleDlmm, w.howSafe] : [w.howOrders, w.howCycle, w.howEarned, w.howAuto, w.howSafe]} />
+        <HowInfo lines={venue === 'dlmm' ? [w.howOrdersDlmm, w.howCycleDlmm, w.howSafe] : [w.howOrders, w.howCycle, w.howEarned, autoHere ? aw.howAutoOn : w.howAuto, w.howSafe]} />
       </div>
       <CoinAmount coin={shown} amount={amount} onAmount={setAmount} onCoin={pickCoin} anyCoin mark={markOf} onShown={onShown} openAsk={openAsk} />
       <div className={g.group}>
@@ -465,18 +517,62 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
           <div className={g.costRow}>
             {/* Each part whole on its line — the line breaks only between them (QA 20.11, вада 37: «bonus» alone on a phone's line). */}
             <span className={b.line} data-grid-cost="">
-              {[!venue ? null : network === 'mainnet' ? w.realMoney : network === 'devnet' ? w.testMoney : null, plan && venue && fee > 0 ? (venue === 'dlmm' ? fw.none : w.costShort) : far ? null : w.levelsOf(digits(String(buyCount), lang), digits(String(sellCount), lang))]
+              {[!venue ? null : network === 'mainnet' ? w.realMoney : network === 'devnet' ? w.testMoney : null, ...(auto ? [aw.costTotal(lamportsSol(autoCost.total, lang)), aw.costBack(lamportsSol(autoCost.back, lang))] : []), auto ? null : plan && venue && fee > 0 ? (venue === 'dlmm' ? fw.none : w.costShort) : far ? null : w.levelsOf(digits(String(buyCount), lang), digits(String(sellCount), lang))]
                 .filter((part): part is string => Boolean(part))
                 .map((part, index) => (
-                  <span key={part} className={b.part}>
-                    {index ? ` · ${part}` : part}
-                  </span>
+                  <Fragment key={part}>
+                    {index ? ' · ' : null}
+                    <span className={b.part}>{part}</span>
+                  </Fragment>
                 ))}
             </span>
-            {plan && venue && fee > 0 && !far ? <Info label={w.costHow}>{costText}</Info> : null}
+            {auto ? (
+              <Info label={aw.costHow}>
+                <span className={b.facts}>
+                  {autoCostLines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+              </Info>
+            ) : plan && venue && fee > 0 && !far ? (
+              <Info label={w.costHow}>{costText}</Info>
+            ) : null}
           </div>
         </>
       )}
+      {autoHere ? (
+        <div className={g.group} data-grid-auto="">
+          <Segment
+            label={aw.who}
+            items={[
+              { id: 'me' as const, label: aw.me },
+              { id: 'self' as const, label: aw.self },
+            ]}
+            value={auto ? 'self' : 'me'}
+            onChange={(id) => useGridAuto.getState().setOn(id === 'self')}
+          />
+          {auto ? (
+            <div className={g.costRow}>
+              {/* Each part whole on its line — the line breaks only between them, as the cost line does. */}
+              <span className={b.line} data-grid-auto-line="">
+                {[aw.line1, aw.line2, aw.line3].map((part, index) => (
+                  <Fragment key={part}>
+                    {index ? ' · ' : null}
+                    <span className={b.part}>{part}</span>
+                  </Fragment>
+                ))}
+              </span>
+              <Info label={aw.how}>
+                <span className={b.facts}>
+                  {[aw.how1, aw.how2, aw.how3, aw.how4].map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+              </Info>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {risk ? (
         <p className={b.risk} data-grid-risk="">
           {risk}
@@ -509,7 +605,7 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
             </button>
           </span>
         ) : (
-          (issue ?? said ?? (waitWord && !venueIssue ? waitWord : reading ? w.reading : null))
+          line === w.reading ? <span className={g.reading} role="img" aria-label={w.reading} data-grid-reading="" /> : (autoSaid ?? line)
         )}
       </Note>
       {/* Why there is no grid here: opened in place under its line, never over the action. */}
@@ -527,7 +623,7 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
           {wallet.connect}
         </Action>
       ) : (
-        <Action busy={Boolean(placing)} disabled={!canPlace} onClick={place} data-grid-place="">
+        <Action busy={Boolean(placing) || (auto && autoBusy)} disabled={!canPlace || (auto && autoBusy)} onClick={place} data-grid-place="" data-grid-auto-on={auto ? '' : undefined}>
           {actionWord}
         </Action>
       )}
@@ -860,7 +956,27 @@ function MyGrids({ owner }: { owner: string | null }) {
     const ready = record.venue === 'dlmm' || read?.status === 'ready';
     return { record, ready, view: record.venue === 'dlmm' ? classicView(record, reads) : gridView(record, read?.value ?? []) };
   });
-  const working = views.filter(({ view }) => view.state === 'working' || view.state === 'filled').length;
+  /* The grids that run by themselves, read from the engine every half minute where the switch is open. */
+  /* Read where the switch is open — or where this browser has run one: the way back stays when the switch closes. */
+  const [seen, setSeen] = useState(false);
+  useEffect(() => setSeen(gridAutoSeen()), []);
+  const autoOpen = gridAutoFor(GRID_NET) || seen;
+  useEffect(() => {
+    if (!owner || !autoOpen) return;
+    const read = () => void useGridAuto.getState().load(owner);
+    read();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') read();
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [owner, autoOpen]);
+  const autoAll = useGridAuto((st) => st.grids);
+  // A grid the private balance's flow speaks of — its stop under way, or where what it brought went — stays on
+  // screen after it stopped, so that line is seen.
+  const privateKey = usePrivateEarn((st) => (owner && st.owner === owner && (st.step !== null || st.end !== null) ? st.on : null));
+  const autoRows = useMemo(() => (autoOpen ? (autoAll ?? []).filter((row) => gridAutoShown(row) || row.key === privateKey) : []), [autoAll, autoOpen, privateKey]);
+  const autoWorking = autoRows.filter((row) => row.status === 'working').length;
+  const working = views.filter(({ view }) => view.state === 'working' || view.state === 'filled').length + autoWorking;
   return (
     // None at work: the name and its one line stand in one row — no wide strip of empty panel (QA 20.11, вада 110).
     <Panel pad="none" label={w.mine} className={!owner || !views.length ? b.mineQuiet : undefined}>
@@ -876,16 +992,114 @@ function MyGrids({ owner }: { owner: string | null }) {
       </div>
       {!owner ? (
         <p className={b.empty}>{w.connectToSee}</p>
-      ) : !views.length ? (
+      ) : !views.length && !autoRows.length ? (
         <p className={b.empty}>{w.mineEmpty}</p>
       ) : (
         <div className={g.cards}>
+          {autoRows.map((row) => (
+            <AutoCard key={row.key} row={row} />
+          ))}
           {views.map(({ record, view, ready }) => (
             <GridCard key={record.id} record={record} view={view} ready={ready} />
           ))}
         </div>
       )}
     </Panel>
+  );
+}
+
+/**
+ * A grid that runs by itself, as a card among the person's grids: its coin, how many orders it rests, its
+ * state, where it lives behind the «i», and two quiet steps — «Revoke» (the agent stops, the money stays) and «Stop and
+ * take it back».
+ */
+function AutoCard({ row }: { row: GridAutoRow }) {
+  const aw = useWords(GRID_AUTO);
+  const lang = useLang();
+  const towers = useTowers();
+  const connection = useWallet((st) => st.connection);
+  const stopping = useGridAuto((st) => st.stopping);
+  const left = gridAutoLeft(row);
+  const symbol = towers.get(row.coin)?.symbol ?? 'MET';
+  // From the press — the private part reads her word and her wallet before the stop's own prompt.
+  const [preparing, setPreparing] = useState(false);
+  const busy = Boolean(stopping) || preparing;
+  const [mode] = usePrivateMode();
+  // Where income goes private, what the stop brings back goes into the private balance in the same approval.
+  const stop = (keep: boolean) => {
+    if (!connection) return;
+    if (keep || !privateModeOpen()) return void useGridAuto.getState().stop(connection, row.key, keep);
+    setPreparing(true);
+    void import('./grid-private')
+      .then(
+        (m) => m.stopGridPrivately(connection, row, keep, mode === 'private'),
+        () => useGridAuto.getState().stop(connection, row.key, keep),
+      )
+      .finally(() => setPreparing(false));
+  };
+  // The private part under the card only while it has something to say: its step, or how it ended.
+  const said = usePrivateEarn((st) => st.on === row.key && st.owner === (connection?.address ?? null) && (st.end !== null || st.step !== null));
+  const read = useGrid((st) => st.markets[row.coin]?.value ?? null);
+  const market = read && read.pool === row.pool ? read : null;
+  // The grid's two coins for the private line: the places its wallet read said, else the grid's own market's.
+  const names: CoinName = (mint) => {
+    const side = mint === row.coin ? { symbol, decimals: market?.coin.decimals ?? null } : market?.quote.mint === mint ? { symbol: market.quote.symbol, decimals: market.quote.decimals } : null;
+    const at = placesOf(mint) ?? side?.decimals ?? null;
+    return side && at !== null ? { symbol: side.symbol, decimals: at } : null;
+  };
+  const resume = () => {
+    if (connection) void useGridAuto.getState().resume(connection, row.key);
+  };
+  const chip = { working: aw.working, partial: aw.partialChip, stopping: aw.stoppingChip, checking: aw.checkingChip, expired: aw.expired, stopped: left ? aw.left : aw.stopped, signing: aw.partialChip }[row.status];
+  const signing = stopping === row.key || preparing ? aw.wallet : null;
+  return (
+    <article className={g.card} aria-label={`${symbol} · ${aw.mine}`} data-grid-auto-row={row.status}>
+      <div className={b.cardHead}>
+        <CoinLogo src={`/api/icon/${row.coin}`} symbol={symbol} size="l" />
+        <span className={b.coinWords}>
+          <Title as="h3" className={b.name}>
+            {symbol}
+          </Title>
+          <span className={b.sub}>
+            {aw.mine} · {digits(aw.orders(row.orders), lang)}
+          </span>
+        </span>
+        <Chip tone={row.status === 'working' ? 'ok' : 'warn'} dot={row.status === 'working'}>
+          {chip}
+        </Chip>
+        <Info label={aw.where}>
+          <span style={{ overflowWrap: 'anywhere' }}>{aw.whereLine(row.settings, digits(String(row.vaultIndex), lang))}</span>
+        </Info>
+      </div>
+      {/* While the chain has not shown what was sent, nothing more is asked of the person: the next read settles it. */}
+      {/* A grid stopped with nothing left (kept on screen for the private line) has no step left either. */}
+      {row.status === 'checking' || (row.status === 'stopped' && row.left === false) ? null : (
+        <div className={g.cardSteps}>
+          {row.status === 'partial' ? (
+            <>
+              <Quiet size="s" disabled={busy} onClick={resume} data-grid-auto-resume="">
+                {signing ?? aw.resume}
+              </Quiet>
+              <Quiet size="s" disabled={busy} onClick={() => stop(false)} data-grid-auto-stop="">
+                {aw.giveBack}
+              </Quiet>
+            </>
+          ) : (
+            <>
+              {row.status === 'working' && row.policies !== false ? (
+                <Quiet size="s" disabled={busy} onClick={() => stop(true)} data-grid-auto-revoke="">
+                  {aw.revoke}
+                </Quiet>
+              ) : null}
+              <Quiet size="s" disabled={busy} onClick={() => stop(false)} data-grid-auto-stop="">
+                {signing ?? (row.status === 'working' || row.status === 'stopping' ? aw.stop : aw.takeBack)}
+              </Quiet>
+            </>
+          )}
+        </div>
+      )}
+      {said && privateModeOpen() ? <PrivateBackPart position={{ address: row.key }} name={names} band={false} /> : null}
+    </article>
   );
 }
 

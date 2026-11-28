@@ -1,4 +1,3 @@
-import { money } from '../../city/lib/feed/format.ts';
 import { digits } from '../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
 
@@ -25,9 +24,24 @@ export function priceText(price: number, lang: Lang): string {
   return digits(`$${price.toFixed(places)}`, lang);
 }
 
-/** Dollars, short: $2.4M, $810K, $1.20B. */
+/** A short figure to a tenth, a whole one without its «.0»: 9.3, 77, 2.4. */
+function tenth(value: number): string {
+  const text = value.toFixed(1);
+  return text.endsWith('.0') ? text.slice(0, -2) : text;
+}
+
+/**
+ * Dollars, short — the one short form of every screen (П4: a pool's page wrote «$9K» for $9,329 where Earn
+ * wrote «$9,3 тис.»): to a tenth of a thousand or a million, the way Earn keeps it, a whole one without its «.0» —
+ * «$9.3K», «$77K», «$2.4M», «$1.20B»; whole dollars under a thousand. Each step starts where the one below would round up
+ * to a thousand: $999.96K reads $1M, never $1000K.
+ */
 export function usdText(value: number, lang: Lang): string {
-  return digits(money(value), lang);
+  if (!Number.isFinite(value) || value <= 0) return digits('$0', lang);
+  if (value >= 999_950_000) return digits(`$${(value / 1e9).toFixed(2)}B`, lang);
+  if (value >= 999_950) return digits(`$${tenth(value / 1e6)}M`, lang);
+  if (value >= 999.5) return digits(`$${tenth(value / 1e3)}K`, lang);
+  return digits(`$${value.toFixed(0)}`, lang);
 }
 
 /**

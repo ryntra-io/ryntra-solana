@@ -13,6 +13,7 @@ import { useWords } from '@/city/lib/i18n/dict';
 import { Icon } from '@/terminal/ui';
 import { LendTicket } from './LendTicket';
 import { PoolTicket } from './PoolTicket';
+import { engineEntriesOf, poolEntryFor, proEntryFor } from './entries';
 import { ledgersOf } from './ledger';
 import { PositionTicket, ProPositionTicket } from './PositionTicket';
 import { ProTicket } from './ProTicket';
@@ -95,14 +96,17 @@ export function TicketBody({ ticket, figures, owner, onConnect }: { ticket: Tick
     case 'position': {
       const view = figures.views.find((entry) => entry.address === ticket.address) ?? (keptBoat?.address === ticket.address ? keptBoat : null);
       if (!view || keptBoat?.address !== ticket.address) return null;
-      const row = figures.positions.find((entry) => entry.kind === 'pool' && entry.ref === ticket.address) ?? poolPositionRow(view, owner && typeof window !== 'undefined' ? (entriesOf(owner).get(view.address) ?? null) : null);
+      const device = owner && typeof window !== 'undefined' ? entriesOf(owner) : new Map();
+      const picked = view.kind === 'dlmm' ? poolEntryFor(view.address, engineEntriesOf(owner), device) : { entry: device.get(view.address) ?? null, status: null };
+      const row = figures.positions.find((entry) => entry.kind === 'pool' && entry.ref === ticket.address) ?? poolPositionRow(view, picked.entry, picked.status);
       return <PositionTicket key={`${view.address}:${ticket.act}`} view={view} row={row} act={ticket.act} exitOpen={figures.exitOpen} solPriceUsd={figures.solPriceUsd} onConnect={onConnect} />;
     }
     case 'proPosition': {
       const boat = figures.proBoats.find((entry) => entry.nftMint === ticket.nftMint) ?? (keptPro?.nftMint === ticket.nftMint ? keptPro : null);
       const pier = boat ? figures.proAll.find((entry) => entry.address === boat.pool) : undefined;
       if (!boat || !pier || keptPro?.nftMint !== ticket.nftMint) return null;
-      const row = figures.positions.find((entry) => entry.kind === 'pro' && entry.ref === ticket.nftMint) ?? proPositionRow(boat, pier, figures.solPriceUsd, ledgersOf(owner).get(boat.nftMint) ?? null);
+      const picked = proEntryFor(boat.nftMint, engineEntriesOf(owner), ledgersOf(owner));
+      const row = figures.positions.find((entry) => entry.kind === 'pro' && entry.ref === ticket.nftMint) ?? proPositionRow(boat, pier, figures.solPriceUsd, picked.ledger, picked.status);
       // In a stock pool the agent keeps, its line under the ticket, and its bounds in the ticket's place.
       return (
         <KeeperMount boat={boat} pier={pier} coins={row.coins} name={row.name} onConnect={onConnect}>
@@ -127,7 +131,7 @@ export function ticketName(ticket: Ticket, figures: EarnFigures): string {
  * The phone's ticket: a sheet from the bottom over the list, as the frame's own sheet stands. A tap on the shade, the
  * close control or Escape puts it away — never while a signature is out; Tab walks its own controls.
  */
-export function TicketSheet({ label, children }: { label: string; children: ReactNode }) {
+export function TicketSheet({ label, mark, children }: { label: string; mark?: ReactNode; children: ReactNode }) {
   const w = useWords(EARN);
   const held = useTicketHeld();
   const sheet = useRef<HTMLDivElement>(null);
@@ -160,6 +164,7 @@ export function TicketSheet({ label, children }: { label: string; children: Reac
       <div className={e.scrim} aria-hidden="true" onClick={() => closeSheet()} />
       <div ref={sheet} className={e.sheet} role="dialog" aria-modal="true" aria-label={label || w.title} data-earn="sheet">
         <div className={e.sheetBar}>
+          {mark ? <span className={e.sheetMark}>{mark}</span> : null}
           <button type="button" className={e.closeBtn} data-earn="close" aria-label={w.closeTicket} disabled={held} onClick={() => closeSheet()}>
             <Icon name="close" />
           </button>

@@ -10,16 +10,13 @@ import { STOCK_BAND } from '@/lib/privacy/stocks/band';
 import { useStockPrivate } from '@/lib/privacy/stocks/useStockPrivate';
 import type { PoolFacts } from '@/lib/stocks/pool-facts';
 import type { CardOrder } from '@/lib/privacy/swap/useSwap';
-import { Info, PrivacyBand, PrivacyToggle, Quiet, privateModeOpen, usePrivateMode } from '@/terminal/ui';
+import { Info, PrivacyBand, Quiet, privateModeOpen, usePrivateHere, usePrivateMode } from '@/terminal/ui';
 import { useStockPoolFacts } from '@/terminal/stocks/useStockPoolFacts';
 import { PrivateIssuerLine } from './IssuerLine';
 import { flowLine, stageLabel, type FlowState, type Units } from './view';
 import { PRIVATE_STOCK } from './words';
 import t from '@/terminal/coin/ticket.module.css';
 import x from './private.module.css';
-
-/** Where the toggle «Public ⇄ Private» of a stock's ticket is remembered (`usePrivateMode`). */
-export const STOCK_SCOPE = 'stock';
 
 /** A flow as a stand shows it, in place of the live one: its state and its stage. */
 export type ShownFlow = FlowState & Readonly<{ stage: string | null }>;
@@ -29,10 +26,11 @@ export type StockSide = Readonly<{ mint: string; symbol: string; decimals: numbe
 
 /**
  * Whether a ticket offers the private buy: the build has the private mode, the ticket buys, and the coin is a checked
- * stock (its facts read from the stocks engine only then); and whether the person turned it on.
+ * stock (its facts read from the stocks engine only then); and whether the terminal is private — the header's one
+ * switch.
  */
 export function usePrivateStock(mint: string, buying: boolean): Readonly<{ offered: boolean; on: boolean }> {
-  const [mode] = usePrivateMode(STOCK_SCOPE);
+  const [mode] = usePrivateMode();
   const asked = privateModeOpen() && buying;
   const facts = useStockPoolFacts(asked ? mint : null);
   const offered = asked && facts?.isStock === true;
@@ -70,9 +68,6 @@ export function unitsOf(sides: readonly StockSide[]): Units {
   };
 }
 
-/** A stand's toggle shows its state and changes nothing. */
-const standToggle = () => undefined;
-
 /** The network the coin ticket builds its orders for: Jupiter's routes are on Solana's main network. */
 const TICKET_CHAIN = 'solana:mainnet';
 
@@ -83,8 +78,9 @@ export function startPrivateStockBuy(order: CardOrder, wallet: string, owner: st
 }
 
 /**
- * The private part of a stock's buy ticket, above its one amber button. The toggle «Public ⇄ Private» on its
- * own row; with «Private» on: the band «what others see» (all four seen — the buy is on chain) and its one line that the
+ * The private part of a stock's buy ticket, above its one amber button, while the terminal is private (the
+ * header's one switch; it stands whenever the ticket offers it, so the header knows this screen goes private):
+ * the band «what others see» (all four seen — the buy is on chain) and its one line that the
  * amount is seen on the way out and the stock where it lands, with «i»: the stock lands on the wallet because the private
  * balance can't hold stock tokens yet. Then the issuer's rights and the exchange's hours — «Recurring buys»' own line —
  * and where the coins are after the press, from the chain; only when a break left them on the person's own wallet, one
@@ -110,39 +106,35 @@ export function PrivateStockPart({ stock, pay, on, facts, shown }: { stock: Stoc
     return () => clearTimeout(timer);
   }, [owner, on, shown, where]);
 
+  // The ticket offers the private buy: this screen has a private path while it stands.
+  usePrivateHere(!shown);
+
   const line = on ? flowLine('buy', state, w, unitsOf([stock, pay]), { stock: stock.mint }) : null;
+  if (!on) return null;
   return (
-    <div className={x.part} data-private-stock={on ? 'private' : 'open'}>
-      <div className={x.mode}>
-        {/* A stand holds the toggle with its own state; a ticket's toggle is the remembered mode itself. */}
-        <PrivacyToggle scope={STOCK_SCOPE} {...(shown ? { on, onChange: standToggle } : {})} />
+    <div className={x.part} data-private-stock="private">
+      <PrivacyBand action={STOCK_BAND.buy} />
+      <div className={x.line}>
+        <span className={t.note} data-tone="info">
+          {w.seen}
+        </span>
+        <Info label={w.stockLabel}>
+          <span className={x.how}>
+            <span>{w.stockStays}</span>
+            <span>{w.stockStaysMore}</span>
+          </span>
+        </Info>
       </div>
-      {on ? (
-        <>
-          <PrivacyBand action={STOCK_BAND.buy} />
-          <div className={x.line}>
-            <span className={t.note} data-tone="info">
-              {w.seen}
-            </span>
-            <Info label={w.stockLabel}>
-              <span className={x.how}>
-                <span>{w.stockStays}</span>
-                <span>{w.stockStaysMore}</span>
-              </span>
-            </Info>
-          </div>
-          <PrivateIssuerLine mint={stock.mint} facts={facts} />
-          {line ? (
-            <p className={t.note} data-tone={line.tone} role={line.tone === 'error' ? 'alert' : 'status'}>
-              {line.text}
-            </p>
-          ) : null}
-          {state.flow === 'buy' && where?.place === 'wallet' && (connection || shown) ? (
-            <Quiet full disabled={state.stage !== null} onClick={() => connection && void useStockPrivate.getState().giveBack(connection.wallet, connection.address)}>
-              {w.giveBack}
-            </Quiet>
-          ) : null}
-        </>
+      <PrivateIssuerLine mint={stock.mint} facts={facts} />
+      {line ? (
+        <p className={t.note} data-tone={line.tone} role={line.tone === 'error' ? 'alert' : 'status'}>
+          {line.text}
+        </p>
+      ) : null}
+      {state.flow === 'buy' && where?.place === 'wallet' && (connection || shown) ? (
+        <Quiet full disabled={state.stage !== null} onClick={() => connection && void useStockPrivate.getState().giveBack(connection.wallet, connection.address)}>
+          {w.giveBack}
+        </Quiet>
       ) : null}
     </div>
   );

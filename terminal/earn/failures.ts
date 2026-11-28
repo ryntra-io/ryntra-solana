@@ -31,6 +31,7 @@ const POOL: Readonly<Record<string, Key>> = {
   PIER_CLOSED: 'fClosed',
   PIER_STOPPED: 'fPaused',
   PIER_CEILING: 'fCeiling',
+  PIER_PRICE_STALE: 'fPriceStale',
   PIER_UNPRICED: 'fUnpriced',
   PIER_PAIR: 'fPool',
   PIER_VENUE: 'fPool',

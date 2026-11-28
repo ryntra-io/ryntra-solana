@@ -44,14 +44,16 @@ import { AGENT_BOOK } from "../mandate/book.server.ts";
 import { budgetFund, type AgentBudget } from "../mandate/budget.ts";
 import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction, pairFeeBps, uncataloguedFacts, type FeeSides } from "../mandate/fee.ts";
 import { freezeKey, isFrozen, type FreezeRow } from "../mandate/freeze.server.ts";
-import { fits, planStop, planWithdraw, planEnable, tokenAccountOf, unsignedTransaction, type Mandate } from "../mandate/human.ts";
+import { fits, planStop, planWithdraw, planWithdrawPart, planEnable, tokenAccountOf, unsignedTransaction, type Mandate } from "../mandate/human.ts";
 import { heldIn } from "../mandate/result.ts";
 import { agentTrade, fateOf, policyOf, type TradeOutcome } from "../mandate/run.server.ts";
 import { storeScreen, type AgentScreen, type CoinOrigin } from "../mandate/ryntra-coins.server.ts";
-import { chainSeconds, coinForBudget, onNetwork, type DayCoins, type MandateGate } from "../mandate/service.server.ts";
+import { chainSeconds, coinForBudget, incomeOpen, incomeStopOf, onNetwork, type DayCoins, type MandateGate } from "../mandate/service.server.ts";
+import { incomeTermsOf, ownerHashOf, readUserRecord, userRecordOf, type IncomeTerms } from "../mandate/income.ts";
 import { mandateSigner, type AgentJournal } from "../mandate/signer.server.ts";
+import { agentBooks, names, sharedAccountAtStop, vaultNeighbours, type Neighbours } from "../mandate/shared-vault.server.ts";
 import { NATIVE_MINT, SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, nextPolicySeed, ownerExecuteInstruction, readPolicyHead, readProgramConfig, readSettings, refusalOf, ssaAddress } from "../mandate/ssa.ts";
-import { COPY_COINS_MAX, copyChunkOf, copyChunks, copyDailyMax, copyWorstDay, heldAccountOf, proceedsAccountOf, type CopyCoin } from "../mandate/terms.ts";
+import { COPY_COINS_MAX, copyChunkOf, copyChunks, copyDailyMax, copyWorstDay, heldAccountOf, payeeOf, proceedsAccountOf, type CopyCoin } from "../mandate/terms.ts";
 import { ALLOWED_MINT_EXTENSIONS, EXTENSION, STOCK_MINT_EXTENSIONS, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAMS, mintExtensions, pausedNow, type MintExtension } from "../mandate/token-2022.ts";
 import type { VenueBuy } from "../mandate/tick.server.ts";
 import { WALLET_WATCH_COLLECTION } from "./store.ts";
@@ -230,7 +232,7 @@ export function dlmmCopyVenue(connection: Connection, dependencies: Readonly<{ D
         instruction: swap.instruction,
         fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: coinAccount, vault: mandate.vault, fee, decimals }),
         feeSides,
-        setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, mandate.terms.human, mandate.terms.budgetMint, TOKEN_PROGRAM_ID)],
+        setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, payeeOf(mandate.terms), mandate.terms.budgetMint, TOKEN_PROGRAM_ID)],
         promisedOut: swap.quoteOut,
       };
     },
@@ -599,10 +601,10 @@ export type CopyReview =
  * record is kept by the server (`copyReviewKey`) and only that record ever goes into the book.
  */
 export async function reviewCopyEnable(
-  input: Readonly<{ owner: string; leader: string; budget: AgentBudget; sharePct: number; boundPct: number; coins: readonly Readonly<{ mint: string; pool?: string }>[]; smartAccount?: string | null }>,
+  input: Readonly<{ owner: string; leader: string; budget: AgentBudget; sharePct: number; boundPct: number; coins: readonly Readonly<{ mint: string; pool?: string }>[]; smartAccount?: string | null; income?: boolean }>,
   gate: Extract<MandateGate, { open: true }>,
   connection: Connection,
-  dependencies: Readonly<{ origin?: (mint: string) => Promise<CoinOrigin>; dayCoins: DayCoins; store: GuardStore; now?: () => number }> & Parameters<typeof coinForBudget>[3],
+  dependencies: Readonly<{ origin?: (mint: string) => Promise<CoinOrigin>; dayCoins: DayCoins; store: GuardStore; now?: () => number; env?: Readonly<Record<string, string | undefined>> }> & Parameters<typeof coinForBudget>[3],
 ): Promise<CopyReview> {
   const owner = addressOf(input.owner);
   if (!owner || owner.equals(gate.agent) || !addressOf(input.leader) || input.leader === input.owner) return { ok: false, code: "VALIDATION_ERROR", reason: "Not the wallets of a copy." };
@@ -655,11 +657,23 @@ export async function reviewCopyEnable(
     account = { kind: "absent", config: readProgramConfig(config.data) };
   }
   const fund = budgetFund(input.budget);
+  /*
+   * A sale's SOL into her private balance by itself — where the deployment opens it (devnet) and her wallet has
+   * a private balance; else the copy as it always was. Her private address is read from the chain, never from her request.
+   */
+  let income: IncomeTerms | null = null;
+  if (input.income && incomeOpen(gate.network, dependencies.env)) {
+    const settings = account.kind === "present" ? account.settings : ssaAddress.settings(account.config.smartAccountIndex + 1n);
+    const record = await connection.getAccountInfo(userRecordOf(owner), "confirmed").catch(() => undefined);
+    if (record === undefined) return { ok: false, code: "UNAVAILABLE", reason: "The private balance is not readable." };
+    income = incomeTermsOf({ settings, owner, record: record ? Uint8Array.from(record.data) : undefined });
+  }
   let plan;
   try {
     plan = planEnable({
       cluster: gate.network,
       terms: {
+        ...(income ? { income } : {}),
         human: owner,
         agent: gate.agent,
         budgetMint: NATIVE_MINT,
@@ -741,6 +755,25 @@ export async function copyChainRefusal(row: CopyMoneyRow, agent: PublicKey, conn
   for (const [at, coin] of coins.entries()) {
     const mint = infos[1 + policies.length + at];
     if (!mint || !mint.owner.equals(coin.program)) return "a coin of the copy is not a mint of the program it names";
+  }
+  /* Her income policy — this agent's, on her account, naming her private address as her record gives it now. */
+  if (row.mandate.incomePolicy !== undefined || row.mandate.incomeHash !== undefined) {
+    if (row.cluster !== "devnet") return "income into the private balance by itself is devnet's only";
+    const income = mandate.terms.income;
+    if (!income || !mandate.incomePolicy) return "not her income terms";
+    const [policy, record] = await connection.getMultipleAccountsInfo([mandate.incomePolicy, userRecordOf(mandate.terms.human)], "confirmed");
+    if (!policy || !policy.owner.equals(SSA_PROGRAM_ID)) return "the income policy is not on chain";
+    let head;
+    try {
+      head = readPolicyHead(policy.data);
+    } catch {
+      return "the income policy is not readable";
+    }
+    if (!head.settings.equals(mandate.settings) || !ssaAddress.policy(mandate.settings, head.seed).equals(mandate.incomePolicy)) return "the income policy is not her account's";
+    if (head.signers.length !== 1 || !head.signers[0]!.key.equals(agent)) return "the income policy is not for this agent";
+    if (!Buffer.from(policy.data).includes(Buffer.from([...income.viewTag, ...income.ownerHash]))) return "the income policy does not pay her private address";
+    const now = readUserRecord(record ? Uint8Array.from(record.data) : undefined, mandate.terms.human);
+    if (!now || !Buffer.from(ownerHashOf(mandate.terms.human, now.nullifier)).equals(Buffer.from(income.ownerHash))) return "the income does not go to her private address";
   }
   return null;
 }
@@ -1151,16 +1184,53 @@ export async function reviewCopyStop(
   /* The coin of an order on its way may still move: it goes alone — and every coin of hers, when the book is not known. */
   const moving = book ? unsettledOrder(book)?.mint ?? null : null;
   const alone = (mint: string) => mint === moving || (book === null && (mandate.terms.copyCoins ?? []).some((coin) => coin.mint.toBase58() === mint));
-  const policies = [mandate.policy, ...(mandate.salePolicies ?? [])];
+  /* Her income policy goes too — when it still stands. */
+  const policies = [mandate.policy, ...(mandate.salePolicies ?? []), ...(mandate.incomePolicy ? [mandate.incomePolicy] : [])];
   let live: readonly unknown[];
   let budget: Readonly<{ data: Uint8Array }> | null;
+  let settingsInfo: Readonly<{ owner: PublicKey; data: Uint8Array }> | null;
   try {
-    [live, budget] = await Promise.all([connection.getMultipleAccountsInfo(policies, "confirmed"), connection.getAccountInfo(mandate.budgetAccount, "confirmed")]);
+    [live, budget, settingsInfo] = await Promise.all([connection.getMultipleAccountsInfo(policies, "confirmed"), connection.getAccountInfo(mandate.budgetAccount, "confirmed"), connection.getAccountInfo(mandate.settings, "confirmed")]);
   } catch {
     return notRead("Your copy's policies");
   }
+  /*
+   * Her other budgets on the same vault — their policies that still stand. An account one of them names stays
+   * as it is: the budget's account stays open with what they count on, and no coin of theirs leaves the vault.
+   */
+  let neighbours: Neighbours;
+  try {
+    if (!settingsInfo || !settingsInfo.owner.equals(SSA_PROGRAM_ID)) throw new Error("not her smart account");
+    neighbours = await vaultNeighbours(connection, mandate.settings, readSettings(settingsInfo.data), policies);
+  } catch {
+    return notRead("Your other bots");
+  }
   const standing = policies.filter((_policy, at) => live[at] !== null);
-  const first = [...(standing.length ? planStop({ ...mandate, policy: standing[0]!, salePolicies: standing.slice(1) }) : []), ...(budget ? planWithdraw(mandate, heldIn(budget.data)) : [])];
+  const unwrapFree = !names(neighbours, tokenAccountOf(human, NATIVE_MINT));
+  /*
+   * The copy keeps no book of what she moved in: none of its own rest is counted. What it may still spend before her stop
+   * lands — one order, and every buy of its on its way — stays behind with the rest the other budgets count on.
+   */
+  const onTheWay = (book ?? row).orders.reduce((sum, order) => sum + (order.side === "buy" && order.status === "sent" ? BigInt(order.amountRaw) : 0n), 0n);
+  /* The other budgets' books not read: her copy's rules still go and the money stays, as with every budget's stop. */
+  const share = budget
+    ? await sharedAccountAtStop(
+        { neighbours, owner: human, settings: mandate.settings, account: mandate.budgetAccount, mint: mandate.terms.budgetMint, balance: heldIn(budget.data), self: async () => (live[0] !== null ? { margin: mandate.terms.perTrade + onTheWay, rest: null } : { margin: 0n, rest: null }) },
+        deps.store ? agentBooks({ store: deps.store, network: row.cluster }) : undefined,
+      )
+    : null;
+  const withdraw = !share ? [] : share.shared ? planWithdrawPart(mandate, share.home, { unwrap: unwrapFree }) : planWithdraw(mandate, share.home);
+  const first = [...(standing.length ? planStop({ ...mandate, policy: standing[0]!, salePolicies: standing.slice(1), incomePolicy: undefined }) : []), ...withdraw];
+  /* The income vault comes home to her in a transaction of its own (its policy already in `first` when it stood). */
+  let incomeHome: readonly TransactionInstruction[] = [];
+  if (mandate.terms.income) {
+    try {
+      /* Its policy goes in `first`; the vault comes home only when no other income policy of her account stands. */
+      incomeHome = (await incomeStopOf(connection, { owner: human, settings: mandate.settings }, mandate.incomePolicy ?? null)).home;
+    } catch {
+      return notRead("Your income vault");
+    }
+  }
   let accounts: Readonly<{ pubkey: PublicKey; program: PublicKey; data: Uint8Array }>[];
   try {
     const reads = await Promise.all(TOKEN_PROGRAMS.map((programId) => connection.getTokenAccountsByOwner(mandate.vault, { programId }, "confirmed")));
@@ -1168,8 +1238,9 @@ export async function reviewCopyStop(
   } catch {
     return notRead("The coins in your vault");
   }
-  accounts = accounts.filter((account) => !account.pubkey.equals(mandate.budgetAccount) && account.data.length >= ACCOUNT_BYTES);
   const mintOf = (account: Readonly<{ data: Uint8Array }>) => new PublicKey(account.data.subarray(0, 32));
+  /* An account another budget of hers names — its own coin kept there, a coin it may sell — is that budget's: it stays. */
+  accounts = accounts.filter((account) => !account.pubkey.equals(mandate.budgetAccount) && account.data.length >= ACCOUNT_BYTES && !names(neighbours, account.pubkey, mintOf(account)));
   const own = new Set((mandate.terms.copyCoins ?? []).map((coin) => coin.mint.toBase58()));
   /* Her own coins first, then any other — each group in the order the chain listed them. */
   accounts.sort((a, b) => Number(!own.has(mintOf(a).toBase58())) - Number(!own.has(mintOf(b).toBase58())));
@@ -1211,6 +1282,16 @@ export async function reviewCopyStop(
   }
   const closing = closeTransactions(mandate, closes);
   const transactions = [...(first.length ? [first] : []), ...groups, ...closing.transactions];
+  /*
+   * The income vault home — its own transaction while the stop stays within its cap (the door's and the
+   * window's `1 + coins + closes`), else in the last one when it fits; else it waits for her next stop (counted in `left`).
+   */
+  if (incomeHome.length) {
+    const last = transactions.at(-1);
+    if (transactions.length < 1 + COPY_STOP_COIN_TRANSACTIONS + COPY_STOP_CLOSE_TRANSACTIONS) transactions.push([...incomeHome]);
+    else if (last && fits(human, [...last, ...incomeHome])) last.push(...incomeHome);
+    else left += 1;
+  }
   if (!transactions.length) return { ok: false, code: "NOTHING", reason: "Nothing left to stop.", skipped };
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
   return { ok: true, transactions: transactions.map((instructions) => toBase64(unsignedTransaction(human, instructions, blockhash))), skipped, left, unclosed: closing.left };

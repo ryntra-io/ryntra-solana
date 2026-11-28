@@ -37,7 +37,8 @@ import { startSavedPools, useSavedPools } from './saved-pools';
 import { ProPhoneRows, ProPoolLink, ProPoolTicket, ProTable, proName } from './ProList';
 import { resultTone, sumText, type PositionRow, type StakeRow } from './rows';
 import { TicketBody, TicketSheet, ticketName, useTicketPlaced } from './TicketPanel';
-import { closeSheet, firstOffer, heldForm, onTab, pick, pickLending, ticketKey, ticketStands, underWay, useTicket, useTicketHeld, type Ticket } from './ticket';
+import { poolForAsk } from './pool-ask';
+import { closeSheet, firstOffer, heldForm, onTab, pick, pickLending, ticketHeld, ticketKey, ticketStands, underWay, useTicket, useTicketHeld, type Ticket } from './ticket';
 import { useEarnFigures, useEarnReads, useWidthGivenBack, type EarnFigures } from './useReads';
 import { ViewTicket } from './ViewTicket';
 import { LendingList, StakingList, type StakeFacts } from './YieldLists';
@@ -60,6 +61,8 @@ const CATALOG_AGAIN_MS = 60_000;
 const DEEP_USD = 1;
 /** The DLMM Pro card above the tabs names a pool a person can use today: verified coins and this much liquidity at least. */
 const PRO_CARD_USD = 100;
+/** A sentence for the agent waits for a list that did not come: asked again this many times. */
+const ASK_TRIES = 3;
 
 /** The tabs of «Earn»: the same page, the same places, each tab with its own ticket. */
 type View = 'pools' | 'pro' | 'staking' | 'lending' | 'mine';
@@ -205,8 +208,10 @@ export function EarnDesk() {
   const proRead = useProPools();
   const proAll = proRead.read.status === 'ready' ? proRead.read.value : null;
   const proAdds = useCallback((row: ProPoolRow) => figures.pools.some((entry) => entry.kind === 'pro' && entry.address === row.address && entry.takes), [figures.pools]);
-  const proRows = useMemo(() => (proAll ? proListRows(proAll, { which, adds: proAdds, deepUsd: DEEP_USD, leadUsd: PRO_CARD_USD }) : []), [proAll, which, proAdds]);
-  const proActiveCount = useMemo(() => (proAll ? proListRows(proAll, { which: 'deep', adds: proAdds, deepUsd: DEEP_USD, leadUsd: PRO_CARD_USD }).length : 0), [proAll, proAdds]);
+  // A pool with nothing at its price, far from the market's — no «Be the first», never ahead in the list.
+  const proStale = useCallback((row: ProPoolRow) => figures.pools.some((entry) => entry.kind === 'pro' && entry.address === row.address && entry.held), [figures.pools]);
+  const proRows = useMemo(() => (proAll ? proListRows(proAll, { which, adds: proAdds, held: proStale, deepUsd: DEEP_USD, leadUsd: PRO_CARD_USD }) : []), [proAll, which, proAdds, proStale]);
+  const proActiveCount = useMemo(() => (proAll ? proListRows(proAll, { which: 'deep', adds: proAdds, held: proStale, deepUsd: DEEP_USD, leadUsd: PRO_CARD_USD }).length : 0), [proAll, proAdds, proStale]);
   const proTotal = useMemo(() => (proAll ? proRows.reduce((sum, row) => sum + (row.tvlUsd ?? 0), 0) : null), [proAll, proRows]);
   // Before a pick the tab opens on the list's first pool with liquidity — the one the card names, its ticket the limit
   // order with its bonus; a pick stands while the pool is listed.
@@ -271,7 +276,8 @@ export function EarnDesk() {
   // nothing yet close «Active», each a quiet «Be the first». No name a person should not meet stands in it:
   // no name, a test, a crude word, a look-alike ticker (`proListRows`).
   // The card above the tabs names the same pool the list leads with (`proLead`): the card and the first row never differ.
-  const proTop = useMemo(() => (EARN_PRO_OPEN && proAll ? proLead(proAll, { leadUsd: PRO_CARD_USD, deepUsd: DEEP_USD }) : null), [proAll]);
+  // A pool that takes no deposit until its price meets the market's never stands on the card.
+  const proTop = useMemo(() => (EARN_PRO_OPEN && proAll ? proLead(proAll.filter((row) => !proStale(row)), { leadUsd: PRO_CARD_USD, deepUsd: DEEP_USD }) : null), [proAll, proStale]);
 
   // What each tab offers before the person picks: the pools — the form the store holds, else the first pool that takes a
   // deposit, else the first listed; DLMM Pro — the city's add where the pool takes one; staking — the best rate; lending
@@ -349,7 +355,67 @@ export function EarnDesk() {
   }, [view, narrow, w.sections, tabsWide]);
 
   // A sentence for the agent that leads here: lending opens on the coin, the side and the amount said.
+  // «put 1 SOL into SOL-USDC on DLMM Pro» — the pair's pool, once Earn has read the pools it adds to, with the
+  // amount in SOL written; the mark says the agent filled it until the person changes the amount.
+  const [poolAsk, setPoolAsk] = useState<Readonly<{ pair: readonly [Readonly<{ mint: string }>, Readonly<{ mint: string }>]; amount: string | null; pro: boolean; tries: number }> | null>(null);
+  const [filledBy, setFilledBy] = useState<Readonly<{ kind: 'pool' | 'pro'; address: string; typed: string }> | null>(null);
+  const proListStatus = useProPier((st) => st.list.status);
+  const proListRead = proListStatus !== 'idle' && proListStatus !== 'loading';
+  useEffect(() => {
+    // Both lists read first — the classic piers and DLMM Pro's: a cold /pro may have one before the other.
+    if (!poolAsk || figures.poolsRead === 'reading' || !proListRead || proRead.read.status === 'reading') return;
+    // DLMM Pro's list of the pools the city adds to did not come (a busy node): a miss is not «no such pool». It is asked
+    // again at once and the sentence waits for it — a few times; then the tab stands as it is, as before.
+    if (poolAsk.pro && proListStatus === 'error' && poolAsk.tries < ASK_TRIES) {
+      setPoolAsk({ ...poolAsk, tries: poolAsk.tries + 1 });
+      void useProPier.getState().loadPiers();
+      return;
+    }
+    setPoolAsk(null);
+    // A signature out, or a part landed and not read, holds the ticket in front: the sentence moves nothing over it.
+    if (ticketHeld() || PRO_LOCKED.has(useProPier.getState().phase) || PIER_LOCKED.has(usePier.getState().phase)) return;
+    const found = poolForAsk(
+      figures.pools.filter((row) => row.kind === 'pro' || figures.addOpen),
+      poolAsk.pair,
+      poolAsk.pro,
+    );
+    // No pool of the pair takes a deposit here: the tab said stands, with its own first offer.
+    if (!found) return;
+    // DLMM Pro's tab draws its ticket from the rows it shows of the venue's pools; where they do not hold the pool, the
+    // same Zap ticket stands on «Pools», as a tap on the pool's row there opens it.
+    if (found.kind === 'pro' && proRows.some((row) => row.address === found.address)) {
+      go('pro');
+      useKept.setState({ proAt: found.address });
+      useTicket.setState({ sheet: true });
+    } else if (found.kind === 'pro') {
+      go('pools');
+      if (!pick({ kind: 'pro', address: found.address }, 'pools')) return;
+    } else {
+      go('pools');
+      if (!pick({ kind: 'pool', address: found.address }, 'pools')) return;
+    }
+    if (!poolAsk.amount) return;
+    const store = found.kind === 'pro' ? useProPier.getState() : usePier.getState();
+    store.setTyped(poolAsk.amount);
+    const typed = (found.kind === 'pro' ? useProPier.getState() : usePier.getState()).typed;
+    // The mark says what is true: only where the agent wrote the amount.
+    if (typed === poolAsk.amount) setFilledBy({ kind: found.kind, address: found.address, typed });
+  }, [poolAsk, figures.poolsRead, proListRead, proListStatus, proRead.read.status, proRows, figures.pools, figures.addOpen, go]);
+  const typedNow = useProPier((st) => st.typed);
+  const pierTyped = usePier((st) => st.typed);
+  useEffect(() => {
+    if (filledBy && (filledBy.kind === 'pro' ? typedNow : pierTyped) !== filledBy.typed) setFilledBy(null);
+  }, [filledBy, typedNow, pierTyped]);
+  // The agent's mark stands while its ticket is the one in front: a list read again without the pool takes the mark with it.
+  const agentFilled = filledBy !== null && front !== null && front.kind === filledBy.kind && 'address' in front && front.address === filledBy.address;
+
   useAskHere((ask) => {
+    if (ask.command.kind === 'pool') {
+      const said = ask.command;
+      go(said.pro ? 'pro' : 'pools');
+      setPoolAsk({ pair: said.pair, amount: said.amount, pro: said.pro, tries: 0 });
+      return;
+    }
     if (ask.command.kind !== 'dollar') return;
     const said = ask.command.ask;
     go('lending');
@@ -672,9 +738,9 @@ export function EarnDesk() {
     ) : !proRows.length ? (
       <Blank line={q.none} />
     ) : phone ? (
-      <ProPhoneRows rows={proRows} held={held} adds={proAdds} deepUsd={DEEP_USD} onPick={pickPro} />
+      <ProPhoneRows rows={proRows} held={held} adds={proAdds} stale={proStale} deepUsd={DEEP_USD} onPick={pickPro} />
     ) : (
-      <ProTable rows={proRows} days={proDays} frontKey={proSel ? `pro-pool:${proSel.address}` : null} held={held} adds={proAdds} deepUsd={DEEP_USD} onPick={pickPro} />
+      <ProTable rows={proRows} days={proDays} frontKey={proSel ? `pro-pool:${proSel.address}` : null} held={held} adds={proAdds} stale={proStale} deepUsd={DEEP_USD} onPick={pickPro} />
     );
 
   // Under staking and lending, the pools the same coins earn fees in (G6, fault 41 — two rows over half an empty desk):
@@ -772,8 +838,11 @@ export function EarnDesk() {
         title={w.title}
         tabs={<Tabs<View> bare label={w.sections} value={view} onChange={go} items={tabs} className={e.headTabs} />}
         mark={
-          figures.positions.length ? (
+          agentFilled || figures.positions.length ? (
             <div className={e.totals}>
+              {agentFilled ? <Chip tone="warn">{w.byAgent}</Chip> : null}
+              {figures.positions.length ? (
+              <>
               <div className={e.total}>
                 <Kick>{w.working}</Kick>
                 <Figure value={sumText(figures.working, lang)} size="m" />
@@ -783,6 +852,8 @@ export function EarnDesk() {
                 <Figure value={sumText(figures.earned, lang, true)} size="m" tone={resultTone(figures.earned)} />
               </div>
               <Info label={w.totalsInfo}>{w.totalsText}</Info>
+              </>
+              ) : null}
             </div>
           ) : null
         }
@@ -805,7 +876,11 @@ export function EarnDesk() {
       </div>
 
       {/* A part landed and not read keeps its card open on a phone, whatever closed the sheet: its buttons are the way on. */}
-      {narrow && ticketBody && (sheet || held) ? <TicketSheet label={label}>{ticketBody}</TicketSheet> : null}
+      {narrow && ticketBody && (sheet || held) ? (
+        <TicketSheet label={label} mark={agentFilled ? <Chip tone="warn">{w.byAgent}</Chip> : null}>
+          {ticketBody}
+        </TicketSheet>
+      ) : null}
     </>
   );
 }
@@ -1025,11 +1100,11 @@ function PositionsPanel({ figures, frontKey, held }: { figures: EarnFigures; fro
 
 /**
  * What the engine does not know of the positions' results, in one line — the first that applies: a pool position whose
- * deposit was not seen here, one changed outside Ryntra, an action that landed in part, a price not read. None — none.
+ * deposit could not be read, one changed outside Ryntra, an action that landed in part, a price not read. None — none.
  */
 function resultGapLine(rows: readonly PositionRow[], w: (typeof EARN)['en']): string | null {
   const pools = rows.filter((row) => row.kind === 'pool' || row.kind === 'pro');
-  const why = (row: PositionRow) => (row.result ? row.result.unknown : row.vsHoldUsd === null ? 'entry' : null);
+  const why = (row: PositionRow) => (row.result ? row.result.unknown : (row.unknown ?? null));
   for (const [unknown, line] of [
     ['entry', w.resultEntry],
     ['changed', w.resultChanged],

@@ -25,6 +25,7 @@
  */
 
 import { BYTES_SPARE, COMPUTE_MAX, DEPOSIT_COMPUTE, ROUTE_COMPUTE_UNKNOWN, V1_MAX_ADDRESSES, V1_MAX_BYTES, WITHDRAW_COMPUTE, estimateBytes, unionAddresses, type EdgeShape, type Holding, type PackWhy, type RouteShape } from '../swap/plan.ts';
+import { INCOME_MOST } from './recover.ts';
 
 /** Why a transaction does not fit one v1, or null when it does — the same ceilings as the private swap. */
 export function misfitOf(edge: EdgeShape, route: RouteShape, compute: number): Exclude<PackWhy, 'NO_ONE'> | null {
@@ -151,6 +152,8 @@ export type ClaimShape = Readonly<{
   count: number;
   /** Keys that already signed it — a claim needs none; any is a stranger to this flow. */
   presigned: readonly string[];
+  /** Each claim transaction's fee payer, in order — the person's own, every one. */
+  payers: readonly string[];
   /** For SOL income: the claim closes the wrapped-SOL account into the person's wallet, so the SOL arrives as SOL. */
   unwrapsSol: boolean;
 }>;
@@ -171,8 +174,10 @@ export type IncomeInput = Readonly<{
  * Why income is refused:
  * - `ELSEWHERE` — the pool is on another network than the private balance;
  * - `COIN` — no side of the income is SOL or USDC, or there is nothing to take; or SOL fees that would arrive wrapped;
- * - `SIGNER` — the claim carries someone else's signature or asks one;
- * - `ONE_PROMPT` — the pack is needed and the wallet cannot sign several transactions in one approval.
+ * - `SIGNER` — the claim carries someone else's signature or asks one, or any of its transactions is paid for by someone
+ *   other than the person;
+ * - `ONE_PROMPT` — the pack is needed and the wallet cannot sign several transactions in one approval, or the claim is
+ *   split into more transactions than one pack holds with its deposit (`INCOME_MOST`).
  */
 export type IncomeRefuse = 'ELSEWHERE' | 'COIN' | 'SIGNER' | 'ONE_PROMPT';
 
@@ -195,6 +200,11 @@ export function chooseIncomePath(input: IncomeInput): IncomePath {
   const back = input.split.back;
   if (!back || (back.coin === 'sol' && !input.claim.unwrapsSol)) return { kind: 'refuse', code: 'COIN' };
   if (input.claim.presigned.length > 0 || input.claim.route.signers.some((s) => s !== input.owner)) return { kind: 'refuse', code: 'SIGNER' };
+  // Every claim transaction is paid for by the person — the engine's bytes, read, not trusted.
+  const payers = input.claim.payers ?? [];
+  if (payers.length !== input.claim.count || payers.some((payer) => payer !== input.owner)) return { kind: 'refuse', code: 'SIGNER' };
+  // The claim's transactions and the deposit must fit one kept record, or a break could not be read back.
+  if (input.claim.count + 1 > INCOME_MOST) return { kind: 'refuse', code: 'ONE_PROMPT', why: 'SPLIT' };
   const compute = incomeCompute(input.claim.route);
   const misfit: IncomeWhy | null = input.claim.count > 1 ? 'SPLIT' : misfitOf(input.edge, input.claim.route, compute);
   if (!misfit && input.canOne) {

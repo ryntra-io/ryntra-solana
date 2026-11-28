@@ -96,6 +96,7 @@ import type { PositionPermission } from "./positions.server.ts";
 import { DLMM_PRO_PROGRAM, DlmmProRefusal, refusing } from "./sdk.server.ts";
 import { MAX_POSITION_RANGES, MAX_TICK_ID, MIN_TICK_ID, alignTickDown, isqrt } from "./ticks.ts";
 import { DLMM_PRO_UNITS, MAX_PRIORITY_FEE_LAMPORTS, MAX_TX_UNITS, bpsOf, keyOf, rawOf, seal, sealPacked, unitsOf, type DlmmProTx, type SealOptions } from "./tx.server.ts";
+import { messageVersionRefusal } from "../../../solana/signed-version.ts";
 
 /** What a keeper that puts back may do: a care's three rights, and laying a range with the person's money. */
 export const KEEPER_RIGHTS = [...CARE_RIGHTS, "addLiquidity", "updateRange"] as const satisfies readonly PositionPermission[];
@@ -314,6 +315,9 @@ export function keeperRefusalOf(message: Uint8Array, keeper: KeeperSubject): str
   } catch {
     return "not a transaction message";
   }
+  /* A version-1 message names its fee in its own config, which the bounds below never read. */
+  const version = messageVersionRefusal(decoded);
+  if (version) return version;
   const agent = new PublicKey(keeper.agent);
   const owner = new PublicKey(keeper.owner);
   const nftMint = new PublicKey(keeper.nftMint);

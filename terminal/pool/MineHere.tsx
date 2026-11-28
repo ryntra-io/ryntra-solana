@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
+import type { ProBoat } from '@/city/lib/earn/pro';
 import { useProPier } from '@/city/lib/earn/pro-store';
+import type { PositionView } from '@/lib/liquidity/catalog/positions';
 import { rangeMark } from '@/city/lib/earn/pier';
 import { useEarnData } from '@/city/lib/earn/store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
+import { engineEntriesOf, proEntryFor } from '@/terminal/earn/entries';
 import { ledgersOf, useLedgerTurn, watchLedger } from '@/terminal/earn/ledger';
+import { useEntryAsk } from '@/terminal/earn/useReads';
 import { dayText, ResultFacts } from '@/terminal/earn/ResultFacts';
 import { lamportsUsd, proPositionRow, resultTone, sumText } from '@/terminal/earn/rows';
 import { EARN } from '@/terminal/earn/words';
@@ -17,6 +21,9 @@ import { mineEntryOfPro, mineEntryOfView, type MineEntry } from './mine';
 import { POOL } from './words';
 import e from '@/terminal/earn/earn.module.css';
 import p from './pool.module.css';
+
+const NO_BOATS: readonly ProBoat[] = [];
+const NO_VIEWS: readonly PositionView[] = [];
 
 /**
  * The person's own positions in this pool, read once for the page: a DLMM Pro position from the engine's
@@ -31,6 +38,11 @@ export function useMineHere(pool: DeskPool, solUsd: number | null): readonly Min
   const turn = useLedgerTurn();
   const pro = pool.venue === 'pro';
   useEffect(() => watchLedger(), []);
+  // What went into this pool's positions, read by the engine from the chain — on any device, for a position
+  // opened anywhere; this device's own entry is the spare.
+  const boats = pro && owner && boatsFor?.owner === owner && boatsFor.value.status === 'ready' ? boatsFor.value.value : NO_BOATS;
+  const mineBoats = useMemo(() => boats.filter((boat) => boat.pool === pool.address), [boats, pool.address]);
+  const engineTurn = useEntryAsk(owner, mineBoats, NO_VIEWS);
   const listReady = list.status === 'ready';
   useEffect(() => {
     if (!owner) return;
@@ -44,18 +56,19 @@ export function useMineHere(pool: DeskPool, solUsd: number | null): readonly Min
       const pier = list.value.piers.find((entry) => entry.address === pool.address);
       if (!pier) return [];
       const ledgers = ledgersOf(owner);
+      const engine = engineEntriesOf(owner);
       return boatsFor.value.value
         .filter((boat) => boat.pool === pool.address && !boat.empty)
         .map((boat) => {
-          const ledger = ledgers.get(boat.nftMint) ?? null;
-          return mineEntryOfPro(boat, proPositionRow(boat, pier, solUsd, ledger), ledger, (lamports) => lamportsUsd(lamports, solUsd), rangeMark);
+          const { ledger, status } = proEntryFor(boat.nftMint, engine, ledgers);
+          return mineEntryOfPro(boat, proPositionRow(boat, pier, solUsd, ledger, status), ledger, (lamports) => lamportsUsd(lamports, solUsd), rangeMark);
         });
     }
     if (positions?.owner !== owner || positions.value.status !== 'ready') return [];
     return positions.value.value.filter((view) => view.pool === pool.address).map((view) => mineEntryOfView(view, rangeMark));
-    // `turn` — an entry moved on this device: the result is read again.
+    // `turn` — an entry moved on this device; `engineTurn` — the engine read what went in: the result is read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [owner, pro, list, boatsFor, positions, pool.address, solUsd, turn]);
+  }, [owner, pro, list, boatsFor, positions, pool.address, solUsd, turn, engineTurn]);
 }
 
 /**

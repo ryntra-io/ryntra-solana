@@ -20,6 +20,7 @@ import { ipfsCidOfSha256, ipfsGatewayUrl } from "./ipfs.ts";
 import { readIpfsPins, shaOfOurUri } from "./ipfs.server.ts";
 import { metadataOfUri, isTakenDown } from "./metadata.server.ts";
 import { pairWatchView, readQuoteWatch } from "./quote-watch.server.ts";
+import { readConvictionLine } from "./conviction.server.ts";
 
 /* A read is served again for a few seconds — the page's title and body ask at once — and a read the chain failed
    falls back to the last one that succeeded within a few minutes, with that read's own time: never a mark on a guess,
@@ -123,6 +124,8 @@ async function readFresh(deps: Omit<LaunchDeps, "poolPayer"> & Readonly<{ poolPa
   }
   /* Taken down: no copy of the picture or the details is pointed at either — the IPFS addresses are not shown. */
   const storage = stored && !stored.takenDown ? await storageOf(deps, stored.id, stored.metadata.image).catch(() => null) : null;
+  /* The creator's ladder in the coin's DLMM Pro pool — only after the curve, only as the chain shows it; not read, said as nothing. */
+  const conviction = migrated === true ? await readConvictionLine(deps, record).catch(() => null) : null;
   return {
     network: deps.network.chain,
     token: record.token,
@@ -148,6 +151,7 @@ async function readFresh(deps: Omit<LaunchDeps, "poolPayer"> & Readonly<{ poolPa
     /* SOL-L12: the pair currency's watch — a change its issuer made is said on the market's page; not read, said as nothing. */
     pairWatch: pairWatchView(await readQuoteWatch(deps.store, deps.network.cluster, record.pairMint).catch(() => null)),
     storage,
+    conviction: conviction ? { ...conviction, schedule: { ...conviction.schedule } } : null,
     observedAt: deps.now().toISOString(),
   };
 }

@@ -10,10 +10,14 @@
  * Only the top-level instructions are read: what a program calls from inside is that program's business. A program is
  * always one of the message's own accounts — never one from a lookup table, which the runtime refuses anyway. Anything
  * this reader is not sure of — a short or long byte string, an unknown version or config bit, an index past the
- * accounts, a transaction without a signature — is null, and the relay refuses it. Pure: bytes in, a list or null out.
+ * accounts, a transaction without a signature or without a fee payer — is null, and the relay refuses it. Pure: bytes in,
+ * the payer and the list or null out (`readTransaction`); nothing is kept between two reads.
  */
 
 export type TopInstruction = Readonly<{ program: string; data: Uint8Array }>;
+
+/** What the relay reads of a signed transaction: its fee payer — the first account of its message — and its top-level instructions. */
+export type ReadTransaction = Readonly<{ payer: string; instructions: readonly TopInstruction[] }>;
 
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
@@ -94,7 +98,7 @@ const CONFIG_FEE = 0b11;
 const CONFIG_U32_BITS = [0b100, 0b1000, 0b1_0000] as const;
 const CONFIG_KNOWN = 0b1_1111;
 
-function signaturesFirst(reader: Reader): TopInstruction[] {
+function signaturesFirst(reader: Reader): ReadTransaction {
   const signatures = reader.compact();
   if (signatures === 0) throw new RangeError('unsigned');
   reader.take(signatures * SIGNATURE_BYTES);
@@ -108,6 +112,7 @@ function signaturesFirst(reader: Reader): TopInstruction[] {
   reader.u8();
   const keys: Uint8Array[] = [];
   for (let n = reader.compact(); n > 0; n -= 1) keys.push(reader.take(ADDRESS_BYTES));
+  if (keys.length === 0) throw new RangeError('payer');
   reader.take(ADDRESS_BYTES);
   const out: TopInstruction[] = [];
   for (let n = reader.compact(); n > 0; n -= 1) {
@@ -124,10 +129,10 @@ function signaturesFirst(reader: Reader): TopInstruction[] {
       reader.take(reader.compact());
     }
   }
-  return out;
+  return { payer: base58(keys[0]), instructions: out };
 }
 
-function messageFirst(reader: Reader): TopInstruction[] {
+function messageFirst(reader: Reader): ReadTransaction {
   reader.u8();
   const signatures = reader.u8();
   if (signatures === 0) throw new RangeError('unsigned');
@@ -141,6 +146,7 @@ function messageFirst(reader: Reader): TopInstruction[] {
   const count = reader.u8();
   const keys: Uint8Array[] = [];
   for (let n = reader.u8(); n > 0; n -= 1) keys.push(reader.take(ADDRESS_BYTES));
+  if (keys.length === 0) throw new RangeError('payer');
   if (fee) reader.take(8);
   for (const bit of CONFIG_U32_BITS) if (mask & bit) reader.take(4);
   const heads: { index: number; accounts: number; bytes: number }[] = [];
@@ -153,21 +159,37 @@ function messageFirst(reader: Reader): TopInstruction[] {
     out.push({ program: base58(keys[head.index]), data });
   }
   reader.take(signatures * SIGNATURE_BYTES);
-  return out;
+  return { payer: base58(keys[0]), instructions: out };
 }
 
-/** The top-level instructions of a signed wire transaction, in order; null when the bytes are not one this reads. */
-export function topInstructions(wire: Uint8Array): readonly TopInstruction[] | null {
+/**
+ * A signed wire transaction as the relay reads it — its fee payer and its top-level instructions, in order — or null when
+ * the bytes are not one this reads (one pure read, no state kept between calls).
+ */
+export function readTransaction(wire: Uint8Array): ReadTransaction | null {
   if (!(wire instanceof Uint8Array) || wire.length === 0) return null;
   const reader = new Reader(wire);
   try {
     const first = wire[0];
-    let out: TopInstruction[];
-    if ((first & 0x80) === 0) out = signaturesFirst(reader);
-    else if ((first & 0x7f) === 1) out = messageFirst(reader);
+    let read: ReadTransaction;
+    if ((first & 0x80) === 0) read = signaturesFirst(reader);
+    else if ((first & 0x7f) === 1) read = messageFirst(reader);
     else return null;
-    return reader.done ? out : null;
+    return reader.done ? read : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The transaction's fee payer — the first account of its message — when the bytes are one this reads; null otherwise.
+ * On mainnet the relay carries a transaction outside the ring only when the proven wallet itself pays for it.
+ */
+export function feePayerOf(wire: Uint8Array): string | null {
+  return readTransaction(wire)?.payer ?? null;
+}
+
+/** The top-level instructions of a signed wire transaction, in order; null when the bytes are not one this reads. */
+export function topInstructions(wire: Uint8Array): readonly TopInstruction[] | null {
+  return readTransaction(wire)?.instructions ?? null;
 }

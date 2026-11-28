@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ts from "typescript";
 
-import { LANG_BOOT_SCRIPT, LANGS, langOf, pickLang } from "./langs.ts";
+import { LANG_BOOT_SCRIPT, LANG_COOKIE, LANG_WAIT_CLASS, LANGS, langBootScript, langOf, langsOfHeader, pickLang, serverLang } from "./langs.ts";
 import { digits, num, pl } from "./dict.ts";
 
 /* The city speaks English and Ukrainian. Every dictionary has both halves with the same keys, and no screen
@@ -45,6 +45,49 @@ test("the boot script picks the same language the store does", () => {
   assert.doesNotThrow(() => new Function(LANG_BOOT_SCRIPT));
 });
 
+/** Runs a boot script against a page of its own: what it leaves on <html> and in the cookie. */
+function boot(script, { stored = null, param = null, device = ["en-US"] } = {}) {
+  const classes = new Set();
+  const root = { lang: "", dir: "", classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) } };
+  const page = { cookie: "" };
+  const run = new Function("document", "localStorage", "navigator", "location", "setTimeout", "URLSearchParams", script);
+  run(
+    { documentElement: root, set cookie(v) { page.cookie = v; }, get cookie() { return page.cookie; } },
+    { getItem: () => stored },
+    { languages: device, language: device[0] },
+    { search: param ? `?lang=${param}` : "" },
+    () => 0,
+    URLSearchParams,
+  );
+  return { lang: root.lang, waits: classes.has(LANG_WAIT_CLASS), cookie: page.cookie };
+}
+
+test("the server paints the person's language — the cookie's choice, else the browser's, else English", () => {
+  assert.deepEqual(langsOfHeader("uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7"), ["uk-UA", "uk", "en-US", "en"]);
+  assert.deepEqual(langsOfHeader("en;q=0.5, uk;q=0.9, *;q=0.1"), ["uk", "en"]);
+  assert.deepEqual(langsOfHeader(""), []);
+  assert.equal(serverLang({ acceptLanguage: "uk-UA,uk;q=0.9,en;q=0.8" }), "uk");
+  assert.equal(serverLang({ cookie: "en", acceptLanguage: "uk-UA,uk;q=0.9" }), "en");
+  assert.equal(serverLang({ cookie: "uk", acceptLanguage: "en-US" }), "uk");
+  assert.equal(serverLang({ cookie: "zz", acceptLanguage: "de-DE,de;q=0.9" }), "en");
+  assert.equal(serverLang({}), "en");
+});
+
+test("the boot script hides the words only when the person's language is not the one painted", () => {
+  // Painted in Ukrainian for a Ukrainian browser: shown at once.
+  assert.deepEqual(boot(langBootScript("uk"), { device: ["uk-UA"] }), { lang: "uk", waits: false, cookie: "" });
+  // Painted in English (no cookie yet) for a person who chose Ukrainian on this device: hidden for the frame, and the
+  // choice mirrored into the cookie, so the next page comes in it.
+  const first = boot(langBootScript("en"), { stored: "uk", device: ["en-US"] });
+  assert.equal(first.lang, "uk");
+  assert.equal(first.waits, true);
+  assert.match(first.cookie, new RegExp(`^${LANG_COOKIE}=uk; path=/; max-age=31536000; samesite=lax$`));
+  // A link's language is a choice too.
+  assert.match(boot(langBootScript("en"), { param: "uk" }).cookie, new RegExp(`^${LANG_COOKIE}=uk;`));
+  // The English page for an English browser, as before.
+  assert.deepEqual(boot(LANG_BOOT_SCRIPT), { lang: "en", waits: false, cookie: "" });
+});
+
 test("the Ukrainian plural and the numbers in the language's own way", () => {
   assert.deepEqual(
     [1, 2, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111, 1.5].map((n) => pl(n, "вежа", "вежі", "веж")),
@@ -59,11 +102,17 @@ test("the Ukrainian plural and the numbers in the language's own way", () => {
 
 test("the dictionaries stand on the server too: no React hook named in the language's modules", () => {
   // The server's routes (app/api/city/**, the moments, the X report) read the city's formatters, which say their words
-  // through dict.ts; a module that names a React hook breaks every such route's build («only works in a Client Component»).
-  for (const name of ["dict.ts", "lang.ts", "langs.ts"]) {
+  // through dict.ts; a module that names a React hook breaks every such route's build («only works in a Client Component»),
+  // and React's server build has no context to make at a module's top. `lang.ts` reaches React through its namespace and
+  // makes the painted language's context on first use; the dictionaries and the rule import nothing of it.
+  for (const name of ["dict.ts", "langs.ts"]) {
     const source = readFileSync(join(ROOT, "lib", "i18n", name), "utf8");
     assert.doesNotMatch(source, /from ['"]react['"]/, `${name} imports nothing from react`);
   }
+  const lang = readFileSync(join(ROOT, "lib", "i18n", "lang.ts"), "utf8");
+  assert.doesNotMatch(lang, /import\s*(type\s*)?\{[^}]*\}\s*from ['"]react['"]/, "lang.ts names nothing of react");
+  assert.doesNotMatch(lang, /import\s+React\s+from ['"]react['"]/, "lang.ts takes react's namespace, not its default");
+  assert.doesNotMatch(lang, /^(export\s+)?(const|let)\s+\w+\s*=\s*React\.createContext/m, "the context is made on first use");
 });
 
 test("no style of the city finds an element by its words: a label changes with the language", () => {

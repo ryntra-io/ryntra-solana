@@ -96,6 +96,8 @@ export const DEPTH = words(
     price: 'Price',
     volume: 'Volume',
     mcap: 'Mkt cap',
+    /** A company's token: the token's supply at its price — never the company's own worth. */
+    tokenCap: 'Token cap',
     mcapFull: 'Market cap',
     capShort: 'Cap',
     volShort: 'Vol',
@@ -234,6 +236,7 @@ export const DEPTH = words(
     price: 'Ціна',
     volume: 'Обсяг',
     mcap: 'Кап.',
+    tokenCap: 'Кап. токена',
     mcapFull: 'Капіталізація',
     capShort: 'Кап.',
     volShort: 'Обсяг',

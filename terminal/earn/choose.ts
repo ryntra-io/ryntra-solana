@@ -4,7 +4,7 @@ import { LSTS, SOL_MINT } from '../../city/lib/earn/lst.ts';
 import { proReward, type ProPier } from '../../city/lib/earn/pro.ts';
 import { digits } from '../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
-import { shortUsd, type Coin, type PoolRow, type StakeRow } from './rows.ts';
+import { FLOOR, shortUsd, type Coin, type PoolRow, type StakeRow } from './rows.ts';
 
 /**
  * Choosing a pool: every Meteora pool the engine reads (DLMM and DAMM v2, and DLMM Pro where the server
@@ -40,6 +40,8 @@ export type ChooseRow = Readonly<{
   act: RowAct;
   /** The pool's own reward, a second line of income beside its fees: so much a day of a coin of its own (DLMM Pro's liquidity mining). */
   reward?: Readonly<{ perDay: string; symbol: string }> | null;
+  /** A DLMM Pro pool with nothing at its price, far from the market's — it takes no deposit and names no card. */
+  held?: boolean;
   /** A DLMM Pro pool whose day was read only in part: its volume and fees are a floor of the day's, said with «≥». */
   dayFloor?: boolean;
   /** The venue's shorter windows: volume and fees over the last 30 minutes, hour and two hours, where read. */
@@ -132,6 +134,7 @@ function fromPro(pier: ProPier, row: PoolRow | undefined): ChooseRow {
     page: null,
     act: pier.takesDeposits ? 'pro' : 'view',
     reward: proReward(pier),
+    held: row?.held ?? false,
   };
 }
 
@@ -364,7 +367,8 @@ export function strategyFilters(strategy: Strategy): Filters {
  * deposit from here, else the first.
  */
 export function strategyPick(rows: readonly ChooseRow[], strategy: Strategy): ChooseRow | null {
-  const ranked = sortRows(filterRows(rows, strategyFilters(strategy)), STRATEGY_SORT[strategy]);
+  // A pool that takes no deposit until its price meets the market's names no card.
+  const ranked = sortRows(filterRows(rows, strategyFilters(strategy)), STRATEGY_SORT[strategy]).filter((row) => !row.held);
   if (strategy === 'high') return ranked[0] ?? null;
   // A pool whose reward runs names the card first.
   if (strategy === 'reward') return ranked.find((row) => row.reward) ?? ranked[0] ?? null;
@@ -412,7 +416,7 @@ export function ageText(createdAt: string | null, lang: Lang, nowMs: number): st
  */
 export function dayUsdText(row: Pick<ChooseRow, 'type' | 'dayFloor'>, usd: number | null, lang: Lang): string {
   if (usd === null) return row.type === 'pro' ? '' : shortUsd(null, lang);
-  return row.dayFloor ? `≥ ${shortUsd(usd, lang)}` : shortUsd(usd, lang);
+  return row.dayFloor ? `${FLOOR}${shortUsd(usd, lang)}` : shortUsd(usd, lang);
 }
 
 /** A floor as the chip says it: «> $50K», «> 0.1%». */

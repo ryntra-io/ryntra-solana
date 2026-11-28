@@ -27,6 +27,7 @@ import { ComputeBudgetProgram, PublicKey, TransactionMessage, VersionedMessage, 
 import type { Address } from "../../contracts.ts";
 import { DLMM_PRO_PROGRAM } from "./sdk.server.ts";
 import { MAX_PRIORITY_FEE_LAMPORTS, MAX_TX_UNITS } from "./tx.server.ts";
+import { messageVersionRefusal } from "../../../solana/signed-version.ts";
 
 /** `mints` — the coins the agent may open an owner's account of: the pool's two and its rewards'; absent — any. */
 export type CareSubject = Readonly<{ agent: Address; owner: Address; pool: Address; nftMint: Address; mints?: readonly Address[] }>;
@@ -83,6 +84,9 @@ export function careRefusalOf(message: Uint8Array, care: CareSubject): string | 
   } catch {
     return "not a transaction message";
   }
+  /* A version-1 message names its fee in its own config, which the bounds below never read. */
+  const version = messageVersionRefusal(decoded);
+  if (version) return version;
   const agent = new PublicKey(care.agent);
   const owner = new PublicKey(care.owner);
   const nftMint = new PublicKey(care.nftMint);

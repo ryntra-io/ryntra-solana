@@ -29,9 +29,14 @@ The variables carry what they carried, and the browser does what it did:
   width range, `75% 125%`, for the last two). Three or four separate weights pointing at one variable file for Geist
   Mono, Unbounded and Inter, so a weight in between takes the nearest face as before. IBM Plex Mono has a static file
   per weight.
-- **Preloaded as before.** Google preloaded the scripts the old call named (`subsets`): both scripts of Geist and Geist
-  Mono, and the Latin of the others. The Cyrillic of Unbounded, Onest, IBM Plex Mono and Inter is there when a word
-  needs it, and is not preloaded.
+- **Preloaded: the terminal's first frame, nothing more**. A preload is fetched on every page of its module,
+  at the stylesheet's own priority. On a slow phone the terminal's seven preloaded faces (≈330 KB) took the stylesheet's
+  bandwidth, and the first frame waited for them. So the root and the city preload only what the terminal's first frame
+  draws with: both scripts of Geist (the words) and Hubot Sans (the numbers and titles), with the terminal's plain zero —
+  137 KB. Geist Mono, Unbounded (the landing's accent) and Mona Sans (behind Geist in the terminal's words; the city's
+  sentences) come when a page draws with them, `display: swap` like every face here. The landing's and the lab's own
+  faces load only on their pages and keep the preloads Google gave them: the Latin of each. The Cyrillic of Unbounded,
+  Onest, IBM Plex Mono and Inter is there when a word needs it, and is not preloaded.
 - **The same fallbacks.** next/font/local computes the fallback's metrics from the file, and those differ from the ones
   next/font/google used. Hubot Sans differs by a third, because its variable file opens at the narrowest width. So each
   face sets `adjustFontFallback: false` and names its fallback, and `fallbacks.css` declares that fallback with

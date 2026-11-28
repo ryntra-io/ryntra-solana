@@ -6,7 +6,7 @@ import { planFrom } from '../../../lib/mandate/plans.ts';
 import type { StrategyId } from '../../../lib/mandate/strategy.ts';
 import { forgetAgents } from './agents.ts';
 import { checkUnsigned, sameMessage } from './mandate-check.ts';
-import { MANDATE_CHAIN, MANDATE_EXIT, MANDATE_NET, useMandate, type MandateRecord, type MandateStatus } from './mandate.ts';
+import { MANDATE_CHAIN, MANDATE_EXIT, MANDATE_INCOME, MANDATE_NET, useMandate, type MandateRecord, type MandateStatus } from './mandate.ts';
 
 /**
  * Turning the agent on and stopping it from the browser — loaded on the tap, never in the city's first frame.
@@ -20,7 +20,26 @@ import { MANDATE_CHAIN, MANDATE_EXIT, MANDATE_NET, useMandate, type MandateRecor
 export type SignMany = typeof citySigner.signTransactions;
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export type Who = Readonly<{ wallet: string; owner: string }>;
-export type MandateResult = Readonly<{ kind: 'on' | 'stopped' }> | Readonly<{ kind: 'walletNo' | 'refused'; reason: string }> | Readonly<{ kind: 'unreachable' }>;
+/**
+ * `kept` — lamports of this bot a stop left in her vault where her other bots still work (`/api/bots/mandate/stop`);
+ * `held` — nothing came home now; `mixed` — its own share is not known, `kept` is all that stayed.
+ */
+export type MandateResult = Readonly<{ kind: 'on' | 'stopped'; kept?: string; held?: true; mixed?: true }> | Readonly<{ kind: 'walletNo' | 'refused'; reason: string }> | Readonly<{ kind: 'unreachable' }>;
+
+/**
+ * What a stop's own transaction brings home, as the route built it, before her wallet signs: SOL into her wallet
+ * (`returnLamports`; null — not said), or wrapped in her own account (`homeWrapped`, another bot's sale pays into it).
+ * What rides along with the stop (`terminal/agents/income-along.ts`) never asks for more than this: it reads the stop's
+ * answer for the same mandate the moment her wallet is asked (`stopAnswerOf`), the stop's own signer untouched.
+ */
+export type StopAnswer = Readonly<{ returnLamports: string | null; homeWrapped: boolean }>;
+
+const stopAnswers = new Map<string, StopAnswer>();
+
+/** The newest stop's answer built in this window for this mandate's policy; null — none yet. */
+export const stopAnswerOf = (policy: string): StopAnswer | null => stopAnswers.get(policy) ?? null;
+
+const lamportsSaid = (value: unknown): bigint | null => (typeof value === 'string' && /^\d{1,20}$/.test(value) ? BigInt(value) : null);
 
 /** The wallet proven to Ryntra (one signed message, no transaction) — `../trade/proof.ts` `proveWallet`'s answer. */
 export type ProveWho = (who: Who) => Promise<Readonly<{ ok: true }> | Readonly<{ ok: false; state: 'declined' | 'failed'; message: string }>>;
@@ -40,8 +59,8 @@ export async function post<T>(fetcher: Fetcher, url: string, body: unknown): Pro
 }
 
 /** The server's transactions → the check → the wallet's one prompt → the same messages back → the relay. */
-export async function signAndRelay(who: Who, transactions: readonly string[], deps: Readonly<{ fetch: Fetcher; sign: SignMany }>): Promise<MandateResult | null> {
-  const checked = checkUnsigned(transactions, who.owner);
+export async function signAndRelay(who: Who, transactions: readonly string[], deps: Readonly<{ fetch: Fetcher; sign: SignMany; max?: number }>): Promise<MandateResult | null> {
+  const checked = checkUnsigned(transactions, who.owner, deps.max);
   if (!checked.ok) return { kind: 'refused', reason: checked.reason };
   const signed = await deps.sign({ wallet: who.wallet, address: who.owner, unsignedWireBase64: [...transactions], chain: MANDATE_CHAIN });
   if (!signed.ok) return { kind: 'walletNo', reason: signed.reason };
@@ -54,12 +73,33 @@ export async function signAndRelay(who: Who, transactions: readonly string[], de
 /** The budget as the review route takes it: lamports as text, the term in days. */
 export const budgetBody = (budget: AgentBudget) => ({ perDay: budget.perDay.toString(), perTrade: budget.perTrade.toString(), days: budget.days });
 
+/**
+ * Whether her income goes into her private balance by itself — her word in her bots' settings, read for this
+ * very wallet, else the terminal's «Private» switch. Not read — not asked.
+ */
+export async function incomeWanted(owner: string): Promise<boolean> {
+  try {
+    const [{ readSettings }, { incomePrivate }, { MODE_KEY, readMode }] = await Promise.all([import('../../../terminal/agents/drive/read.ts'), import('../../../lib/privacy/income/model.ts'), import('../../../terminal/ui/private-mode.ts')]);
+    const kept = await readSettings(false).catch(() => null);
+    const said = kept?.ok && kept.value.owner === owner ? kept.value.incomePrivate : null;
+    let mode = false;
+    try {
+      mode = readMode(window.localStorage.getItem(MODE_KEY)) === 'private';
+    } catch {
+      mode = false;
+    }
+    return incomePrivate(said, mode);
+  } catch {
+    return false;
+  }
+}
+
 /** «Sign»: the agent on, with the person's own budget — one wallet prompt. */
 export async function enableAgent(
   who: Who,
   budget: AgentBudget,
   smartAccount: string | null,
-  deps: Readonly<{ fetch?: Fetcher; sign?: SignMany; coin?: string | null; exit?: boolean; exitOpen?: boolean; plan?: string | null; prove?: ProveWho }> = {},
+  deps: Readonly<{ fetch?: Fetcher; sign?: SignMany; coin?: string | null; exit?: boolean; exitOpen?: boolean; plan?: string | null; prove?: ProveWho; income?: boolean; incomeOpen?: boolean }> = {},
 ): Promise<Readonly<{ result: MandateResult; record: MandateRecord | null }>> {
   const fetcher = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
   const sign = deps.sign ?? citySigner.signTransactions;
@@ -74,7 +114,10 @@ export async function enableAgent(
   }
   // Mainnet: the coin the person named; devnet's agent buys its pool's coin and is sent none.
   // The plan travels to the review — a bot's budget is refused before her signature where its money is closed.
-  const body = { owner: who.owner, ...budgetBody(budget), smartAccount, ...(deps.coin ? { coin: deps.coin } : {}), ...(exit ? { exit: true } : {}), ...(deps.plan ? { plan: deps.plan } : {}) };
+  // Her income into her private balance by itself — asked only where the deployment opens it (devnet); the
+  // server builds it only when her wallet has a private balance and the ring takes the coin, else the budget as it was.
+  const income = deps.income === true && (deps.incomeOpen ?? MANDATE_INCOME);
+  const body = { owner: who.owner, ...budgetBody(budget), smartAccount, ...(deps.coin ? { coin: deps.coin } : {}), ...(exit ? { exit: true } : {}), ...(deps.plan ? { plan: deps.plan } : {}), ...(income ? { income: true } : {}) };
   const built = await post<{ record: MandateRecord; transactions: string[]; fundLamports?: string; networkLamports?: string }>(fetcher, '/api/bots/mandate/review', body);
   if (!built.ok) return { result: built.status === 0 || built.status >= 500 ? { kind: 'unreachable' } : { kind: 'refused', reason: built.reason }, record: null };
   if (built.value.record.owner !== who.owner) return { result: { kind: 'refused', reason: 'Another wallet.' }, record: null };
@@ -88,7 +131,9 @@ export async function enableAgent(
   const record = built.value.record;
   const selling = Boolean(record.salePolicy || record.held || record.heldDaily);
   if (exit !== selling || (exit && (!record.salePolicy || !record.held || !record.heldDaily)) || (selling && deps.coin && record.held !== deps.coin)) return { result: { kind: 'refused', reason: 'The budget is not the one shown.' }, record: null };
-  const failed = await signAndRelay(who, built.value.transactions, { fetch: fetcher, sign });
+  // An income policy only when she asked for it — never one she was not shown.
+  if (!income && (record.incomePolicy || record.incomeHash)) return { result: { kind: 'refused', reason: 'The budget is not the one shown.' }, record: null };
+  const failed = await signAndRelay(who, built.value.transactions, { fetch: fetcher, sign, ...(record.incomePolicy ? { max: 4 } : {}) });
   return failed ? { result: failed, record: null } : { result: { kind: 'on' }, record: built.value.record };
 }
 
@@ -96,9 +141,63 @@ export async function enableAgent(
 export async function stopAgent(who: Who, record: MandateRecord, deps: Readonly<{ fetch?: Fetcher; sign?: SignMany }> = {}): Promise<MandateResult> {
   const fetcher = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
   const sign = deps.sign ?? citySigner.signTransactions;
-  const built = await post<{ transactions: string[] }>(fetcher, '/api/bots/mandate/stop', { owner: who.owner, settings: record.settings, policy: record.policy });
+  // Her income policy goes with the stop, and the income vault comes home to her — the same approval.
+  const built = await post<{ transactions: string[]; returnLamports?: string; keptLamports?: string; keptOwnLamports?: string; homeWrapped?: boolean }>(fetcher, '/api/bots/mandate/stop', { owner: who.owner, settings: record.settings, policy: record.policy, ...(record.incomePolicy ? { incomePolicy: record.incomePolicy } : {}) });
   if (!built.ok) return built.status === 0 || built.status >= 500 ? { kind: 'unreachable' } : { kind: 'refused', reason: built.reason };
-  return (await signAndRelay(who, built.value.transactions, { fetch: fetcher, sign })) ?? { kind: 'stopped' };
+  const returned = lamportsSaid(built.value.returnLamports);
+  stopAnswers.set(record.policy, { returnLamports: returned === null ? null : returned.toString(), homeWrapped: built.value.homeWrapped === true });
+  // What of this bot stays in her vault where her other bots work — said under the stop, never promised home now.
+  // The bot's own share when the route knows it; all that stayed when it does not.
+  const keptAll = lamportsSaid(built.value.keptLamports) ?? 0n;
+  const keptOwn = lamportsSaid(built.value.keptOwnLamports);
+  const shown = keptOwn ?? keptAll;
+  const kept = keptAll > 0n && shown > 0n ? { kept: shown.toString(), ...(returned === 0n ? { held: true as const } : {}), ...(keptOwn === null ? { mixed: true as const } : {}) } : {};
+  return (await signAndRelay(who, built.value.transactions, { fetch: fetcher, sign })) ?? { kind: 'stopped', ...kept };
+}
+
+/**
+ * A bot already at work: its income into her private balance by itself from now on, one wallet prompt. Its
+ * rules are written again with the income vault as their payee and the income policy beside them; the budget stays where
+ * it is. The new rules are read before the wallet: the same budget, caps, end and coin — or nothing is signed. Once they
+ * landed, the agent's book carries the bot over to them.
+ */
+export async function incomeOn(who: Who, record: MandateRecord, deps: Readonly<{ fetch?: Fetcher; sign?: SignMany; incomeOpen?: boolean }> = {}): Promise<Readonly<{ result: MandateResult; record: MandateRecord | null }>> {
+  if (!(deps.incomeOpen ?? MANDATE_INCOME) || record.incomePolicy) return { result: { kind: 'refused', reason: 'Not here.' }, record: null };
+  const fetcher = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
+  const sign = deps.sign ?? citySigner.signTransactions;
+  const built = await post<{ record: MandateRecord; transactions: string[] }>(fetcher, '/api/bots/mandate/income', { action: 'review', owner: who.owner, policy: record.policy });
+  if (!built.ok) return { result: built.status === 0 || built.status >= 500 ? { kind: 'unreachable' } : { kind: 'refused', reason: built.reason }, record: null };
+  const next = built.value.record;
+  const same = (['owner', 'settings', 'vault', 'budget', 'perTrade', 'perDay', 'expiresAt', 'held', 'heldProgram', 'heldDaily'] as const).every((field) => next[field] === record[field]);
+  if (!same || !next.incomePolicy || !next.incomeHash || Boolean(next.salePolicy) !== Boolean(record.salePolicy)) return { result: { kind: 'refused', reason: 'The budget is not the one shown.' }, record: null };
+  const failed = await signAndRelay(who, built.value.transactions, { fetch: fetcher, sign, max: 5 });
+  if (failed) return { result: failed, record: null };
+  // Her new rules stand on chain either way: the record is hers to keep. The book is asked to carry the bot over a few
+  // times (the chain may answer a moment late); if it still says no, her stop of the new record stops it all the same.
+  let carried = await post<{ status: string }>(fetcher, '/api/bots/mandate/income', { action: 'carry', from: record.policy, record: next });
+  for (let tries = 1; !carried.ok && tries < 3; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    carried = await post<{ status: string }>(fetcher, '/api/bots/mandate/income', { action: 'carry', from: record.policy, record: next });
+  }
+  return { result: carried.ok ? { kind: 'on' } : carried.status === 0 || carried.status >= 500 ? { kind: 'unreachable' } : { kind: 'refused', reason: carried.reason }, record: next };
+}
+
+/** «Income — private» switched on, for the bot she has running here: one prompt; the window keeps its new record. */
+export async function tapIncome(who: Who): Promise<MandateResult | null> {
+  const st = useMandate.getState();
+  const record = st.records[who.owner];
+  if (!MANDATE_INCOME || !record || record.incomePolicy || st.busy) return null;
+  st.setBusy('enable');
+  try {
+    const { result, record: next } = await incomeOn(who, record);
+    if (next) {
+      useMandate.getState().keep(next);
+      forgetAgents(who.owner);
+    }
+    return result;
+  } finally {
+    useMandate.getState().setBusy(null);
+  }
 }
 
 /** What stands on chain now; null — not read this time. */
@@ -151,7 +250,8 @@ export async function tapEnable(who: Who, ask: AgentAskOf = { strategy: 'steady'
       st.say({ kind: 'refused', at: Date.now() });
       return null;
     }
-    const { result, record } = await enableAgent(who, st.budget, previous?.settings ?? null, { coin, exit: ask.exit === true, plan: ask.plan ?? null });
+    const income = MANDATE_INCOME ? await incomeWanted(who.owner) : false;
+    const { result, record } = await enableAgent(who, st.budget, previous?.settings ?? null, { coin, exit: ask.exit === true, plan: ask.plan ?? null, income });
     if (record) {
       await joinAgent(record, { ...ask, coin });
       forgetAgents(who.owner);
@@ -167,16 +267,17 @@ export async function tapEnable(who: Who, ask: AgentAskOf = { strategy: 'steady'
   }
 }
 
-export async function tapStop(who: Who, record: MandateRecord): Promise<void> {
+/** `deps.sign` — the wallet's signer for this stop (one approval with the private deposit alongside); absent — the city's own. */
+export async function tapStop(who: Who, record: MandateRecord, deps: Readonly<{ sign?: SignMany }> = {}): Promise<void> {
   const st = useMandate.getState();
   if (st.busy) return;
   st.setBusy('stop');
   st.say(null);
   try {
-    const result = await stopAgent(who, record);
+    const result = await stopAgent(who, record, deps);
     forgetAgents(who.owner);
     if (result.kind === 'stopped') useMandate.getState().setStatus(record.policy, { active: false, budgetLamports: null });
-    useMandate.getState().say({ kind: result.kind, at: Date.now() });
+    useMandate.getState().say({ kind: result.kind, at: Date.now(), ...(result.kind === 'stopped' && result.kept ? { kept: result.kept, ...(result.held ? { held: true as const } : {}), ...(result.mixed ? { mixed: true as const } : {}) } : {}) });
   } finally {
     useMandate.getState().setBusy(null);
   }

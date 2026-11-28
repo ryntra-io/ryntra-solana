@@ -1,5 +1,6 @@
 import { earnOpen } from '@/city/lib/earn/flag';
 import { admitPierAdd, admitPierExit, checkPierAdd } from '@/city/lib/earn/pier-gate';
+import { dlmmFirstDepositHold } from '@/lib/earn-pools/first-deposit.server';
 import { readPoolRecord } from '@/lib/liquidity/catalog/service.server';
 import { parseReviewInput } from '@/lib/liquidity/studio/actions';
 import { reviewLiquidityAction } from '@/lib/liquidity/studio/actions.server';
@@ -32,9 +33,14 @@ export async function POST(request: Request) {
     const admitted = admitPierAdd(owner, input.venue, process.env);
     if (!admitted.ok) return liquidityFailure(403, admitted.code, 'The Harbor takes no new money from this wallet now.', door.rate);
     if (input.request.position) return liquidityFailure(400, 'BAD_REQUEST', 'The city opens new positions only.', door.rate);
+    // The pool's active bin and the market's price, read beside the pool's record — the door keeps its time.
+    const stale = dlmmFirstDepositHold(input.request.pool);
     const record = await readPoolRecord('dlmm', input.request.pool, { meteora: { timeoutMs: 4_000 } });
     const check = checkPierAdd(input.request, record.pool);
     if (!check.ok) return liquidityFailure(403, check.code, 'This add is outside what the Harbor takes.', door.rate);
+    // Nothing on the active bin and the price far from the market's: the deposit would be sold to arbitrage.
+    const held = await stale;
+    if (held) return liquidityFailure(409, held.code, held.message, door.rate);
     mints = { pool: input.request.pool, x: record.pool!.x.mint, y: record.pool!.y.mint };
   } else if (!admitPierExit(owner, process.env)) {
     return liquidityFailure(403, 'PIER_CLOSED', 'The Harbor is closed to this wallet.', door.rate);

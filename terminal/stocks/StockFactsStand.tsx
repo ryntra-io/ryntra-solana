@@ -37,7 +37,7 @@ const MARKS: readonly Readonly<{ id: string; src: string }>[] = [
 ];
 
 /** The states the eyes check, on the clock of the moment the page opens. */
-function standFacts(now: number): Readonly<{ open: PoolFacts; closed: PoolFacts; none: PoolFacts; coin: PoolFacts; listed: PoolFacts; antOpen: PoolFacts; antClosed: PoolFacts }> {
+function standFacts(now: number): Readonly<{ open: PoolFacts; closed: PoolFacts; none: PoolFacts; coin: PoolFacts; listed: PoolFacts; antOpen: PoolFacts; antClosed: PoolFacts; antPaused: PoolFacts }> {
   const step = now + 30 * HOUR;
   return {
     coin: {
@@ -77,6 +77,8 @@ function standFacts(now: number): Readonly<{ open: PoolFacts; closed: PoolFacts;
     none: { mint: SOL, isStock: false, issuer: null, session: 'unknown', nextChangeAt: null, dividendGuard: null, termsUrl: null },
     antOpen: { mint: ANT, isStock: true, issuer: BACKPACK, session: 'open', nextChangeAt: new Date(now + 3 * HOUR).toISOString(), dividendGuard: null, termsUrl: BACKPACK_TERMS },
     antClosed: { mint: ANT, isStock: true, issuer: BACKPACK, session: 'closed', nextChangeAt: new Date(now + 14 * HOUR).toISOString(), dividendGuard: null, termsUrl: BACKPACK_TERMS },
+    /* The issuer's pause on now — the line says it is paused, not that it could be. */
+    antPaused: { mint: ANT, isStock: true, issuer: BACKPACK, session: 'open', nextChangeAt: new Date(now + 3 * HOUR).toISOString(), dividendGuard: null, termsUrl: BACKPACK_TERMS, kind: 'listed-equity', powers: { take: true, pause: true, paused: true } },
   };
 }
 
@@ -126,6 +128,11 @@ export function StockFactsStand() {
           <Panel gap={12} label={w.position('ANT')}>
             <Kick>{w.position('ANT')}</Kick>
             <StockPositionLine mint={ANT} issuer={BACKPACK.label} facts={facts.antClosed} />
+            <Action>{w.action}</Action>
+          </Panel>
+          <Panel gap={12} label={w.position('ANT')}>
+            <Kick>{w.position('ANT')}</Kick>
+            <StockPositionLine mint={ANT} issuer={BACKPACK.label} facts={facts.antPaused} />
             <Action>{w.action}</Action>
           </Panel>
           <Panel gap={12} label={w.live}>

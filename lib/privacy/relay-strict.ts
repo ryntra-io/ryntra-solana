@@ -19,21 +19,28 @@
  *   wallet may give a priority fee. The transaction is read from its bytes (`relay-tx.ts`); base64 only, never with
  *   preflight skipped, so the chain's own simulation refuses a broken one before it is sent. Only the instructions at the
  *   top are read: what the ring's program calls in turn is that program's own.
- * - `getAccountInfo` / `getMultipleAccounts` — base64 reads only, and the answer is handed back only when every account
- *   it holds belongs to the ring's programs; an account of any other program is refused, so the relay is no window on
- *   the chain (`answerAllowed`). An account that does not exist reads as none, as the SDK needs.
+ * - `getAccountInfo` / `getMultipleAccounts` — base64 reads (a coin's mint also parsed, by `getAccountInfo`), and the
+ *   answer is handed back only when every account it holds belongs to the ring's programs — or, for `getAccountInfo`
+ *   alone, one coin's account of a token program, which a private trade reads (never sixteen at a time by
+ *   `getMultipleAccounts`). An account of any other program is refused, so the relay is no window on the chain
+ *   (`answerAllowed`). An account that does not exist reads as none, as the SDK needs.
  * - `getProgramAccounts` — the one read the SDK makes, with the SDK's own filters (`SDK_PROGRAM_READ`): the pool's
  *   asset registry entries, by their size and their first byte. Never a whole program, never another filter.
  * - `getBalance`, `getSignatureStatuses`, `getLatestBlockhash`, `getSlot` — as small as RPC gets: a number, a status, a
  *   blockhash. A link's own address and an invoice's address are not the ring's, so a balance is read for any address;
- *   statuses are capped at a handful of signatures, and never searched for in the chain's history.
+ *   statuses are capped at a handful of signatures (`MAX_SIGNATURES`).
+ * - a signature looked up in the chain's history — `getTransaction`, or a status with `searchTransactionHistory` — is
+ *   public, but costs Helius more: each one is counted against a ceiling of its own, tighter than the calls'
+ *   (`historyLookups`, `RELAY_HISTORY_LIMIT` in `relay-limit.server.ts`).
  * - every method's options are the ones the SDK sends (`CALL_OPTIONS`), with the values it sends; any other option, or an
  *   argument past them, is refused.
  */
 
 import { LINK_FEE_LAMPORTS } from './network.ts';
-import { MAX_BODY_BYTES, RING_PROGRAMS, RPC_METHODS } from './relay.ts';
-import { topInstructions, type TopInstruction } from './relay-tx.ts';
+import { MAX_BODY_BYTES, MAX_SIGNATURES, RING_PROGRAMS, RPC_METHODS } from './relay.ts';
+import { readTransaction, type ReadTransaction, type TopInstruction } from './relay-tx.ts';
+
+export { MAX_SIGNATURES };
 
 export const COMPUTE_BUDGET_PROGRAM = 'ComputeBudget111111111111111111111111111111';
 export const SYSTEM_PROGRAM = '11111111111111111111111111111111';
@@ -55,6 +62,19 @@ export const SDK_HELPERS: ReadonlySet<string> = new Set([SYSTEM_PROGRAM, TOKEN_P
  * transaction is not refused for it.
  */
 export const WALLET_HELPERS: ReadonlySet<string> = new Set([COMPUTE_BUDGET_PROGRAM]);
+
+/**
+ * The programs a private trade's route calls at its top level: Jupiter's swap program (the swap's and a
+ * stock's route), Meteora's DLMM, DLMM Pro and DAMM v2 (a stock pool's income claim) and the memo a route may carry. A route
+ * paid by the proven wallet passes only with these and `SDK_PROGRAMS`; a lookup table never names a top-level program.
+ */
+export const ROUTE_PROGRAMS: ReadonlySet<string> = new Set([
+  'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4',
+  'LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo',
+  'cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG',
+  'dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n',
+  'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
+]);
 
 /** The programs a transaction the mainnet relay carries may call: the ring's, `SDK_HELPERS` and `WALLET_HELPERS`. */
 export const SDK_PROGRAMS: ReadonlySet<string> = new Set([...RING_PROGRAMS, ...SDK_HELPERS, ...WALLET_HELPERS]);
@@ -130,9 +150,8 @@ export function strictBodyCap(target: string, path: readonly string[]): number {
   return target === 'spr' && path[0] === 'prove' ? MAX_BODY_BYTES : MAX_STRICT_BODY_BYTES;
 }
 
-/** The most accounts one `getMultipleAccounts` reads, and the most signatures one `getSignatureStatuses` asks of. */
+/** The most accounts one `getMultipleAccounts` reads; the most signatures one `getSignatureStatuses` asks of — `MAX_SIGNATURES` (`relay.ts`). */
 export const MAX_ACCOUNTS = 16;
-export const MAX_SIGNATURES = 8;
 
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
@@ -150,9 +169,9 @@ function transferLamports(instruction: TopInstruction): bigint | null {
   return lamports;
 }
 
-/** What a signed transaction is to the mainnet relay: the ring's, a link's fee top-up, or not one it carries. */
-export function transactionVerdict(wire: Uint8Array): TxVerdict {
-  const instructions = topInstructions(wire);
+/** What a transaction read from its bytes is to the mainnet relay: the ring's, a link's fee top-up, or not one it carries. */
+function verdictOf(read: ReadTransaction | null): TxVerdict {
+  const instructions = read?.instructions;
   if (!instructions || instructions.length === 0) return 'unreadable';
   const programs = instructions.map((instruction) => instruction.program);
   if (programs.some((program) => RING_PROGRAMS.has(program)) && programs.every((program) => SDK_PROGRAMS.has(program))) return 'ring';
@@ -160,6 +179,11 @@ export function transactionVerdict(wire: Uint8Array): TxVerdict {
   const lamports = rest.length === 1 ? transferLamports(rest[0]) : null;
   if (lamports !== null && lamports > 0n && lamports <= LINK_FEE_LAMPORTS) return 'link-fee';
   return 'foreign';
+}
+
+/** What a signed transaction is to the mainnet relay: the ring's, a link's fee top-up, or not one it carries. */
+export function transactionVerdict(wire: Uint8Array): TxVerdict {
+  return verdictOf(readTransaction(wire));
 }
 
 function decodeBase64(text: string): Uint8Array | null {
@@ -189,15 +213,22 @@ const programFilters: OptionRule = () => true;
 /**
  * Each method's options as the SDK sends them — kit adds `commitment` (`preflightCommitment` for a send), `flows.ts` sends
  * `{ encoding: "base64", preflightCommitment }` — at the place they stand among its arguments, and nothing past them. A
- * name not here, or a value the SDK never sends, is refused: `searchTransactionHistory` among them, which turns a status
- * into a search of the chain's history.
+ * name not here, or a value the SDK never sends, is refused. `searchTransactionHistory` — a boolean only, since a private
+ * trade reads its own landed steps back; each signature it searches is counted against the history's own
+ * ceiling (`historyLookups`).
  */
 export const CALL_OPTIONS: Readonly<Record<string, Readonly<{ at: number; rules: Readonly<Record<string, OptionRule>> }>>> = Object.freeze({
   getLatestBlockhash: { at: 0, rules: { commitment, minContextSlot: slot } },
   getSlot: { at: 0, rules: { commitment, minContextSlot: slot } },
   getBalance: { at: 1, rules: { commitment, minContextSlot: slot } },
-  getSignatureStatuses: { at: 1, rules: { searchTransactionHistory: (value: unknown) => value === false } },
-  getAccountInfo: { at: 1, rules: { commitment, encoding: base64, minContextSlot: slot } },
+  // A private trade reads its own landed steps back, a moment or a while later: the history is searched for at most
+  // `MAX_SIGNATURES` signatures (before it, only `false` was let through).
+  getSignatureStatuses: { at: 1, rules: { searchTransactionHistory: (value: unknown) => typeof value === 'boolean' } },
+  getAccountInfo: { at: 1, rules: { commitment, encoding: (value: unknown) => value === 'base64' || value === 'jsonParsed', minContextSlot: slot } },
+  getBlockHeight: { at: 0, rules: { commitment, minContextSlot: slot } },
+  getTransaction: { at: 1, rules: { commitment, encoding: (value: unknown) => value === 'jsonParsed' || value === 'base64', maxSupportedTransactionVersion: (value: unknown) => value === 0 || value === 1 } },
+  getTokenAccountsByOwner: { at: 2, rules: { commitment, encoding: (value: unknown) => value === 'jsonParsed' || value === 'base64', minContextSlot: slot } },
+  simulateTransaction: { at: 1, rules: { commitment, encoding: base64, sigVerify: (value: unknown) => value === false, replaceRecentBlockhash: (value: unknown) => typeof value === 'boolean' } },
   getMultipleAccounts: { at: 1, rules: { commitment, encoding: base64, minContextSlot: slot } },
   getProgramAccounts: { at: 1, rules: { commitment, encoding: base64, filters: programFilters, minContextSlot: slot } },
   sendTransaction: { at: 1, rules: { encoding: base64, preflightCommitment: commitment, skipPreflight: (value: unknown) => value === false, minContextSlot: slot } },
@@ -233,8 +264,24 @@ function sdkProgramRead(list: readonly unknown[]): boolean {
   return onlyKeys(memcmp, ['offset', 'encoding', 'bytes']) && memcmp.offset === SDK_PROGRAM_READ.offset && memcmp.encoding === 'base64' && memcmp.bytes === SDK_PROGRAM_READ.bytes;
 }
 
+/**
+ * Whether the relay carries this transaction: the ring's (or a link's fee top-up), or — for a private trade's route —
+ * one the proven wallet itself pays for. Never another wallet's transaction, never one it cannot read.
+ */
+function carried(wire: Uint8Array, wallet: string | null): string | null {
+  // One read of the bytes: its payer and its programs come from the same parse.
+  const read = readTransaction(wire);
+  const verdict = verdictOf(read);
+  if (verdict === 'ring' || verdict === 'link-fee') return null;
+  if (verdict !== 'foreign' || read === null || wallet === null || read.payer !== wallet) return verdict;
+  // The wallet's own route: still only the programs a private trade's route calls at its top level — never any program
+  // (a proven wallet costs nothing to make, and the relay is no free mainnet sender or simulator).
+  const programs = read.instructions.map((instruction) => instruction.program);
+  return programs.length > 0 && programs.every((program) => SDK_PROGRAMS.has(program) || ROUTE_PROGRAMS.has(program)) ? null : 'foreign';
+}
+
 /** Why a call's method and arguments are refused on mainnet, method by method; null — they pass. */
-function argumentsRefusal(method: string, list: readonly unknown[]): string | null {
+function argumentsRefusal(method: string, list: readonly unknown[], wallet: string | null): string | null {
   const options = optionsOf(list[1]);
   switch (method) {
     case 'getLatestBlockhash':
@@ -249,7 +296,8 @@ function argumentsRefusal(method: string, list: readonly unknown[]): string | nu
     }
     case 'getAccountInfo':
       if (typeof list[0] !== 'string' || !ADDRESS.test(list[0])) return 'address';
-      return options.encoding === 'base64' ? null : 'encoding';
+      // A private trade reads its coin's mint parsed; the answer still goes back only for the ring's or a token program's account (`answerAllowed`).
+      return options.encoding === 'base64' || options.encoding === 'jsonParsed' ? null : 'encoding';
     case 'getMultipleAccounts': {
       const addresses = list[0];
       if (!Array.isArray(addresses) || addresses.length === 0 || addresses.length > MAX_ACCOUNTS) return 'addresses';
@@ -264,22 +312,38 @@ function argumentsRefusal(method: string, list: readonly unknown[]): string | nu
       if (options.skipPreflight === true) return 'preflight';
       const wire = decodeBase64(list[0]);
       if (!wire) return 'encoding';
-      const verdict = transactionVerdict(wire);
-      return verdict === 'ring' || verdict === 'link-fee' ? null : verdict;
+      return carried(wire, wallet);
+    }
+    case 'simulateTransaction': {
+      if (typeof list[0] !== 'string' || options.encoding !== 'base64') return 'encoding';
+      const wire = decodeBase64(list[0]);
+      if (!wire) return 'encoding';
+      return carried(wire, wallet);
+    }
+    case 'getBlockHeight':
+      return null;
+    case 'getTransaction':
+      return typeof list[0] === 'string' && SIGNATURE.test(list[0]) ? null : 'signature';
+    case 'getTokenAccountsByOwner': {
+      // The proven wallet's own accounts in one coin: never another address's.
+      if (wallet === null || list[0] !== wallet) return 'owner';
+      const filter = optionsOf(list[1]);
+      const keys = Object.keys(filter);
+      return keys.length === 1 && keys[0] === 'mint' && typeof filter.mint === 'string' && ADDRESS.test(filter.mint) ? null : 'filter';
     }
     default:
       return 'method';
   }
 }
 
-/** Why a call is refused on mainnet — its method, its arguments, its options; null — it passes. */
-export function strictCallRefusal(call: unknown): string | null {
+/** Why a call is refused on mainnet — its method, its arguments, its options; null — it passes. `wallet` — the session's proven wallet. */
+export function strictCallRefusal(call: unknown, wallet: string | null = null): string | null {
   if (typeof call !== 'object' || call === null || Array.isArray(call)) return 'not a call';
   const { method, params } = call as { method?: unknown; params?: unknown };
   if (typeof method !== 'string' || !RPC_METHODS.has(method) || !Object.hasOwn(CALL_OPTIONS, method)) return 'method';
   if (params !== undefined && !Array.isArray(params)) return 'params';
   const list: readonly unknown[] = params ?? [];
-  return argumentsRefusal(method, list) ?? optionsRefusal(method, list);
+  return argumentsRefusal(method, list, wallet) ?? optionsRefusal(method, list);
 }
 
 /** The keys of a JSON-RPC 2.0 call; on mainnet nothing else rides beside them — not even the same name in other letters. */
@@ -315,16 +379,33 @@ export type StrictCheck =
  * it came), its envelope the four keys of JSON-RPC 2.0, its method, arguments and options the SDK's — rebuilt from what
  * was read, so a key twice or a key in other letters never reaches Helius.
  */
-export function strictRpcCheck(body: unknown): StrictCheck {
+export function strictRpcCheck(body: unknown, wallet: string | null = null): StrictCheck {
   const list = Array.isArray(body);
   const calls: readonly unknown[] = list ? (body as unknown[]) : [body];
   if (calls.length === 0 || calls.length > STRICT_MAX_BATCH) return { ok: false, why: 'batch' };
   for (const call of calls) {
-    const why = envelopeRefusal(call) ?? strictCallRefusal(call);
+    const why = envelopeRefusal(call) ?? strictCallRefusal(call, wallet);
     if (why) return { ok: false, why };
   }
   const clean = calls.map(rebuilt);
   return { ok: true, calls: clean, body: JSON.stringify(list ? clean : clean[0]) };
+}
+
+/**
+ * How many signatures a checked call looks up in the chain's history: `getTransaction` — one; a status with
+ * `searchTransactionHistory: true` — each of its signatures; anything else — none. Public data, but Helius charges more
+ * for it than for a status of a fresh transaction, so the mainnet relay counts each against `RELAY_HISTORY_LIMIT` on top
+ * of the call's own count. The SDK's own confirmations ask fresh statuses only and are never counted here.
+ */
+export function historyLookups(calls: readonly unknown[]): number {
+  let lookups = 0;
+  for (const call of calls) {
+    const { method, params } = (call ?? {}) as { method?: unknown; params?: unknown };
+    const list = Array.isArray(params) ? params : [];
+    if (method === 'getTransaction') lookups += 1;
+    else if (method === 'getSignatureStatuses' && optionsOf(list[1]).searchTransactionHistory === true && Array.isArray(list[0])) lookups += list[0].length;
+  }
+  return lookups;
 }
 
 /** The paging the SDK adds to a list query (`jR` in the bundle): a page's token, its size, a slot range, a slot floor. */
@@ -409,15 +490,23 @@ export function strictIndexerBody(method: string, body: unknown): string | null 
 
 const ACCOUNT_READS: ReadonlySet<string> = new Set(['getAccountInfo', 'getMultipleAccounts']);
 
-function ringOwned(account: unknown): boolean {
+/** The token programs: a coin's mint and token accounts are public, and a private trade reads its coin. */
+const TOKEN_OWNERS: ReadonlySet<string> = new Set([TOKEN_PROGRAM, TOKEN_2022_PROGRAM]);
+
+/** Whether an account in an answer may go back: none at all, or the ring's — and, when `coins`, a token program's too. */
+function ownedFine(account: unknown, coins: boolean): boolean {
   if (account === null) return true;
-  return typeof account === 'object' && RING_PROGRAMS.has(String((account as { owner?: unknown }).owner));
+  if (typeof account !== 'object') return false;
+  const owner = String((account as { owner?: unknown }).owner);
+  return RING_PROGRAMS.has(owner) || (coins && TOKEN_OWNERS.has(owner));
 }
 
 /**
  * Whether the upstream's answer to `calls` may go back: every account a `getAccountInfo` or `getMultipleAccounts`
- * answer holds belongs to the ring's programs. Calls that read no account pass untouched; an answer the relay cannot
- * match to its calls (unreadable, an id missing or twice) is refused.
+ * answer holds belongs to the ring's programs. A token program's account — a coin's mint, a person's account in it —
+ * goes back by `getAccountInfo` only, one at a time, as a private trade reads it; `getMultipleAccounts` is the
+ * SDK's read of the ring's own accounts and hands back nothing else. Calls that read no account pass untouched;
+ * an answer the relay cannot match to its calls (unreadable, an id missing or twice) is refused.
  */
 export function answerAllowed(calls: readonly unknown[], answer: Uint8Array): boolean {
   const reads = calls.filter((call) => ACCOUNT_READS.has(String((call as { method?: unknown }).method)));
@@ -446,8 +535,8 @@ export function answerAllowed(calls: readonly unknown[], answer: Uint8Array): bo
     if (!ACCOUNT_READS.has(method) || error !== undefined) continue;
     const value = (result as { value?: unknown } | null | undefined)?.value;
     if (method === 'getAccountInfo') {
-      if (value === undefined || !ringOwned(value)) return false;
-    } else if (!Array.isArray(value) || !value.every(ringOwned)) {
+      if (value === undefined || !ownedFine(value, true)) return false;
+    } else if (!Array.isArray(value) || !value.every((account) => ownedFine(account, false))) {
       return false;
     }
   }

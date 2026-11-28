@@ -75,6 +75,8 @@ const chrome = process.env.PRESS_CHROME;
 const browser = await chromium.launch(chrome ? { executablePath: chrome } : {});
 const SIZES = [
   { name: "wide", width: 1920, height: 1080, mobile: false },
+  { name: "desk", width: 1440, height: 900, mobile: false },
+  { name: "tablet", width: 820, height: 1180, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
 ].filter((size) => !process.env.SIZES || process.env.SIZES.split(",").includes(size.name));
 const LANGS = (process.env.LANGS ?? "en,uk").split(",");

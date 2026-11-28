@@ -211,3 +211,13 @@ test("a pool shown to compare is a ticket of its own, standing while the chooser
   assert.ok(ticketStands(view, figures, kept, (address) => address === view.address));
   assert.ok(!ticketStands(view, figures, kept, () => false));
 });
+
+test("a DLMM Pro pool with nothing at its price, far from the market's, names no strategy's card", () => {
+  const pro = (address, over = {}) => ({ address, x: { mint: SOL, symbol: "SOL", decimals: 9 }, y: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6 }, solIsX: true, price: 68.23, feeBps: 25, tickSpacing: 10, tickId: 0, depthLamports: "0", rewards: [], takesDeposits: true, ...over });
+  const reward = { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", perDayRaw: "864000000", running: true };
+  const piers = [pro("Pro1111111111111111111111111111111111111111", { rewards: [reward] }), pro("Pro2222222222222222222222222222222222222222", { price: 71.4 })];
+  const rows = chooseRows({ catalog: [], harbor: [], addOpen: true, proPiers: piers, rows: [{ kind: "pro", address: piers[0].address, depthUsd: 0, held: true }, { kind: "pro", address: piers[1].address, depthUsd: 0, held: false }] });
+  assert.deepEqual(rows.map((row) => row.held), [true, false]);
+  assert.equal(strategyPick(rows, "reward").address, piers[1].address, "the stale pool's reward does not put it on the card");
+  assert.equal(strategyPick([rows[0]], "reward"), null, "only a held pool: no card at all");
+});

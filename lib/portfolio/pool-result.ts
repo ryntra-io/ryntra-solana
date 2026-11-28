@@ -10,10 +10,11 @@
  *
  * The rules:
  *
- * - **What went in is known only where it was seen.** The chain keeps no record of a deposit. A position of DLMM Pro
- *   opened through Ryntra leaves an entry on the person's device (`ProLedger`): what the opening put in, the network's
- *   fees and the swap's pool fee it paid, and later what each action took out or put back. Without one the result is
- *   not known (`unknown: "entry"`), never guessed.
+ * - **What went in is read, never guessed.** A position of DLMM Pro opened through Ryntra leaves an entry on the
+ *   person's device (`ProLedger`): what the opening put in, the network's fees and the swap's pool fee it paid, and
+ *   later what each action took out or put back. The engine folds the same entry from the position's own history on
+ *   the chain (`lib/earn/entries.ts`), for any device and a position opened anywhere. Without either the
+ *   result is not known (`unknown: "entry"`), never guessed.
  * - **Against holding.** «Holding» is the same coins that went in, kept in the wallet, at the pool's price now. The price's
  *   move is the position's worth (without the fees put back in) less that; the fees are what it earned — still in it,
  *   taken out, put back in; the costs are the network's fees and the opening swap's pool fee. The result is the three
@@ -35,7 +36,8 @@ export type ProAmounts = Readonly<{ xRaw: string; yRaw: string; lamports: string
 
 /** What one landed action of a position said before its signature — the parts of the Review's summary this reads. */
 export type ProLanded =
-  | Readonly<{ action: "open"; goesIn: ProAmounts; swap: Readonly<{ lamports: string; feeBps: number }>; networkLamports: number; depositLamports: number; nftMint: string }>
+  /** `leastIn` — an opening through the Zap: what it put in is read from the position, not from `goesIn`. */
+  | Readonly<{ action: "open"; goesIn: ProAmounts; leastIn?: ProAmounts; swap: Readonly<{ lamports: string; feeBps: number }>; networkLamports: number; depositLamports: number; nftMint: string }>
   | Readonly<{ action: "compound"; collected: ProAmounts; networkLamports: number }>
   | Readonly<{ action: "collect"; fees: ProAmounts | null; networkLamports: number }>
   | Readonly<{ action: "leave" | "close"; networkLamports: number }>

@@ -314,6 +314,8 @@ const LIMITERS = {
   holderQuote: new FixedWindowLimiter({ limit: 600, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
   holderBuild: new FixedWindowLimiter({ limit: 60, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
   holderSubmit: new FixedWindowLimiter({ limit: 30, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
+  /* A Conviction Pool ladder's quote: built and simulated whole as `build` would, so its own window, not the plain reads'. */
+  convictionQuote: new FixedWindowLimiter({ limit: 300, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
 } as const;
 
 export function consumeLaunchWrite(kind: keyof typeof LIMITERS, headers: Headers) {

@@ -31,6 +31,8 @@ export type EmptyAccount = Readonly<{
    * the account closes. Absent — the account is empty.
    */
   left?: Readonly<{ mint: PublicKey; amount: bigint; decimals: number; to: PublicKey }>;
+  /** The account's coin, when known — her stop leaves an account alone while another budget names its coin. */
+  mint?: PublicKey;
 }>;
 
 export type Tidy = Readonly<{

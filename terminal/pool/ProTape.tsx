@@ -12,7 +12,7 @@ import { agoOf, shortAddress, tapePrice } from '@/terminal/coin/tape-view';
 import { useNow } from '@/terminal/coin/useCoinMarket';
 import { DESK } from '@/terminal/coin/desk-words';
 import { dayText } from '@/terminal/earn/ResultFacts';
-import { shortUsd } from '@/terminal/earn/rows';
+import { FLOOR, shortUsd } from '@/terminal/earn/rows';
 import { Info, Quiet } from '@/terminal/ui';
 import { fillAmounts, sidesOf, walletHref, type ProDay } from './pro-tape';
 import { useProList } from './useProTape';
@@ -20,12 +20,9 @@ import { POOL } from './words';
 import t from '@/terminal/coin/tape.module.css';
 import p from './pool.module.css';
 
-const SHORT: Readonly<Record<Lang, readonly [string, string]>> = { en: ['K', 'M'], uk: [' тис.', ' млн'] };
-
-/** Whole coins, short, in the language's own digits and units: «1.25 USDC», «12.4K RHRSL», «36,15 млн RHRSL». */
+/** Whole coins, short, in the language's own digits and the terminal's K, M: «1.25 USDC», «12.4K RHRSL», «36,15M RHRSL». */
 function coinText(amount: number, symbol: string, lang: Lang): string {
-  const [k, m] = SHORT[lang] ?? SHORT.en;
-  const short = amount >= 1e6 ? `${digits((amount / 1e6).toFixed(2), lang)}${m}` : amount >= 1e4 ? `${digits((amount / 1e3).toFixed(1), lang)}${k}` : digits(amount.toLocaleString('en-US', { maximumFractionDigits: amount >= 100 ? 1 : amount >= 1 ? 3 : 4 }), lang);
+  const short = amount >= 1e6 ? `${digits((amount / 1e6).toFixed(2), lang)}M` : amount >= 1e4 ? `${digits((amount / 1e3).toFixed(1), lang)}K` : digits(amount.toLocaleString('en-US', { maximumFractionDigits: amount >= 100 ? 1 : amount >= 1 ? 3 : 4 }), lang);
   return `${short} ${symbol}`.trim();
 }
 
@@ -133,7 +130,7 @@ export function ProFills({ address, day }: { address: string; day: ProDay | null
         {day && day.bonusPaidUsd !== null ? (
           <span className={p.fillsFigure}>
             <span>{w.bonusPaid24}</span>
-            <b className={p.up}>{`${day.whole ? '' : '≥ '}${shortUsd(day.bonusPaidUsd, lang)}`}</b>
+            <b className={p.up}>{`${day.whole ? '' : FLOOR}${shortUsd(day.bonusPaidUsd, lang)}`}</b>
             <span>{digits(w.filledN(String(day.filled)), lang)}</span>
           </span>
         ) : (

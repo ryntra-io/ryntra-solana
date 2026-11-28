@@ -299,6 +299,13 @@
   gap: 6px;
 }
 
+/* The goal of a pool's position in a ticket's narrow column — «Ловити рухи» on one line with air at its
+   edges (it stood 2 px from them at 15 px in a 98 px third). */
+.goals [role='radio'] {
+  padding: 0 4px;
+  font-size: var(--type-body);
+}
+
 .choiceHead {
   display: flex;
   align-items: center;
@@ -674,8 +681,15 @@
 
 .sheetBar {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   margin-bottom: -6px;
+}
+
+/* What the sheet says of itself beside its close: «Filled by your agent». */
+.sheetMark {
+  display: flex;
+  margin-right: auto;
 }
 
 .closeBtn {
@@ -1224,6 +1238,11 @@
 .lead {
   font-size: var(--type-base);
   font-weight: 800;
+}
+
+/* A day read only in part: «≥» and its figure stand on one line, whatever the column's width. */
+.floor {
+  white-space: nowrap;
 }
 
 /* The row's action stands over the row's own link, which answers a tap anywhere else on the row. */

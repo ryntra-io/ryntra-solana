@@ -53,6 +53,21 @@ export function payoutFee(setting: PayoutFeeSetting = NO_PAYOUT_FEE): FeeRule {
   return { bps: setting.bps, to: setting.to, cap: PAYOUT_FEE_CAP };
 }
 
+/**
+ * The rule as it may really be paid: Ryntra's address must have a private balance turned on, or the ring refuses every
+ * transfer that carries the fee output and the whole payout stops at its first signature. Until the ring has said so
+ * (`registered`, the same read as the recipients'), no fee is planned and the line says «No Ryntra fee» — never a fee
+ * that cannot be taken.
+ */
+export function payableFee(rule: FeeRule, registered: ReadonlyMap<string, boolean>): FeeRule {
+  return rule.to && registered.get(rule.to) === true ? rule : { ...rule, to: null };
+}
+
+/** The fee's address, when the ring has not been asked about it yet. */
+export function feeToRead(rule: FeeRule, registered: ReadonlyMap<string, boolean>): string[] {
+  return chargesFee(rule) && rule.to && !registered.has(rule.to) ? [rule.to] : [];
+}
+
 /** Whether the rule charges anything at all. */
 export function chargesFee(rule: FeeRule): boolean {
   return Boolean(rule.to) && rule.bps > 0;

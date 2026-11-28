@@ -22,7 +22,7 @@ import { SHELF_WORDS } from '@/terminal/shell/words';
 import { Recent } from '@/terminal/swap/Recent';
 import { turnMoney as showMoney } from '@/terminal/swap/state';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
-import { Action, ActionBody, Chip, Icon, Kick, Page, PageHead, Panel, Quiet, QuietLink } from '@/terminal/ui';
+import { Action, ActionBody, Chip, Icon, Kick, Page, PageHead, Panel, Quiet, QuietLink, privateModeOpen, usePrivateMode } from '@/terminal/ui';
 import { ActPanel, ActSheet } from './Acts';
 import { AgentsAsk, useAgentsAsk } from './AgentsAsk';
 import { addressOf, collectable, exitLines, exitable, mintOf, primaryOf, shortAddress, type ActionId } from './all-view';
@@ -98,6 +98,7 @@ export function PortfolioScreen() {
   const names = useWords(SHELF_WORDS);
   const lang = useLang();
   const owner = useWallet((st) => st.connection?.address ?? null);
+  const [privateMode] = usePrivateMode();
   const watch = usePortfolioScreen((st) => st.watch);
   const act = usePortfolioScreen((st) => st.act);
   const busy = useMoney((st) => st.busy);
@@ -283,10 +284,17 @@ export function PortfolioScreen() {
   // and the private balance at the foot — on a phone too. Both come with the wallet's read, never before it: the menu's
   // «History» (`#history`) finds its place once the page above it stands (`usePlaceOnArrival`).
   const side = panel && !narrow ? <div id={ACT_ID}>{panel}</div> : null;
+  // While the terminal is private (the header's shield), the private balance — its sum and its coins
+  // — is the page's first block, and the open wallet's total, actions and groups stand under it; public, it keeps its
+  // place at the foot. Only on the person's own wallet and with the wallet's read, as before: one place for it on the
+  // page, so its form is never drawn anew under the person's hand when the read lands.
+  const lead = own && privateModeOpen() && privateMode === 'private';
+  const pocket = own ? <PrivatePanel answer={data.answer} fact={data.fact} lead={lead} /> : null;
+  const first = lead ? pocket : null;
   const foot = (
     <>
       <History own={own} address={address} place={recent} />
-      {own ? <PrivatePanel /> : null}
+      {lead ? null : pocket}
     </>
   );
 
@@ -359,6 +367,7 @@ export function PortfolioScreen() {
         </ActionBody>
       ) : !held ? (
         <ActionBody side={side} sideLabel={panel ? m.actions : m.recent}>
+          {first}
           <Panel tone={act === null ? 'hi' : 'base'} pad="l" gap={16} edge label={w.total}>
             <p className={a.blankLine}>{own ? m.emptyLine : w.emptyLine}</p>
             {own ? (
@@ -387,6 +396,7 @@ export function PortfolioScreen() {
       ) : (
         <>
           <ActionBody side={side} sideLabel={panel ? m.actions : m.recent}>
+            {first}
             <TotalPanel data={data} />
             {/* A phone: the wallet's own money right under its total, as a wallet app keeps it. */}
             {money ? <div className={a.phoneOnly}>{<MoneyActions amber={act === null && primary === 'topUp'} sends={sends} busy={busy} onTopUp={topUp} phone />}</div> : null}

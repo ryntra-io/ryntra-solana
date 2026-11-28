@@ -14,6 +14,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(process.env.PRESS_CHROME ? { executablePath: process.env.PRESS_CHROME } : {});
 const SIZES = [
   { name: "desk", width: 1440, height: 900, mobile: false },
+  { name: "tablet", width: 820, height: 1180, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
 ];
 

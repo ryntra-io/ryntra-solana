@@ -28,6 +28,8 @@ import { DlmmProRefusal } from "./sdk.server.ts";
 export const MAX_TX_BYTES = 1_232;
 /** The network's limit on one transaction's compute units. */
 export const MAX_TX_UNITS = 1_400_000;
+/** What the network gives each instruction of a transaction that names no compute limit. */
+export const DEFAULT_UNITS_PER_INSTRUCTION = 200_000;
 /** The most a build's priority price may cost over its whole compute limit, lamports: a price past it is a slip of units, not a choice. */
 export const MAX_PRIORITY_FEE_LAMPORTS = 20_000_000;
 /** The largest raw amount the program takes: an unsigned 64-bit number. */
@@ -111,6 +113,8 @@ export const DLMM_PRO_UNITS = Object.freeze({
   claimFee: Object.freeze({ base: 45_000, perRange: 2_500 }),
   compound: Object.freeze({ base: 80_000, perRange: 2_500 }),
   lockPermanent: Object.freeze({ base: 15_000, perRange: 600 }),
+  /* A vesting lock: it releases what is due and moves each slot's share into the schedule — on the mainnet bytes of 27.11, 7 525 for one range and 15 637 for 45. */
+  lockVesting: Object.freeze({ base: 15_000, perRange: 1_000 }),
   closePosition: Object.freeze({ base: 40_000, perRange: 2_500 }),
   delegate: 20_000,
   /* Handing a position's NFT over: the receiver's account, the transfer, the giver's account closed — 23 thousand used in the rehearsal of 14.11. */
@@ -163,14 +167,22 @@ export async function seal(
     units: number;
     fresh?: readonly PublicKey[];
     options?: SealOptions;
+    /**
+     * False — no compute-limit instruction, where no priority price is asked: the network then gives the
+     * transaction 200 000 units for each of its instructions, up to its own ceiling, and the message is 40 bytes
+     * shorter (the Compute Budget program's address and the call). For a build that fits a message only so.
+     */
+    computeLimit?: boolean;
   }>,
 ): Promise<DlmmProTx> {
   const { wallet, options = {} } = args;
   if (args.instructions.length === 0) throw new DlmmProRefusal("NOTHING_TO_DO", "The build has no instruction.");
   if (options.units !== undefined && (!Number.isInteger(options.units) || options.units < 1 || options.units > MAX_TX_UNITS)) throw new DlmmProRefusal("BAD_INPUT", `The compute limit is a whole number between 1 and ${MAX_TX_UNITS}.`);
   if (!Number.isFinite(args.units)) throw new DlmmProRefusal("FAILED", "The build's compute limit could not be worked out.");
-  const units = Math.min(MAX_TX_UNITS, Math.max(1, Math.floor(options.units ?? args.units)));
-  const budget = [ComputeBudgetProgram.setComputeUnitLimit({ units })];
+  const bare = args.computeLimit === false && options.priorityMicroLamports === undefined;
+  /* Without the instruction the limit is the network's own: 200 000 units an instruction, never past its ceiling. */
+  const units = bare ? Math.min(MAX_TX_UNITS, DEFAULT_UNITS_PER_INSTRUCTION * instructionsOf(args.instructions).length) : Math.min(MAX_TX_UNITS, Math.max(1, Math.floor(options.units ?? args.units)));
+  const budget = bare ? [] : [ComputeBudgetProgram.setComputeUnitLimit({ units })];
   if (options.priorityMicroLamports !== undefined) {
     if (!Number.isSafeInteger(options.priorityMicroLamports) || options.priorityMicroLamports < 0) throw new DlmmProRefusal("BAD_INPUT", "The priority price is not a whole number of micro-lamports.");
     /* Micro-lamports a unit over the whole limit, in lamports: a number of lamports typed as micro-lamports lands a million times over. */

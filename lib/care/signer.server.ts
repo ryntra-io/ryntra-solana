@@ -27,6 +27,7 @@ import { SSA_PROGRAM_ID, TOKEN_PROGRAM_ID } from "../mandate/ssa.ts";
 import type { Care } from "./enable.ts";
 import { readCarePolicyExecute } from "./ssa-care.ts";
 import { DISC, DLMM_PROGRAM_ID, LAYOUT, TOKEN_2022_PROGRAM_ID, carePolicies } from "./terms.ts";
+import { messageVersionRefusal } from "../solana/signed-version.ts";
 
 const ASSOCIATED_TOKEN_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 const DLMM_INIT_BIN_ARRAY = Uint8Array.of(35, 86, 19, 185, 78, 212, 75, 211);
@@ -52,6 +53,9 @@ export function careRefusal(message: Uint8Array, care: Care, request: CareSignRe
   } catch (error) {
     return `not a transaction message (${error instanceof Error ? error.message.split("\n")[0] : "unreadable"})`;
   }
+  /* A version-1 message names its fee in its own config, which the bounds below never read. */
+  const version = messageVersionRefusal(decoded);
+  if (version) return version;
   const { agent, human, pool } = care.terms;
   if (!decoded.staticAccountKeys[0]?.equals(agent)) return "the agent does not pay this transaction";
   const signerCount = decoded.header.numRequiredSignatures;

@@ -7,10 +7,6 @@ import { pl, words } from '../../../city/lib/i18n/dict.ts';
  */
 export const PRIVATE_INVOICE_WORDS = words(
   {
-    // The mode.
-    mode: 'Invoice mode',
-    open: 'Open',
-    private: 'Private',
     net: 'Test network',
     // The recipient's panel.
     waiting: 'Waiting for',
@@ -77,6 +73,9 @@ export const PRIVATE_INVOICE_WORDS = words(
     pay: 'Pay',
     paying: 'Paying — up to 20 seconds',
     readingYours: 'Reading your private balance',
+    openToPay: 'You have a private balance — open it to pay privately, the sum hidden.',
+    openDo: 'Open private balance',
+    opening: 'Sign in your wallet…',
     fromPrivate: 'From your private balance · network fee only',
     fromWallet: 'From your wallet: the sum will be seen · network fee only',
     connect: 'Connect wallet',
@@ -94,9 +93,6 @@ export const PRIVATE_INVOICE_WORDS = words(
     noWalletPhone: 'Open this link in the browser inside your wallet: copy it and paste it there.',
   },
   {
-    mode: 'Режим рахунків',
-    open: 'Відкрито',
-    private: 'Приватно',
     net: 'Тестова мережа',
     waiting: 'Чекаємо',
     intoPrivate: 'Оплата приходить у твій приватний баланс',
@@ -159,6 +155,9 @@ export const PRIVATE_INVOICE_WORDS = words(
     pay: 'Оплатити',
     paying: 'Платимо — до 20 секунд',
     readingYours: 'Читаємо твій приватний баланс',
+    openToPay: 'У тебе є приватний баланс — відкрий його, щоб оплатити приватно, без видимої суми.',
+    openDo: 'Відкрити приватний баланс',
+    opening: 'Підпиши в гаманці…',
     fromPrivate: 'З приватного балансу · лише комісія мережі',
     fromWallet: 'З гаманця: суму буде видно · лише комісія мережі',
     connect: 'Підключити гаманець',

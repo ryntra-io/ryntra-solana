@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { PulseScreen } from "@/terminal/agents/drive/PulseScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Your agent", path: "/agent/pulse", index: false });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Your agent", path: "/agent/pulse", index: false });
 
 type Props = { searchParams: Promise<{ p?: string; x?: string; do?: string }> };
 

@@ -14,10 +14,10 @@ import { PRO_REWARDS } from "./words.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("the step's switch is closed unless the deployment opens it", () => {
+test("the step's switch is open unless the deployment closes it", () => {
   assert.equal(process.env.NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS, undefined);
-  assert.equal(PRO_REWARDS_SWITCH, false);
-  assert.match(read("./view.ts"), /process\.env\.NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS === 'open'/, "only «open» opens it");
+  assert.equal(PRO_REWARDS_SWITCH, true);
+  assert.match(read("./view.ts"), /process\.env\.NEXT_PUBLIC_RYNTRA_POOL_LAUNCH_REWARDS !== 'closed'/, "only «closed» closes it");
 });
 
 test("the choices are the engine's own terms, and the default is one of them", () => {

@@ -667,8 +667,9 @@ function MarketPart({ tower, choice, press, onTopUp }: { tower: TowerRef; choice
   const [picking, setPicking] = useState(false);
   const [details, setDetails] = useState(false);
   const detailsId = useId();
-  // «Private» on: the same form and the same button; the press swaps out of the private balance and back (`PrivateSwap`).
-  const priv = usePrivateMode('swap')[0] === 'private';
+  // «Private» on — the header's one switch: the same form and the same button; the press swaps out of the
+  // private balance and back (`PrivateSwap`).
+  const priv = usePrivateMode()[0] === 'private';
   const privButton = usePrivateButton();
   const goBox = useRef<HTMLDivElement>(null);
   // «i» opened on a phone pushes the button down: it is brought back into view, above the bottom bar (m6).

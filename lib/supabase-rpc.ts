@@ -21,7 +21,7 @@ type Raw = { kind: "ok"; text: string } | { kind: "http"; status: number; text: 
  * it every bot start would emit an unsampled log line about a function we know is absent.
  * Quiet callers are responsible for their own sampled reporting.
  */
-async function call(scope: string, fn: string, args: Record<string, unknown>, quiet = false): Promise<Raw> {
+async function call(scope: string, fn: string, args: Record<string, unknown>, quiet = false, timeoutMs = 8000): Promise<Raw> {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !BETA_APP_SECRET) {
     if (!quiet) void reportError(`${scope}-rpc:env`, new Error(`rpc ${fn}: env not configured`));
     return { kind: "infra", error: "not configured" };
@@ -35,7 +35,7 @@ async function call(scope: string, fn: string, args: Record<string, unknown>, qu
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ p_secret: BETA_APP_SECRET, ...args }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const text = await res.text();
     if (!res.ok) return { kind: "http", status: res.status, text };
@@ -47,9 +47,12 @@ async function call(scope: string, fn: string, args: Record<string, unknown>, qu
   }
 }
 
-/** paper/live shape: business errors (PostgREST `raise exception`) surface their message. */
-export async function rpcResult<T>(scope: string, fn: string, args: Record<string, unknown>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
-  const r = await call(scope, fn, args);
+/**
+ * paper/live shape: business errors (PostgREST `raise exception`) surface their message. `timeoutMs` — a caller whose
+ * function is known to take longer than a request's eight seconds (a background job's write or count) waits that long.
+ */
+export async function rpcResult<T>(scope: string, fn: string, args: Record<string, unknown>, options?: { timeoutMs?: number }): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  const r = await call(scope, fn, args, false, options?.timeoutMs);
   if (r.kind === "infra") return { ok: false, error: r.error };
   if (r.kind === "http") {
     // PostgREST wraps `raise exception` messages as {"message": "..."}

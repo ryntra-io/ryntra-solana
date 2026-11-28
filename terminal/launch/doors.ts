@@ -34,5 +34,7 @@ export function launchDoors(fill: Doors['openLaunch']): Doors {
     openPilot: nothing,
     openCrew: nothing,
     openLadder: nothing,
+    openHold: nothing,
+    openPool: nothing,
   };
 }

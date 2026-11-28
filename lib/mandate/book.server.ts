@@ -25,6 +25,7 @@ import { type AgentTrade, type PauseReason, type StrategyId } from "./strategy.t
 import { exitText, TRADER_EXIT, type AgentEvent, type AgentSale, type ExitRules } from "./exit.ts";
 import { agentFeeAccount, policyCarriesFee } from "./fee.ts";
 import { heldAccountOf, proceedsAccountOf, type HeldCoin } from "./terms.ts";
+import { incomeAccountOf, incomeVaultOf, ownerHashOf, readUserRecord, userRecordOf, type IncomeTerms } from "./income.ts";
 import { isTokenProgram } from "./token-2022.ts";
 import { storeScreen, type AgentScreen } from "./ryntra-coins.server.ts";
 import { botOfPlan, type MoneyBot } from "../bots/money/gates.ts";
@@ -114,10 +115,29 @@ export function heldOfRecord(record: Pick<MandateRecord, "held" | "heldProgram" 
   return mint && program && isTokenProgram(program) && addressOf(record.salePolicy) && dailyMax > 0n && dailyMax < 1n << 64n ? { mint, program, dailyMax } : null;
 }
 
+const HASH = /^[0-9a-f]{64}$/u;
+
+/**
+ * The income terms a record's mandate was signed with — the income vault of its smart account, the owner hash its
+ * income policy pins, her wallet as the view tag; null — none, or not an address and a hash.
+ */
+export function incomeOfRecord(record: Pick<MandateRecord, "owner" | "settings" | "incomePolicy" | "incomeHash">): IncomeTerms | null {
+  if (!record.incomePolicy || !record.incomeHash || !HASH.test(record.incomeHash)) return null;
+  const owner = addressOf(record.owner);
+  const settings = addressOf(record.settings);
+  if (!owner || !settings || !addressOf(record.incomePolicy)) return null;
+  return { vault: incomeVaultOf(settings), ownerHash: Uint8Array.from(Buffer.from(record.incomeHash, "hex")), viewTag: owner.toBytes() };
+}
+
 /** The mandate the entry stands for, as the agent's trade and signer read it: the pool on devnet, Jupiter on mainnet. */
 export function mandateOf(entry: BookEntry, gate: OpenGate): Mandate {
   const r = entry.record;
   const held = heldOfRecord(r);
+  /*
+   * What her mandate was signed with — whatever the switch says now: the chain's policies pay the income vault.
+   * Devnet only: a mainnet record naming income is no mandate of this agent's (`chainRefusal`).
+   */
+  const income = gate.network === "devnet" ? incomeOfRecord(r) : null;
   return {
     cluster: gate.network,
     terms: {
@@ -130,6 +150,7 @@ export function mandateOf(entry: BookEntry, gate: OpenGate): Mandate {
       expiresAt: BigInt(r.expiresAt),
       venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
       ...(held ? { heldCoin: held } : {}),
+      ...(income ? { income } : {}),
     },
     settings: new PublicKey(r.settings),
     vault: new PublicKey(r.vault),
@@ -137,6 +158,7 @@ export function mandateOf(entry: BookEntry, gate: OpenGate): Mandate {
     policySeed: 0n,
     budgetAccount: new PublicKey(r.budget),
     ...(held && r.salePolicy ? { salePolicy: new PublicKey(r.salePolicy) } : {}),
+    ...(income && r.incomePolicy ? { incomePolicy: new PublicKey(r.incomePolicy) } : {}),
   };
 }
 
@@ -167,7 +189,44 @@ export async function chainRefusal(record: MandateRecord, gate: OpenGate, connec
   if (!state.signers.some((signer) => signer.key.equals(owner))) return "not the person's smart account";
   const vault = ssaAddress.vault(settings, 0);
   if (vault.toBase58() !== record.vault || tokenAccountOf(vault, NATIVE_MINT).toBase58() !== record.budget) return "not the account's vault";
+  if (record.incomePolicy !== undefined || record.incomeHash !== undefined) {
+    if (gate.network !== "devnet") return "income into the private balance by itself is devnet's only";
+    const income = await incomeChainRefusal(record, gate, connection, { settings, owner, buy: policyInfo.data });
+    if (income) return income;
+  }
   if (record.salePolicy !== undefined || record.held !== undefined || record.heldProgram !== undefined || record.heldDaily !== undefined) return saleChainRefusal(record, gate, connection, { settings, vault, owner, buy: policyInfo.data });
+  return null;
+}
+
+/**
+ * Why the record's income policy is not her income going into her own private balance; null when it is: a
+ * policy of the same account, its one signer this agent, naming the income vault's account of wrapped SOL and her private
+ * address (view tag and owner hash) — the owner hash her registry record gives now — and the buys pay the income vault.
+ */
+async function incomeChainRefusal(
+  record: MandateRecord,
+  gate: OpenGate,
+  connection: Pick<Connection, "getAccountInfo">,
+  read: Readonly<{ settings: PublicKey; owner: PublicKey; buy: Uint8Array }>,
+): Promise<string | null> {
+  const income = incomeOfRecord(record);
+  const at = addressOf(record.incomePolicy ?? "");
+  if (!income || !at) return "not her income terms";
+  const [info, mine] = await Promise.all([connection.getAccountInfo(at, "confirmed"), connection.getAccountInfo(userRecordOf(read.owner), "confirmed")]);
+  if (!info || !info.owner.equals(SSA_PROGRAM_ID)) return "no such income policy on chain";
+  let head;
+  try {
+    head = readPolicyHead(info.data);
+  } catch {
+    return "not an income policy";
+  }
+  if (!head.settings.equals(read.settings) || !ssaAddress.policy(read.settings, head.seed).equals(at)) return "the income policy is not this account's";
+  if (head.signers.length !== 1 || !head.signers[0]!.key.equals(gate.agent)) return "the income policy names another agent";
+  const recipient = Buffer.from([...income.viewTag, ...income.ownerHash]);
+  if (!Buffer.from(info.data).includes(recipient) || !carries(info.data, incomeAccountOf(income.vault, NATIVE_MINT))) return "the income policy's rules are not the agent's";
+  const now = readUserRecord(mine ? Uint8Array.from(mine.data) : undefined, read.owner);
+  if (!now || !Buffer.from(ownerHashOf(read.owner, now.nullifier)).equals(Buffer.from(income.ownerHash))) return "the income does not go to her private address";
+  if (!record.held && !carries(read.buy, income.vault)) return "the buys do not pay the income vault";
   return null;
 }
 
@@ -202,10 +261,42 @@ async function saleChainRefusal(
   if (head.signers.length !== 1 || !head.signers[0]!.key.equals(gate.agent)) return "the sale names another agent";
   const coinAccount = heldAccountOf(read.vault, held);
   const fee = gate.network === "mainnet" ? agentFeeAccount(NATIVE_MINT) : agentFeeAccount(held.mint);
-  if (!carries(info.data, coinAccount) || !carries(info.data, proceedsAccountOf({ human: read.owner, budgetMint: NATIVE_MINT })) || !carries(info.data, fee)) return "the sale's rules are not the agent's";
+  const income = incomeOfRecord(record);
+  if (!carries(info.data, coinAccount) || !carries(info.data, proceedsAccountOf({ human: read.owner, budgetMint: NATIVE_MINT, income: income ?? undefined })) || !carries(info.data, fee)) return "the sale's rules are not the agent's";
   if (!carries(read.buy, coinAccount)) return "the buys do not keep the coin in the vault";
   if (!Buffer.from(info.data).includes(u64Bytes(held.dailyMax))) return "the day's limit of the coin is not the sale's";
   return null;
+}
+
+/**
+ * The bot whose income she just made private carries on under its new policies (`./service.server.ts`
+ * `reviewIncome`): its strategy, plan, trades and sales move to the new record — checked on chain first: its old policy
+ * gone, the new ones hers and this agent's, on the same smart account, with the same budget, caps, end and coin. Its old
+ * entry stops. Again for a record already carried: its entry as it is.
+ */
+export async function carryIncome(
+  input: Readonly<{ from: string; record: MandateRecord }>,
+  gate: OpenGate,
+  deps: Readonly<{ store: GuardStore; connection: Pick<Connection, "getAccountInfo">; now?: () => number }>,
+): Promise<RegisterResult> {
+  const now = (deps.now ?? Date.now)();
+  const book = bookOf(deps.store);
+  const carried = (await book.get(entryKey(gate.network, input.record.policy))) as BookEntry | undefined;
+  if (carried && "record" in carried) return { ok: true, entry: carried };
+  const old = await readEntry(deps.store, input.from, gate.network);
+  if (!old) return { ok: false, code: "NOT_FOUND", reason: "No such budget in the agent's book." };
+  const a = old.record;
+  const b = input.record;
+  const same = (["owner", "settings", "vault", "budget", "perTrade", "perDay", "expiresAt", "held", "heldProgram", "heldDaily"] as const).every((field) => a[field] === b[field]);
+  if (!same || !b.incomePolicy || !b.incomeHash || Boolean(a.salePolicy) !== Boolean(b.salePolicy)) return { ok: false, code: "REFUSED", reason: "Not the same budget." };
+  if (await deps.connection.getAccountInfo(new PublicKey(a.policy), "confirmed")) return { ok: false, code: "REFUSED", reason: "Its old rules still stand." };
+  const refusal = await chainRefusal(b, gate, deps.connection);
+  if (refusal) return { ok: false, code: "REFUSED", reason: `Not a mandate for this agent: ${refusal}.` };
+  /* Its new rules stand on chain: a pass that saw the old ones gone and stopped it does not stop the carried bot. */
+  const entry: BookEntry = { ...old, record: b, status: old.status === "stopped" ? "working" : old.status, updatedAt: now };
+  await writeEntry(deps.store, entry);
+  await writeEntry(deps.store, { ...old, status: "stopped", updatedAt: now });
+  return { ok: true, entry };
 }
 
 /** A u64 as the policy's bytes hold it, little-endian. */

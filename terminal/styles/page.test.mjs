@@ -45,6 +45,7 @@ const SCREENS = {
   "terminal/portfolio/private/ClaimScreen.tsx": "form",
   "terminal/portfolio/private/WalletCheckScreen.tsx": "form",
   "terminal/money/private/PayScreen.tsx": "form",
+  "terminal/money/private/ReceiptScreen.tsx": "form",
   "terminal/market/MarketScreen.tsx": "list",
   "terminal/coin/CoinScreen.tsx": "chart",
   "terminal/pool/ProScreen.tsx": "list",
@@ -127,18 +128,23 @@ test("a section whose tabs mix a desk and action pages holds its head on the des
   assert.match(read("terminal/ui/Page.tsx"), /data-head=\{kind === 'action' \? head : undefined\}/);
 });
 
-/* One axis from the menu: an action page stands on the working area's left line on every width, the narrow desk's too;
-   it stays as narrow as it is. Nothing of a page — its own box or what is under its head — is set in the middle. */
-test("an action page stands on the working area's left line, the desk's — never in the middle", () => {
+/* «не на весь екран… не маленький»,
+   «є стандартні нормальні розміри»; a terminal with a chart runs the whole screen, a form does not (17.11, 18.11). An
+   action page keeps the laptop's measure on every screen — the form 720, the side 376 — and stands in the middle of the
+   working area, never in its corner (21.11); a desk and a desk-headed page run the whole working width on the menu's line. */
+test("an action page keeps the laptop's measure in the middle; a desk runs the whole width", () => {
   const kit = read("terminal/ui/ui.module.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  /* «on a big screen it has to fit the big screen, as it opens on a laptop» — never a corner. */
-  assert.match(kit, /\.page\[data-page='action'\] \{\s*max-width: none;\s*margin-inline: 0;\s*\}/, "the action page on the left line, across the whole working width");
+  assert.match(kit, /\.page\[data-page='action'\] \{\s*max-width: calc\(var\(--page-main\) \+ 24px \+ var\(--page-side\)\);\s*margin-inline: auto;\s*\}/, "the action page at the laptop's measure, in the middle");
+  assert.doesNotMatch(kit, /\.page\[data-page='action'\]:has\(/, "the page's width never depends on its state");
+  assert.match(kit, /\.page\[data-page='action'\]:not\(\[data-head='desk'\]\) > \.actionBody:not\(\[data-side\]\) \{\s*grid-template-columns: minmax\(0, var\(--page-main\)\);\s*\}/, "an action page's own body without a side column keeps the form's measure");
+  assert.match(kit, /(^|\n)\.actionBody:not\(\[data-side\]\) \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/, "a desk-headed or nested body runs its whole width");
+  assert.doesNotMatch(kit, /\.actionBody[^{]*\{[^}]*justify-content:\s*center/, "the form stands on the page's left line, under the head — never in the middle of a desk-headed page");
   const centred = [];
   for (const [, selector, body] of kit.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!/\.(page|pageHead|actionBody)\b/.test(selector)) continue;
+    if (!/\.(page|pageHead|actionBody)\b/.test(selector) || !/data-head='desk'|data-page='desk'|pageHead/.test(selector)) continue;
     if (/margin(-inline|-left|-right)?\s*:[^;]*\bauto\b|justify-self:\s*center/.test(body)) centred.push(selector.trim());
   }
-  assert.deepEqual(centred, [], "a page, its head or its body set in the middle");
+  assert.deepEqual(centred, [], "a desk, a desk-headed page or a head set in the middle");
 });
 
 /** The files a screen draws: its own, and the terminal's files it imports — by `@/terminal/…`, `./` or `../` — as deep as they go. */
@@ -208,10 +214,9 @@ test("the page's measures are the kit's alone, and they add up", () => {
   const kit = read("terminal/ui/ui.module.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const body = kit.match(/\.actionBody \{([^}]*)\}/)?.[1] ?? "";
   const gap = Number(body.match(/gap: (\d+)px/)?.[1]);
-  /* The laptop's measure, grown with the screen: the two columns' ratio is the page's own (720 : 376). */
-  const cols = body.match(/grid-template-columns: minmax\(0, (\d+)fr\) minmax\(var\(--page-side\), (\d+)fr\)/);
-  assert.ok(cols, "the two columns grow with the screen in one ratio, the side never under its own width");
-  assert.deepEqual([Number(cols[1]), Number(cols[2])], [main, side], "the ratio is the laptop's: main to side");
+  /* The laptop's measure on every screen: the main column up to `--page-main`, the side at `--page-side`. */
+  assert.match(body, /grid-template-columns: minmax\(0, var\(--page-main\)\) var\(--page-side\);/, "the two columns keep the laptop's measure");
+  assert.match(body, /justify-content: start;/, "the two columns stand on the page's left line");
   assert.equal(main + gap + side, page, "the action column, the gap and the side column are the page's width");
 
   const sheets = walk(join(REPO, "terminal"))

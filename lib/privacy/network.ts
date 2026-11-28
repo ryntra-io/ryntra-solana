@@ -53,7 +53,24 @@ export const PRIVATE_CHAIN = chainOf(PRIVATE_NET);
 export const PRIVATE_SDK_URL = '/privacy/spr-0.9.0-alpha.mjs';
 
 /** The bundle's sha256, file as committed; the line's test recomputes it, `vendor-sdk.mjs` prints it when it builds. */
-export const PRIVATE_SDK_SHA256 = '828cca05bde086460a6222fb7d65dede4abe8a17fb9fe8c155b648b61121e737';
+export const PRIVATE_SDK_SHA256 = 'a8ae92454d78931d327e29716abc9f3626b16a5c8ac38469b9f970e7323eb1d2';
+
+/**
+ * The device prover (`scripts/privacy/vendor-prover.mjs`): `@heliuslabs/spr-web-prover` as browser modules
+ * in one folder, fetched only by a page where the private balance is open (`prover.client.ts`).
+ */
+export const PRIVATE_PROVER_DIR = '/privacy/spr-web-prover-0.7.0-alpha';
+
+/** The folder's digest — sha256 over every file's path and sha256, sorted; the line's test recomputes it, the script prints it. */
+export const PRIVATE_PROVER_SHA256 = '467a4c3791fe0807c36a740f0f54e75ae44a2d2844f38b5a775ca126aba1c1fb';
+
+/**
+ * The device prover's proving keys, from Ryntra's own address: `next.config.ts` passes `/privacy/keys/<set>/<file>` to
+ * the host of the key set the prover pins (`KEY_SET` in its `key-digests.js`). The prover checks each key's size and
+ * sha256 against its own pins before it uses it.
+ */
+export const PRIVATE_PROVER_KEY_SET = '78751f5d1c591777';
+export const PRIVATE_PROVER_KEYS = `/privacy/keys/${PRIVATE_PROVER_KEY_SET}`;
 
 /** Ryntra's relay to a network's Helius: Solana RPC, the ring's indexer and prover, and the page's relay session. */
 export function relayOf(network: PrivateNetwork): Readonly<{ rpc: string; spr: string; policy: string; session: string }> {
@@ -75,7 +92,7 @@ export function explorerUrl(kind: 'tx' | 'address', value: string, network: Priv
 
 /**
  * - the starting cap of a person's private balance — null in code; the gate reads `RYNTRA_PRIVATE_CAP_USD`
- *   (`gate/settings.ts`), and on mainnet no cap holds deposits back rather than letting them run without one;
+ *   (`gate/settings.ts`); unset — no cap on any network;
  * - Ryntra's fee on a private payout — not in code: a server setting, `RYNTRA_PRIVATE_PAYOUT_FEE_BPS` with its address
  *   (`payouts/fee.ts`, read by the «Money» page on the server); unset — no fee output is added;
  * - which wallets are named to a person as ones that give the private balance's keys — empty until the owner's wallet
@@ -84,6 +101,13 @@ export function explorerUrl(kind: 'tx' | 'address', value: string, network: Priv
  */
 export const PRIVATE_BALANCE_CAP_USD: number | null = null;
 export const DERIVE_FROM_WALLET: readonly string[] = [];
+
+/**
+ * The wallets Helius named as giving the private balance's keys to a website today (Helius's answer of 27.11,
+ * `docs/research/ryntra-private-2026-11-27/PLAN.md` §4а, `WALLETS.md`) — only to tell a person whose wallet cannot which
+ * wallet can. It is not the owner's check: every wallet is still checked when it turns the balance on.
+ */
+export const KEYS_WALLETS_HELIUS: readonly string[] = ['Backpack'];
 
 /** SOL a link carries for its own network fees, so whoever opens it needs no SOL: rent of its record and a few fees. */
 export const LINK_FEE_LAMPORTS = 5_000_000n;

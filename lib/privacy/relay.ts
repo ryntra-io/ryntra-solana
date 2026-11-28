@@ -66,6 +66,12 @@ export const RPC_METHODS: ReadonlySet<string> = new Set([
   'getSignatureStatuses',
   'getProgramAccounts',
   'sendTransaction',
+  // The private trades' own public calls — the route's height, its landed transaction, the person's token
+  // accounts, a simulation; on mainnet each in the narrow shape `relay-strict.ts` allows.
+  'getBlockHeight',
+  'getTransaction',
+  'getTokenAccountsByOwner',
+  'simulateTransaction',
 ]);
 
 /** `getProgramAccounts` reads the ring's two programs only — the pool and the address registry — never any program. */
@@ -73,6 +79,12 @@ export const RING_PROGRAMS: ReadonlySet<string> = new Set(['ring1GaLCuJnkUMVkX2J
 
 /** The most calls one RPC body carries under the open rules (devnet); on mainnet one (`STRICT_MAX_BATCH`). */
 export const MAX_BATCH = 8;
+
+/**
+ * The most signatures one `getSignatureStatuses` asks of on mainnet (`relay-strict.ts`). Here, beside the open rules, so a
+ * page that reads a long record's statuses splits them into calls of this many without loading the strict rules.
+ */
+export const MAX_SIGNATURES = 8;
 
 /** Request headers the SDK sets that the upstream needs: the enclave's encryption envelope and the prover's mode. */
 const PASS_IN = ['content-type', 'accept', 'spr-tee', 'spr-tee-enc', 'spr-tee-ciphertext', 'x-sync', 'x-async'];

@@ -6,7 +6,9 @@ import { useLang } from '@/city/lib/i18n/lang';
 import { useChannels } from '@/city/lib/notify/channels-store';
 import { proveWallet } from '@/city/lib/trade/proof';
 import { useWallet } from '@/city/lib/trade/wallet';
-import { Chip, Kick, Quiet, Switch } from '@/terminal/ui';
+import { Chip, Kick, Quiet, Switch, privateModeOpen, usePrivateMode } from '@/terminal/ui';
+import { incomePrivate } from '@/lib/privacy/income/model';
+import { MANDATE_INCOME } from '@/city/lib/bots/mandate';
 import { pushSupported, readPushHere, turnPush, type PushHere } from './push';
 import { clockHere, keepSettings, readSettings, type DriveSettingsView, type DriveTopic, type Failure } from './read';
 import { DRIVE } from './words';
@@ -37,6 +39,9 @@ export function DriveSettings({ owner }: { owner: string }) {
   const telegram = useChannels((st) => st.telegram);
   const telegramBusy = useChannels((st) => st.busy === 'connect');
   const telegramOn = telegram.status === 'ready' && telegram.value.connected;
+  const [mode] = usePrivateMode();
+  // Her word, else the terminal's one switch «Private».
+  const incomeHidden = incomePrivate(settings?.incomePrivate, mode === 'private');
 
   // What is kept, without asking the wallet: a wallet that has not proved itself yet sees everything on.
   useEffect(() => {
@@ -58,6 +63,15 @@ export function DriveSettings({ owner }: { owner: string }) {
     setBusy(false);
     if (kept.ok) setSettings(kept.value);
     else setFailed(kept.why);
+    // Switched on where the deployment opens it (devnet) — the bot already at work moves its income too, one prompt.
+    if (kept.ok && patch.incomePrivate === true && MANDATE_INCOME) await incomeForRunning();
+  };
+  const incomeForRunning = async () => {
+    const connection = useWallet.getState().connection;
+    if (!connection || connection.address !== owner) return;
+    const { tapIncome } = await import('@/city/lib/bots/mandate-sign');
+    const result = await tapIncome({ wallet: connection.wallet, owner }).catch(() => null);
+    if (result && result.kind !== 'on') setFailed(result.kind === 'walletNo' ? 'walletNo' : result.kind === 'unreachable' ? 'unreachable' : 'refused');
   };
   const togglePush = async (on: boolean) => {
     if (busy) return;
@@ -107,6 +121,15 @@ export function DriveSettings({ owner }: { owner: string }) {
           )}
         </div>
       </div>
+      {privateModeOpen() ? (
+        <div className={d.group} data-drive-income="">
+          <Kick>{w.income}</Kick>
+          <div className={d.row}>
+            <span id="drive-income">{w.incomePrivate}</span>
+            <Switch on={incomeHidden} labelledBy="drive-income" disabled={busy} onChange={(on) => void change({ incomePrivate: on })} />
+          </div>
+        </div>
+      ) : null}
       {failed ? (
         <p className={d.note} data-tone="warn" role="status">
           {failed === 'walletNo' ? w.walletNo : failed === 'unreachable' ? w.unreachable : w.notSaved}

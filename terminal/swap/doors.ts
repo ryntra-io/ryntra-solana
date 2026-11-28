@@ -99,5 +99,7 @@ export function swapDoors(now: () => number = Date.now, go: (place: Place) => vo
     openPilot: nothing,
     openCrew: nothing,
     openLadder: nothing,
+    openHold: nothing,
+    openPool: nothing,
   };
 }

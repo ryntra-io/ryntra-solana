@@ -1,0 +1,13 @@
+{
+  "source": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
+  "published": "2026-11-23",
+  "read": "2026-11-27T11:44:19.437Z",
+  "sha256": "6ffb23f8c0b92518f15317010ec1d41a96bda876760690e5c76da8f38221e0a9",
+  "records": 19629,
+  "addresses": [
+    "42RLPACwZPx3vYYmxSueqsogfynBDqXK298EDsNoyoHi",
+    "6wjqWWra8ombzaw6VHrG5xpQ972jCYF6bbHiFCbWmr4U",
+    "Fc1EwQUZyTEagaDvA1utHXCcZNyG1x2PLt2DfNu1cJdH",
+    "FuCC7GoYwt5TsNTjWL23Xx9UKCvC18chjMEFPL3vJDCC"
+  ]
+}

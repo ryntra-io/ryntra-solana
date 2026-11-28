@@ -9,7 +9,7 @@
 
 import { RING_SOL } from '../network.ts';
 
-/** A coin a payout can pay in privately today: SOL on the ring. */
+/** A coin a payout pays in privately: SOL on the ring by default. */
 export type PayCoin = Readonly<{ symbol: string; mint: string; decimals: number }>;
 
 export const PAY_COINS: readonly PayCoin[] = [{ symbol: 'SOL', mint: RING_SOL, decimals: 9 }];
@@ -18,7 +18,12 @@ export const PAY_COINS: readonly PayCoin[] = [{ symbol: 'SOL', mint: RING_SOL, d
 export const DEFAULT_COIN = 'SOL';
 
 /** Coins people name in a list — read as coins, so a line «900 USDC» is not taken for a name; only PAY_COINS pay. */
-const COIN_WORDS = new Set(['SOL', 'USDC', 'USDT', 'EURC', 'PYUSD', 'USDG', 'JUP', 'MET', 'BONK', 'WSOL']);
+const COIN_WORDS: ReadonlySet<string> = new Set(['SOL', 'USDC', 'USDT', 'EURC', 'PYUSD', 'USDG', 'JUP', 'MET', 'BONK', 'WSOL']);
+
+/** The coin words a list is read with: the known ones and the coins the private balance holds now. */
+function coinWords(extra: readonly string[]): ReadonlySet<string> {
+  return extra.length ? new Set([...COIN_WORDS, ...extra.map((s) => s.toUpperCase())]) : COIN_WORDS;
+}
 
 export type PayRow = Readonly<{
   /** The line of the text it came from, from 1. */
@@ -42,7 +47,7 @@ const AMOUNT = /^\d+(?:[.,]\d+)?$/;
 /** A row of a sheet whose cells name its columns. */
 const HEADER: Readonly<Record<keyof Omit<PayRow, 'line'>, RegExp>> = {
   name: /^(name|who|recipient|payee|person|ім['’]?я|хто|отримувач|одержувач|працівник)$/iu,
-  to: /^(address|wallet|адреса|гаманець)$/iu,
+  to: /^(address|wallet|адреса|гаманець)(?:\s*(?:\/|or|або)\s*(?:name|ім['’]?я|\.?sol|\.?skr)(?:\s*\/\s*\.?(?:sol|skr))?)?$/iu,
   amount: /^(amount|sum|сума|кількість)$/iu,
   coin: /^(coin|token|currency|asset|монета|валюта|токен)$/iu,
   note: /^(for|for what|memo|note|notes|comment|description|reference|за що|призначення|коментар|примітка|опис)$/iu,
@@ -116,27 +121,27 @@ function parts(line: string): string[] {
 }
 
 /** «900SOL», «0.5sol» — an amount and a coin glued together. */
-function unglue(part: string): string[] {
-  const m = /^(\d+(?:[.,]\d+)?)([A-Za-z]{3,6})$/.exec(part);
-  return m && COIN_WORDS.has(m[2].toUpperCase()) ? [m[1], m[2]] : [part];
+function unglue(part: string, coins: ReadonlySet<string> = COIN_WORDS): string[] {
+  const m = /^(\d+(?:[.,]\d+)?)([A-Za-z]{2,10})$/.exec(part);
+  return m && coins.has(m[2].toUpperCase()) ? [m[1], m[2]] : [part];
 }
 
 const plainAmount = (text: string) => text.replace(',', '.');
 
 type Kind = 'address' | 'handle' | 'amount' | 'coin' | 'word';
 
-function kindOf(part: string): Kind {
+function kindOf(part: string, coins: ReadonlySet<string>): Kind {
   if (ADDRESS.test(part)) return 'address';
   if (HANDLE.test(part)) return 'handle';
   if (AMOUNT.test(part)) return 'amount';
-  if (COIN_WORDS.has(part.toUpperCase())) return 'coin';
+  if (coins.has(part.toUpperCase())) return 'coin';
   return 'word';
 }
 
 /** One line without a header: each part read by what it looks like; words before the first known part name the person, words after it say what for. */
-function rowOf(line: number, list: readonly string[]): PayRow | null {
+function rowOf(line: number, list: readonly string[], coins: ReadonlySet<string>): PayRow | null {
   // A comma that only ends a word («0.4,», «Oleh,») is not part of what the word is; said words keep it.
-  const split = list.flatMap((p) => (p === '' ? [] : unglue(p.replace(/,+$/, '')).map((bare, i, all) => ({ bare, said: i === all.length - 1 ? `${bare}${/,+$/.exec(p)?.[0] ?? ''}` : bare }))));
+  const split = list.flatMap((p) => (p === '' ? [] : unglue(p.replace(/,+$/, ''), coins).map((bare, i, all) => ({ bare, said: i === all.length - 1 ? `${bare}${/,+$/.exec(p)?.[0] ?? ''}` : bare }))));
   if (!split.length) return null;
   let name: string[] = [];
   const note: string[] = [];
@@ -145,7 +150,7 @@ function rowOf(line: number, list: readonly string[]): PayRow | null {
   let coin: string | null = null;
   let seen = false;
   for (const { bare: part, said } of split) {
-    const kind = kindOf(part);
+    const kind = kindOf(part, coins);
     if (kind === 'address' && to === null) {
       to = part;
       seen = true;
@@ -174,10 +179,10 @@ function score(row: PayRow | null): number {
 }
 
 /** The reading of a line that finds the most; the first one when they find as much. */
-function bestRow(line: number, ways: readonly string[][]): PayRow | null {
+function bestRow(line: number, ways: readonly string[][], coins: ReadonlySet<string>): PayRow | null {
   let best: PayRow | null = null;
   for (const way of ways) {
-    const row = rowOf(line, way);
+    const row = rowOf(line, way, coins);
     if (score(row) > score(best)) best = row;
   }
   return best;
@@ -200,19 +205,24 @@ function headerOf(list: readonly string[]): Partial<Record<Column, number>> | nu
   return named >= 2 && (found.amount !== undefined || found.to !== undefined) ? found : null;
 }
 
-function byHeader(line: number, list: readonly string[], columns: Partial<Record<Column, number>>): PayRow | null {
+function byHeader(line: number, list: readonly string[], columns: Partial<Record<Column, number>>, coins: ReadonlySet<string>): PayRow | null {
   const at = (column: Column) => {
     const i = columns[column];
     const value = i === undefined ? '' : (list[i] ?? '').trim();
     return value === '' ? null : value;
   };
-  const name = at('name');
-  const to = at('to');
+  const written = at('to');
+  // A sheet's «address» column may hold a `.skr` / `.sol` name, or a contact's name when the sheet has no name column:
+  // it is read as the name it is. Anything as long as an address stays the address, so a broken one says so.
+  const plainName = written !== null && !at('name') && written.length < 32 && /^@?[\p{L}\p{N}][\p{L}\p{N} ._'’-]*$/u.test(written);
+  const handle = written !== null && !ADDRESS.test(written) && (HANDLE.test(written) || plainName) ? written.replace(/^@/, '') : null;
+  const name = handle ?? at('name');
+  const to = handle ? null : written;
   const amountText = at('amount');
   const coin = at('coin');
   const note = at('note');
   if (!name && !to && !amountText) return null;
-  const glued = amountText ? unglue(amountText.replace(/\s+/g, '')) : [];
+  const glued = amountText ? unglue(amountText.replace(/\s+/g, ''), coins) : [];
   const amount = glued[0] && AMOUNT.test(glued[0]) ? plainAmount(glued[0]) : null;
   return {
     line,
@@ -229,7 +239,8 @@ function byHeader(line: number, list: readonly string[], columns: Partial<Record
  * lines after it. A line that says nothing usable still comes back (with what it has), so the screen can show it and
  * the person can mend it — no line is dropped in silence.
  */
-export function parseList(text: string): PayRow[] {
+export function parseList(text: string, symbols: readonly string[] = []): PayRow[] {
+  const coins = coinWords(symbols);
   const lines = text.split(/\r?\n/);
   const rows: PayRow[] = [];
   let columns: Partial<Record<Column, number>> | null = null;
@@ -243,7 +254,7 @@ export function parseList(text: string): PayRow[] {
       columns = headerOf(list);
       if (columns) return;
     }
-    const row = columns ? byHeader(i + 1, list, columns) : bestRow(i + 1, readings(line));
+    const row = columns ? byHeader(i + 1, list, columns, coins) : bestRow(i + 1, readings(line), coins);
     if (row) rows.push(row);
   });
   return rows;

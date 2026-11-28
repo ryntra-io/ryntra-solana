@@ -5,6 +5,7 @@ import { clockOf } from "../../city/lib/autopilot/report.ts";
 import { readReport } from "../../city/lib/autopilot/report-watch.ts";
 import { DRIVE_KINDS } from "./events.ts";
 import type { Lang } from "./figures.ts";
+import { nextHiddenUntil, readHiddenUntil, type HiddenUntil } from "../privacy/income/model.ts";
 
 /**
  * What the person hears of her agent, and where: each kind of note — bought, sold, paused, stopped, the week — on or
@@ -27,6 +28,13 @@ export type DriveSettings = Readonly<{
   push: boolean;
   locale: Lang;
   timezone: string;
+  /**
+   * Whether her bots' and launches' income goes to her private pocket — her own word; absent or null — the
+   * terminal's one switch «Private» decides, in her browser.
+   */
+  incomePrivate?: boolean | null;
+  /** Per coin, the newest arrival of income already put into her private balance, ms. */
+  incomeHiddenUntil?: HiddenUntil;
   updatedAt: string;
 }>;
 
@@ -70,6 +78,7 @@ export const DriveSettingsChangeSchema = z
     push: z.boolean().optional(),
     locale: z.enum(["en", "uk"]).optional(),
     timezone: z.string().min(1).max(64).optional(),
+    incomePrivate: z.boolean().nullable().optional(),
   })
   .strict();
 export type DriveSettingsChange = z.infer<typeof DriveSettingsChangeSchema>;
@@ -90,6 +99,7 @@ export async function keepDriveSettings(store: GuardStore, owner: string, change
       push: change.push ?? base.push,
       locale: change.locale ?? base.locale,
       timezone: change.timezone === undefined ? base.timezone : clockOf(change.timezone),
+      incomePrivate: change.incomePrivate === undefined ? (base.incomePrivate ?? null) : change.incomePrivate,
       updatedAt: at,
     };
     return (await rows(store).compareAndSet(key, current ? current.version : null, next)) ? next : false;
@@ -97,6 +107,26 @@ export async function keepDriveSettings(store: GuardStore, owner: string, change
 }
 
 /** The settings as a screen shows them: the switches, the clock, the language — never the row's bookkeeping. */
-export function settingsView(settings: DriveSettings): Readonly<{ topics: DriveSettings["topics"]; telegram: boolean; push: boolean; locale: Lang; timezone: string; kept: boolean }> {
-  return { topics: settings.topics, telegram: settings.telegram, push: settings.push, locale: settings.locale, timezone: settings.timezone, kept: settings.version > 0 };
+export function settingsView(settings: DriveSettings): Readonly<{ owner: string; topics: DriveSettings["topics"]; telegram: boolean; push: boolean; locale: Lang; timezone: string; incomePrivate: boolean | null; kept: boolean }> {
+  /* The wallet the settings are of — a screen acting on her word checks it is the wallet connected now. */
+  return { owner: settings.owner, topics: settings.topics, telegram: settings.telegram, push: settings.push, locale: settings.locale, timezone: settings.timezone, incomePrivate: settings.incomePrivate ?? null, kept: settings.version > 0 };
+}
+
+/** Her income's mark as kept — per coin, the newest arrival already in her private balance. */
+export const incomeHiddenOf = (settings: Pick<DriveSettings, "incomeHiddenUntil">): HiddenUntil => readHiddenUntil(settings.incomeHiddenUntil);
+
+/**
+ * A «Hide» of one coin's income landed — her mark moves up to `until` for that coin, with compare-and-set. The
+ * rest of her settings stays as it was; a mark never goes back.
+ */
+export async function keepIncomeHidden(store: GuardStore, owner: string, mint: string, until: number, nowMs: number): Promise<DriveSettings> {
+  if (!WALLET.test(owner) || !WALLET.test(mint)) throw new TypeError("A wallet and a coin are addressed by their Solana addresses.");
+  if (!Number.isFinite(until) || until <= 0 || until > nowMs + 60_000) throw new RangeError("The mark is a time of an arrival already seen.");
+  const key = driveSettingsKey(owner);
+  return withBoundedCasRetry(async () => {
+    const current = await readDriveSettings(store, owner);
+    const base = current ?? (await driveSettingsOf(store, owner));
+    const next: DriveSettings = { ...base, version: (current?.version ?? 0) + 1, incomeHiddenUntil: nextHiddenUntil(incomeHiddenOf(base), mint, until), updatedAt: new Date(nowMs).toISOString() };
+    return (await rows(store).compareAndSet(key, current ? current.version : null, next)) ? next : false;
+  });
 }

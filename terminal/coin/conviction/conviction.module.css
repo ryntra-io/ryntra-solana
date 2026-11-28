@@ -1,0 +1,452 @@
+/* «Conviction Pool» for people: the creator's switch on the Launch form, the coin's ladder in its facts,
+   «Hold & believe», and the one-signature sheet over the coin (from the right on a desk, from the bottom on a phone).
+   Colours, type and motion are the terminal's tokens; spacing is a step of the document's scale. */
+
+.grow {
+  flex: 1;
+}
+
+.bare {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ── the Launch form ── */
+
+.toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.toggleName {
+  font-size: var(--type-small);
+  font-weight: 700;
+}
+
+.formLine {
+  margin: 0;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+/* A choice: its name, then its row — on the form and in the sheet alike. */
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pickName {
+  font-size: var(--type-micro);
+  font-weight: 600;
+  color: var(--dim);
+}
+
+.pick [role='radio'] {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the coin's facts ── */
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--act-edge);
+  background: color-mix(in srgb, var(--amber) 6%, transparent);
+}
+
+.factHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.factSign {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--amber);
+  border: 1px solid var(--act-edge);
+}
+
+.factLine {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-small);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.keep {
+  white-space: nowrap;
+}
+
+.believers {
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.holdBtn {
+  min-height: 48px;
+  color: var(--warm);
+  border-color: var(--act-edge);
+}
+
+.infoBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 240px;
+}
+
+.infoNote {
+  color: var(--soft);
+}
+
+/* ── «My coins» ── */
+
+.putRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--amber) 6%, transparent);
+}
+
+.putWords {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-small);
+  font-weight: 700;
+  color: var(--amber);
+}
+
+/* ── the sheet ── */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--ink-deep) 64%, transparent);
+  animation: fade 0.16s ease-out;
+}
+
+.sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100vw);
+  border-left: 1px solid var(--edge);
+  background: var(--panel-up);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: side 0.2s ease-out;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 6px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.barTitle {
+  overflow: hidden;
+  font-size: var(--type-body);
+  font-weight: 700;
+  color: var(--ice);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--dim);
+}
+
+.close:hover {
+  color: var(--ice);
+}
+
+.close:disabled {
+  opacity: 0.4;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+/* The ladder as a picture: rungs climbing above the floor's line, the price now under it. */
+.picture {
+  position: relative;
+  height: 132px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  overflow: hidden;
+}
+
+.rungs {
+  position: absolute;
+  inset: 12px 14px 44px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+}
+
+.rung {
+  height: var(--h);
+  background: linear-gradient(180deg, var(--amber-hi), var(--amber));
+  opacity: 0.86;
+  transform-origin: bottom;
+  animation: rise 0.42s ease-out both;
+  animation-delay: calc(var(--i) * 40ms);
+}
+
+.floorLine {
+  position: absolute;
+  right: 14px;
+  bottom: 40px;
+  left: 14px;
+  border-top: 1px dashed var(--warm);
+}
+
+.floorTag {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  color: var(--warm);
+  font-variant-numeric: tabular-nums;
+}
+
+.nowTag {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.nowDot {
+  width: 6px;
+  height: 6px;
+  background: var(--ice);
+}
+
+.filled {
+  display: flex;
+}
+
+.lineBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The one line before the signature holds its height while the quote is asked: nothing under it jumps. */
+.lineRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-small);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.lineWait {
+  flex: 1;
+  height: 14px;
+  background: linear-gradient(90deg, var(--well), var(--panel), var(--well));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.refused {
+  flex: 1;
+  font-size: var(--type-small);
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--warm);
+}
+
+.hood {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--dim);
+  text-align: center;
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px 24px;
+  text-align: center;
+}
+
+.doneSign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  color: var(--on-amber);
+  background: linear-gradient(180deg, var(--amber-hi), var(--amber));
+}
+
+.doneTitle {
+  font-family: var(--display);
+  font-size: var(--type-title);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ice);
+  text-wrap: balance;
+}
+
+.doneLine {
+  margin-bottom: 8px;
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.tx {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--lilac);
+}
+
+/* A phone: the sheet comes from the bottom, the whole width, under a thumb's reach. */
+@media (max-width: 767px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--edge);
+    border-left: 0;
+    animation-name: up;
+  }
+
+  .body {
+    gap: 14px;
+    padding: 12px 16px 18px;
+  }
+
+  .picture {
+    height: 112px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes side {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .sheet,
+  .rung,
+  .lineWait {
+    animation: none;
+  }
+}

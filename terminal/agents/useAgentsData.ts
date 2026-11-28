@@ -161,7 +161,7 @@ export type StopResult = 'stopped' | 'walletNo' | 'refused' | 'unreachable';
  * wallet; a pool taken back from the keeper. The engine builds; the person's wallet signs. Nothing happens without a
  * wallet, or for a row with nothing to stop.
  */
-export async function stopAgent(row: MineRow, done: (pilot: PilotView | null) => void): Promise<StopResult | null> {
+export async function stopAgent(row: MineRow, done: (pilot: PilotView | null) => void, privateMode = false): Promise<StopResult | null> {
   const connection = useWallet.getState().connection;
   if (!connection || !row.stop || useMandate.getState().busy) return null;
   if ('care' in row.stop) {
@@ -171,9 +171,14 @@ export async function stopAgent(row: MineRow, done: (pilot: PilotView | null) =>
     return notice === 'cancelled' ? 'walletNo' : notice === 'failed' ? 'refused' : 'stopped';
   }
   const { tapStop } = await import('@/city/lib/bots/mandate-sign');
-  await tapStop({ wallet: connection.wallet, owner: connection.address }, row.stop.record);
+  // What comes back goes into her private balance in the same approval, where income goes private.
+  const record = row.stop.record;
+  // Never held up: what is not ready within its deadline is left out, and the stop goes alone.
+  const along = await import('@/lib/privacy/income/along').then(({ within, ALONG_DEADLINE_MS }) => within(import('./income-along').then((m) => m.stopAlong(connection, record, privateMode)), ALONG_DEADLINE_MS + 1_000)).catch(() => null);
+  await tapStop({ wallet: connection.wallet, owner: connection.address }, record, along ? { sign: along.sign as never } : {});
   const said = useMandate.getState().note?.kind;
   const result: StopResult = said === 'stopped' ? 'stopped' : said === 'walletNo' ? 'walletNo' : said === 'unreachable' ? 'unreachable' : 'refused';
+  if (along && result === 'stopped') void along.send();
   if (row.role === 'pilot' && result === 'stopped') {
     // The autopilot's plan stops with its mandate; its savings and pools stay where they are.
     const view = usePilot.getState().view;

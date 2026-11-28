@@ -22,6 +22,7 @@ import { useMarket } from '@/terminal/shell/useMarket';
 import { SHELF_WORDS } from '@/terminal/shell/words';
 import { Action, ActionBody, CoinLogo, Figure, Icon, Info, Page, PageHead, Panel, QuietLink, SayLine, Tile, Title, changeText, changeTone, coinIcon, priceText, usdText } from '@/terminal/ui';
 import { BOTS_STOCKS_OPEN } from '@/terminal/bots/stock-buys';
+import { LadderWatch } from './LadderWatch';
 import { Answer } from './Say';
 import { AgentTabs } from './scout/AgentTabs';
 import { AGENTS } from './words';
@@ -126,6 +127,8 @@ export function AgentsScreen() {
       <PageHead title={shelves.agents} tabs={<AgentTabs value="analyst" />} />
 
       <ActionBody sideLabel={w.askAbout} side={<CoinsToAsk coins={coins} focus={focus?.id ?? null} onAsk={(tower) => (setPicked(tower.id), send(w.askWhy(tower.symbol)))} />}>
+        {/* The ladders the person asked the agent to hold: one line each, nothing when there are none. */}
+        <LadderWatch />
         <Panel tone="hi" pad="l" gap={16} label={w.analyst}>
           {/* The analyst's name and what it does; «advice only» and what it reads stand behind its «i» (QA 19.11, вада 22:
               no small grey line over the name). */}

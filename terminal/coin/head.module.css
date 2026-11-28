@@ -566,9 +566,15 @@ li[aria-selected='true'] > .pickRow {
     border-top: 0;
   }
 
-  /* A company's token on a phone: whose it is and how its exchange stands are said in «About» — the head keeps the
-     price and its figures, so the chart has the screen. */
+  /* A company's token on a phone: whose it is is said in «About» — the head keeps the price and its figures, so the
+     chart has the screen. The exchange's state stays, one chip under the figures: «Buy» stands on
+     this first screen, and a night's purchase is made without opening «About». */
   .stock {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .stock .issuer {
     display: none;
   }
 

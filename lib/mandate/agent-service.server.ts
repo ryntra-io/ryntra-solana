@@ -37,7 +37,7 @@ import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction
 import { jupiterVenue, jupiterWorth } from "./jupiter.server.ts";
 import { mandateConnection, mandateGate, onNetwork, poolOtherToken, type MandateRecord } from "./service.server.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID } from "./ssa.ts";
-import { heldAccountOf, proceedsAccountOf } from "./terms.ts";
+import { heldAccountOf, payeeOf, proceedsAccountOf } from "./terms.ts";
 import { NO_MARKET, type ExitMarket, type ExitRules } from "./exit.ts";
 import { earnedWithSales } from "./sale.ts";
 import { boughtOf, readSales, runSalePass, saleVenueOf, salesView, walletHolding, type SalesView } from "./sale.server.ts";
@@ -108,7 +108,7 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
        */
       const hers = (await connection.getAccountInfo(receiver, "confirmed")) !== null;
       /* A coin the agent keeps lands in the vault's own account of it. */
-      const owner = mandate.terms.heldCoin ? mandate.vault : mandate.terms.human;
+      const owner = mandate.terms.heldCoin ? mandate.vault : payeeOf(mandate.terms); // Or the income vault
       return {
         instruction: buy.instruction,
         fee: feeTransferInstruction({ budgetMint: NATIVE_MINT, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: 9 }),
@@ -144,7 +144,7 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
         instruction: swap.instruction,
         fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: coinAccount, vault: mandate.vault, fee, decimals }),
         feeSides,
-        setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, mandate.terms.human, NATIVE_MINT, TOKEN_PROGRAM_ID)],
+        setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, payeeOf(mandate.terms), NATIVE_MINT, TOKEN_PROGRAM_ID)],
         promisedOut: swap.quoteOut,
         coin: sold.coin,
       };

@@ -18,6 +18,14 @@ const REPO = fileURLToPath(new URL("../..", import.meta.url));
 test("the kit writes short sums with K, M, B and a per cent with no space — in Ukrainian with its comma", () => {
   assert.equal(usdText(8_900_000, "uk"), "$8,9M");
   assert.equal(usdText(77_000, "uk"), "$77K");
+  // A whole one without its «,0».
+  assert.equal(usdText(9_329, "uk"), "$9,3K");
+  assert.equal(usdText(9_329, "en"), "$9.3K");
+  assert.equal(usdText(2_437_000, "uk"), "$2,4M");
+  assert.equal(usdText(999_960, "en"), "$1M", "never $1000K");
+  assert.equal(usdText(999.4, "en"), "$999");
+  assert.equal(usdText(999.6, "en"), "$1K");
+  assert.equal(usdText(0, "en"), "$0");
   assert.equal(usdText(1_200_000_000, "uk"), "$1,20B");
   assert.equal(usdText(8_900_000, "en"), "$8.9M");
   assert.equal(changeText(0.6, "uk"), "+0,60%");
@@ -50,9 +58,7 @@ const OWN_WAY = {
   "terminal/bots/Grid.tsx": "per cent",
   "terminal/bots/grid-words.ts": "per cent",
   "terminal/bots/words.ts": "per cent",
-  "terminal/earn/rows.ts": "units",
   "terminal/market/depth-view.ts": "units",
-  "terminal/pool/ProTape.tsx": "units",
   "terminal/portfolio/clean-view.ts": "per cent",
   "terminal/portfolio/pnl/words.ts": "per cent",
 };

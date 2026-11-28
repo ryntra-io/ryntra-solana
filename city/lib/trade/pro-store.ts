@@ -5,6 +5,7 @@ import type { ProIntent } from '../../../lib/pro-limits/service.ts';
 import { citySigner } from '../app-bridge/route.ts';
 import { createLadderEngine, type LadderEngine, type ReviewAsk } from './pro-engine.ts';
 import { SLIDER_START_BPS, bpsAt, endsOf, positionOf, problemOf, quoteKey, rawOfText, spendable, textOfRaw, type Held, type LadderAction, type Market, type Order, type Problem, type Quote } from './pro-ladder.ts';
+import { seeLadder } from './ladder-seen.ts';
 import type { LadderAsk } from './pro-read.ts';
 import { SOL } from './tiles.ts';
 import { useWallet, type Holdings } from './wallet.ts';
@@ -343,6 +344,9 @@ export const useLadder = create<State & Actions>((set, get) => {
     },
   };
 });
+
+/* The coin's market as it stands, for a page that frames the ticket before this code is there. */
+useLadder.subscribe((state) => seeLadder(state.mint, state.market));
 
 /** A ladder a sentence asked for, kept until the coin's window draws its panel. */
 let asked: Readonly<{ mint: string; ask: LadderAsk }> | null = null;

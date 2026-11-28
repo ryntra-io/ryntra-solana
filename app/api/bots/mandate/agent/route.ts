@@ -28,7 +28,23 @@ const Base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const Digits = z.string().regex(/^\d{1,20}$/);
 /* A budget signed with the sale's policy carries it, and the coin the agent keeps; `exit` — her rules' text. */
 const RecordSchema = z
-  .object({ owner: Base58, settings: Base58, vault: Base58, policy: Base58, budget: Base58, perTrade: Digits, perDay: Digits, expiresAt: Digits, salePolicy: Base58.optional(), held: Base58.optional(), heldProgram: Base58.optional(), heldDaily: Digits.optional() })
+  .object({
+    owner: Base58,
+    settings: Base58,
+    vault: Base58,
+    policy: Base58,
+    budget: Base58,
+    perTrade: Digits,
+    perDay: Digits,
+    expiresAt: Digits,
+    salePolicy: Base58.optional(),
+    held: Base58.optional(),
+    heldProgram: Base58.optional(),
+    heldDaily: Digits.optional(),
+    /* Her income into her private balance by itself — the income policy and the owner hash it pins (checked on chain). */
+    incomePolicy: Base58.optional(),
+    incomeHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  })
   .strict();
 const BodySchema = z.object({ record: RecordSchema, strategy: z.enum(STRATEGIES), plan: z.string().max(80).nullish(), said: z.string().max(140).nullish(), coin: Base58.nullish(), exit: z.string().max(40).nullish() }).strict();
 

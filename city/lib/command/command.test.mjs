@@ -388,6 +388,8 @@ const REVIEWED = new Set([
   "openCrew",
   // «buy cheaper», «sell higher»: the coin's window with the ladder's panel filled in — it opens and fills; the person signs there
   "openLadder",
+  // «hold my coins above ×2» and «put 1 SOL into SOL-USDC on DLMM Pro»: the coin's «Hold & believe» and the pair's pool — they open and fill; the person signs there
+  "openHold", "openPool",
   "fillPay", "fillAmount", "fillShare", "fillPrice", "fillSend", "gatesNow",
   "buy", "sell", "order", "chart", "share", "launchAs",
   "getState", "setState", "subscribe",

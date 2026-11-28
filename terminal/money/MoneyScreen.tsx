@@ -10,7 +10,7 @@ import { openPanel } from '@/terminal/shell/frame';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { SendPanel } from '@/terminal/swap/Send';
-import { ActionBody, Page, PageHead, Panel, Tabs, cx } from '@/terminal/ui';
+import { ActionBody, Page, PageHead, Panel, Tabs, cx, usePrivateHere } from '@/terminal/ui';
 import { AutopayTab } from './autopay/Autopay';
 import { autopayNetwork } from './autopay/open';
 import { AUTOPAY_WORDS } from './autopay/words';
@@ -25,8 +25,9 @@ import { PayoutHistory, Payouts } from './payouts/Payouts';
 import { payoutsOpen } from './payouts/payouts-view';
 import { PAYOUTS } from './payouts/words';
 import { NoWallet } from './NoWallet';
-import { ModeSwitch, useInvoiceMode } from './private/Mode';
+import { useInvoiceMode } from './private/Mode';
 import { PrivateInvoiceList, PrivateInvoicePanel } from './private/PrivateInvoices';
+import { PrivateSend } from './private/PrivateSend';
 import { Receive } from './Receive';
 import { Transfers } from './Transfers';
 import { useInvoices } from './useInvoices';
@@ -101,9 +102,14 @@ export function MoneyScreen({ payoutFee }: { payoutFee?: PayoutFeeSetting } = {}
     if (tab === 'invoices') setInvoicesSeen(true);
   }, [tab]);
   const invoices = useInvoices(invoicesSeen ? owner : null);
-  // «Invoices» open or private: the switch stands only with the private balance open; without it, «open».
+  // «Invoices» open or private: the terminal's one mode, the header's switch; without the private
+  // balance, «open». «Invoices» and «Payouts» go private; the other tabs stay open and the header says so.
   const mode = useInvoiceMode();
   const privately = tab === 'invoices' && mode.mode === 'private';
+  // «Send» and «Receive» go private too: the same form from the private balance, the same address into it.
+  const privateSend = tab === 'send' && mode.mode === 'private';
+  const privateReceive = tab === 'receive' && mode.mode === 'private';
+  usePrivateHere(mode.shown && (tab === 'invoices' || tab === 'payouts' || tab === 'send' || tab === 'receive'));
 
   const connect = useCallback(() => {
     // A phone's wallet lives in the frame's own sheet.
@@ -117,9 +123,8 @@ export function MoneyScreen({ payoutFee }: { payoutFee?: PayoutFeeSetting } = {}
     tab === 'contacts' ? <ContactsTab owner={owner} onConnect={connect} /> : tab === 'autopay' && autopay ? <AutopayTab owner={owner} network={autopay} onConnect={connect} /> : null;
   return (
     <Page data-money-screen={tab}>
-      <PageHead title={w.title} tabs={<Tabs bare label={w.tabs} value={tab} onChange={setTab} items={tabs.map((id) => ({ id, label: names[id] }))} />} mark={tab === 'invoices' && mode.shown ? <ModeSwitch mode={mode.mode} onChange={mode.set} /> : undefined} />
+      <PageHead title={w.title} tabs={<Tabs bare label={w.tabs} value={tab} onChange={setTab} items={tabs.map((id) => ({ id, label: names[id] }))} />} />
       <ActionBody side={tab === 'payouts' ? <PayoutHistory /> : <Transfers />} sideLabel={tab === 'payouts' ? wpay.history : w.recent}>
-        {tab === 'invoices' && mode.shown ? <ModeSwitch phone mode={mode.mode} onChange={mode.set} /> : null}
         {/* No wallet yet: the panel holds only what it says — never the form's height around one sign and a button
             (QA 19.11, eyes 31). Every tab's blank is the same height, so a turn of the tabs moves nothing. */}
         {own ?? (
@@ -130,9 +135,9 @@ export function MoneyScreen({ payoutFee }: { payoutFee?: PayoutFeeSetting } = {}
               // No wallet yet: each tab says what it does, and the one press connects one.
               <NoWallet tab={tab} onConnect={connect} />
             ) : tab === 'send' ? (
-              <SendPanel bare />
+              privateSend ? <PrivateSend /> : <SendPanel bare />
             ) : tab === 'receive' ? (
-              <Receive owner={owner} bridge={bridge} />
+              <Receive owner={owner} bridge={bridge} privately={privateReceive} />
             ) : privately ? (
               <PrivateInvoicePanel key={owner} owner={owner} />
             ) : (

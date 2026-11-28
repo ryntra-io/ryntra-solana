@@ -5,15 +5,16 @@ import { dateText, digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { usePrivateInvoices } from '@/lib/privacy/invoices/usePrivateInvoices';
-import { explorerUrl } from '@/lib/privacy/network';
+import { PRIVATE_NET } from '@/lib/privacy/network';
 import { usePayouts } from '@/lib/privacy/payouts/usePayouts';
 import { giveAccess, giveAgain, grantId, journalOrder, takeAccess, type Grant } from '@/lib/privacy/report/access';
 import { backupFileName } from '@/lib/privacy/report/backup';
-import { canReceipt, receiptFileName, receiptText } from '@/lib/privacy/report/receipt';
+import { canReceipt, receiptMessage, receiptOf, receiptSigner, receiptUrl, signedAsIs } from '@/lib/privacy/report/receipt';
 import { ALL_TIME, CSV_STYLE, UNITS, inPeriod, localOffset, periodOf, reportCsv, reportFileName, reportRows, stamp, totalsOf, type Period, type ReportRow, type Unit } from '@/lib/privacy/report/report';
+import { signMessageWithWallet } from '@/lib/solana/wallet-signin.client';
 import { backupText, readJournal, readSources, restoreBackup, writeJournal, type Sources } from '@/lib/privacy/report/store.client';
 import { Chip, Figure, Icon, Info, Kick, Quiet, Shares } from '@/terminal/ui';
-import { SHOWN_ROWS, csvWords, leadOf, periodName, receiptWords, rowName, unitNames, type Focus } from './report-view';
+import { SHOWN_ROWS, csvWords, leadOf, periodName, rowName, unitNames, type Focus } from './report-view';
 import { REPORT_WORDS } from './words';
 import s from '@/terminal/swap/swap.module.css';
 import r from './report.module.css';
@@ -32,6 +33,15 @@ function save(name: string, text: string, type: string): void {
 
 const EMPTY: Sources = { payouts: [], invoices: [] };
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** «1 Oct 2026 – 31 Oct 2026», or «All». */
 function periodText(period: Period, w: Words, lang: Lang): string {
   if (period.to === ALL_TIME.to) return w.pAll;
@@ -48,7 +58,8 @@ function periodText(period: Period, w: Words, lang: Lang): string {
  * - «Accountant access»: one line before the person agrees — what the accountant will see, and that what is given
  *   cannot be taken back; then the period's table goes to the named person, and the journal of whom and when stays here.
  *
- * Everything is read from and written to this browser; nothing goes to a server, nothing signs. Only with the private
+ * Everything is read from and written to this browser; nothing goes to a server; the wallet signs only a receipt's text
+ * (never a transaction). Only with the private
  * balance's flag: it stands inside «Payouts» and private «Invoices», which stand only then.
  */
 export function ReportAccess({ focus }: { focus: Focus }) {
@@ -183,6 +194,27 @@ function ReportPane({
 }: PeriodsProps & { w: Words; lang: Lang; focus: Focus; owner: string; rows: readonly ReportRow[]; shown: readonly ReportRow[]; table: () => string; period: Period; onRestored: () => Promise<void> }) {
   const file = useRef<HTMLInputElement>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [copiedRef, setCopiedRef] = useState<string | null>(null);
+  // A signed link the clipboard refused (the wallet's window took the page's focus): the next press copies it.
+  const [signedLink, setSignedLink] = useState<Readonly<{ ref: string; url: string }> | null>(null);
+
+  /** «Receipt»: the record's own wallet signs the payment's text once, then the link goes to the clipboard. */
+  const receiptLink = async (row: ReportRow) => {
+    if (signedLink?.ref === row.ref) {
+      if (await copyText(signedLink.url)) setCopiedRef(row.ref);
+      return;
+    }
+    const receipt = receiptOf(row, owner, PRIVATE_NET);
+    const connection = useWallet.getState().connection;
+    if (!receipt || !connection || connection.address !== owner || receiptSigner(receipt) !== owner) return;
+    const message = receiptMessage(receipt);
+    const signed = await signMessageWithWallet(connection.wallet, owner, message);
+    // A wallet that signs an envelope of the text gives a signature the receipt page cannot check: no link then.
+    if (!signed.ok || !signedAsIs(message, signed.signedMessage)) return;
+    const url = receiptUrl(window.location.origin, receipt, signed.signature);
+    if (await copyText(url)) setCopiedRef(row.ref);
+    else setSignedLink({ ref: row.ref, url });
+  };
   const lead = leadOf(totalsOf(shown), focus);
   const listed = shown.filter((row) => row.kind !== 'fee' && row.state === 'paid').slice(-SHOWN_ROWS).reverse();
   const fig = (sum: string) => digits(sum, lang);
@@ -227,16 +259,13 @@ function ReportPane({
                     </span>
                     <span className={r.amount}>{`${row.kind === 'invoice' ? '+' : ''}${fig(row.amount)} ${row.coin}`}</span>
                     {canReceipt(row) ? (
+                      // One payment's link: it carries this payment only, in the `#fragment` no server sees.
                       <Quiet
                         size="s"
                         aria-label={w.receiptFor(who)}
-                        onClick={() => {
-                          const offset = localOffset(row.at);
-                          const text = receiptText(row, owner, receiptWords(w), row.signature ? explorerUrl('tx', row.signature) : null, offset);
-                          if (text) save(receiptFileName(row, offset), text, 'text/plain;charset=utf-8');
-                        }}
+                        onClick={() => void receiptLink(row)}
                       >
-                        {w.receipt}
+                        {copiedRef === row.ref ? w.receiptCopied : signedLink?.ref === row.ref ? w.receiptCopy : w.receipt}
                       </Quiet>
                     ) : null}
                   </li>

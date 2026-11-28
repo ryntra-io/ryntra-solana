@@ -36,6 +36,7 @@ const recordOf = (address) => ({ owner: signer.address, nullifierPubkey: b58(add
 
 const SIZES = [
   { name: "desk", width: 1440, height: 900, mobile: false },
+  { name: "tablet", width: 820, height: 1180, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
 ].filter((size) => !process.env.SIZES || process.env.SIZES.split(",").includes(size.name));
 const LANGS = (process.env.LANGS ?? "en,uk").split(",");
@@ -224,8 +225,8 @@ for (const size of SIZES) {
       await page.goto(`${base}/private/check?lang=${lang}`, { waitUntil: "domcontentloaded", timeout: 300_000 });
       await button(page, "Підписати запит ключів двічі", "Sign the key request twice").click();
       await page.getByText(/Дає ключі|Gives the keys/).waitFor({ timeout: 60_000 });
-      await button(page, "Підписати v1", "Sign v1").click();
-      await page.getByText(/Підписує версію 1|Signs version 1/).waitFor({ timeout: 60_000 });
+      await button(page, "Підписати пробну транзакцію", "Sign a test transaction").click();
+      await page.getByText(/Підписує приватні транзакції|Signs private transactions/).waitFor({ timeout: 60_000 });
       await button(page, "Перевірити адресу", "Check this address").click();
       await page.getByText(/з іншими ключами|with other keys/).waitFor({ timeout: 60_000 });
       await shot(page, "9-check", size, lang);

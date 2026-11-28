@@ -2,9 +2,9 @@
 
 import { useWords } from '@/city/lib/i18n/dict';
 import type { PoolFacts } from '@/lib/stocks/pool-facts';
-import { Action, ActionBody, Kick, Page, PageHead, Panel, PrivacyToggle } from '@/terminal/ui';
+import { Action, ActionBody, Kick, Page, PageHead, Panel } from '@/terminal/ui';
 import { PrivateIncomePart } from './PrivateIncome';
-import { PrivateStockPart, STOCK_SCOPE, type ShownFlow, type StockSide } from './PrivateStockBuy';
+import { PrivateStockPart, type ShownFlow, type StockSide } from './PrivateStockBuy';
 import { PRIVATE_STOCK_STAND } from './words';
 
 /* NVDAx by xStocks and USDC — shapes for the eyes only; the stand reads and signs nothing. */
@@ -30,14 +30,15 @@ const REVIEW = { transactions: [{ wireBase64: 'AA==', presigned: [] }], preview:
  * A stock bought from the private balance and a pool's fees put back into it, in every state, for the eyes on a
  * stand only (`/terminal/kit/private-stock`, with `NEXT_PUBLIC_RYNTRA_TERMINAL=stand` and `NEXT_PUBLIC_RYNTRA_PRIVATE=devnet`):
  * the part above the ticket's amber button as the coin's ticket mounts it, the exchange closed; then each state a press
- * can end in, and the position's fees. People never see it.
+ * can end in, and the position's fees. Public, the part is not drawn: the mode is the header's one switch.
+ * People never see it.
  */
 export function PrivateStockStand() {
   const w = useWords(PRIVATE_STOCK_STAND);
-  const part = (shown?: ShownFlow, on = true) => <PrivateStockPart stock={NVDA} pay={USDC} on={on} facts={FACTS} shown={shown ?? flow({ flow: null })} />;
+  const part = (shown?: ShownFlow) => <PrivateStockPart stock={NVDA} pay={USDC} on facts={FACTS} shown={shown ?? flow({ flow: null })} />;
   return (
     <Page data-private-stock-stand="">
-      <PageHead title={w.page} mode={<PrivacyToggle scope={STOCK_SCOPE} />} />
+      <PageHead title={w.page} />
       <ActionBody
         side={
           <Panel tone="hi" gap={14} label={w.buy(NVDA.symbol)}>
@@ -68,10 +69,6 @@ export function PrivateStockStand() {
         <Panel gap={12} label={w.incomeDone}>
           <Kick>{w.incomeDone}</Kick>
           <PrivateIncomePart x={{ mint: NVDA.mint, symbol: NVDA.symbol, unclaimed: 0 }} y={{ mint: USDC.mint, symbol: USDC.symbol, unclaimed: 0 }} review={REVIEW} on shown={flow({ flow: 'income', where: { place: 'private' } })} />
-        </Panel>
-        <Panel gap={12} label={w.off}>
-          <Kick>{w.off}</Kick>
-          {part(undefined, false)}
         </Panel>
       </ActionBody>
     </Page>

@@ -7,7 +7,7 @@
  * | Part | File | What it does |
  * |---|---|---|
  * | the SDK, pinned | `./sdk.server.ts` | one client per connection; refusals |
- * | pools | `./pools.server.ts` | find, read whole, model; build a launch pool |
+ * | pools | `./pools.server.ts` | find, read whole, model; build a launch pool, a pool from a public static config |
  * | swap | `./swap.server.ts` | quote now, build from a fresh quote, Ryntra's referral where it exists |
  * | limit orders | `./limit-orders.server.ts` | a ladder from a shape; read fills; collect; close; delegate |
  * | positions | `./positions.server.ts` | open from a shape; add; remove; collect; compound; lock for ever; delegate |
@@ -47,6 +47,7 @@ import { createDlmmProRange } from "./range.server.ts";
 import { createDlmmProRewards } from "./rewards.server.ts";
 import { dlmmProClientOf } from "./sdk.server.ts";
 import { createDlmmProSwap } from "./swap.server.ts";
+import { createDlmmProZap } from "./zap.server.ts";
 
 export function createDlmmProVenue(args: Readonly<{ connection: Connection; referralOwner: Address | null }>) {
   const context: DlmmProContext = { connection: args.connection, client: dlmmProClientOf(args.connection), referralOwner: args.referralOwner };
@@ -61,6 +62,8 @@ export function createDlmmProVenue(args: Readonly<{ connection: Connection; refe
     orders: createDlmmProLimitOrders(context),
     positions,
     earn: createDlmmProEarn(context, { pools, swap, positions }),
+    /* The same opening in one transaction, through Meteora's Zap; null where it does not fit one. */
+    zap: createDlmmProZap(context, { swap }),
     range: createDlmmProRange(context),
     rewards: createDlmmProRewards(context),
     events: createDlmmProEvents(context),

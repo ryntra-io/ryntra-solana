@@ -1,5 +1,5 @@
 import type { PositionView } from '../../lib/liquidity/catalog/positions.ts';
-import { positionResult, type PositionEntry } from '../../lib/liquidity/catalog/track.ts';
+import { entryMatches, positionResult, type PositionEntry } from '../../lib/liquidity/catalog/track.ts';
 import type { HarborPool } from '../../city/lib/districts/harbor/pools.ts';
 import { DOLLAR_DECIMALS, DOLLAR_MINT, type DollarAsset, type DollarMarket, type DollarPosition } from '../../city/lib/earn/dollar.ts';
 import type { LstRow } from '../../city/lib/earn/feed.ts';
@@ -8,8 +8,12 @@ import type { LstHolding } from '../../city/lib/earn/mine.ts';
 import { rangeMark, solPiers, solShort, solUsd, STYLE_RISK, type Pier, type PierStyle } from '../../city/lib/earn/pier.ts';
 import { proName, proOther, proSol, proStaked, type ProBoat, type ProPier } from '../../city/lib/earn/pro.ts';
 import { digits } from '../../city/lib/i18n/dict.ts';
-import { proResult, solUsd as resultUsd, type PoolResult, type ProLedger } from '../../lib/portfolio/pool-result.ts';
+import { proResult, solUsd as resultUsd, type PoolResult, type ProLedger, type ResultUnknown } from '../../lib/portfolio/pool-result.ts';
+import type { EntryStatus } from '../../lib/earn/entries.ts';
+import { NO_ENGINE_ENTRIES, poolEntryFor, proEntryFor, type EngineEntries } from './entry-pick.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
+import { firstDeposit } from '../../lib/earn-pools/first-deposit.ts';
+import { usdText } from '../ui/figures.ts';
 
 /**
  * The Earn screen's rows, from what the city's Earn already reads: the pools, the wallet's positions, staking and
@@ -51,6 +55,11 @@ export type PoolRow = Readonly<{
   staked: boolean;
   /** Whether the pool takes a deposit at all. */
   takes: boolean;
+  /**
+   * Nothing stands at the pool's price and the price is far from the market's — its first deposit would go in
+   * at the old price and be sold to arbitrage, so the engine takes none until the price meets the market's.
+   */
+  held: boolean;
 }>;
 
 /** A SOL pool's pair as the table names it: a staked SOL against SOL, or SOL against its other coin. */
@@ -80,6 +89,7 @@ export function poolRows(pools: readonly HarborPool[]): PoolRow[] {
         depthUsd: pier.pool.tvlUsd,
         staked: pier.pair === 'lst',
         takes: true,
+        held: false,
       }),
     )
     .sort((a, b) => (b.fees24hUsd ?? -1) - (a.fees24hUsd ?? -1));
@@ -103,6 +113,7 @@ export function proPoolRows(piers: readonly ProPier[], solPriceUsd: number | nul
       depthUsd: pier.depthLamports === null ? null : lamportsUsd(BigInt(pier.depthLamports), solPriceUsd),
       staked,
       takes: pier.takesDeposits,
+      held: firstDeposit(pier.market ?? null, pier.empty ?? false) === 'held',
     };
   });
 }
@@ -155,11 +166,17 @@ export type PositionRow = Readonly<{
   vsHoldUsd?: number | null;
   /** A DLMM Pro position's whole result, in SOL (`lib/portfolio/pool-result.ts`). */
   result?: PoolResult | null;
+  /** A pool position's result not counted, and why — what went in not known, changed, or the prices not read; null when counted. */
+  unknown?: ResultUnknown | null;
 }>;
 
-/** A pool position: its worth and fees are the venue's dollars; what went in is the entry Ryntra kept when it opened here. */
-export function poolPositionRow(view: PositionView, entry: PositionEntry | null): PositionRow {
-  const result = positionResult(view, entry);
+/**
+ * A pool position: its worth and fees are the venue's dollars; what went in is the engine's, read from the chain, or the entry this device kept when it opened here. `status` — the engine's word: `changed`, a part was
+ * taken out, and nothing is counted from the entry.
+ */
+export function poolPositionRow(view: PositionView, entry: PositionEntry | null, status: EntryStatus | null = null): PositionRow {
+  const result = status === 'changed' ? null : positionResult(view, entry);
+  const unknown: ResultUnknown | null = result ? null : !entry ? 'entry' : status === 'changed' || !entryMatches(view, entry) ? 'changed' : 'price';
   return {
     key: `pool:${view.address}`,
     kind: 'pool',
@@ -175,6 +192,7 @@ export function poolPositionRow(view: PositionView, entry: PositionEntry | null)
     inRange: view.rangeState === 'in_range',
     mark: rangeMark(view.lower, view.upper),
     vsHoldUsd: result ? result.net : null,
+    unknown,
   };
 }
 
@@ -218,14 +236,20 @@ export function lendPositionRow(position: DollarPosition, market: DollarMarket |
   };
 }
 
+/** The result of a position the engine says changed: what went in is said, nothing is counted from it. */
+function changedResult(ledger: ProLedger | null, boat: ProBoat, pier: ProPier): PoolResult {
+  return { ...proResult(ledger, boat, pier), fees: null, hold: null, price: null, costs: null, net: null, netPct: null, unknown: 'changed' };
+}
+
 /**
- * A Pro position: the chain states its worth and fees in SOL; what went in, and the result against holding, only where
- * this device saw the opening (`ledger`). Dollars at today's SOL price.
+ * A Pro position: the chain states its worth and fees in SOL; what went in, and the result against holding, from the
+ * entry — the engine's, read from the position's history on the chain, or the one this device kept when it
+ * opened here (`ledger`). Dollars at today's SOL price. An empty position holds nothing to count a result from.
  */
-export function proPositionRow(boat: ProBoat, pier: ProPier, solPriceUsd: number | null, ledger: ProLedger | null = null): PositionRow {
+export function proPositionRow(boat: ProBoat, pier: ProPier, solPriceUsd: number | null, ledger: ProLedger | null = null, status: EntryStatus | null = null): PositionRow {
   const sol = { mint: proSol(pier).mint, symbol: 'SOL' };
   const other = { mint: proOther(pier).mint, symbol: proOther(pier).symbol };
-  const result = proResult(ledger, boat, pier);
+  const result = status === 'changed' ? changedResult(ledger, boat, pier) : proResult(ledger, boat, pier);
   return {
     key: `pro:${boat.nftMint}`,
     kind: 'pro',
@@ -238,8 +262,7 @@ export function proPositionRow(boat: ProBoat, pier: ProPier, solPriceUsd: number
     earnedUsd: result.fees !== null ? resultUsd(result.fees, solPriceUsd) : lamportsUsd(BigInt(boat.fees.lamports), solPriceUsd),
     inRange: boat.empty ? null : boat.inRange,
     mark: boat.empty ? null : rangeMark(boat.lowerPrice, boat.upperPrice),
-    vsHoldUsd: resultUsd(result.net, solPriceUsd),
-    result,
+    ...(boat.empty ? {} : { vsHoldUsd: resultUsd(result.net, solPriceUsd), result }),
   };
 }
 
@@ -254,16 +277,27 @@ export type PositionsInput = Readonly<{
   solPriceUsd: number | null;
   /** What this device saw go into its DLMM Pro positions, by the position's NFT. */
   ledgers?: ReadonlyMap<string, ProLedger>;
+  /** What the engine read of the positions' entries from the chain; it comes before the device's own. */
+  engine?: EngineEntries;
 }>;
 
 /** Everything the wallet has at work, in the table's order: pools, then staking, then lending. */
 export function positionRows(input: PositionsInput): PositionRow[] {
+  const engine = input.engine ?? NO_ENGINE_ENTRIES;
+  const ledgers = input.ledgers ?? new Map<string, ProLedger>();
   const pro = input.proBoats.flatMap((boat) => {
     const pier = input.proPiers.find((entry) => entry.address === boat.pool);
-    return pier ? [proPositionRow(boat, pier, input.solPriceUsd, input.ledgers?.get(boat.nftMint) ?? null)] : [];
+    if (!pier) return [];
+    const { ledger, status } = proEntryFor(boat.nftMint, engine, ledgers);
+    return [proPositionRow(boat, pier, input.solPriceUsd, ledger, status)];
   });
   return [
-    ...input.views.map((view) => poolPositionRow(view, input.entries.get(view.address) ?? null)),
+    ...input.views.map((view) => {
+      /* DLMM's history is read by the engine; a DAMM v2 position keeps the device's entry alone. */
+      if (view.kind !== 'dlmm') return poolPositionRow(view, input.entries.get(view.address) ?? null);
+      const { entry, status } = poolEntryFor(view.address, engine, input.entries);
+      return poolPositionRow(view, entry, status);
+    }),
     ...pro,
     ...input.staked.filter((holding) => holding.raw > 0n).map((holding) => stakePositionRow(holding, input.solPriceUsd)),
     ...input.lent.map((position) => lendPositionRow(position, input.markets[position.asset] ?? null)),
@@ -288,30 +322,28 @@ export function sumText(usd: number | null, lang: Lang, signed = false): string 
   return digits(`${sign}$${body}`, lang);
 }
 
-const SHORT_UNITS: Readonly<Record<Lang, readonly [string, string, string]>> = { en: ['K', 'M', 'B'], uk: [' тис.', ' млн', ' млрд'] };
+/** A floor said before a day read only in part: «≥», held to its figure by a space that never breaks a line. */
+export const FLOOR = '\u2265\u00a0';
 
-/** Dollars, short, as the table writes a day's fees and a pool's depth: «$8.9K», «$21,2 млн», and to the cent under a thousand. */
+/**
+ * Dollars, short, as the table writes a day's fees and a pool's depth: the terminal's one short form (`usdText` — «$8.8K»,
+ * «$21,2M», П4), and to the cent under a thousand.
+ */
 export function shortUsd(usd: number | null, lang: Lang): string {
   if (usd === null || !Number.isFinite(usd)) return '—';
-  const [k, m, b] = SHORT_UNITS[lang] ?? SHORT_UNITS.en;
-  // Each step starts where the one below would round up to a thousand: 999.96K reads 1.0M, never 1000.0K.
-  if (usd >= 999_950_000) return digits(`$${(usd / 1e9).toFixed(2)}`, lang) + b;
-  if (usd >= 999_950) return digits(`$${(usd / 1e6).toFixed(1)}`, lang) + m;
-  if (usd >= 999.995) return digits(`$${(usd / 1e3).toFixed(1)}`, lang) + k;
-  return sumText(usd, lang);
+  return usd >= 999.995 ? usdText(usd, lang) : sumText(usd, lang);
 }
 
 /**
  * Dollars in a phone's narrow column (G6, fault 39): two significant figures under ten of a unit, three above, the
- * language's own unit, never a trailing «,0» — «$780 тис.», «$2,1 млн», «$19,6 тис.», «$1,8 тис.», «$960».
+ * terminal's K, M, B in both languages, never a trailing «,0» — «$780K», «$2,1M», «$19,6K», «$1,8K», «$960».
  */
 export function tightUsd(usd: number | null, lang: Lang): string {
   if (usd === null || !Number.isFinite(usd)) return '—';
-  const [k, m, b] = SHORT_UNITS[lang] ?? SHORT_UNITS.en;
   const tight = (value: number) => String(Number(value.toPrecision(value < 9.95 ? 2 : 3)));
-  if (usd >= 999_500_000) return digits(`$${tight(usd / 1e9)}`, lang) + b;
-  if (usd >= 999_500) return digits(`$${tight(usd / 1e6)}`, lang) + m;
-  if (usd >= 999.5) return digits(`$${tight(usd / 1e3)}`, lang) + k;
+  if (usd >= 999_500_000) return digits(`$${tight(usd / 1e9)}B`, lang);
+  if (usd >= 999_500) return digits(`$${tight(usd / 1e6)}M`, lang);
+  if (usd >= 999.5) return digits(`$${tight(usd / 1e3)}K`, lang);
   return digits(`$${Math.round(usd)}`, lang);
 }
 

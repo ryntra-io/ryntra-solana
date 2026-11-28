@@ -27,7 +27,7 @@ import { frozenOn, isFrozen } from "./freeze.server.ts";
 import { reconcile } from "./mission.ts";
 import { DIP_WINDOW_MS, exitOf, planMarks, ruleOf, type ExchangeSession, type Mark } from "./plans.ts";
 import { policyCarriesFee, type FeeSides } from "./fee.ts";
-import { feeMintOf } from "./terms.ts";
+import { feeMintOf, payeeOf } from "./terms.ts";
 import { isTokenProgram, type Coin } from "./token-2022.ts";
 import { tokenAccountOf, type Mandate } from "./human.ts";
 import { tradeTerms } from "./result.ts";
@@ -35,6 +35,7 @@ import { agentTrade, fateOf, policyOf, type TradeOutcome } from "./run.server.ts
 import { mandateSigner, type AgentJournal, type AgentSigner } from "./signer.server.ts";
 import { storeScreen, type AgentScreen } from "./ryntra-coins.server.ts";
 import { readPolicyHead, refusalOf } from "./ssa.ts";
+import { incomeDepositOf, incomeVaultOf } from "./income.ts";
 import { AUTOSTOP, autostop, decide, steadyRhythm, type AgentTrade, type PauseReason } from "./strategy.ts";
 import { exitFor, watchesExit } from "./exit.server.ts";
 import { positionOf, positionSales, positionTrades, type ExitMarket } from "./exit.ts";
@@ -215,7 +216,8 @@ export async function withMark(marks: readonly Mark[], at: number, quote: () => 
 /** The marks the rule may read: none when the newest is not fresh — an old price is not the price now. */
 const freshMarks = (marks: readonly Mark[] | undefined, at: number): readonly Mark[] => (marks?.length && at - marks.at(-1)!.at <= MARK_FRESH_MS ? marks : []);
 
-const buyerOf = (entry: BookEntry): PublicKey => new PublicKey(entry.record.salePolicy && entry.record.held ? entry.record.vault : entry.record.owner);
+const buyerOf = (entry: BookEntry): PublicKey =>
+  entry.record.salePolicy && entry.record.held ? new PublicKey(entry.record.vault) : entry.record.incomePolicy ? incomeVaultOf(new PublicKey(entry.record.settings)) : new PublicKey(entry.record.owner);
 
 /** The entry with its open trades read again from the chain, kept in the book when anything changed. */
 async function withSettled(entry: BookEntry, deps: TickDeps, known?: PublicKey): Promise<BookEntry> {
@@ -319,7 +321,7 @@ async function workFor(given: BookEntry, deps: TickDeps, now: () => number, trad
   /* Signed for another agent's key (the agent moved to KMS): no trade of this one could pass it. The person's stop needs no agent. */
   if (!namesAgent(policy.data, mandate.terms.agent)) return settle(deps.store, given, "ended", at);
   const coin = new PublicKey(given.receiveMint);
-  const { receiver, decimals } = await coinOf(deps, mandate.terms.heldCoin ? mandate.vault : mandate.terms.human, coin);
+  const { receiver, decimals } = await coinOf(deps, mandate.terms.heldCoin ? mandate.vault : payeeOf(mandate.terms), coin);
   const entry = await withSettled(given, deps, receiver);
   const left = await deps.connection.getTokenAccountBalance(mandate.budgetAccount, "confirmed").then(
     (balance) => BigInt(balance.value.amount),
@@ -481,15 +483,35 @@ export function agentJournal(store: () => GuardStore, log: (line: string) => voi
   };
 }
 
-/** What landed on `receiver` in the transaction: its token balance after, less before. */
+/**
+ * What landed on `receiver` in the transaction: its token balance after, less before. When the same transaction
+ * put it into her private balance (the income execution), what landed is what the account kept, plus what the income
+ * vault's own SOL changed by (a sale's wrapped SOL is unwrapped through it), plus what was deposited.
+ */
 export async function receivedIn(connection: Pick<Connection, "getTransaction">, signature: string, receiver: PublicKey): Promise<bigint | null> {
   const read = await connection.getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
   if (!read?.meta) return null;
-  const keys = read.transaction.message.getAccountKeys({ accountKeysFromLookups: read.meta.loadedAddresses ?? null });
-  let index = -1;
-  for (let i = 0; i < keys.length; i += 1) if (keys.get(i)?.equals(receiver)) index = i;
+  const meta = read.meta;
+  const keys = read.transaction.message.getAccountKeys({ accountKeysFromLookups: meta.loadedAddresses ?? null });
+  const indexOf = (key: PublicKey) => {
+    let at = -1;
+    for (let i = 0; i < keys.length; i += 1) if (keys.get(i)?.equals(key)) at = i;
+    return at;
+  };
+  const index = indexOf(receiver);
   if (index < 0) return null;
-  const amount = (list: typeof read.meta.preTokenBalances) => BigInt(list?.find((balance) => balance.accountIndex === index)?.uiTokenAmount.amount ?? "0");
-  const delta = amount(read.meta.postTokenBalances) - amount(read.meta.preTokenBalances);
+  const amount = (list: typeof meta.preTokenBalances) => BigInt(list?.find((balance) => balance.accountIndex === index)?.uiTokenAmount.amount ?? "0");
+  let delta = amount(meta.postTokenBalances) - amount(meta.preTokenBalances);
+  const instructions = read.transaction.message.compiledInstructions.map((compiled) => ({
+    programId: keys.get(compiled.programIdIndex)!,
+    keys: compiled.accountKeyIndexes.map((at) => keys.get(at)!),
+    data: Uint8Array.from(compiled.data),
+  }));
+  const deposit = incomeDepositOf(instructions, receiver);
+  if (deposit) {
+    const vault = indexOf(deposit.vault);
+    const lamports = vault < 0 ? 0n : BigInt(meta.postBalances[vault] ?? 0) - BigInt(meta.preBalances[vault] ?? 0);
+    delta += lamports + deposit.amount;
+  }
   return delta >= 0n ? delta : null;
 }

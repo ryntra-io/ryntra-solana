@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, type ReactNode } from 'react';
-import { hydrateLang } from '@/city/lib/i18n/lang';
+import { hydrateLang, LangGiven } from '@/city/lib/i18n/lang';
+import { DEFAULT_LANG, type Lang } from '@/city/lib/i18n/langs';
 import type { CitySnapshot } from '@/city/lib/market/types';
 import { startCityAccount } from '@/city/lib/quarter/account-live';
 import { closePanel, useWhere } from './frame';
@@ -18,6 +19,7 @@ import { usePlaceOnArrival } from './place';
 import { useTabTitle } from './useTabTitle';
 import { SectionsSheet } from './SectionsSheet';
 import { MarketSeed } from './useMarket';
+import { PRIVATE_BOOT_SCRIPT, privateModeOpen, usePrivateRoot } from '@/terminal/ui';
 import s from './shell.module.css';
 
 /**
@@ -29,7 +31,17 @@ import s from './shell.module.css';
  * wallet and the sign-in (`city/lib/quarter/account-live.ts`), and the market read (`./market.ts`): a screen reads it with
  * `useMarket()`, which has the bundled snapshot from the server's page on.
  */
-export function TerminalShell({ initial, children }: { initial: CitySnapshot; children: ReactNode }) {
+export function TerminalShell({ initial, lang = DEFAULT_LANG, children }: { initial: CitySnapshot; lang?: Lang; children: ReactNode }) {
+  // The language the server painted the page in, for every word of the frame and the screens; a frame
+  // that does not read the request (the docs' book) paints English, as before.
+  return (
+    <LangGiven lang={lang}>
+      <Shell initial={initial}>{children}</Shell>
+    </LangGiven>
+  );
+}
+
+function Shell({ initial, children }: { initial: CitySnapshot; children: ReactNode }) {
   const { pathname } = useWhere();
   // The person's language before the first paint after hydration: the words repaint in it in the same frame.
   useLayoutEffect(() => void hydrateLang(), []);
@@ -49,14 +61,17 @@ export function TerminalShell({ initial, children }: { initial: CitySnapshot; ch
   useTabTitle();
   useEffect(() => startCityAccount(), []);
   useEffect(() => startMarket(initial), [initial]);
+  // The one mode «Private» on the root: the frame's accent and the header's switch are lit by it.
+  usePrivateRoot();
   // The first action's funnel: the same moments the city counted, now from the terminal.
   useEffect(() => startFunnel(), []);
   // Another screen: the frame's panels close.
   useEffect(() => closePanel(), [pathname]);
   return (
     <MarketSeed.Provider value={initial}>
-      {/* The folded rail on the root before the first paint: it does not jump for a person who keeps it folded. */}
-      <script dangerouslySetInnerHTML={{ __html: RAIL_BOOT_SCRIPT + MENU_BOOT_SCRIPT }} />
+      {/* The folded rail on the root before the first paint: it does not jump for a person who keeps it folded; the
+          private mode the same, where this build has it. */}
+      <script dangerouslySetInnerHTML={{ __html: RAIL_BOOT_SCRIPT + MENU_BOOT_SCRIPT + (privateModeOpen() ? PRIVATE_BOOT_SCRIPT : '') }} />
       <div className={s.app}>
         <Rail />
         <div className={s.main}>

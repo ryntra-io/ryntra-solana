@@ -16,6 +16,7 @@ import { resolveEndpoint, resolveEndpoints } from "@/lib/solana/rpc";
 import type { LiquidityPool as ChainPool, LiquidityPosition, LiquidityVenueAdapter, LiquidityVenueId } from "../studio/contract.ts";
 import { DLMM_SDK, liquidityVenues } from "../studio/venues.server.ts";
 import type { LiquidityPoolKind } from "./model.ts";
+import { createSharedRead } from "./shared-read.ts";
 
 let cached: { url: string; connection: Connection } | null = null;
 
@@ -184,6 +185,41 @@ export function forgetWalletPositions(owner: string): void {
   walletReads.delete(owner);
   /* A read already on its way began before the action: it is answered, but neither kept nor shared. */
   walletInflight.delete(owner);
+  walletDlmmReads.forget(owner);
+}
+
+/** One venue's positions of a wallet, endpoint after endpoint, until the deadline. */
+async function readKind(kind: LiquidityPoolKind, owner: string, connections: readonly Connection[], deadline: number): Promise<ChainRead<readonly LiquidityPosition[]>> {
+  let last: ChainRead<readonly LiquidityPosition[]> = { ok: false, reason: "No endpoint to read from." };
+  for (const connection of connections) {
+    const left = Math.min(ENDPOINT_MS, deadline - Date.now());
+    if (left <= 500) break;
+    try {
+      return { ok: true, value: await withTimeout(positionVenues(connection)[VENUE_OF_KIND[kind]].positions(owner), left, "Solana") };
+    } catch (error) {
+      last = failed(error);
+    }
+  }
+  return last;
+}
+
+/*
+ * A wallet's DLMM positions read alone, shared among those who ask at once and kept as briefly as the whole
+ * answer, where it went through: every proven ask of the entries, and a device's entries written, cost one scan of DLMM's
+ * accounts a while, not one each. An action on a pool lets go of it with the whole (`forgetWalletPositions`).
+ */
+const walletDlmmReads = createSharedRead<ChainRead<readonly LiquidityPosition[]>>({ ttlMs: POSITIONS_TTL_MS, keep: (read) => read.ok, most: 512 });
+
+/**
+ * Only the wallet's DLMM positions: a whole answer kept for it, or a read already out for it, answers; else
+ * DLMM alone is read — DAMM v2's scan is not spent where only DLMM is asked. Its answer is not kept as the wallet's whole.
+ */
+export async function readWalletDlmmPositions(owner: string, connections = positionsConnections()): Promise<ChainRead<readonly LiquidityPosition[]>> {
+  const hit = walletReads.get(owner);
+  if (hit && Date.now() - hit.at < POSITIONS_TTL_MS) return hit.read.dlmm;
+  const pending = walletInflight.get(owner);
+  if (pending) return (await pending).dlmm;
+  return walletDlmmReads.read(owner, () => readKind("dlmm", owner, connections, Date.now() + POSITIONS_DEADLINE_MS));
 }
 
 export function readWalletPositions(owner: string, connections = positionsConnections()): Promise<PositionsRead> {
@@ -192,19 +228,7 @@ export function readWalletPositions(owner: string, connections = positionsConnec
   const pending = walletInflight.get(owner);
   if (pending) return pending;
   const deadline = Date.now() + POSITIONS_DEADLINE_MS;
-  const read = async (kind: LiquidityPoolKind): Promise<ChainRead<readonly LiquidityPosition[]>> => {
-    let last: ChainRead<readonly LiquidityPosition[]> = { ok: false, reason: "No endpoint to read from." };
-    for (const connection of connections) {
-      const left = Math.min(ENDPOINT_MS, deadline - Date.now());
-      if (left <= 500) break;
-      try {
-        return { ok: true, value: await withTimeout(positionVenues(connection)[VENUE_OF_KIND[kind]].positions(owner), left, "Solana") };
-      } catch (error) {
-        last = failed(error);
-      }
-    }
-    return last;
-  };
+  const read = (kind: LiquidityPoolKind) => readKind(kind, owner, connections, deadline);
   /* The read's own promise, set before its first answer arrives: the test of whether it is still the wallet's read out. */
   let promise: Promise<PositionsRead> | null = null;
   promise = (async (): Promise<PositionsRead> => {

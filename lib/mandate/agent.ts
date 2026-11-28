@@ -43,6 +43,8 @@ export function agentTradeInstructions(
     side?: "buy" | "sell";
     /** A copy's sale runs under the sales' policy of its coin's group, named here; absent — the mandate's own. */
     salePolicy?: PublicKey | undefined;
+    /** The income execution — what the trade brought, from the income vault into her private balance — last. */
+    income?: TransactionInstruction | undefined;
   }>,
 ): readonly TransactionInstruction[] {
   const { mandate, venueInstruction } = input;
@@ -66,6 +68,7 @@ export function agentTradeInstructions(
     ...(input.setup ?? []),
     policyExecuteInstruction({ policy, signer: mandate.terms.agent, instructions: inner, constraintIndices: indices as number[] }),
     receivedAtLeastInstruction(terms.receiver, input.holding + reaches),
+    ...(input.income ? [input.income] : []),
   ];
 }
 

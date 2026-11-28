@@ -19,7 +19,7 @@ import { Glyph } from '@/terminal/portfolio/glyphs';
 import { SeenLine } from '@/terminal/portfolio/private/PrivateBalance';
 import { PRIVATE } from '@/terminal/portfolio/private/words';
 import { connectWallet } from '@/terminal/shell/Wallet';
-import { Action, ActionBody, Chip, Figure, Kick, Page, PageHead, Panel } from '@/terminal/ui';
+import { Action, ActionBody, Chip, Figure, Kick, Page, PageHead, Panel, Quiet } from '@/terminal/ui';
 import { leftText, sumOf } from './PrivateInvoices';
 import { PRIVATE_INVOICE_WORDS } from './words';
 import m from '../money.module.css';
@@ -70,6 +70,7 @@ export function PayScreen() {
   const wallets = useWallet((st) => st.wallets.length);
   const phase = usePrivate((st) => st.phase);
   const held = usePrivate((st) => st.held);
+  const opening = usePrivate((st) => st.busy === 'open');
   const [read, setRead] = useState<Read>('reading');
   const [invoice, setInvoice] = useState<PrivateInvoice | null>(null);
   const [paidHere, setPaidHere] = useState<PaidHere | null>(null);
@@ -184,6 +185,15 @@ export function PayScreen() {
   else if (view === 'pay')
     action = (
       <>
+        {phase === 'locked' && !busy ? (
+          // The payer has a private balance, not opened in this tab: one signature opens it and the private way.
+          <>
+            <p className={p.line}>{w.openToPay}</p>
+            <Quiet full disabled={opening} aria-busy={opening || undefined} onClick={() => void usePrivate.getState().unlock()}>
+              {opening ? w.opening : w.openDo}
+            </Quiet>
+          </>
+        ) : null}
         {way === 'wait' ? null : <SeenLine action={WAY_SEEN[way]} w={pw} />}
         <p className={p.line} data-pay-way={way}>
           {way === 'wait' ? w.readingYours : way === 'private' ? w.fromPrivate : w.fromWallet}

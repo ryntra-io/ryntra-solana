@@ -232,7 +232,12 @@ export function summaryOfCount(
 ): PoolSummary | null {
   const dayStart = dayStartOf(now);
   const reached = input.cursor.tailTime !== null && input.cursor.tailTime < dayStart;
-  const whole = (reached || count.created) && count.pending === 0 && !count.truncated;
+  /*
+   * Whole: the list walked back past the day's start, or to the pool's own beginning — the row that made the pool is not
+   * enough alone: a list that started over after a pause keeps that row with a gap after it, until its older pages walk
+   * back through the gap to the list's end.
+   */
+  const whole = (reached || (count.created && input.cursor.end)) && count.pending === 0 && !count.truncated;
   /* Not counted only while something is still to read or to list; a list that ended with nothing landed in the day is an empty day. */
   if (count.transactions === 0 && !whole && (count.pending > 0 || !input.cursor.end)) return null;
   const stop: TapeDepth["stop"] = whole

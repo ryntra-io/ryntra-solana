@@ -8,6 +8,8 @@ import { useLang } from '@/city/lib/i18n/lang';
 import { launchEngine, launchPoolEngine, poolDoorHere, useLaunch } from '@/city/lib/launch/district';
 import { pct } from '@/city/lib/launch/format';
 import { POOL_AFTER, poolOpensAt, usePool } from '@/city/lib/launch/pool';
+import { PutCoinsRow } from '@/terminal/coin/conviction/Conviction';
+import { useIntent } from '@/terminal/coin/conviction/intent';
 import { connectOrPick } from '@/terminal/coin/parts';
 import { WalletPick } from '@/terminal/coin/WalletPick';
 import { coinHref } from '@/terminal/shell/shelves';
@@ -20,6 +22,8 @@ import { ageOf, ageText, clockLeft, freshLaunches, measured, mineOf, showcase, t
 import { lockedShareBps } from './pro-rewards/view';
 import type { LaunchModel } from './useLaunchModel';
 import { useSeconds } from './useSeconds';
+import { useCreatorFees } from './creator-fees';
+import { TakeFees, TakeFeesEnd } from './TakeFees';
 import l from './launch.module.css';
 
 /** The links a coin's card shows, as their marks: X, Telegram, the website. */
@@ -254,6 +258,9 @@ export function MinePanel({ m, shown, onResume }: { m: LaunchModel; shown: boole
   const [read, setRead] = useState<MineRead>({ state: 'idle', rows: null });
   const [picking, setPicking] = useState(false);
   const address = m.connection?.address ?? null;
+  // The creator's word from the Launch form, «Hold my coins above ×N», kept under each coin until its pool.
+  const kept = useIntent((st) => st.kept);
+  useEffect(() => useIntent.getState().wake(), []);
 
   const load = useCallback(async () => {
     setRead((was) => ({ state: 'reading', rows: was.rows }));
@@ -265,6 +272,11 @@ export function MinePanel({ m, shown, onResume }: { m: LaunchModel; shown: boole
   useEffect(() => {
     if (shown && address && network) void load();
   }, [shown, address, network, landed, load]);
+  // What «Take» takes now on each coin on its curve, by the engine's Review — read with the list.
+  const onCurve = (address && now !== null ? mineOf(read.rows, pools, address, now * 1000) : []).filter((coin) => coin.kind !== 'pool').map((coin) => coin.token).join(',');
+  useEffect(() => {
+    if (shown && address && onCurve) void useCreatorFees.getState().read(address, onCurve.split(','));
+  }, [shown, address, onCurve]);
 
   if (!address) {
     return (
@@ -306,8 +318,13 @@ export function MinePanel({ m, shown, onResume }: { m: LaunchModel; shown: boole
     const listed = coin.kind === 'pool' && coin.phase === 'BUILDING' ? pools.find((launch) => launch.mint === coin.token) : undefined;
     return listed ? [listed] : [];
   });
+  // A coin on its curve that just reached its pool, whose creator asked its coins to hold above ×N: one tap to its ladder.
+  const ladders = mine.filter((coin) => coin.kind !== 'pool' && coin.migrated && kept?.[coin.token]);
   return (
     <Panel pad="none" label={w.mine}>
+      {ladders.map((coin) => (
+        <PutCoinsRow key={`hold-${coin.token}`} mint={coin.token} symbol={coin.symbol} href={coinHref(coin.token, 'live')} />
+      ))}
       {waiting.map((listed) => (
         <div key={listed.mint} className={l.resumeRow} data-launch-resume="">
           <span>{w.waitsFor(listed.symbol)}</span>
@@ -326,14 +343,18 @@ export function MinePanel({ m, shown, onResume }: { m: LaunchModel; shown: boole
       <ul className={l.listRows}>
         {mine.map((coin) => (
           <li key={coin.token}>
-            <Link href={coinHref(coin.token, 'live')} className={l.listRow}>
-              <MineMark src={coin.image ?? `/api/icon/${encodeURIComponent(coin.token)}`} />
-              <span className={l.listWords}>
-                <b>{coin.symbol}</b>
-                <span>{coin.name}</span>
-              </span>
-              <span className={l.listCap}>{mineState(m, coin, now ?? 0)}</span>
-            </Link>
+            <div className={l.mineRow}>
+              <Link href={coinHref(coin.token, 'live')} className={l.listRow}>
+                <MineMark src={coin.image ?? `/api/icon/${encodeURIComponent(coin.token)}`} />
+                <span className={l.listWords}>
+                  <b>{coin.symbol}</b>
+                  <span>{coin.name}</span>
+                </span>
+                <span className={l.listCap}>{mineState(m, coin, now ?? 0)}</span>
+              </Link>
+              {coin.kind === 'pool' ? null : <TakeFees token={coin.token} />}
+            </div>
+            {coin.kind === 'pool' ? null : <TakeFeesEnd token={coin.token} />}
           </li>
         ))}
       </ul>

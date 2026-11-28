@@ -7,6 +7,7 @@ import { pct, span } from '@/city/lib/launch/format';
 import { POOL_AFTER, POOL_DEFAULT, poolOpensAt } from '@/city/lib/launch/pool';
 import { reviewRows } from '@/city/lib/launch/terms';
 import { DESCRIPTION_MAX, type LinkKind } from '@/lib/launch/form';
+import { HoldToggle } from '@/terminal/coin/conviction/HoldToggle';
 import { ExplainBox, ExplainButton, Rows } from '@/terminal/coin/parts';
 import { Kick, Segment, Switch } from '@/terminal/ui';
 import { Glyph } from './glyphs';
@@ -180,6 +181,9 @@ export function Form({ m, fileRef, nameRef }: { m: LaunchModel; fileRef: RefObje
       {m.format === 'curve' && m.shield?.switchable ? (
         <Toggle name={w.fmtShield} on={m.shield.on} onChange={m.chooseShield} disabled={still} info={w.shieldInfo} how={w.settingsHow} mark="shield" />
       ) : null}
+
+      {/* On the curve, the creator's coins can hold above ×N once the coin reaches its pool. */}
+      {m.format === 'curve' ? <HoldToggle still={still} landed={m.phase?.step === 'done' ? m.phase.liftoff.token : null} /> : null}
 
       <Terms m={m} disabled={still} />
     </>

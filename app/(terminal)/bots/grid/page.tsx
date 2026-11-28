@@ -5,9 +5,9 @@ import { GridScreen } from "@/terminal/bots/GridScreen";
 import { botDoors, botOpen } from "@/terminal/bots/kinds";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Grid bot", path: "/bots/grid" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Grid bot", path: "/bots/grid" });
 
 /* A bot's own page in «Bots»: the frame around it is the terminal's layout. The Grid is a terminal with a
    chart — its page is a desk. It stands on the Agents shelf while this bot's engine runs here; otherwise, and

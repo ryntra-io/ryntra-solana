@@ -1,5 +1,6 @@
+import * as React from 'react';
 import { create } from 'zustand';
-import { DEFAULT_LANG, LANG_KEY, LANG_WAIT_CLASS, langOf, pickLang, type Lang } from './langs.ts';
+import { DEFAULT_LANG, LANG_KEY, LANG_WAIT_CLASS, langCookie, langOf, pickLang, type Lang } from './langs.ts';
 
 export * from './langs.ts';
 
@@ -21,16 +22,41 @@ export function langNow(): Lang {
   return useLangStore.getState().lang;
 }
 
-/**
- * The language in a component. The server paints English (the store's first state, which the store's hook gives the
- * server and the hydrating render alike); the next render has the person's language, so hydration never disagrees. The
- * boot script keeps the words hidden for that one frame.
+/*
+ * The language the server painted the page in: a frame that knows the person's language from the request
+ * (`app/(terminal)/layout.tsx`, `serverLang`) gives it to everything under it, and the server and the hydrating render
+ * both read it — so the page is in the person's language from its first frame. Without a frame, English, as before.
  *
- * Through the store's own hook, never `react`'s by name: the server's routes read the city's formatters too
- * (`app/api/city/**` → `city/lib/**` → `dict.ts` → here), and a module that names a React hook cannot stand there.
+ * Made on first use and reached through the namespace, never `react`'s names: the server's routes read the city's
+ * formatters too (`app/api/city/**` → `city/lib/**` → `dict.ts` → here), and React's server build has no context —
+ * a module that names a hook or makes a context at its top cannot stand there.
+ */
+let painted: React.Context<Lang> | null = null;
+function paintedLang(): React.Context<Lang> {
+  painted ??= React.createContext<Lang>(DEFAULT_LANG);
+  return painted;
+}
+
+/**
+ * The frame's language for everything under it. In the browser, before the person's language is read, the store takes
+ * it too, so words written outside React (`langNow()`) say the same as the page.
+ */
+export function LangGiven({ lang, children }: { lang: Lang; children?: React.ReactNode }) {
+  if (typeof window !== 'undefined') {
+    const st = useLangStore.getState();
+    if (!st.ready && st.lang !== lang) useLangStore.setState({ lang });
+  }
+  return React.createElement(paintedLang().Provider, { value: lang }, children);
+}
+
+/**
+ * The language in a component: the language the page was painted in (its frame's, else English) until the browser has
+ * read the person's own; then theirs. The server and the hydrating render say the same, so hydration never disagrees;
+ * when the person's language is the painted one — the cookie mirrors the choice — nothing repaints at all.
  */
 export function useLang(): Lang {
-  return useLangStore((st) => st.lang);
+  const given = React.useContext(paintedLang());
+  return useLangStore((st) => (st.ready ? st.lang : given));
 }
 
 function storage(): Storage | null {
@@ -117,6 +143,12 @@ function keep(lang: Lang) {
     storage()?.setItem(LANG_KEY, lang);
   } catch {
     // A private window keeps the choice for this visit only.
+  }
+  try {
+    // The server's copy of the choice: the next page comes painted in it.
+    document.cookie = langCookie(lang);
+  } catch {
+    // No document (a test).
   }
 }
 

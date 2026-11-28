@@ -11,8 +11,10 @@
 import { copiedId, ids, keysId, seal, unseal, type StoredKeys } from '../vault.client.ts';
 import { decodeLedgerCopy, encodeLedgerCopy } from './copy.ts';
 import { LEDGER_KEEP, isRecord, newestFirst, type PayoutRecord } from './ledger.ts';
+import { REPEAT_KEEP, isRepeat, type Repeat } from '../payouts/repeat.ts';
 
 const idOf = (network: string, owner: string, id: string) => `payout:${network}:${owner}:${id}`;
+const repeatIdOf = (network: string, owner: string, id: string) => `repeat:${network}:${owner}:${id}`;
 
 export async function readLedger(network: string, owner: string): Promise<PayoutRecord[]> {
   const out: PayoutRecord[] = [];
@@ -64,4 +66,23 @@ export async function restoreFrom(text: string, network: string, owner: string, 
   } finally {
     if (!viewing) key.fill(0);
   }
+}
+
+/* ---------------- monthly payouts ---------------- */
+
+/** The monthly payouts of this wallet, sealed beside its payouts the same way; the oldest stopped ones past the keep are left out. */
+export async function readRepeats(network: string, owner: string): Promise<Repeat[]> {
+  const out: Repeat[] = [];
+  for (const id of await ids(`repeat:${network}:${owner}:`)) {
+    const repeat = await unseal<unknown>(id);
+    if (isRepeat(repeat) && repeat.network === network) out.push(repeat);
+  }
+  const standing = out.filter((r) => r.stopped === null);
+  const stopped = out.filter((r) => r.stopped !== null).sort((a, b) => (b.stopped ?? 0) - (a.stopped ?? 0));
+  return [...standing, ...stopped].slice(0, Math.max(REPEAT_KEEP, standing.length));
+}
+
+/** Writes (or rewrites) one monthly payout. */
+export async function writeRepeat(network: string, owner: string, repeat: Repeat): Promise<void> {
+  await seal(repeatIdOf(network, owner, repeat.id), repeat);
 }

@@ -19,12 +19,16 @@ export const maxDuration = 30;
  * vault and sells it on its own by the rules her ticket shows (a second policy, the same approval), while the deployment
  * says `RYNTRA_AGENT_EXIT=on`. `plan` — the plan the budget is for; a bot that sells (the grid's levels,
  * signals) is reviewed only while its money is open (`RYNTRA_BOTS_*_MONEY`) and always with the sale — refused before
- * her signature, never after. This route never signs: it has no key.
+ * her signature, never after. `income` — what the agent brings her goes into her private balance by itself (the
+ * income policy, the same approval), while the deployment says `RYNTRA_AGENT_INCOME_PRIVATE=devnet` — devnet only. This
+ * route never signs: it has no key.
  */
 
 const Base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const Lamports = z.string().regex(/^\d{1,20}$/);
-const BodySchema = z.object({ owner: Base58, perDay: Lamports, perTrade: Lamports, days: z.number().int().min(1).max(DAYS_MAX), smartAccount: Base58.nullish(), coin: Base58.nullish(), exit: z.boolean().optional(), plan: z.string().max(80).nullish() }).strict();
+const BodySchema = z
+  .object({ owner: Base58, perDay: Lamports, perTrade: Lamports, days: z.number().int().min(1).max(DAYS_MAX), smartAccount: Base58.nullish(), coin: Base58.nullish(), exit: z.boolean().optional(), plan: z.string().max(80).nullish(), income: z.boolean().optional() })
+  .strict();
 
 export async function POST(request: Request) {
   const gate = openMandate(request, "review");
@@ -38,7 +42,11 @@ export async function POST(request: Request) {
   const closed = botMoneyRefusal(plan, process.env);
   if (closed) return mandateFailure(422, "REFUSED", closed, gate.rate);
   if (botOfPlan(plan) !== null && !exit) return mandateFailure(422, "REFUSED", "A bot that sells needs its budget signed with the sale.", gate.rate);
-  const review = await reviewEnable({ owner: body.owner, budget, smartAccount: body.smartAccount ?? null, coin: body.coin ?? null, exit }, gate);
+  /* `income` — her income goes into her private balance by itself; refused unless the deployment opens it (devnet only). */
+  const review = await reviewEnable({ owner: body.owner, budget, smartAccount: body.smartAccount ?? null, coin: body.coin ?? null, exit, ...(body.income ? { income: true } : {}) }, gate);
   if (!review.ok) return mandateFailure(review.code === "VALIDATION_ERROR" ? 400 : 422, review.code, review.reason, gate.rate);
-  return Response.json({ network: gate.network, record: review.record, transactions: review.transactions, fundLamports: review.fundLamports, networkLamports: review.networkLamports }, { headers: mandateHeaders(gate.rate) });
+  return Response.json(
+    { network: gate.network, record: review.record, transactions: review.transactions, fundLamports: review.fundLamports, networkLamports: review.networkLamports, ...(review.incomeSkipped ? { incomeSkipped: review.incomeSkipped } : {}) },
+    { headers: mandateHeaders(gate.rate) },
+  );
 }

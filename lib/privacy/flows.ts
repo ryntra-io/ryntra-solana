@@ -193,23 +193,43 @@ export async function enable(ctx: Ctx, wallet: PrivateSigner, keys: WalletKeys):
   return submit(ctx, tx, { wallet });
 }
 
-/** «Hide»: SOL from the wallet into its private balance. */
-export async function hide(ctx: Ctx, wallet: PrivateSigner, book: Book, lamports: bigint): Promise<Landed> {
+/**
+ * The coin a step moves, as the SDK takes it: nothing for SOL (the SDK's own default), `{ asset }` for any other coin. A coin the ring has no vault for yet gets one in the same «Hide», paid by the person (the SDK's
+ * `createSplInterface`, on by default); a «Return» opens the wallet's account for the coin when it has none.
+ */
+export function coinOf(ctx: Ctx, mint: string | undefined): Readonly<{ sol: boolean; asset: Readonly<{ asset?: string }> }> {
+  const sol = mint === undefined || mint === String(ctx.sdk.SOL_MINT);
+  return { sol, asset: sol ? {} : { asset: mint } };
+}
+
+/**
+ * «Hide»: a coin from the wallet into its private balance — SOL unless `mint` names another (amount in its units).
+ */
+export async function hide(ctx: Ctx, wallet: PrivateSigner, book: Book, amount: bigint, mint?: string, setup?: readonly unknown[]): Promise<Landed> {
+  const coin = coinOf(ctx, mint);
   const solHeld = async () => (await sync(ctx, book)).find((h) => h.mint === String(ctx.sdk.SOL_MINT))?.amount ?? 0n;
-  const gate = await passGate(ctx, { kind: 'hide', owner: wallet.address, amount: lamports }, solHeld);
-  const tx = await ctx.sdk.buildDepositTransaction({ client: ctx.client, feePayer: wallet.address, recipient: book.keys.address(), amount: lamports });
+  const move = coin.sol ? { kind: 'hide' as const, owner: wallet.address, amount } : { kind: 'hide' as const, owner: wallet.address, amount, mint: mint as string };
+  const gate = await passGate(ctx, move, solHeld);
+  const before = setup?.length ? { setupInstructions: [...setup] } : {};
+  const tx = await ctx.sdk.buildDepositTransaction({ client: ctx.client, feePayer: wallet.address, recipient: book.keys.address(), amount, ...coin.asset, ...before });
   const landed = await submit(ctx, tx, { wallet });
-  gate.landed('in', lamports);
+  // The tally counts SOL in and out (lamports); another coin is not added to it.
+  if (coin.sol) gate.landed('in', amount);
   return landed;
 }
 
-/** «Return»: SOL from the private balance back to the wallet. */
-export async function giveBack(ctx: Ctx, wallet: PrivateSigner, book: Book, lamports: bigint): Promise<Landed> {
+/**
+ * «Return»: a coin from the private balance back to the wallet — SOL unless `mint` names another. `tokenProgram` — the
+ * coin's token program when it is not the classic one (a Token-2022 coin): the wallet's account for it is that program's.
+ */
+export async function giveBack(ctx: Ctx, wallet: PrivateSigner, book: Book, amount: bigint, mint?: string, tokenProgram?: string): Promise<Landed> {
+  const coin = coinOf(ctx, mint);
   // Back to the wallet's own address: the gate asks nothing and always lets it through — paused, flagged or unanswered.
   const gate = await passGate(ctx, { kind: 'return', owner: wallet.address, to: wallet.address });
-  const tx = await ctx.sdk.buildWithdrawalTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: wallet.address, amount: lamports });
+  const program = !coin.sol && tokenProgram ? { splTokenProgram: tokenProgram } : {};
+  const tx = await ctx.sdk.buildWithdrawalTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: wallet.address, amount, ...coin.asset, ...program });
   const landed = await submit(ctx, tx, { wallet });
-  gate.landed('out', lamports);
+  if (coin.sol) gate.landed('out', amount);
   return landed;
 }
 
@@ -219,11 +239,11 @@ export async function canReceive(ctx: Ctx, to: string): Promise<boolean> {
   return Boolean(records[0]);
 }
 
-/** «Send privately» to a wallet with a private balance: only the sender is seen. */
-export async function send(ctx: Ctx, wallet: PrivateSigner, book: Book, to: string, lamports: bigint): Promise<Landed> {
+/** «Send privately» to a wallet with a private balance: who and to whom are seen, coin and amount are not. */
+export async function send(ctx: Ctx, wallet: PrivateSigner, book: Book, to: string, amount: bigint, mint?: string): Promise<Landed> {
   if (!(await canReceive(ctx, to))) throw new PrivateError('NOT_REGISTERED');
   await passGate(ctx, { kind: 'send', owner: wallet.address, to });
-  const tx = await ctx.sdk.buildTransferTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: to, amount: lamports });
+  const tx = await ctx.sdk.buildTransferTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: to, amount, ...coinOf(ctx, mint).asset });
   return submit(ctx, tx, { wallet });
 }
 

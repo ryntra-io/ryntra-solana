@@ -2,80 +2,193 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { FRESH, MODE_KEY, choose, isScope, modeOf, readMemory, writeMemory } from "./private-mode.ts";
+import {
+  MODE_KEY,
+  OLD_KEYS,
+  PRIVATE_ATTR,
+  PRIVATE_BOOT_SCRIPT,
+  PRIVATE_PATHS,
+  carriedMode,
+  modeIn,
+  modeShown,
+  privatePath,
+  readMode,
+  settle,
+  startMode,
+  turned,
+  writeMode,
+} from "./private-mode.ts";
 import { PRIVATE_KIT, PRIVATE_KIT_STAND } from "./words.ts";
 
-/* The toggle «Public ⇄ Private»: each screen remembers its choice; until the person turns private on once, a
-   screen opens public; from then on private is the default; a broken memory is a fresh one, never an error. */
+/* One switch «Private» for the whole terminal: one remembered mode;
+   a screen without a private path stays open with one quiet mark. */
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("a fresh memory opens every screen public", () => {
-  assert.equal(modeOf(FRESH, "send"), "open");
-  assert.equal(modeOf(FRESH, "payouts"), "open");
-  assert.equal(FRESH.ever, false);
+/** The browser's storage as a map, with what it was asked. */
+function storage(seed = {}) {
+  const kept = new Map(Object.entries(seed));
+  const writes = [];
+  return {
+    kept,
+    writes,
+    getItem: (key) => (kept.has(key) ? kept.get(key) : null),
+    setItem: (key, value) => {
+      writes.push(["set", key, value]);
+      kept.set(key, String(value));
+    },
+    removeItem: (key) => {
+      writes.push(["remove", key]);
+      kept.delete(key);
+    },
+  };
+}
+
+test("one mode, kept as its name; anything else is nothing kept, never an error", () => {
+  assert.equal(readMode(writeMode("private")), "private");
+  assert.equal(readMode(writeMode("open")), "open");
+  for (const broken of [null, undefined, "", "Private", "anonymous", "{", '{"ever":true}', "1"]) assert.equal(readMode(broken), null, String(broken));
+  assert.ok(MODE_KEY.startsWith("ryntra.") && MODE_KEY !== OLD_KEYS.screens, "a key of its own, not the old shape's");
+  assert.equal(turned("open"), "private");
+  assert.equal(turned("private"), "open");
 });
 
-test("after the first turn on, private is the default on every screen not chosen yet", () => {
-  const once = choose(FRESH, "send", "private");
-  assert.equal(once.ever, true);
-  assert.equal(modeOf(once, "send"), "private");
-  assert.equal(modeOf(once, "payouts"), "private", "a screen never chosen on opens private");
-  assert.equal(modeOf(once, "invoices"), "private");
+test("a person who ever turned private on starts private; one who never did starts public", () => {
+  assert.equal(carriedMode(null, null), "open", "nothing kept: public");
+  assert.equal(carriedMode(JSON.stringify({ ever: true, by: {} }), null), "private");
+  assert.equal(carriedMode(JSON.stringify({ ever: true, by: { swap: "open", send: "open" } }), null), "private", "ever on, though every screen was turned back");
+  assert.equal(carriedMode(JSON.stringify({ ever: false, by: { invoices: "private" } }), null), "private", "a screen kept private");
+  assert.equal(carriedMode(JSON.stringify({ ever: false, by: { swap: "open" } }), null), "open", "only public was ever chosen");
+  assert.equal(carriedMode(null, "private"), "private", "«Invoices»' own choice before the shared memory");
+  assert.equal(carriedMode(null, "open"), "open");
+  for (const broken of ["{", "null", "[]", "42", '"private"', JSON.stringify({ ever: "yes", by: ["private"] })]) assert.equal(carriedMode(broken, null), "open", broken);
 });
 
-test("each screen remembers its own choice; turning one back to public leaves the default private", () => {
-  const memory = choose(choose(FRESH, "send", "private"), "swap", "open");
-  assert.equal(modeOf(memory, "swap"), "open", "the screen keeps its public");
-  assert.equal(modeOf(memory, "send"), "private");
-  assert.equal(modeOf(memory, "payouts"), "private", "the default stays private");
-  assert.equal(memory.ever, true);
-  const publicOnly = choose(FRESH, "swap", "open");
-  assert.equal(publicOnly.ever, false, "choosing public never makes private the default");
-  assert.equal(modeOf(publicOnly, "send"), "open");
+test("the one memory, once kept, rules over the old ones", () => {
+  const old = JSON.stringify({ ever: true, by: {} });
+  assert.equal(startMode("open", old, "private"), "open", "turned off after the move: stays off");
+  assert.equal(startMode("private", null, null), "private");
+  assert.equal(startMode(null, old, null), "private", "not kept yet: the old memory carries");
+  assert.equal(startMode("garbage", null, null), "open");
 });
 
-test("the memory survives the browser's storage and refuses what it cannot read", () => {
-  const memory = choose(choose(FRESH, "send", "private"), "swap", "open");
-  assert.deepEqual(readMemory(writeMemory(memory)), memory);
-  for (const broken of [null, undefined, "", "{", "null", "[]", "42", '{"ever":"yes"}']) assert.deepEqual(readMemory(broken), { ever: false, by: {} }, String(broken));
-  const odd = readMemory(JSON.stringify({ ever: true, by: { send: "private", swap: "anonymous", "Bad Scope": "open", __proto__: "open", invoices: "open" } }));
-  assert.deepEqual(odd, { ever: true, by: { send: "private", invoices: "open" } }, "unknown modes and names are dropped");
-  assert.ok(MODE_KEY.startsWith("ryntra."));
+test("the move happens once: the old memories become the one mode and are forgotten", () => {
+  const store = storage({ [OLD_KEYS.screens]: JSON.stringify({ ever: true, by: { swap: "open" } }), [OLD_KEYS.invoices]: "open" });
+  assert.equal(modeIn(store), "private", "read before the move: the same answer");
+  assert.equal(store.writes.length, 0, "reading writes nothing");
+  settle(store);
+  assert.equal(store.getItem(MODE_KEY), "private");
+  assert.equal(store.getItem(OLD_KEYS.screens), null);
+  assert.equal(store.getItem(OLD_KEYS.invoices), null);
+  assert.equal(modeIn(store), "private");
+  const writes = store.writes.length;
+  settle(store);
+  assert.equal(store.writes.length, writes, "a second time changes nothing");
+
+  const fresh = storage();
+  settle(fresh);
+  assert.equal(fresh.writes.length, 0, "nothing kept anywhere: nothing written");
+  assert.equal(modeIn(fresh), "open");
+
+  const moved = storage({ [MODE_KEY]: "open", [OLD_KEYS.screens]: JSON.stringify({ ever: true, by: {} }) });
+  settle(moved);
+  assert.equal(moved.getItem(MODE_KEY), "open", "the one memory already kept is never overwritten");
+  assert.equal(moved.getItem(OLD_KEYS.screens), null, "the old one is only forgotten");
 });
 
-test("a screen's name is short and plain; a bad one changes nothing", () => {
-  for (const good of ["send", "payouts", "kit-stand", "swap2"]) assert.ok(isScope(good), good);
-  for (const bad of ["", "Send", "a b", "__proto__", "x".repeat(40), 3, null]) assert.equal(isScope(bad), false, String(bad));
-  assert.equal(choose(FRESH, "__proto__", "private"), FRESH);
-  assert.equal(modeOf(choose(FRESH, "send", "private"), "constructor"), "private", "an inherited name is no choice");
+test("the root's mark is set before the first paint only for a kept «private», and never throws", () => {
+  const run = (kept, throws = false) => {
+    const attrs = new Map();
+    const localStorage = {
+      getItem: (key) => {
+        if (throws) throw new Error("blocked");
+        return kept[key] ?? null;
+      },
+    };
+    const document = { documentElement: { setAttribute: (name, value) => attrs.set(name, value) } };
+    new Function("localStorage", "document", PRIVATE_BOOT_SCRIPT)(localStorage, document);
+    return attrs;
+  };
+  assert.ok(PRIVATE_BOOT_SCRIPT.startsWith("try{") && PRIVATE_BOOT_SCRIPT.includes(MODE_KEY));
+  assert.equal(run({ [MODE_KEY]: "private" }).has(PRIVATE_ATTR), true);
+  assert.equal(run({ [MODE_KEY]: "open" }).has(PRIVATE_ATTR), false);
+  assert.equal(run({}).has(PRIVATE_ATTR), false);
+  assert.equal(run({}, true).size, 0, "a blocked storage leaves the page public");
+  // Before the one memory is kept, the old ones light the first paint exactly as `carriedMode` decides.
+  const olds = [
+    { [OLD_KEYS.screens]: JSON.stringify({ ever: true, by: {} }) },
+    { [OLD_KEYS.screens]: JSON.stringify({ ever: true, by: { swap: "open" } }) },
+    { [OLD_KEYS.screens]: JSON.stringify({ ever: false, by: { invoices: "private" } }) },
+    { [OLD_KEYS.screens]: JSON.stringify({ ever: false, by: { swap: "open" } }) },
+    { [OLD_KEYS.invoices]: "private" },
+    { [OLD_KEYS.invoices]: "open" },
+    { [OLD_KEYS.screens]: "{" },
+  ];
+  for (const kept of olds) {
+    const carried = carriedMode(kept[OLD_KEYS.screens] ?? null, kept[OLD_KEYS.invoices] ?? null);
+    assert.equal(run(kept).has(PRIVATE_ATTR), carried === "private", JSON.stringify(kept));
+  }
+  assert.equal(run({ [MODE_KEY]: "open", [OLD_KEYS.screens]: JSON.stringify({ ever: true, by: {} }) }).has(PRIVATE_ATTR), false, "the one memory rules");
 });
 
-test("the memory keeps no more screens than the terminal has", () => {
-  let memory = FRESH;
-  for (let i = 0; i < 40; i++) memory = choose(memory, `s${i}`, "open");
-  assert.equal(Object.keys(memory.by).length, 32);
-  assert.equal(modeOf(memory, "s39"), "open", "the latest choice is kept");
+test("the screens with a private path, and every other one public under the mode", () => {
+  for (const path of ["/swap", "/portfolio", "/private/pay", "/private/claim", "/swap/x"]) assert.equal(privatePath(path), true, path);
+  for (const path of ["/market", "/earn", "/agents", "/bots/dca", "/launch", "/bridge", "/money", "/rewards", "/swapper", "/", "", null, undefined])
+    assert.equal(privatePath(path), false, String(path));
+  assert.deepEqual([...PRIVATE_PATHS], ["/swap", "/portfolio", "/private"]);
+  assert.equal(modeShown(false, "private", true), "hidden", "no private mode in the build: no switch");
+  assert.equal(modeShown(true, "open", false), "open");
+  assert.equal(modeShown(true, "private", true), "private");
+  assert.equal(modeShown(true, "private", false), "open-here", "on, over a screen without a private path");
 });
 
-test("the toggle and the band stay shut in a build without the private mode, and say «private», never «anonymous»", () => {
+test("the one switch lives in the header; no screen keeps a switch or a memory of its own", () => {
   const toggle = read("./PrivacyToggle.tsx");
   assert.match(toggle, /export function privateModeOpen\(\): boolean \{\n  return privateNetwork\(\) !== null;/);
-  assert.match(toggle, /if \(!privateModeOpen\(\)\) return null;/);
-  assert.match(toggle, /return \[privateModeOpen\(\) \? modeOf\(memory, scope\) : 'open', set\]/, "without the flag every screen is public");
+  assert.match(toggle, /return \[privateModeOpen\(\) \? mode : 'open', keep\] as const;/, "without the flag every screen is public");
+  assert.match(toggle, /export function usePrivateMode\(\): readonly/, "one mode: no screen's name");
+  assert.match(toggle, /role="switch" aria-checked=\{on\} className=\{p\.shield\}/, "its name is its visible word");
+  assert.match(toggle, /<span role="status" className=\{told \? /, "a live region that stays mounted");
   assert.match(read("./PrivacyBand.tsx"), /if \(!privateModeOpen\(\)\) return null;/);
+
+  const header = read("../shell/Header.tsx");
+  assert.match(header, /<Events \/>\n      <HeaderPrivate \/>\n      <WalletButton \/>/, "top right, before the wallet");
+  const live = read("../shell/PrivateMode.tsx");
+  assert.match(live, /if \(shown === 'hidden' \|\| pathname\.startsWith\('\/private\/'\)\) return null;/, "only while private funds are open; none over the private pages behind links");
+  assert.match(live, /privatePath\(pathname\) \|\| part/);
+  const shell = read("../shell/TerminalShell.tsx");
+  assert.match(shell, /privateModeOpen\(\) \? PRIVATE_BOOT_SCRIPT : ''/, "lit from the first paint, only where the build has the mode");
+  assert.match(shell, /usePrivateRoot\(\);/);
+
+  for (const screen of ["../swap/SwapScreen.tsx", "../swap/SwapTicket.tsx", "../stocks/private/PrivateStockBuy.tsx", "../stocks/private/PrivateIncome.tsx", "../money/MoneyScreen.tsx", "../money/private/Mode.tsx"]) {
+    const code = read(screen);
+    assert.doesNotMatch(code, /PrivacyToggle|ModeSwitch|usePrivateMode\(['"`A-Z]/, `${screen}: reads the one mode`);
+  }
+  assert.doesNotMatch(read("./Page.tsx"), /mode\?: ReactNode/, "a page's head has no mode of its own");
+  // «Send» and «Receive» have a private path too.
+  assert.match(read("../money/MoneyScreen.tsx"), /usePrivateHere\(mode\.shown && \(tab === 'invoices' \|\| tab === 'payouts' \|\| tab === 'send' \|\| tab === 'receive'\)\);/);
+  assert.match(read("../stocks/private/PrivateStockBuy.tsx"), /usePrivateHere\(!shown\);/);
+  assert.match(read("../stocks/private/PrivateIncome.tsx"), /usePrivateHere\(!shown\);/);
+});
+
+test("the accent is light and edges, never a banner; the words say «private», never «anonymous»", () => {
+  const css = read("../shell/shell.module.css");
+  assert.match(css, /:global\(html\[data-private\]\) \.app::before \{\n  opacity: 1;\n\}/);
+  assert.match(css, /\.app::before \{[^}]*height: 2px;[^}]*pointer-events: none;/s, "a thin line of light that takes no tap");
+  const kit = read("./private.module.css");
+  assert.match(kit, /:global\(html\[data-private\]\) \.capsule\[data-live\]/, "the header's capsule is lit by the root's mark");
+  assert.match(kit, /\.capsule \{[^}]*height: 44px;/s, "a finger's target");
+  const phone = kit.slice(kit.indexOf("@media (max-width: 767px) {\n  .here,"));
+  assert.match(phone, /^@media \(max-width: 767px\) \{\n  \.here,\n  \.capsuleRule,\n  \.capsuleInfo \{\n    display: none;/, "a phone's header: the shield alone");
+  assert.match(phone, /\.hereBadge \{\n    position: absolute;/, "«Public here» rides on the shield, no width of its own");
   for (const dict of [PRIVATE_KIT, PRIVATE_KIT_STAND]) {
     for (const half of [dict.en, dict.uk]) {
       for (const said of Object.values(half).map((value) => (typeof value === "string" ? value : value(1)))) assert.doesNotMatch(said, /anonym|анонім|untrace|невідстеж|\bfirst\b|перш/i, said);
     }
   }
+  // The «i» promises no more than every band before a signature: a swap by market route or a stock is seen in full,
+  // so the line says what is always true — the balance — and sends the rest to the band.
+  assert.equal(PRIVATE_KIT.uk.hides, "Баланс сховано, у переказах — монету й суму. Що бачать інші — перед підписом.");
+  assert.equal(PRIVATE_KIT.en.hides, "Balance hidden; in transfers, coin and amount too. What others see — before you sign.");
   assert.match(read("../../app/(terminal)/terminal/kit/private/page.tsx"), /if \(!kitOpen\(\) \|\| !privateNetwork\(\)\) notFound\(\);/, "the stand needs both switches");
-});
-
-test("the page's head carries the mode on a phone too", () => {
-  const page = read("./Page.tsx");
-  assert.match(page, /\{mode \? <div className=\{s\.pageMode\}>\{mode\}<\/div> : null\}/);
-  const css = read("./ui.module.css");
-  assert.match(css, /\.pageMode \{\n    order: 2;\n  \}/, "beside the name, not hidden as the mark is");
-  assert.match(css, /\.switch\[data-on\] \{/, "the toggle's track lights as the kit's switch does");
 });

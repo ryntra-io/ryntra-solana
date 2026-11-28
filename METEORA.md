@@ -7,349 +7,400 @@
   </picture>
 </p>
 
-Ryntra builds on Meteora from the first coin to the last position. **DLMM Pro** is open to everyone in the terminal on
-Solana mainnet since 18 November 2026: positions in a shape, limit orders with a maker bonus, a grid on those orders,
-launches straight into a pool and an agent that looks after a position. Every launch on a curve runs on the **Dynamic
-Bonding Curve** and graduates into **DAMM v2**; **DLMM** and DAMM v2 pools fill Earn. The engine builds every
-transaction a person makes unsigned, and the person signs it in their own wallet; Ryntra never holds people's funds or
-keys (its executor signs only its own acts, from an allowlist: graduations, its own claims, its own liquidity).
+Ryntra is a Solana trading terminal with your own AI agent, and Meteora is its liquidity layer. Every launch, every
+pool position, every limit order and every grid in Ryntra runs on a Meteora program — on Solana mainnet, open to
+everyone at [ryntra.io](https://ryntra.io).
 
-- **DLMM Pro** — positions, limit orders, the grid and launch pools; on mainnet, in Meteora's beta<br>`dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n`
-- **Dynamic Bonding Curve** — launches on a curve, on mainnet<br>`dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN`
-- **DAMM v2** — the pool after the curve, trading and Earn, on mainnet<br>`cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG`
-- **DLMM** — Earn, the grid and the order ladder where a coin has no DLMM Pro pool, the liquidity ladder after a launch, on mainnet<br>`LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo`
-- **Dynamic Fee Sharing, Met Lock, Alpha Vault and Zap** — inside launches and Earn, each below
+This page shows each of them on the live site, explains how it works, and points to the code.
 
-**On this page:** [DLMM Pro](#dlmm-pro) · [The launch lifecycle on DBC](#the-launch-lifecycle-on-dbc) ·
-[Liquidity after the curve](#liquidity-after-the-curve) · [Earn](#earn) ·
-[An agent looks after a position](#an-agent-looks-after-a-position) · [Agents](#agents) ·
-[How to check it](#how-to-check-it) · [Status, honestly](#status-honestly)
+1. **[Every DLMM Pro pool, live](#1-every-dlmm-pro-pool-live)** — Earn → DLMM Pro, and a page for each pool
+2. **[A position from a goal, or your own shape](#2-a-position-from-a-goal-or-your-own-shape)** — a pool's page, Earn
+3. **[Limit orders that pay you a maker bonus](#3-limit-orders-that-pay-you)** — a coin's Limit tab, a pool's page
+4. **[Grid](#4-grid)** — Bots → Grid, run by you or by your agent
+5. **[Launch into the coin's own pool](#5-launch-into-the-coins-own-pool)**, with a reward for its liquidity — Launch → Own pool
+6. **[Conviction Pool — hold your coins above ×N](#6-conviction-pool--hold-your-coins-above-n)** — Launch, a coin's page
+7. **[Say it — your agent fills the ticket](#7-say-it--your-agent-fills-the-ticket)** — the agent line on every screen
+8. **[Launch on a curve](#8-launch-on-a-curve)** that graduates into a pool — Launch → Quick start
+9. **[Earn on DLMM and DAMM v2](#9-earn-on-dlmm-and-damm-v2)**, one coin in — Earn → Pools, a coin's page
+
+Every picture below is a frame of ryntra.io taken on 28 November 2026 with no wallet connected; every number in it is
+the site's own.
+
+**On this page:** [What you can do](#what-you-can-do) · [How it works](#how-it-works) ·
+[Programs and SDKs](#programs-and-sdks) · [Proven before mainnet](#proven-before-mainnet) ·
+[Where it is in the code](#where-it-is-in-the-code) · [How to check it](#how-to-check-it) · [Status](#status)
+
+## What you can do
+
+### 1. Every DLMM Pro pool, live
+
+<p align="center"><img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 44 Meteora DLMM Pro pools with $234K in them — SKR/ANSEM, SOL/USDC, USDT/USDC, ANT/ANTx, AVGOx/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, SKR/ANSEM's liquidity by price and Place a limit order" width="100%"></p>
+
+Meteora DLMM Pro is Meteora's new liquidity program, in beta; in Ryntra it is open to people on mainnet since 18 November
+2026. Ryntra lists every DLMM Pro pool on mainnet — 44 on 28 November 2026 — with its liquidity, the fee a swap pays right now, the day's volume and fees, and the bonus a limit order earns
+on top. The deepest pools of verified coins come first.
+
+DLMM Pro has no data API yet, so Ryntra reads the program itself. An indexer walks each pool's transactions every
+minute, decodes them with the SDK's own coder and counts the pool's day — trades, volume, fees, filled orders — from
+the chain. A pool's own page reads the same numbers, so the table and the page always agree.
+
+<p align="center"><img src="public/showcase/pro-pool.jpg" alt="SOL/USDC, the deepest Meteora DLMM Pro pool, on its own page: price $70.50, liquidity $105.5K, 24h volume $208K, fees $83, fee 0.04 %; the live chart; the pool's liquidity by price around the pool price and its book read from the bins; the position ticket — 1 SOL, goal Even, range Medium, 70.098 to 71.029 USDC over 33 steps" width="100%"></p>
+<p align="center"><b>A pool's page</b> — SOL/USDC on DLMM Pro: liquidity by price and the book, both read from the bins, and the position ticket.</p>
+
+<details>
+<summary>How the pools are read</summary>
+
+- Pools are found by the pool account's discriminator and read with `fetchPoolWithExtensions` — a read of a pool's head
+  alone drops its dynamic tail (activation rules, rewards). The model carries both coins, the price, the tick spacing,
+  the fee right now (the schedule's step plus the volatility part) and whether a wallet may swap or deposit yet.
+- The bins around the price feed the chart's liquidity band, the book and the range editor.
+- The indexer keeps each pool's transactions in the database, reads the newest first and the quiet pools at a slower
+  pace, counts a pool's day again at most every five minutes while it trades, and lets rows older than three days go.
+
+*Code:* `lib/core/venues/meteora-dlmm-pro/` (`pools.server.ts`, `events.server.ts`, `bins.server.ts`, `fee.ts`,
+`activation.ts`), the indexer `lib/pro-pools/`, routes `app/api/pro/pools/`, screens `terminal/pool/`.
+</details>
+
+### 2. A position from a goal, or your own shape
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-pool.jpg" alt="MET/SOL, a Meteora DLMM Pro pool on its own page: price, liquidity, limit bonus +0.6 %, fee 1.5 % and price step on top; the chart; the pool's liquidity by price around the pool price and its book read from the bins; the ticket — Position, Limit, Swap — on Limit, a ladder of prices with the bonus">
-      <b>A DLMM Pro pool's page</b> — liquidity by price, the book, the Limit ticket.
-    </td>
-    <td width="50%" valign="top">
-      <img src="public/showcase/pro-launch.jpg" alt="Launch straight to a pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours, behind a sniper shield, the liquidity locked; how people see the coin before it opens">
-      <b>Launch into a DLMM Pro pool</b> — the coin's own pool.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="public/showcase/pool-dlmm.jpg" alt="SOL/USDC, a Meteora DLMM pool on the same page: liquidity, volume and fees on top; the chart; the pool's liquidity by price and its book; the position ticket with a goal and a width">
-      <b>A DLMM pool's page</b> — the same desk for Meteora DLMM.
-    </td>
-    <td width="50%" valign="top">
       <img src="public/showcase/pro-shape.jpg" alt="The position ticket of a Meteora DLMM Pro pool with My shape chosen: the painter's 32 columns, 16 each side of the price, four shapes to start from, and Save as mine; beside it the painter's grid set larger">
-      <b>A shape you paint</b> — the SDK's Custom weights, from 32 columns.
+    </td>
+    <td width="50%" valign="top">
+
+**Pick a goal, not a curve.** *Even*, *Near price*, *Catch moves* and *Wave* are Meteora's Spot, Curve, Bid-Ask and
+Wave shapes; *My shape* lets you paint your own on 32 columns, 16 each side of the price, and keep it.
+
+**Pick a width.** Wide, Medium or Narrow — the ticket says the price range and the number of steps before you sign.
+
+**Pay with one coin.** Paying with SOL alone swaps the part the shape needs inside the same pool, and the position
+opens in one approval. Fees and rewards are claimed — or put back into the position — in one transaction.
     </td>
   </tr>
 </table>
 
-The pictures are frames of the live site with no wallet connected.
+<details>
+<summary>How a position is built</summary>
 
-## Meteora in the code
+One position of many ranges is built from the goal and the width; the engine lays a painted shape over the width's
+steps and passes it to the SDK as custom weights. A deposit names a band of the price: inside it, it lands; outside it,
+the program refuses it. A position too large for one transaction is split into transactions that fit.
 
-Meteora SDKs, pinned exactly in `package.json`: `@meteora-ag/dlmm-pro-sdk` 0.1.3, `@meteora-ag/dynamic-bonding-curve-sdk`
-1.5.13 and 2.0.0 side by side, `cp-amm-sdk` 1.5.1, `dlmm` 1.9.14, `alpha-vault` 1.1.16, `dynamic-fee-sharing-sdk` 1.1.0,
-`met-lock-sdk` 1.0.1, `zap-sdk` 1.3.2 and 2.0.0 side by side. One DLMM Pro client per connection:
-`lib/core/venues/meteora-dlmm-pro/sdk.server.ts`; one DBC and one DAMM v2 client per connection:
-`lib/core/venues/meteora-clients.server.ts`.
+*Code:* `lib/core/venues/meteora-dlmm-pro/` (`shapes.server.ts`, `goals.ts`, `positions.server.ts`,
+`rewards.server.ts`), `lib/earn-pro/`, the painter `terminal/earn/shape/`.
+</details>
 
-## DLMM Pro
+### 3. Limit orders that pay you
 
-Meteora opened the DLMM Pro beta on 12 November 2026 — program `dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n`, SDK
-`@meteora-ag/dlmm-pro-sdk`. It is a program of its own, not a new DLMM shape, so Ryntra adds it as a venue of its own
-beside DBC, DAMM v2 and DLMM: in the engine since 14 November, rehearsed on the program's own binary, and open to
-people on mainnet since 18 November 2026.
+<p align="center"><img src="public/showcase/pro-limits.jpg" alt="MET on ryntra.io, a verified coin with $3.5M of volume in a day: the live chart and the trades; the Limit ticket on Buy cheaper with a Ladder of 8 prices down to −5 %, the bonus +0.6 % and Agent collects what fills" width="100%"></p>
 
-### Four ways to build on it, and where each one is here
+On DLMM Pro a limit order is liquidity: it waits in the pool's bins and earns part of the pool's fee when it fills.
+**Buy cheaper** places buys below the price and **Sell higher** sells above it, at one price or as a ladder of up to 25
+prices in one signature. The bonus is said before you sign — on MET, +0.6 % of what fills. Each price fills at its own
+tick, an order is never placed at a price the market has already left, and your agent can collect what fills into your
+own wallet.
 
-Meteora names four ways to build on DLMM Pro. Here is each, with what a person sees and the files that do it. Venue
-paths are under `lib/core/venues/meteora-dlmm-pro/`.
+<details>
+<summary>How the orders work</summary>
 
-**1 · Terminals — index the pools and their events.** Pools are found by the pool account's discriminator and read
-through `fetchPoolWithExtensions`, with their activation rules, rewards and the fee right now; swap, order and position
-events are decoded with the SDK's own coder; the bins around the price are served to the chart and the range editor.
-DLMM Pro has no Data API, so the list of every pool is read from the program's own accounts too: the pair, the price,
-the depth in dollars, the fee a swap pays now and what a limit order keeps on top.
-- *Live:* Earn → DLMM Pro — every pool, the deepest of verified coins on top, then the ones waiting for a first position, then the rest by depth; each pool's own page with the chart, its liquidity by price
-  around the pool price, its book read from the bins, the fee and the limit bonus, and the Limit ticket.
-- *Files:* `pools.server.ts`, `events.server.ts`, `bins.server.ts`, `fee.ts`, `activation.ts`; routes
-  `lib/pro-pools/`, `app/api/pro/pools/`, `app/api/pro/pools/[address]/`, `app/api/v1/earn/pro/piers/`, `app/api/v1/earn/pro/bins/`;
-  screens `terminal/pool/` (`ProScreen.tsx`, `PoolScreen.tsx`, `Distribution.tsx`).
+A ladder is built from a liquidity shape over relative ticks with a band. The program writes no event when an order
+fills, so each tick's fill is read from the tick itself. An order names Ryntra's referral wallet, which keeps a fifth of
+the bonus — said before signing. A collect pays the referral only where its account can be paid, so a referral never
+holds a collect up, and it says what reaches you after the referral and after a coin's own transfer fee.
 
-**2 · Liquidity providers — Spot, Curve, Bid-Ask and Custom.** One position of many ranges from a goal and a width;
-paying with SOL alone swaps the part the shape needs in the same pool and opens in one approval; claim and add back in
-one transaction (`compoundFees`); pool rewards as a second line.
-- *Live:* in Earn and on a pool's page, a position from a goal — or from a shape the person paints on 32 columns, 16
-  each side of the price, and keeps as their own; the engine lays the columns over the width's steps and builds the
-  SDK's Custom shape from them.
-- *Files:* `shapes.server.ts`, `goals.ts`, `positions.server.ts`, `rewards.server.ts`, `earn.server.ts`,
-  `lib/earn-pro/`, `lib/core/liquidity-grid.ts`, the painter `terminal/earn/shape/`; routes `app/api/v1/earn/pro/positions/`, `review/`, `submit/`, `status/`.
+*Code:* `lib/core/venues/meteora-dlmm-pro/` (`limit-orders.server.ts`, `orders.ts`, `ladder.ts`), `lib/pro-limits/`.
+</details>
 
-**3 · Routers — a swap with a referral.** Quoted with the SDK's own math (`quoteExactIn`), the minimum taken from the
-fresh quote; Ryntra's referral account added only where it exists for the coin the fee is paid in; SOL wrapped out of
-the wallet and what is left unwrapped in the same transaction.
-- *Live:* inside Earn, when a position is paid with one coin. *Coming:* DLMM Pro as a route of Swap.
-- *Files:* `swap.server.ts`.
+### 4. Grid
 
-**4 · Launchpads — a launch pool.** Three signatures of the creator's wallet: an honest Token-2022 coin; a launch pool
-whose fee against snipers falls with the market cap from 50 % to about 1 %, priced in SOL or USDC, opening at a set
-time; and the supply, less an optional 5 % set to sell from ×2 to ×10 as a ladder, as one-sided positions locked for
-ever, split 40 : 60 between the creator's position and Ryntra's.
-- *Live:* Launch → Straight to a pool.
-- *Files:* `pools.server.ts` (`initializeLaunchPool`), `lib/launch-pool/`, `lib/core/launch/dlmm-pro.ts`, routes
-  `app/api/v1/launch/dlmm-pro/`.
+<p align="center"><img src="public/showcase/pro-grid.jpg" alt="Bots → Grid on MET's Meteora DLMM Pro pool: twelve levels between $0.17429 and $0.213021 drawn on the live chart, a step of 1.84 %, +$0.33 each cycle, the bonus +0.60 %, $200 in, and the choice Me or By itself" width="100%"></p>
 
-### Built on top of it
+A grid is two ladders of limit orders: buys below the price and sells above it, each level the same step from the last.
+What fills is collected and placed again on the other side of the price, and every fill also earns the maker bonus.
+With **By itself**, your agent places the grid again for you inside your own smart account — the money stays in your
+vault and comes back to your wallet when you stop. There is no cap on the amount, and the approval's cost is said before
+you sign. Where a coin has no DLMM Pro pool, the grid runs on Meteora DLMM.
 
-**Limit orders with a maker bonus.** “Buy lower · sell higher”: up to 25 prices in one order, each filled at its tick's
-price and earning a share of the pool's fee — on MET/SOL today, 0.60 % of what fills, with a fifth of the bonus to
-Ryntra's referral, said before you sign. Ticks are relative, with a band, so an order is never placed at a price the
-market has left.
-- *Live:* a pool's page and a coin's Limit tab, where the coin has a DLMM Pro pool.
-- *Files:* `limit-orders.server.ts`, `orders.ts`, `ladder.ts`, `lib/pro-limits/`; routes `app/api/v1/ladders/market/`,
-  `quote/`, `review/`, `submit/`, `orders/`.
+*Code:* `lib/grid/`, `lib/grid-auto/`, `terminal/bots/Grid.tsx`.
 
-**Grid.** Two ladders — buys below the price, sells above it — signed in one approval. Levels are geometric, each the
-same step above the last; what filled is collected and placed again on the other side of the price, and the grid's
-income is counted from what really reached the wallet.
-- *Live:* Bots → Grid, on DLMM Pro where the coin has a pool — MET first — and on DLMM where it does not. *Coming:* the agent placing
-  again by itself — as a delegate it may only collect.
-- *Files:* `lib/grid/`, `terminal/bots/Grid.tsx`.
+### 5. Launch into the coin's own pool
 
-**An agent's care.** The agent looks after a position as Meteora's delegate with three rights — fees, rewards and the
-exit at the person's stop — and the program pays only into the owner's accounts. A person places a ladder with one
-signature and can let the agent collect what fills, only into their own accounts.
-- *Files:* `care-rules.server.ts`, `lib/earn-pro/`, `app/api/cron/agent-care/`, `app/api/cron/agent-ladders/`.
+<p align="center"><img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; Reward liquidity providers on, 2 % of the coins for 30 days — 20M $KITE over 30 days, 400K $KITE a day to Ryntra's locked part until others add liquidity — said before signing; the launch fee 0 SOL, the network cost about 0.10 SOL, your share of fees 40 %; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield" width="100%"></p>
 
-**Wave.** Meteora's fourth preset is a goal in Earn beside Even, Near price and Catch moves — even over the half of each
-side nearest the price, then rising in four steps to twice that weight at the edges. It is the SDK's own
-`StrategyType.Wave` (0.1.3), drawn in at most nine ranges, and a starting shape in the painter.
-- *Files:* `goals.ts`, `earn.server.ts`, `terminal/earn/shape/`.
+**Own pool** launches a coin straight into its own DLMM Pro pool, with no curve in between:
 
-### What holds it open
+- **Trading opens when you pick** — in 15 minutes, an hour or six hours — so everyone starts together.
+- **A sniper shield** — the pool's fee starts at 50 % and falls with the market cap to about 1 %.
+- **The liquidity is locked forever.** The supply goes in as one-sided positions, split 40 : 60 between the creator's
+  position and Ryntra's; an optional take-profit ladder sells up to 5 % from ×2 to ×10.
+- **Reward liquidity providers.** Set 1–10 % of the coins aside for 7, 30 or 90 days; the pool pays it to every position
+  at the price by its liquidity. Until others add liquidity, the launch's own locked part earns it — the form says how
+  much a day before you sign.
 
-- **One constant per surface**, a change of code and not a deployment's switch: `DLMM_PRO_OPEN_TO_PEOPLE`,
-  `DLMM_PRO_LIMITS_MAINNET` and `DLMM_PRO_EARN_ON_MAINNET` in `gate.ts`, and the launch's own in `lib/launch-pool/gate.ts`.
-  A test holds them together with the capability registry, which still reads `BUILDING` until people use them.
-- **A stop for new money on each surface** — `RYNTRA_EARN_PRO_STOP`, the launch lane's state, the ladders' switch:
-  taking out and taking back stay open.
-- **Nothing moves without the owner.** Every build is an unsigned version-0 transaction that says what it costs; the
-  person's wallet is the only payer, and the one other signer is the fresh NFT mint key of a new position or order.
+The launch is signed in the creator's own wallet: an honest Token-2022 coin, the pool, and the locked supply.
 
-### In the engine
+*Code:* `lib/launch-pool/`, `lib/core/launch/dlmm-pro.ts`, `lib/core/venues/meteora-dlmm-pro/pools.server.ts`
+(`initializeLaunchPool`), `rewards.server.ts`, routes `app/api/v1/launch/dlmm-pro/`, screens `terminal/launch/`.
 
-All paths under `lib/core/venues/meteora-dlmm-pro/`. The SDK is pinned to 0.1.3 exactly.
+### 6. Conviction Pool — hold your coins above ×N
 
-- **Pools** — Found by the pool account's discriminator and read only through `fetchPoolWithExtensions`: a pool has a dynamic tail (activation rules, rewards) that a read of its head drops. The model carries both coins, the price, tick spacing, the pool type, the partner, the extensions, the fee right now (the schedule's step plus the volatility part) and whether a given wallet may swap or deposit yet.<br>*Files:* `pools.server.ts`, `fee.ts`, `activation.ts`
-- **Launch pool** — `initializeLaunchPool` with a fee that falls as the market cap grows or with time, collected in one coin, opening times and early wallets. The build says the fee the schedule really settles at: its steps are whole basis points, so with hundreds of steps it settles above the fee asked for. A coin the program takes only with Meteora's token badge is refused before a signature, or built with the badge where it has one.<br>*Files:* `pools.server.ts`
-- **Swap** — `quoteExactIn`, then `swap` with the minimum taken from the fresh quote. Ryntra's referral account is added only where it exists for the coin the fee is paid in. A swap of SOL wraps it out of the wallet and unwraps what is left in the same transaction.<br>*Files:* `swap.server.ts`
-- **Limit orders** — A ladder built from a liquidity shape, relative ticks with a band, collecting part or all, closing. The program emits no event when an order fills, so each tick's fill is read from the tick itself. An order names Ryntra's referral wallet, and the build and the order's model say so — for the line a person reads before signing; a collect pays the referral only where its account can be paid and the collect with it passes a simulation, so a referral never holds a collect up. A collect says what reaches the owner — after the referral and after a coin's own transfer fee.<br>*Files:* `limit-orders.server.ts`, `orders.ts`, `shapes.server.ts`
-- **Position** — Open from Spot, Curve, Bid-Ask or custom weights; add, remove, claim, `compoundFees`, lock for ever, delegate permissions. A deposit and a removal name a band of the price: inside it they land, outside it the program refuses them. Fees earned in one coin are compounded into the nearest range that takes that coin alone anywhere in the band. A deposit or an order beyond a pool's own tick-array bitmap makes the bitmap's extension first. A position of many ranges is split into transactions that fit.<br>*Files:* `positions.server.ts`, `ticks.ts`
-- **Rewards** — Set up a reward slot, fund an emission, claim — the build says what a position has already accrued — and withdraw what was not earned.<br>*Files:* `rewards.server.ts`
-- **Events** — Swap, order and position events decoded from a transaction's inner instructions with the SDK's own coder; the two events the program writes to the log are read from the log.<br>*Files:* `events.server.ts`
-- **Transactions** — Every builder returns an unsigned version-0 transaction that carries its own compute budget, and says what it costs: the network fee, the rent of what it creates, and the part of that rent that comes back in the same transaction. A wallet that cannot pay for it — the amount, the fee and the rent together, at the chain's own threshold — is refused before a signature. The person's wallet is the only payer; the one other signer is the fresh NFT mint key of a new position or order. No Ryntra key signs.<br>*Files:* `tx.server.ts`, `venue.server.ts`, `pools.server.ts`
-- **Open to people** — One constant per surface; a test holds them together with the registry's state and fails if anything outside the venue's folder and its surfaces imports it.<br>*Files:* `gate.ts`, `sdk.test.mjs`, `lib/core/capabilities.ts`
+<p align="center"><img src="public/showcase/pro-conviction.jpg" alt="The Launch form with Hold my coins above ×2 on: Sell only above ×1.25, ×2 or ×5; Locked for 3, 6 or 12 months; Your agent puts it in when the coin reaches its pool; the agent's approval about 0.08 SOL, about 0.05 SOL comes back; Sells only above ×2, locked 6 months, you pay the rent" width="100%"></p>
 
-### Rehearsed before mainnet
+A creator — or any holder — says *I only sell above ×2*, and the chain holds them to it. When the coin leaves its curve
+for its pool, Ryntra opens a DLMM Pro pool for it and puts the holder's coins in as a ladder **above ×N of the price**,
+under a lock:
 
-The program's binary as deployed, read from its programdata account, ran in a local SVM with mainnet's feature set and
-rent. Six paths:
+- **×1.25, ×2 or ×5**, locked for **3, 6 or 12 months**.
+- Nothing frees at first, then equal parts until the lock ends. On a fall the ladder buys back, still only above ×N;
+  what it sells for stays under the same schedule.
+- On the coin's page everyone sees it: *the creator sells only above $X, locked until D*, and how many holders hold
+  above it. Any holder can join with **Hold & believe**, in one signature.
+- **Your agent puts it in for you.** With one approval before the coin is out — about 0.08 SOL, about 0.05 SOL of it
+  back — your agent places the ladder the moment the coin reaches its pool, with nothing to sign then. It reads the
+  pool's price over two rounds, so a single dip cannot move the ladder lower.
 
-- a Token-2022 coin, a launch pool whose fee falls from 50 % to 1 % and that opens at a set time, the supply as a
-  one-sided position of 45 ranges locked for ever, swaps before and after the opening, a swap with the referral,
-  limit-order ladders filled and collected;
-- a second pool with liquidity mining;
-- a third launch whose locked liquidity is two position NFTs;
-- a pool that takes its fee in the coin it pays out, with a deposit of two coins while real trades move the price;
-- a coin with a transfer fee of its own against SOL, and a launch priced in SOL;
-- paths added later: a removal and a one-coin compound with trades between their build and their
-  landing, a fee that falls with time on a pool with SOL as its first coin and three opening times, a coin that needs
-  Meteora's badge, a swap's minimum after a coin's transfer fee, a swap across more than three tick arrays, a priority
-  fee, an even position over the whole of a pool's prices, a frozen token account.
+<details>
+<summary>How the Conviction Pool works</summary>
 
-353 transactions landed; 58 were refused on purpose — 28 by the venue before a signature, 30 by the chain when the
-venue was walked around. Every number the venue said before a signature was held to what the chain then did, the
-network fee and the rent of every build among them: 2 026 checks, none off. A pool and one locked position of 45
-ranges took 0.122 SOL of rent and 511 462 compute units, in three signatures after the coin; a launch priced in SOL
-with 15 ranges took 0.062 SOL and two. The state that run left is the fixture the tests replay.
+- **The pool** is made from Meteora's public static config at the price of the coin's DAMM v2 pool and of the market;
+  where no static config fits, a launch pool is the fallback.
+- **The ladder** is a Bid-Ask position above ×N of the price; the deposit and its lock always go in one transaction,
+  with DLMM Pro's own vesting lock — a cliff, then equal parts.
+- **The agent** acts inside a Squads smart account that is the person's own: a vault holds the coins, and an on-chain
+  policy lets the agent's key do only this — the one pool, ranges at or above the floor, the position owned by the vault,
+  the lock on the person's schedule. A judge checks every byte before the agent's key signs, and the person can stop it
+  at any time.
 
-The surfaces were rehearsed on the same binary before they opened, each through the engine a person's screen calls:
-the launch into a pool — 5 transactions and 0.094 SOL for a whole launch with its split; the limit orders — 83
-transactions landed, 21 refused on purpose, 114 checks, none off, and 25 prices in one signature took 166 084 compute
-units and 0.030 SOL of rent that comes back; earning and the agent's care — 74 transactions, 31 refused on purpose, 332
-checks, none off; the grid — 30 transactions and 30 checks, none off, a whole cycle in five approvals. On devnet,
-earning ran through the engine's own surface and the limit orders through the very routes the terminal calls.
+*Code:* `lib/core/launch/conviction.ts`, `lib/launch/conviction.server.ts`, `lib/core/venues/meteora-dlmm-pro/vesting.ts`,
+the agent `lib/conviction-auto/`, routes `app/api/v1/launch/[mint]/conviction/`, screens `terminal/coin/conviction/`.
+</details>
 
-## The launch lifecycle on DBC
+### 7. Say it — your agent fills the ticket
 
-All paths under `lib/core/venues/meteora-dbc/` unless written in full.
+<p align="center"><img src="public/showcase/pro-say.jpg" alt="One sentence to the agent — Put 1 SOL into SOL-USDC on DLMM Pro — opens Earn's DLMM Pro tab with SOL/USDC's ticket filled: You put 1 SOL, goal Even, range Medium, 70.014 to 70.944 USDC over 33 steps; the mark Filled by your agent" width="100%"></p>
 
-- **Presets** — One immutable DBC config per preset; every number lives once in `presets.ts`, and the devnet rehearsal and the mainnet configs are built from it. Presets: Classic, Protected, Community, Micro, Advanced, plus an internal demo market for end-to-end validation.<br>*Files:* `presets.ts`
-- **Token** — Token-2022, 6 decimals, 1 000 000 000 supply, mint authority revoked at creation, metadata immutable (`TokenAuthorityOption.IMMUTABLE`), no freeze authority.<br>*Files:* `presets.ts`
-- **Pair and curve** — USDC pair (Community: a community token; Advanced: a pair currency from a checked register, priced, with Meteora's token badge read). Curve from $5 000 to $75 000 market cap; Micro is built for exactly 750 USDC raised (`thresholdCurve`, the inverse of the SDK's `buildCurveWithMarketCap`). Activation by timestamp.<br>*Files:* `presets.ts`, `sdk.server.ts`, `lib/core/launch/quote-asset.ts`
-- **Anti-sniper and dynamic fee** — Exponential fee scheduler: 20 % falling to 1 % over 2 minutes in 30 steps (Classic, Community, Micro) or 50 % to 1 % over 10 minutes in 60 steps (Protected). Dynamic (volatility) fee on. Fees collected in the quote token. `enableFirstSwapWithMinFee`, so the creator's own first purchase pays the end fee.<br>*Files:* `presets.ts`
-- **Fee split** — Creator 40 % of the curve's trading fee after Meteora's protocol share; Ryntra as partner the rest. Migration fee 2 % of the raise (40 % to the creator); Micro 8 %, all to the market's budget. Pool creation fee 0.<br>*Files:* `presets.ts`, `lib/core/launch/preset-terms.ts`
-- **Graduated pool terms** — Migration to DAMM v2 only, `MigrationFeeOption.CUSTOMIZABLE`: compounding pool (50 % of the LP fee reinvested; Micro 25 %), base fee falling with market cap from 2 % to 0.5 % (Micro 0.25 %) over a 10x price move in 20 steps or 30 days, dynamic fee on. LP 100 % permanently locked, half partner and half creator.<br>*Files:* `presets.ts`
-- **"Honest launch" check** — `honestLaunchProblems` refuses a config with a transfer hook, changeable metadata, unlocked or vesting LP, tokens outside the curve, a non-exponential sniper fee, a non-compounding graduated pool, or a supply that changes at graduation. Run before config bytes are returned and again on the config read back from chain.<br>*Files:* `presets.ts`, `launch.server.ts`
-- **Config creation** — `buildConfig` calls `partner.createConfig` (`createConfig2` on SDK 2.0.0). Fee claimer: Ryntra's Squads vault, or the launch executor on Micro. Advanced makes one config per launch within configured bounds, optionally with a Token-2022 transfer fee until the DEX (DBC 0.2.2 via SDK 2.0.0 only).<br>*Files:* `launch.server.ts`, `sdk.server.ts`, `lib/core/launch/advanced.ts`, `lib/core/launch/transfer-fee.ts`
-- **Creation** — `create` calls `createPoolWithFirstBuy`: the token and the creator's first purchase in one transaction, quoted on the fresh curve with `minimumAmountOut` equal to the quote and capped at 5 % (Protected, Micro: 2 %) of supply. No referral on that swap, so it keeps the minimum fee. Ryntra's pool payer pays the rent and the creator repays it exactly in the same transaction (simulated, sealed, simulated again; a payer that would lose a lamport refuses the build). The fresh mint key signs only after the wallet.<br>*Files:* `launch.server.ts`, `lib/launch/flow.server.ts`, `app/api/v1/launch/build/route.ts`, `app/api/v1/launch/submit/route.ts`
-- **Metadata** — Name, ticker and image URI in the mint's own `TokenMetadata` extension, the metadata pointer at the mint, no update authority; the JSON is served from a fixed origin, never a request's host. Read back by decoding the mint bytes, not a second request.<br>*Files:* `mint-metadata.ts`, `app/api/v1/launch/metadata/route.ts`, `app/api/launch/metadata/[id]/route.ts`, `lib/launch/config.server.ts`
-- **Buy and sell** — On the curve: `swapQuote2` at the current time (the sniper fee in force is priced), partial fill near the threshold, a slippage minimum, Ryntra's referral account. After graduation: the DAMM v2 swap. The wallet is the only signer and fee payer.<br>*Files:* `trade.server.ts`, `lib/launch/trade.server.ts`, `app/api/v1/launch/[mint]/trade/`
-- **Market read** — Curve and pool state; every trade from the DBC and DAMM v2 `EvtSwap2` events decoded with each program's own coder; holders; creator, bundle and sniper labels from on-chain facts only.<br>*Files:* `market.server.ts`, `market.ts`, `app/api/v1/launch/[mint]/market/route.ts`
-- **Receipts read back from chain** — Launch receipt: mint authorities and extensions, the config, the creation transaction (it must be paid by Ryntra's pool payer, the creator's purchase under the cap), and after graduation the DAMM v2 pool and its locked exit positions. Each mark (`MINT_REVOKED`, `NO_FREEZE`, `METADATA_FIXED`, `CURVE_HOLDS_FUNDS`, `LP_LOCKED_FOREVER`, `CREATOR_BUY_LOCKED` …) is drawn only when its fact holds. Trade receipt: the swap event and balance changes beside the quote the person reviewed.<br>*Files:* `receipt.ts`, `trade-receipt.ts`, `lib/launch/view.server.ts`, `lib/launch/record.server.ts`
-- **Graduation** — `progress` compares the quote reserve with the threshold; `migrate` builds `migrateToDammV2`. The executor's cron sends it as soon as a curve is full and retries a failure; anyone may send it, and the log names who did. The two exit positions are found in the migration transaction itself, so no indexed RPC call is needed.<br>*Files:* `launch.server.ts`, `exit.ts`, `exit-positions.server.ts`, `lib/launch/autopilot.server.ts`, `app/api/cron/launch-autopilot/route.ts`
-- **Claims** — Trading fee, migration fee, surplus and locked-LP fees (`claimPositionFee`) for both roles. The creator claims in one transaction. On Squads-vault configs every instruction of the Squads proposal is checked to be a Meteora claim that pays only into the vault's own accounts. On Micro markets Ryntra launched itself, the executor claims into the market's budget.<br>*Files:* `claim.server.ts`, `partner.server.ts`, `partner-claim-lines.ts`, `lib/launch/creator.server.ts`, `lib/launch/partner-claims.server.ts`, `lib/solana/treasury/squads.server.ts`, `app/api/v1/launch/[mint]/claim/`
-- **Fee sharing** — Community and crews: right after creation the curve's creator role moves to a Dynamic Fee Sharing vault (`transfer_pool_creator`); the shares are fixed when the vault is made.<br>*Files:* `fee-sharing.server.ts`, `lib/core/launch/fee-shares.ts`
-- **Creator lock** — The first purchase can go into a Met Lock escrow that no one can cancel or redirect; Micro requires at least 180 days.<br>*Files:* `creator-lock.server.ts`, `lib/core/launch/creator-lock.ts`
-- **Market Constitution** — One document per market: every rule with who enforces it (an on-chain rule or a server policy) and where to check it, hashed with SHA-256.<br>*Files:* `lib/core/launch/constitution.ts`, `lib/launch/constitution.server.ts`, `app/api/launch/[mint]/constitution/route.ts`
+Every screen has one line for your agent. *Put 1 SOL into SOL-USDC on DLMM Pro* opens the pool's ticket with 1 SOL in it;
+*launch me a coin called Kite and hold my coins above ×2 until summer* fills the Launch form with the Conviction Pool on.
+The agent fills; you sign.
 
-## Liquidity after the curve
+*Code:* `city/lib/command/`, `terminal/shell/engine.ts`, `city/lib/launch/hold-fill.ts`.
 
-- **DAMM v2 holder entry** — One coin in through Meteora Zap (`zap_in_damm_v2`); optionally `update_delegate_permission` for Ryntra's fee collector, which the program lets pay only the position holder's own accounts; revocable with one signature.<br>*Files:* `lib/core/venues/meteora-damm-v2/holder.server.ts`, `lib/launch/holder.server.ts`, `app/api/v1/launch/[mint]/holder/`
-- **DLMM liquidity ladder** — On markets Ryntra launched itself, the executor creates the token's customizable permissionless DLMM pool if missing and places the pair currency in steps below the price (Spot shape), moving them up after the price with `go_to_a_bin` and `rebalance_liquidity`, never down. Funded from Ryntra's partner fees: bin step 100 with a 1 % fee (Classic, Protected), or bin step 250 from at most 70 % of a Micro market's budget. It is liquidity, not a price floor.<br>*Files:* `lib/core/venues/meteora-dlmm/floor.server.ts`, `lib/core/launch/autopilot.ts`, `lib/core/launch/budget.ts`, `lib/launch/autopilot.server.ts`
-- **What the executor may sign** — An allowlist checked in code before the executor's key touches a transaction: DBC migration and its own partner claims, DAMM v2 fees of its own positions, its own DLMM pool and steps, compute budget. Every payout account must be its own, or for the fee collector the position holder's.<br>*Files:* `lib/launch/executor-signing.server.ts`
-- **Alpha Vault early access** — Three transactions: an honest Token-2022 mint; a single-sided DAMM v2 pool with `hasAlphaVault` and the creator's position permanently locked; a permissionless FCFS or Pro Rata Alpha Vault. The bytes are read back instruction by instruction before they are returned. Deposit, fill, claim and withdraw builders.<br>*Files:* `lib/core/venues/meteora-alpha-vault/early-access.server.ts`, `lib/core/launch/early-access.ts`, `lib/launch/early-access.server.ts`, `app/api/v1/launch/early-access/`
+### 8. Launch on a curve
 
-## Earn
+**Quick start** launches on Meteora's **Dynamic Bonding Curve**: the coin trades from the first second, and when the curve
+fills it graduates into a **DAMM v2** pool whose liquidity is locked forever — half the creator's, half Ryntra's.
 
-Earn shows Meteora pools and lets a person put money in. A deposit of both coins adds no
-Ryntra fee; a deposit from one coin through Zap pays Ryntra's swap fee on its Jupiter leg.
+- **An honest coin** — Token-2022, mint authority revoked, metadata fixed, no freeze authority.
+- **A fair start** — a sniper fee that falls from 20 % to 1 % over two minutes, and the creator's own first purchase in
+  the same transaction, capped.
+- **Fees for the creator** — 40 % of the curve's trading fee after Meteora's share, claimed in one signature.
+- **Graduation by itself** — Ryntra's executor sends the move to DAMM v2 the moment a curve is full; anyone may send it.
 
-- Meteora's DLMM and DAMM v2 Data APIs: one bounded call per pool kind, no retry on a 429, a byte ceiling; records mapped into one pool shape, malformed ones dropped<br>*Files:* `lib/liquidity/meteora/client.server.ts`, `lib/liquidity/meteora/mapper.ts`
-- The catalogue: both APIs in parallel, kept two minutes, one venue's outage served from its last copy (up to six hours) without hiding the other<br>*Files:* `lib/liquidity/catalog/service.server.ts`, `lib/liquidity/catalog/model.ts`
-- Chain reads: which program owns a pool, its state, DLMM bins around the price, a wallet's positions on both venues<br>*Files:* `lib/liquidity/catalog/chain.server.ts`, `lib/liquidity/catalog/positions.ts`
-- Add, withdraw, claim built with `@meteora-ag/dlmm` and `@meteora-ag/cp-amm-sdk`; a Review builds, checks and simulates the transactions and seals them in a server-signed ticket; the relay sends only those bytes, once each<br>*Files:* `lib/liquidity/studio/dlmm.ts`, `lib/liquidity/studio/damm-v2.ts`, `lib/liquidity/studio/venues.server.ts`, `lib/liquidity/studio/actions.ts`, `lib/liquidity/studio/ticket.ts`
-- "In the pool or just holding" and impermanent-loss tracking, shown as pictures, never as a projected return<br>*Files:* `lib/liquidity/catalog/simulate.ts`, `lib/liquidity/catalog/track.ts`
-- One coin in, one approval: Meteora Zap, up to three v0 transactions signed together; a Review allows only the Zap, DLMM and Jupiter programs and outputs to the person's own accounts; a partial batch has an honest state and a way out as SOL<br>*Files:* `lib/liquidity/studio/zap.ts`, `lib/liquidity/studio/zap-check.ts`, `app/api/city/earn/piers/zap/`
-- The routes the Earn shelf reads and acts through<br>*Files:* `app/api/city/harbor/route.ts`, `app/api/liquidity/`
-- On a coin's own page, under its chart: **Pools** — the coin's DLMM and DAMM v2 pools with liquidity, volume and fees of
-  the day — and **My pools**, the person's positions in them. Add, Review and Withdraw open the same Earn ticket in a
-  drawer, so a person buys a coin, earns on it and leaves it on one screen; no new money path<br>*Files:* `terminal/coin/earn-here/`
+<details>
+<summary>The launch lifecycle, step by step</summary>
 
-## An agent looks after a position
+- **Presets** — one immutable DBC config per preset: Classic, Protected, Community, Micro and Advanced; every number lives
+  once in `presets.ts`.
+- **Curve** — from $5 000 to $75 000 market cap; activation by timestamp; fees collected in the quote token.
+- **Graduated pool** — DAMM v2 only: a compounding pool, a base fee falling with market cap from 2 % to 0.5 %, the
+  volatility fee on, LP 100 % locked forever.
+- **Honest launch check** — a config with a transfer hook, changeable metadata, unlocked LP or tokens outside the curve is
+  refused before its bytes are returned, and again when read back from chain.
+- **Claims** — trading fee, migration fee and locked-LP fees for both roles; on a Squads-vault config every instruction of
+  the proposal is checked to be a Meteora claim that pays only into the vault.
+- **Fee sharing and locks** — a community's shares through Dynamic Fee Sharing, a creator's first purchase in a Met Lock
+  escrow no one can cancel, Alpha Vault early access for teams.
 
-A person says "look after it" and gives one approval. The agent then claims fees, reinvests them, moves a DLMM range back
-to the price when the price leaves it, exits at the person's stop and reports the day.
+*Code:* `lib/core/venues/meteora-dbc/`, `lib/core/venues/meteora-damm-v2/`, `lib/core/launch/`, `lib/launch/`,
+`lib/core/venues/meteora-alpha-vault/`.
+</details>
+
+### 9. Earn on DLMM and DAMM v2
+
+<p align="center"><img src="public/showcase/pool-dlmm.jpg" alt="SOL/USDC on a Meteora DLMM pool, on the same page as DLMM Pro: liquidity, volume and fees on top; the chart; the pool's liquidity by price and its book; the position ticket with a goal and a width" width="100%"></p>
+
+Earn lists Meteora's **DLMM** and **DAMM v2** pools beside DLMM Pro, on the same page with the same ticket. One coin goes
+in through **Meteora Zap** in one approval; under every coin's chart, **Pools** shows its Meteora pools and your
+positions in them. A deposit of both coins adds no Ryntra fee.
+
+<details>
+<summary>How Earn reads and builds</summary>
+
+- Meteora's DLMM and DAMM v2 data APIs: one bounded call per pool kind, served from the last copy when one is down.
+- Add, withdraw and claim are built with `@meteora-ag/dlmm` and `@meteora-ag/cp-amm-sdk`; a review builds, checks and
+  simulates the transactions and seals them, and the relay sends only those bytes, once each.
+- Zap: up to three transactions signed together; the review allows only the Zap, DLMM and Jupiter programs and outputs to
+  the person's own accounts.
+
+*Code:* `lib/liquidity/`, `lib/liquidity/studio/zap.ts`, `terminal/earn/`, `terminal/coin/earn-here/`.
+</details>
+
+## How it works
 
 ```mermaid
 flowchart LR
-  A["Person<br/>one approval"] --> B["Squads smart account<br/>the person's own"]
-  B --> C["Care vault<br/>index 1, 2, …"]
-  B --> D["Two on-chain policies per pool"]
-  E["Agent key in KMS<br/>cron every 10 minutes"] -->|"one action per tick"| D
-  D -->|"tend: money stays in the vault and the pool"| F["Meteora DLMM / DAMM v2"]
-  D -->|"exit: only to the person's accounts"| G["Person's wallet"]
+  P["You<br/>one sentence or one tap"] --> T["Ryntra terminal"]
+  T --> E["Engine<br/>builds the transaction<br/>says what it costs"]
+  E -->|"unsigned"| W["Your wallet<br/>you sign"]
+  W --> M["Meteora on Solana<br/>DLMM Pro · DLMM · DBC · DAMM v2"]
+  A["Your agent<br/>its key in a KMS"] -->|"only inside on-chain rules"| S["Your Squads smart account<br/>vault and policy"]
+  S --> M
+  M -->|"fees, fills, exits"| W
   %% An empty column: GitHub draws its pan and zoom buttons over a diagram's bottom right corner.
-  G ~~~ Z["#8195;#8195;#8195;#8195;"]
+  W ~~~ Z["#8195;#8195;#8195;#8195;"]
   style Z fill:none,stroke:none
 ```
 
-- **Limits** — The chain holds them, not our code. Policy "tend" keeps money inside the vault and the pool and bounds the active bin's slippage; policy "exit" pays fees, liquidity and rent only to the person's own accounts. No swaps, transfers, other pools or other programs<br>*Files:* `lib/care/ssa-care.ts`, `lib/care/terms.ts`
-- **One approval** — Smart account if there is none, SOL into a care vault, both policies; vault 0 of the budget agent is untouched<br>*Files:* `lib/care/enable.ts`
-- **Deciding** — One pure function reads the position and picks one action<br>*Files:* `lib/care/decide.ts`
-- **Acting** — Meteora's SDK builds, Ryntra's signer checks, the policy executes. A DLMM range moves with `rebalance_liquidity`, which claims, withdraws and re-adds in one instruction<br>*Files:* `lib/care/venue.server.ts`, `lib/care/signer.server.ts`, `lib/care/run.server.ts`
-- **Value** — A position in dollars from the pool's Meteora record; no price, no figure<br>*Files:* `lib/care/worth.ts`
+- **You sign what moves your money.** The engine builds every transaction unsigned — version 0, with its own compute
+  budget — and says before you sign what it costs: the network fee, the rent it creates and the part of it that comes
+  back. A wallet that cannot pay is refused before a signature.
+- **Your agent acts only inside rules the chain holds.** Grids, Conviction ladders and positions it looks after live in a
+  Squads smart account that is yours; on-chain policies pin the pool and pay only into your accounts, and one signature
+  stops the agent.
+- **Ryntra never holds your funds or keys.** Its executor signs only its own acts, from an allowlist checked in code:
+  graduations, its own claims and its own liquidity.
 
-Every path ran twice on devnet with different amounts, then on a mainnet fork, and the failures were run on purpose: the
-price jumping mid-rebalance, an empty pool, a spent policy, a dead RPC, two ticks at once. Sending with the agent's raw key
-around our signer, with a stranger's key, or after the stop was refused by the chain itself.
+### An agent looks after a position
 
-## Liquidity shapes
+Say *look after it* and give one approval: your agent claims fees, puts them back, moves a DLMM range back to the price
+when the price leaves it, exits at your stop and reports the day. It works from a care vault in your own smart account,
+under two on-chain policies per pool — *tend* keeps the money inside the vault and the pool, *exit* pays only into your
+accounts — with no swaps, transfers or other programs. On DLMM Pro the agent is the position's delegate with three
+rights: fees, rewards and the exit at your stop, and the program pays only the owner.
 
-The Studio engine for DLMM and DAMM v2 accepts Spot, Curve and Bid-Ask (`LIQUIDITY_SHAPES` in
-`lib/liquidity/studio/contract.ts`); DLMM Pro adds custom weights (`shapes.server.ts`). In Earn a person picks a goal,
-not a shape — Even, Near price, Catch moves or, on DLMM Pro, Wave — and a width; the Zap and the agent's care build it, and the agent
-rebuilds a range in the same shape.
+*Code:* `lib/care/`, `app/api/cron/agent-care/`.
 
-## Agents
+## Programs and SDKs
 
-- An agent can read the presets open to people and quote one preset's fees through the agent router (HTTP and A2A):
-  skills `read_fee_tariff` and `quote_launch_fee` in `lib/agent-control/external/router.ts`, served by
-  `app/api/agents/router/route.ts`. The router returns no transaction, instruction or account to sign.
-- `lib/agent-control/adapters/meteora-launch.ts` registers "Meteora Dynamic Bonding Curve and DAMM v2" as a read-only
-  adapter and a wallet-signed launch trade as a value-transfer action; `lib/launch/record.server.ts` pins every launch
-  trade's Outcome Receipt to those entries, so any verifier classifies it as moving value.
-- No agent tool builds or signs a launch; every launch and launch trade is signed by the person in their own wallet.
-- The agents that act on Meteora act inside rules the chain holds: the care agent above, inside the person's own smart
-  account and its policies; and on DLMM Pro, the agent as a position's delegate with three rights ([DLMM Pro](#dlmm-pro)).
-- The trading agent buys and sells coins through Jupiter — Meteora pools among the routes — inside the person's own
-  Squads policies: its exits (the stop, half at 2x, the fade, the clock) sell only into the person's wallet.
+- **DLMM Pro** — pools, positions, limit orders, the grid, launch pools and the Conviction Pool; Meteora's beta<br>`dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n`
+- **Dynamic Bonding Curve** — launches on a curve<br>`dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN`
+- **DAMM v2** — the pool after the curve, and Earn<br>`cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG`
+- **DLMM** — Earn, and the grid where a coin has no DLMM Pro pool<br>`LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo`
+- **Zap, Alpha Vault, Dynamic Fee Sharing and Met Lock** — inside launches and Earn
+
+The SDKs are pinned exactly in `package.json`: `@meteora-ag/dlmm-pro-sdk` 0.1.3, `@meteora-ag/dynamic-bonding-curve-sdk`
+1.5.13 and 2.0.0 side by side, `cp-amm-sdk` 1.5.1, `dlmm` 1.9.14, `alpha-vault` 1.1.16, `dynamic-fee-sharing-sdk` 1.1.0,
+`met-lock-sdk` 1.0.1, `zap-sdk` 1.3.2 and 2.1.0 side by side.
+
+## Proven before mainnet
+
+Every DLMM Pro surface ran first on the program's own binary as deployed on mainnet — read from its programdata
+account and run in a local SVM with mainnet's feature set and rent — through the same engine a person's screen calls.
+Every number the engine said before a signature was held to what the chain then did.
+
+- **The venue** — 353 transactions landed and 58 refused on purpose, 28 by the engine and 30 by the chain:
+  2 026 checks, none off.
+- **Limit orders** — 83 transactions landed and 21 refused on purpose; 25 prices in one signature: 114 checks, none off.
+- **Earn and the agent's care** — 74 transactions, 31 refused on purpose: 332 checks, none off.
+- **The grid** — a whole cycle in five approvals: 30 checks, none off.
+- **Conviction Pool** — the pool, the ladder and its vesting lock: 63 checks, none off; the agent's ladder on a fork of
+  mainnet, with a stolen key refused by the chain itself: 63 more.
+- **Reward for liquidity providers** — a launch with a reward, a provider who earns it and a creator who sees it spent:
+  13 checks, none off.
+
+<details>
+<summary>What the rehearsals covered</summary>
+
+A Token-2022 coin and a launch pool whose fee falls from 50 % to 1 % and opens at a set time; the supply as a one-sided
+position of 45 ranges locked forever; swaps before and after the opening, with the referral; limit-order ladders filled
+and collected; a pool with liquidity mining; a pool that takes its fee in the coin it pays out; a coin with a transfer
+fee of its own; a removal and a compound with trades between their build and their landing; a coin that needs Meteora's
+badge; a swap across more than three tick arrays; a frozen token account. A pool and one locked position of 45 ranges
+took 0.122 SOL of rent and 511 462 compute units. On devnet, earning ran through the engine's own surface and the limit
+orders through the very routes the terminal calls.
+</details>
+
+## Where it is in the code
+
+<details>
+<summary>DLMM Pro — the venue</summary>
+
+All under `lib/core/venues/meteora-dlmm-pro/`; one client per connection in `sdk.server.ts`.
+
+- **Pools** — `pools.server.ts`, `fee.ts`, `activation.ts`
+- **Swap** — `swap.server.ts`: `quoteExactIn`, then `swap` with the minimum from the fresh quote
+- **Positions** — `positions.server.ts`, `shapes.server.ts`, `ticks.ts`: open, add, remove, claim, `compoundFees`, lock
+- **Vesting lock** — `vesting.ts`
+- **Limit orders** — `limit-orders.server.ts`, `orders.ts`, `ladder.ts`
+- **Rewards** — `rewards.server.ts`: set up, fund, claim, withdraw what was not earned
+- **Events** — `events.server.ts`, decoded with the SDK's own coder
+- **Transactions** — `tx.server.ts`, `venue.server.ts`: unsigned version-0 builds that say what they cost
+</details>
+
+<details>
+<summary>The surfaces people use</summary>
+
+- **Pools and pool pages** — `lib/pro-pools/`, `app/api/pro/pools/`, `terminal/pool/`
+- **Earn on DLMM Pro** — `lib/earn-pro/`, `app/api/v1/earn/pro/`, `terminal/earn/`
+- **Limit orders** — `lib/pro-limits/`, `app/api/v1/ladders/`
+- **Grid** — `lib/grid/`, `lib/grid-auto/`, `terminal/bots/Grid.tsx`
+- **Launch into a pool** — `lib/launch-pool/`, `lib/core/launch/dlmm-pro.ts`, `app/api/v1/launch/dlmm-pro/`
+- **Conviction Pool** — `lib/core/launch/conviction.ts`, `lib/launch/conviction.server.ts`, `lib/conviction-auto/`,
+  `terminal/coin/conviction/`
+- **The agent's care** — `lib/care/`, `app/api/cron/agent-care/`, `app/api/cron/agent-ladders/`
+</details>
+
+<details>
+<summary>The curve, DAMM v2 and Earn</summary>
+
+- **Dynamic Bonding Curve** — `lib/core/venues/meteora-dbc/` (`presets.ts`, `launch.server.ts`, `trade.server.ts`,
+  `market.server.ts`, `claim.server.ts`, `receipt.ts`), `lib/launch/`, `app/api/v1/launch/`
+- **DAMM v2** — `lib/core/venues/meteora-damm-v2/`, `lib/launch/holder.server.ts`
+- **DLMM** — `lib/core/venues/meteora-dlmm/`, `lib/liquidity/studio/dlmm.ts`
+- **Earn and Zap** — `lib/liquidity/`, `lib/liquidity/studio/zap.ts`
+- **Alpha Vault, Fee Sharing, Met Lock** — `lib/core/venues/meteora-alpha-vault/`, `lib/core/launch/fee-shares.ts`,
+  `lib/core/launch/creator-lock.ts`
+</details>
 
 ## How to check it
 
-Node 22.18 or later. Counts measured on 19 November 2026, in a fresh clone of this repository.
+Node 22.18 or later, in a fresh clone of this repository.
+
+<details>
+<summary>Run the tests</summary>
 
 ```bash
 npm ci
 
-# 147 pass: DLMM Pro — fee, opening, bins, orders, ladders, ticks, earning, SDK comparison, mainnet pools
+# DLMM Pro: fee, opening, bins, orders, ladders, ticks, vesting, earning, the SDK comparison and mainnet pools
 node --test lib/core/venues/meteora-dlmm-pro/*.test.mjs
-# 72 pass: the DLMM Pro launch, limit orders, earning, the grid and the list of pools, each behind its gate
-node --test lib/launch-pool/*.test.mjs lib/core/launch/dlmm-pro.test.mjs lib/pro-limits/*.test.mjs lib/earn-pro/*.test.mjs lib/grid/*.test.mjs lib/pro-pools/*.test.mjs
-# 61 pass: DBC presets, receipt, market, exit positions, SDK comparison
+# The pools' indexer, the launch into a pool, limit orders, earning and the grid
+node --test lib/pro-pools/*.test.mjs lib/launch-pool/*.test.mjs lib/pro-limits/*.test.mjs lib/earn-pro/*.test.mjs lib/grid/*.test.mjs lib/grid-auto/*.test.mjs
+# The Conviction Pool and its agent
+node --test lib/conviction-auto/*.test.mjs lib/launch/conviction.test.mjs
+# The Dynamic Bonding Curve: presets, receipt, market, exit positions, the SDK comparison
 node --test lib/core/venues/meteora-dbc/*.test.mjs
-# 109 pass, Zap and limit orders included
-node --test lib/liquidity/*.test.mjs lib/liquidity/catalog/*.test.mjs lib/liquidity/studio/*.test.mjs
-# 277 pass: launch rules, ladder, budget, early access, transfer fee, the DLMM Pro launch
+# Launch rules, ladders, budgets, early access, transfer fee
 node --test lib/core/launch/*.test.mjs
-# 296 tests; 3 skip here (they read API examples kept outside)
-node --test lib/launch/*.test.mjs
-# 11 pass: Squads proposal lines are Meteora claims only
-node --test lib/solana/treasury/launch-claims.test.mjs
-# 374 tests; 1 skips here (it reads a document kept outside)
-node --test city/lib/launch/*.test.mjs city/lib/districts/harbor/*.test.mjs
-# 12 pass: the care agent's decisions, policies and failures
+# Earn on DLMM and DAMM v2, Zap and limit orders on DLMM
+node --test lib/liquidity/*.test.mjs lib/liquidity/catalog/*.test.mjs lib/liquidity/studio/*.test.mjs
+# The agent's care for a position
 node --test lib/care/*.test.mjs
-# 16 pass
-node --test lib/agent-control/external/router.test.mjs
 ```
 
-- **SDK comparison kit** (`sdk-compare-kit.mjs`, `sdk-compare.test.mjs`): DBC SDK 1.5.13 and 2.0.0 run side by side
-  on the same mainnet accounts, through a connection that answers only from a fixture and throws on any request it
-  does not know. It proves that constants, enums, address derivations, account decoding, quotes for every curve at
-  every stage, the creator's first-buy cap, the builds of trades, launches, claims and the move to DAMM v2, and the
-  events a receipt reads are identical; the only difference, `createConfig2` for a new config, is bounded by the test.
-- **Fixtures**:
-  - `lib/core/venues/meteora-dbc/fixtures/mainnet-dbc-accounts-2026-10-18.json` — the mainnet accounts of the
-    Classic, Protected, Micro and demo configs, four curves and their mints, as read on 18 October 2026.
-  - `devnet-classic-config.json`, `devnet-classic-creation.json`, `devnet-classic-observation.json` (same folder) —
-    the devnet rehearsal: the config's raw bytes, the creation transaction as read, and the observation of the
-    graduated token with its DAMM v2 pool and two locked exit positions.
-  - `devnet-outside-launch.json` (same folder) — a token opened on the same public config without Ryntra's pool payer:
-    the launch receipt must refuse it.
-  - `lib/liquidity/studio/fixtures/dlmm.tape.json.gz`, `damm-v2.tape.json.gz` — recorded mainnet RPC answers replayed
-    by `lib/liquidity/studio/rpc-cassette.ts`, so the real SDK code decodes, quotes and builds offline.
-  - `lib/liquidity/catalog/fixtures/` and `lib/liquidity/meteora/fixtures/` — pages of Meteora's Data APIs as recorded.
-  - `lib/core/venues/meteora-dlmm-pro/fixtures/mainnet-pools-2026-11-14.json.gz` — every DLMM Pro pool on mainnet as
-    read on 14 November 2026, with the tick arrays a swap of either direction would walk.
-  - `lib/core/venues/meteora-dlmm-pro/fixtures/rehearsal.json.gz` — the rehearsal's state at ten moments and its
-    transactions as a node would return them: what mainnet did not have then (a pool with activation rules and a
-    market-cap fee, limit orders in every state, a reward that runs, a pool priced in SOL). `fixture-kit.mjs` answers a
-    real `Connection` from them and fails on any request it does not know, so the SDK's own code decodes, quotes and
-    builds offline.
+Every command ends with no failures. The indexer's tests that run the database's own functions skip unless
+`RYNTRA_PGLITE_DIR` (a folder whose `node_modules` holds `@electric-sql/pglite`) or `RYNTRA_PRO_POOLS_PG` names a database
+to make; neither ever touches a real one.
 
-## Status, honestly
+The DLMM Pro tests replay the rehearsal's state and recorded mainnet pools through a connection that answers only from a
+fixture and fails on any request it does not know, so the SDK's own code decodes, quotes and builds offline
+(`lib/core/venues/meteora-dlmm-pro/fixtures/`). The DBC SDKs 1.5.13 and 2.0.0 run side by side on the same mainnet
+accounts and must agree (`lib/core/venues/meteora-dbc/sdk-compare.test.mjs`).
+</details>
 
-- **DLMM Pro** is open to people on mainnet since 18 November 2026 — Earn, limit orders, the grid and launches into a
-  pool — each surface behind its own constant and with its own stop for new money ([What holds it open](#what-holds-it-open)).
-  It is Meteora's beta.
-- The launch engine and `/api/v1/launch` run on Solana mainnet since 6 October 2026, on the preset configs Ryntra
-  created as the partner. The executor's cron (`vercel.json`) graduates curves and, where its stops allow, runs the
-  liquidity ladder. Launch on mainnet is one constant in `city/lib/launch/gate.ts`.
-- Earn on Meteora DLMM and DAMM v2 pools is open on mainnet: adding, withdrawing and claiming (the actions' own gate —
-  closed, one wallet first, or open — in `lib/liquidity/studio/gate.ts`).
-- A creator claims their share of the curve's fees with one signature since 3 November 2026; on 4 November 2026 Ryntra's
-  partner share was claimed through the same path from the partner's Squads multisig (`RYNTRA_LAUNCH_CLAIMS_V2` in
-  `lib/launch/config.server.ts`).
-- Behind a deployment's switches: Advanced and Community configs, the Token-2022 transfer fee and extra pair
-  currencies (`lib/launch/config.server.ts`). Early access is allowed on mainnet by a constant in
-  `lib/launch/early-access.server.ts`, within the bounds a deployment sets. A transfer-hook preset is defined, but
-  `buildConfig` refuses it until its rule program passes an independent security review.
-- The care agent for DLMM and DAMM v2 runs behind its own switches (`RYNTRA_AGENT_CARE`, `NEXT_PUBLIC_RYNTRA_AGENT_CARE`);
-  the cron is `/api/cron/agent-care`. Its paths are proven on devnet and on a mainnet fork.
-- DBC SDK 1.5.13 is the default; `RYNTRA_DBC_SDK=2` moves every client call to 2.0.0, and removing it rolls back.
+## Status
+
+All on Solana mainnet:
+
+- **DLMM Pro** — pools, positions, limit orders, the grid and launches into a pool: open to everyone since
+  18 November 2026, in Meteora's beta.
+- **Reward for liquidity providers**, the **Conviction Pool** and the agent that places it, and the **grid by itself**:
+  open since 27 November 2026.
+- **Launches on the Dynamic Bonding Curve** and graduation to DAMM v2: live since 6 October 2026.
+- **Earn on DLMM and DAMM v2**, with Zap: open.
+- **The agent that looks after a DLMM or DAMM v2 position**: behind its own switch, proven on devnet and on a fork of
+  mainnet.
+
+Each money surface sits behind its own constant in code and has a stop for new money; taking money out always stays open.

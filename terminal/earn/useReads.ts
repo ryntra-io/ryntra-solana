@@ -14,6 +14,7 @@ import { useProPier } from '../../city/lib/earn/pro-store.ts';
 import { useSaver } from '../../city/lib/earn/saver-store.ts';
 import { useEarnData } from '../../city/lib/earn/store.ts';
 import { useWallet } from '../../city/lib/trade/wallet.ts';
+import { engineEntriesOf, handDeviceEntries, refreshEngineEntries, useEngineEntries, type EntryAsk } from './entries.ts';
 import { ledgersOf, useLedgerTurn, watchLedger } from './ledger.ts';
 import { mayAdd } from './ticket.ts';
 import { poolRows, positionRows, proPoolRows, stakeRows, totals, venueSolUsd, type PoolRow, type PositionRow, type StakeRow } from './rows.ts';
@@ -127,6 +128,8 @@ export function useRefreshAfter(landed: boolean, owner: string | null): void {
       setTimeout(() => {
         if (EARN_OPEN) void useEarnData.getState().loadPositions(owner);
         void useProPier.getState().loadBoats(owner, true);
+        // What the action did to what went in, read from the chain again.
+        refreshEngineEntries(owner);
       }, ms),
     );
     return () => timers.forEach(clearTimeout);
@@ -165,6 +168,26 @@ export type EarnFigures = Readonly<{
 }>;
 
 const NO_MARKETS = {} as const;
+const NO_BOATS: readonly ProBoat[] = [];
+const NO_VIEWS: readonly PositionView[] = [];
+
+/**
+ * What the engine is asked of the wallet's positions: its DLMM Pro positions with something in them, and its
+ * DLMM positions. Their entries come from the chain; the device's own stay the spare.
+ */
+export function useEntryAsk(owner: string | null, boats: readonly ProBoat[], views: readonly PositionView[]): number {
+  const ask = useMemo<EntryAsk>(() => ({ pro: boats.filter((boat) => !boat.empty).map((boat) => ({ nftMint: boat.nftMint, pool: boat.pool })), dlmm: views.filter((view) => view.kind === 'dlmm').map((view) => view.address) }), [boats, views]);
+  const turn = useEngineEntries(owner, ask);
+  const ledgerTurn = useLedgerTurn();
+  // Where the engine knows nothing of a position this device kept an entry for — or keeps this device's word on it, and
+  // the entry here moved since — the device hands it over: by the wallet's proof the browser already holds,
+  // never a new signature.
+  useEffect(() => {
+    if (!owner || turn === 0) return;
+    void handDeviceEntries(owner, engineEntriesOf(owner), ledgersOf(owner), entriesOf(owner));
+  }, [owner, turn, ledgerTurn]);
+  return turn;
+}
 
 /** Everything the screen draws, from the stores the reads above fill. */
 export function useEarnFigures(owner: string | null): EarnFigures {
@@ -180,6 +203,9 @@ export function useEarnFigures(owner: string | null): EarnFigures {
   useEffect(() => watchLedger(), []);
   const holdings = useWallet((st) => st.holdings);
   const holdingsRead = useWallet((st) => st.holdingsRead);
+  const askBoats = owner && proBoatsFor?.owner === owner && proBoatsFor.value.status === 'ready' ? proBoatsFor.value.value : NO_BOATS;
+  const askViews = owner && positions?.owner === owner && positions.value.status === 'ready' ? positions.value.value : NO_VIEWS;
+  const engineTurn = useEntryAsk(owner, askBoats, askViews);
 
   return useMemo(() => {
     const pools = piers.status === 'ready' ? piers.value.pools : [];
@@ -217,7 +243,7 @@ export function useEarnFigures(owner: string | null): EarnFigures {
     const markets = lend ? lend.markets : NO_MARKETS;
     const proBoats = owner && proAll.length && proBoatsFor?.owner === owner && proBoatsFor.value.status === 'ready' ? proBoatsFor.value.value : [];
     const entries = owner && typeof window !== 'undefined' ? entriesOf(owner) : new Map();
-    const table = positionRows({ views, entries, staked, lent, markets, proBoats, proPiers: proAll, solPriceUsd, ledgers: ledgersOf(owner) });
+    const table = positionRows({ views, entries, staked, lent, markets, proBoats, proPiers: proAll, solPriceUsd, ledgers: ledgersOf(owner), engine: engineEntriesOf(owner) });
 
     const viewsRead = positions?.owner === owner ? positions.value.status : 'loading';
     const positionsRead: EarnFigures['positionsRead'] = !owner
@@ -231,7 +257,7 @@ export function useEarnFigures(owner: string | null): EarnFigures {
             : 'reading';
     const sums = totals(table);
     return { pools: rows, poolsRead, stakes, yieldRead, lendRate, addOpen, paused, exitOpen, lendOpen, positions: table, positionsRead, working: sums.workingUsd, earned: sums.earnedUsd, solPriceUsd, views, staked, lent, markets, proPiers, proAll, proBoats };
-    // `ledgerTurn` — an entry of a DLMM Pro position moved: the result is read again.
+    // `ledgerTurn` — an entry of a DLMM Pro position moved; `engineTurn` — the engine read what went in: the result is read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [piers, feed, positions, lots, states, surface, proList, proBoatsFor, holdings, holdingsRead, owner, ledgerTurn]);
+  }, [piers, feed, positions, lots, states, surface, proList, proBoatsFor, holdings, holdingsRead, owner, ledgerTurn, engineTurn]);
 }

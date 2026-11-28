@@ -6,8 +6,9 @@
  *
  * What the SDK bundle in this build can do decides two things, read once (`abilities`): a transfer to up to 15 people
  * needs `buildMultiTransferTransaction`, a merge needs `buildMergeTransaction` (and, the first time, turning merging on
- * with `buildSetMergeEncryptionTransaction`). The bundle of 18.11 exports neither — then each person is a transfer of
- * their own and a balance in too many parts cannot be merged here; the plan says so before anything is signed.
+ * with `buildSetMergeEncryptionTransaction`). The bundle exports all three; a build without
+ * them pays each person in a transfer of their own, charges no fee and cannot merge — the plan says so before anything
+ * is signed.
  */
 
 import { passGate, submit, sync, type Book, type Ctx, type Landed, type PrivateSigner } from '../flows.ts';

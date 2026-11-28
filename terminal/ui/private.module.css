@@ -1,36 +1,206 @@
-/* The kit's private parts: the toggle «Public ⇄ Private», the band «others see» and the ring's counter. The
+/* The kit's private parts: the header's switch «Private», the band «others see» and the ring's counter. The
    language of the private mode is violet and lilac — a hidden cell is lilac, a seen one soft; amber stays the screen's
    one action. Square, as every panel and table of the terminal; the switch's round track is the kit's own `.switch`. */
 
-/* ── the toggle: two words and the switch between them, one control ───── */
+/* ── the header's switch: one glass capsule, the shield and its word, and the «i» ── */
 
-.toggle {
+.capsuleWrap {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 4px;
-  font-family: var(--ui);
-  font-size: var(--type-small);
-  font-weight: 600;
+  gap: 8px;
+}
+
+/* A screen without a private path: one quiet mark before the capsule — the eye of «seen», its word, no frame, no ground;
+   its own line behind it. It comes in softly, a second after the screen, so a ticket that turns out private (a stock's,
+   once its facts are read) never makes it blink. */
+.here {
+  display: inline-flex;
+  animation: hereIn 0.3s ease-out 1s both;
+}
+
+.here [data-info] {
+  height: 44px;
+  padding: 0 8px;
+  font-weight: 500;
   color: var(--dim);
-  white-space: nowrap;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-ctl);
-  cursor: pointer;
+  border-color: transparent;
 }
 
-.toggleWord {
-  transition: color 0.15s;
-}
-
-.toggle:hover .toggleWord:not(.toggleNow) {
+.here [data-info]:hover,
+.here [data-info][aria-expanded='true'] {
   color: var(--soft);
 }
 
-.toggleNow {
+@keyframes hereIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.capsule {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  background: color-mix(in srgb, var(--ice) 2%, transparent);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-ctl);
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.25s;
+}
+
+.shield {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 12px 0 10px;
+  font-family: var(--ui);
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.shield:hover {
   color: var(--ice);
+}
+
+.shieldMark {
+  color: var(--dim);
+  transition: color 0.2s, fill 0.2s;
+}
+
+.shield:hover .shieldMark {
+  color: var(--soft);
+}
+
+/* A phone's «Public here»: a small eye on the shield's corner (a desk has the mark with its word instead). */
+.hereBadge {
+  display: none;
+}
+
+.capsuleRule {
+  width: 1px;
+  height: 20px;
+  background: var(--glass-edge);
+  transition: background-color 0.2s;
+}
+
+/* The «i» inside the capsule: the capsule is its frame. */
+.capsuleInfo {
+  display: inline-flex;
+  padding: 0 8px 0 6px;
+}
+
+.capsuleInfo [data-info] {
+  border-color: transparent;
+}
+
+.hides {
+  display: block;
+}
+
+/* A phone's moment: the line under the shield when private turns on (`role=status`), then gone. */
+.told {
+  animation: hereIn 0.2s ease-out both;
+}
+
+/* Lit: violet glass, a violet edge and a soft glow under it; the shield lilac. The header's own capsule is lit by the
+   root's mark — from the first paint —, a stand's by its own state. */
+.capsule[data-on]:not([data-live]),
+:global(html[data-private]) .capsule[data-live] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--violet) 22%, transparent), color-mix(in srgb, var(--violet) 8%, transparent));
+  border-color: var(--edge);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--lilac) 16%, transparent), 0 6px 24px color-mix(in srgb, var(--violet) 24%, transparent);
+}
+
+.capsule[data-on]:not([data-live]) .shield,
+:global(html[data-private]) .capsule[data-live] .shield {
+  color: var(--ice);
+}
+
+.capsule[data-on]:not([data-live]) .shieldMark,
+:global(html[data-private]) .capsule[data-live] .shieldMark {
+  color: var(--lilac);
+  fill: color-mix(in srgb, var(--lilac) 20%, transparent);
+}
+
+.capsule[data-on]:not([data-live]) .capsuleRule,
+:global(html[data-private]) .capsule[data-live] .capsuleRule {
+  background: var(--edge-soft);
+}
+
+/* A phone's header: the shield alone on a finger's square — its word is the switch's name, its line shows
+   under it when private turns on —, and «Public here» an eye on its corner: the header fits 360 px with the home page's
+   «Connect» beside it. */
+@media (max-width: 767px) {
+  .here,
+  .capsuleRule,
+  .capsuleInfo {
+    display: none;
+  }
+
+  .shield {
+    justify-content: center;
+    width: 42px;
+    padding: 0;
+  }
+
+  .shieldWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hereBadge {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--soft);
+    background: var(--panel-up);
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+    animation: hereIn 0.3s ease-out 1s both;
+  }
+
+  .hereBadge svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* The line under the header stands across the phone, under the header's strip — never past its edge. */
+  .capsuleWrap .told {
+    position: fixed;
+    top: 72px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .here,
+  .hereBadge {
+    animation: none;
+  }
 }
 
 /* ── the band: who, to whom, what, how much — seen or hidden ───────────── */
@@ -289,6 +459,33 @@
   background: var(--panel-up);
   border: 1px solid var(--glass-edge);
   border-radius: 0;
+}
+
+
+/* Always the whole width, so its «i» stands at the right edge and opens inside the panel. */
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  min-width: 0;
+  font-size: var(--type-small);
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.keysWord {
+  min-width: 0;
+}
+
+.keysWhy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 280px;
+  font-size: var(--type-small);
+  color: var(--ice);
 }
 
 /* ── a narrow band — a phone, the side column of an action page: two by two ── */

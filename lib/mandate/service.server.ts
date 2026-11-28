@@ -15,30 +15,42 @@
  * The chain is asked first, every time: an endpoint that is not the gate's network builds, relays and trades nothing.
  */
 
-import { Connection, PublicKey, VersionedTransaction } from "@solana/web3.js";
+import { Connection, PublicKey, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
 
 import { ATTRIBUTION_REGISTRY } from "../attribution/registry.ts";
 import { resolveEndpoint } from "../solana/rpc.ts";
 import { ed25519Valid } from "../solana/limits/trigger-tx.ts";
 import { onDevnet } from "../bots/ladder/connection.server.ts";
-import { fits, planEnable, planStopAndWithdraw, planWithdrawHeld, tokenAccountOf, unsignedTransaction, type HeldBalance, type Mandate } from "./human.ts";
+import { fits, planEnable, planIncomeWithdraw, planStop, planWithdraw, planWithdrawHeld, planWithdrawPart, tokenAccountOf, unsignedTransaction, type HeldBalance, type IncomeHoldings, type Mandate } from "./human.ts";
+import { RING_PROGRAM_ID, RING_SOL_INTERFACE, incomeAccountOf, incomeTermsOf, incomeVaultOf, ringCoinVault, userRecordOf, type IncomeTerms } from "./income.ts";
 import type { SideFacts } from "../core/fee-policy.ts";
 import { pairFeeBps } from "./fee-rates.ts";
-import { NATIVE_MINT, TOKEN_PROGRAM_ID, readPolicyHead, readProgramConfig, readSettings, ssaAddress, SSA_PROGRAM_ID } from "./ssa.ts";
+import { NATIVE_MINT, TOKEN_PROGRAM_ID, readPolicyHead, readProgramConfig, readSettings, settingsSyncInstruction, ssaAddress, SSA_PROGRAM_ID } from "./ssa.ts";
 import { readShelfCoin, stocksOf, type StockShelf } from "./stocks.server.ts";
 import { EXTENSION, TOKEN_2022_PROGRAM_ID, USDC_MINTS, isTokenProgram, mintExtensions, pausedNow, readCoin, type Coin } from "./token-2022.ts";
 import { agentNetworkOf, budgetFund, budgetRefusal, type AgentBudget } from "./budget.ts";
 import { heldIn } from "./result.ts";
 import { heldAccountOf, heldDailyMax, proceedsAccountOf } from "./terms.ts";
 import { NO_TIDY, tidyIsEmpty, withTidy, type Tidy } from "./tidy.ts";
+import { names, selfShareOf, sharedAccountAtStop, vaultNeighbours, type BooksOf, type Neighbours } from "./shared-vault.server.ts";
 import { getGuardRuntime } from "../guard/runtime.ts";
 import type { GuardStore } from "../guard/store.ts";
 import { storeScreen, type CoinOrigin } from "./ryntra-coins.server.ts";
-import { rememberHeldDaily } from "./book.server.ts";
+import { mandateOf, readEntry, rememberHeldDaily } from "./book.server.ts";
+import { termsRefusal } from "./terms.ts";
 
 export const MANDATE_ENV = "RYNTRA_AGENT_MANDATE";
 export const MANDATE_POOL_ENV = "RYNTRA_AGENT_MANDATE_POOL";
 export const MANDATE_AGENT_ENV = "RYNTRA_AGENT_MANDATE_AGENT";
+/**
+ * Her income into her private balance by itself: `devnet` opens it on devnet.
+ * A mandate written with it keeps working on its own records (`./book.server.ts` `mandateOf`); only new ones need it.
+ */
+export const MANDATE_INCOME_ENV = "RYNTRA_AGENT_INCOME_PRIVATE";
+
+export function incomeOpen(network: "devnet" | "mainnet", env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return network === "devnet" && env[MANDATE_INCOME_ENV]?.trim() === "devnet";
+}
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -126,6 +138,12 @@ export type MandateRecord = Readonly<{
   held?: string;
   heldProgram?: string;
   heldDaily?: string;
+  /**
+   * The income policy and her private address's owner hash (hex) it pins — her income goes into her private
+   * balance by itself. The income vault is the smart account's vault `INCOME_VAULT_INDEX` (`./income.ts`); the view tag is her wallet.
+   */
+  incomePolicy?: string;
+  incomeHash?: string;
 }>;
 
 export const recordOf = (mandate: Mandate): MandateRecord => ({
@@ -145,10 +163,14 @@ export const recordOf = (mandate: Mandate): MandateRecord => ({
         heldDaily: mandate.terms.heldCoin.dailyMax.toString(),
       }
     : {}),
+  ...(mandate.incomePolicy && mandate.terms.income ? { incomePolicy: mandate.incomePolicy.toBase58(), incomeHash: Buffer.from(mandate.terms.income.ownerHash).toString("hex") } : {}),
 });
 
 /** `fundLamports` — what the signature moves into her vault; `networkLamports` — what it gives the agent for its fees. */
-export type ReviewResult = Readonly<{ ok: true; record: MandateRecord; transactions: readonly string[]; fundLamports: string; networkLamports?: string }> | Readonly<{ ok: false; code: string; reason: string }>;
+/** `incomeSkipped` — she asked for her income to go private and the budget is written without it: why. */
+export type ReviewResult =
+  | Readonly<{ ok: true; record: MandateRecord; transactions: readonly string[]; fundLamports: string; networkLamports?: string; incomeSkipped?: string; keptLamports?: string; keptOwnLamports?: string; homeWrapped?: true }>
+  | Readonly<{ ok: false; code: string; reason: string }>;
 
 /**
  * The chain's clock, in seconds, at its newest confirmed slot — or null when the node cannot say. A node often has no
@@ -241,7 +263,7 @@ export async function coinForBudget(
  * the agent would refuse at its buys is refused here, before a signature (`coinForBudget`).
  */
 export async function reviewEnable(
-  input: Readonly<{ owner: string; budget: AgentBudget; smartAccount?: string | null; coin?: string | null; exit?: boolean }>,
+  input: Readonly<{ owner: string; budget: AgentBudget; smartAccount?: string | null; coin?: string | null; exit?: boolean; income?: boolean }>,
   gate: Extract<MandateGate, { open: true }>,
   connection: Connection = mandateConnection(gate.network),
   dependencies: Readonly<{
@@ -250,6 +272,8 @@ export async function reviewEnable(
     dayCoins?: DayCoins;
     /** Where the coin's day limit read here is kept for the book to check at joining (`./book.server.ts` `heldDailyKnown`). */
     remember?: (ticket: Readonly<{ policy: string; heldDaily: string }>) => Promise<void>;
+    /** The environment the income switch is read from (`incomeOpen`). */
+    env?: Readonly<Record<string, string | undefined>>;
   }> &
     BuyDependencies = {},
 ): Promise<ReviewResult> {
@@ -311,11 +335,27 @@ export async function reviewEnable(
     if (coins === null || coins <= 0n) return { ok: false, code: "UNAVAILABLE", reason: "The coin's price is not readable." };
     dailyMax = heldDailyMax(coins);
   }
+  /*
+   * Her income into her private balance by itself — her private address read from the chain, never from her
+   * request. Where the switch is closed (every mainnet), where her wallet has no private balance or the ring does not take
+   * the coin, the budget is the one it always was: asking changes nothing there.
+   */
+  let income: IncomeTerms | null = null;
+  let incomeSkipped: string | undefined;
+  if (input.income && incomeOpen(gate.network, dependencies.env)) {
+    const settings = account.kind === "present" ? account.settings : ssaAddress.settings(account.config.smartAccountIndex + 1n);
+    /* A bot that keeps its coin brings her only a sale's SOL: the ring need not take its coin. */
+    const answer = await incomeTermsFor(connection, { owner, settings, coin: input.exit ? null : { mint: receive, program: receiveProgram } });
+    if ("refusal" in answer && answer.refusal.code === "UNAVAILABLE") return answer.refusal;
+    if ("income" in answer) income = answer.income;
+    else incomeSkipped = answer.refusal.reason;
+  } else if (input.income) incomeSkipped = "Income into the private balance by itself is not open here.";
   let plan;
   try {
     plan = planEnable({
       cluster: gate.network,
       terms: {
+        ...(income ? { income } : {}),
         human: owner,
         agent: gate.agent,
         budgetMint: NATIVE_MINT,
@@ -353,7 +393,132 @@ export async function reviewEnable(
     transactions: plan.transactions.map((instructions) => toBase64(unsignedTransaction(owner, instructions, blockhash))),
     fundLamports: fund.toString(),
     networkLamports: network.toString(),
+    ...(incomeSkipped ? { incomeSkipped } : {}),
   };
+}
+
+/**
+ * A bot already at work, its income into her private balance from now on: one approval. Its policies are
+ * removed and written again — the same caps, the same end, the same coin — with the income vault as their payee, and the
+ * income policy beside them. The budget stays where it is: nothing moves into or out of her vault. The answer's record is
+ * the bot's new one; `carryIncome` (`./book.server.ts`) moves the agent's book to it once the approval landed.
+ */
+export async function reviewIncome(
+  input: Readonly<{ owner: string; policy: string }>,
+  gate: Extract<MandateGate, { open: true }>,
+  connection: Connection,
+  deps: Readonly<{ store: GuardStore; env?: Readonly<Record<string, string | undefined>> }>,
+): Promise<ReviewResult> {
+  if (!incomeOpen(gate.network, deps.env)) return { ok: false, code: "NOT_HERE", reason: "Income into the private balance by itself is not open here." };
+  if (!(await onNetwork(connection, gate.network))) return notNetwork(gate.network);
+  const owner = addressOf(input.owner);
+  if (!owner || !addressOf(input.policy)) return { ok: false, code: "VALIDATION_ERROR", reason: "Not addresses." };
+  const entry = await readEntry(deps.store, input.policy, gate.network).catch(() => null);
+  if (!entry || entry.record.owner !== input.owner) return { ok: false, code: "NOT_FOUND", reason: "The agent does not work for this budget." };
+  if (entry.record.incomePolicy) return { ok: false, code: "ALREADY", reason: "Its income goes into the private balance already." };
+  if (entry.status !== "working" && entry.status !== "paused") return { ok: false, code: "REFUSED", reason: "The agent is not at work for this budget." };
+  const mandate = mandateOf(entry, gate);
+  const [settingsInfo, mintInfo] = await connection.getMultipleAccountsInfo([mandate.settings, new PublicKey(entry.receiveMint)], "confirmed");
+  if (!settingsInfo || !settingsInfo.owner.equals(SSA_PROGRAM_ID) || !mintInfo) return { ok: false, code: "UNAVAILABLE", reason: "The smart account is not readable." };
+  const coin = { mint: new PublicKey(entry.receiveMint), program: mintInfo.owner };
+  const answer = await incomeTermsFor(connection, { owner, settings: mandate.settings, coin });
+  if ("refusal" in answer) return answer.refusal;
+  const terms = { ...mandate.terms, income: answer.income };
+  const now = BigInt((await chainSeconds(connection)) ?? Math.floor(Date.now() / 1000));
+  const wrong = termsRefusal(terms, now);
+  if (wrong) return { ok: false, code: "REFUSED", reason: sentence(wrong) };
+  let plan;
+  try {
+    plan = planEnable({ cluster: gate.network, terms, account: { kind: "present", settings: mandate.settings, state: readSettings(settingsInfo.data) }, fund: 0n, nowSeconds: now, receiveMints: [coin], agentFeeLamports: 0n });
+  } catch (error) {
+    return { ok: false, code: "REFUSED", reason: error instanceof Error ? error.message : "The mandate is not written." };
+  }
+  /* Her old rules go first, in the same approval: from the next block only the new ones stand. */
+  const stop = planStop(mandate);
+  const [first, ...rest] = plan.transactions;
+  const transactions = first && fits(owner, [...stop, ...first]) ? [[...stop, ...first], ...rest] : [stop, ...plan.transactions];
+  const { blockhash } = await connection.getLatestBlockhash("confirmed");
+  return { ok: true, record: recordOf(plan.mandate), transactions: transactions.map((instructions) => toBase64(unsignedTransaction(owner, instructions, blockhash))), fundLamports: "0", networkLamports: "0" };
+}
+
+/**
+ * Her income terms, read from the chain: her record in the ring's registry (no record — no private balance to
+ * put income in), and the ring's vault of the coin the agent buys for her (the income policy cannot open one — the ring
+ * must already take the coin). Only coins of Token: the ring's Token-2022 rules are its own to change.
+ */
+export async function incomeTermsFor(
+  connection: Pick<Connection, "getMultipleAccountsInfo">,
+  input: Readonly<{ owner: PublicKey; settings: PublicKey; coin: Readonly<{ mint: PublicKey; program: PublicKey }> | null }>,
+): Promise<Readonly<{ income: IncomeTerms }> | Readonly<{ refusal: Readonly<{ ok: false; code: string; reason: string }> }>> {
+  /* `coin` null — only SOL is income (a bot that keeps its coin brings her a sale's SOL): the ring takes SOL as it is. */
+  if (input.coin && !input.coin.program.equals(TOKEN_PROGRAM_ID)) return { refusal: { ok: false, code: "REFUSED", reason: "This coin does not go into the private balance by itself yet." } };
+  const [record, coinVault] = await connection
+    .getMultipleAccountsInfo([userRecordOf(input.owner), input.coin ? ringCoinVault(input.coin.mint).address : RING_SOL_INTERFACE], "confirmed")
+    .catch(() => [undefined, undefined]);
+  if (record === undefined) return { refusal: { ok: false, code: "UNAVAILABLE", reason: "The private balance is not readable." } };
+  const income = incomeTermsOf({ settings: input.settings, owner: input.owner, record: record ? Uint8Array.from(record.data) : undefined });
+  if (!income) return { refusal: { ok: false, code: "NO_PRIVATE_BALANCE", reason: "Turn on your private balance first." } };
+  if (!coinVault) return { refusal: { ok: false, code: "REFUSED", reason: "The private balance does not take this coin yet." } };
+  return { income };
+}
+
+/**
+ * Whether a policy account is an income policy of this smart account — its own head, the ring's program and the
+ * income vault's wrapped SOL named. A sale's policy names that account too (its money lands there), never the ring.
+ */
+function isIncomePolicy(info: Readonly<{ owner: PublicKey; data: Uint8Array }> | null | undefined, settings: PublicKey, at: PublicKey): boolean {
+  if (!info || !info.owner.equals(SSA_PROGRAM_ID)) return false;
+  try {
+    const head = readPolicyHead(info.data);
+    return head.settings.equals(settings) && ssaAddress.policy(settings, head.seed).equals(at) && carries(info.data, RING_PROGRAM_ID) && carries(info.data, incomeAccountOf(incomeVaultOf(settings), NATIVE_MINT));
+  } catch {
+    return false;
+  }
+}
+
+/** The most policies of one account her stop looks through for another income policy. */
+const POLICIES_LOOKED_AT = 300;
+
+/**
+ * Her income at her stop: the income policy `named` (verified on chain), and what the income vault holds — only
+ * when no other income policy of her account still stands (every bot of one smart account shares the income vault: emptying
+ * it under a running bot would stop that bot's deposits). What comes home is only what moves safely: accounts of Token (no
+ * Token-2022 — a transfer hook is the coin's own program), not frozen, at their canonical address. Null — nothing to do.
+ */
+export async function incomeAtStop(
+  connection: Pick<Connection, "getMultipleAccountsInfo" | "getTokenAccountsByOwner">,
+  settings: PublicKey,
+  named: PublicKey | null,
+): Promise<Readonly<{ policy: PublicKey | null; holdings: IncomeHoldings | null }> | null> {
+  const vault = incomeVaultOf(settings);
+  const wrapped = incomeAccountOf(vault, NATIVE_MINT);
+  const [policyInfo, vaultInfo, wrappedInfo, settingsInfo] = await connection.getMultipleAccountsInfo([named ?? PublicKey.default, vault, wrapped, settings], "confirmed");
+  const policy = named && isIncomePolicy(policyInfo, settings, named) ? named : null;
+  /* Another income policy standing on the account: the vault stays as it is. */
+  const counter = settingsInfo && settingsInfo.owner.equals(SSA_PROGRAM_ID) ? (readSettings(settingsInfo.data).policySeed ?? 0n) : 0n;
+  const seeds = Array.from({ length: Math.min(Number(counter), POLICIES_LOOKED_AT) }, (_, at) => counter - BigInt(at)).filter((seed) => seed >= 1n);
+  const addresses = seeds.map((seed) => ssaAddress.policy(settings, seed)).filter((at) => !named || !at.equals(named));
+  for (let at = 0; at < addresses.length; at += 100) {
+    const part = addresses.slice(at, at + 100);
+    const infos = await connection.getMultipleAccountsInfo(part, "confirmed");
+    if (infos.some((info, index) => isIncomePolicy(info, settings, part[index]!))) return policy ? { policy, holdings: null } : null;
+  }
+  const found: { mint: PublicKey; program: PublicKey; balance: bigint }[] = [];
+  const { value } = await connection.getTokenAccountsByOwner(vault, { programId: TOKEN_PROGRAM_ID }, "confirmed");
+  for (const entry of value) {
+    const data = Uint8Array.from(entry.account.data);
+    /* An account of Token: mint 0..32, owner 32..64, amount 64..72, state at 108 (2 — frozen). */
+    if (data.length < 165 || entry.pubkey.equals(wrapped) || data[108] === 2) continue;
+    const mint = new PublicKey(data.subarray(0, 32));
+    if (!entry.pubkey.equals(incomeAccountOf(vault, mint, TOKEN_PROGRAM_ID))) continue;
+    found.push({ mint, program: TOKEN_PROGRAM_ID, balance: heldIn(data) });
+  }
+  const mints = found.length ? await connection.getMultipleAccountsInfo(found.map((coin) => coin.mint), "confirmed") : [];
+  const coins = found.map((coin, at) => ({ ...coin, decimals: mints[at] && mints[at]!.data.length > 44 ? mints[at]!.data[44]! : 0 }));
+  /* Lamports sent to the closed wrapped account's address make a system account there: only a Token account is closed. */
+  const holdings: IncomeHoldings = { coins, wrapped: Boolean(wrappedInfo && wrappedInfo.owner.equals(TOKEN_PROGRAM_ID) && wrappedInfo.data.length === 165), lamports: BigInt(vaultInfo?.lamports ?? 0) };
+  if (!policy && !coins.length && !holdings.wrapped && holdings.lamports === 0n) return null;
+  return { policy, holdings };
 }
 
 /**
@@ -423,7 +588,8 @@ async function keptSaleOf(
   }
   if (!head.settings.equals(settings) || !ssaAddress.policy(settings, head.seed).equals(place) || head.seed < 2n || !ssaAddress.policy(settings, head.seed - 1n).equals(input.policy)) return null;
   if (head.signers.length !== 1 || !head.signers[0]!.key.equals(agent)) return null;
-  if (!carries(info.data, proceedsAccountOf({ human: input.owner, budgetMint: NATIVE_MINT }))) return null;
+  /* A sale's money lands in her wallet — or, her income going private, in the income vault of the same account. */
+  if (!carries(info.data, proceedsAccountOf({ human: input.owner, budgetMint: NATIVE_MINT })) && !carries(info.data, incomeAccountOf(incomeVaultOf(settings), NATIVE_MINT))) return null;
   const names = (coin: PublicKey) => carries(info.data, coin) && (!buy || carries(buy.data, coin));
   if (word && names(heldAccountOf(vault, word.held))) return { policy: place, held: word.held };
   /* The book silent: only with the buy's policy standing — the vault's account of a coin both policies name. */
@@ -512,7 +678,7 @@ async function keptBalance(connection: Pick<Connection, "getMultipleAccountsInfo
  * no sale of the agent's own on chain or in the book gets the very transaction it got before.
  */
 export async function reviewStop(
-  input: Readonly<{ owner: string; settings: string; policy: string }>,
+  input: Readonly<{ owner: string; settings: string; policy: string; incomePolicy?: string | null }>,
   network: MandateNetwork = "devnet",
   connection: Connection = mandateConnection(network),
   deps: Readonly<{
@@ -521,6 +687,8 @@ export async function reviewStop(
     agent?: PublicKey;
     /** Told once her stop's transaction is built for an agent with its own sale (`./exit.server.ts` `askedStop`): the agent holds its sales but her stop's. */
     asked?: (policy: PublicKey) => Promise<void>;
+    /** The agent's book of every budget on the shared account (`./shared-vault.server.ts` `agentBooks`); absent — nothing of a shared account comes home. */
+    books?: BooksOf;
   }> = {},
 ): Promise<ReviewResult> {
   if (!(await onNetwork(connection, network))) return notNetwork(network);
@@ -529,7 +697,8 @@ export async function reviewStop(
   const policy = addressOf(input.policy);
   if (!owner || !settings || !policy) return { ok: false, code: "VALIDATION_ERROR", reason: "Not addresses." };
   const settingsInfo = await connection.getAccountInfo(settings);
-  if (!settingsInfo || !settingsInfo.owner.equals(SSA_PROGRAM_ID) || !readSettings(settingsInfo.data).signers.some((signer) => signer.key.equals(owner))) {
+  const state = settingsInfo && settingsInfo.owner.equals(SSA_PROGRAM_ID) ? readSettings(settingsInfo.data) : null;
+  if (!state || !state.signers.some((signer) => signer.key.equals(owner))) {
     return { ok: false, code: "REFUSED", reason: "Not the person's smart account." };
   }
   const vault = ssaAddress.vault(settings, 0);
@@ -558,34 +727,132 @@ export async function reviewStop(
     budgetAccount,
     ...(live[1] ? { salePolicy: live[1] } : {}),
   };
-  const all = planStopAndWithdraw(mandate, balance ?? 0n);
-  const base = [...(live.length ? all.slice(0, 1) : []), ...(balance !== null ? all.slice(1) : [])];
-  /* The coin the agent kept: the sale's own, or — its policy gone already — the coin the book names. */
+  const named = network === "devnet" ? addressOf(input.incomePolicy ?? undefined) : null;
+  const read = deps.tidy ? await deps.tidy({ owner, settings, vault, policy }).catch(() => NO_TIDY) : NO_TIDY;
+  /*
+   * Every other budget of her smart account lives on the same vault — its policies that still stand, but those
+   * this stop removes. An account one of them names stays as it is; the budget's account stays open, and only what the
+   * other budgets do not count on comes home — less what this budget may still spend before her stop lands. A stop that
+   * does not see them is not built; their books not read, the rules still go and the money stays (`keptLamports`). A
+   * budget alone on its account reads no book: its stop is the one it always was.
+   */
+  let neighbours: Neighbours;
+  try {
+    neighbours = await vaultNeighbours(connection, settings, state, [policy, ...live, ...read.policies, ...(named ? [named] : [])]);
+  } catch {
+    return { ok: false, code: "UNAVAILABLE", reason: "The smart account's policies are not readable." };
+  }
+  const books = deps.books;
+  const self = async () => (books ? selfShareOf(policyLive ? await books({ owner, settings, account: budgetAccount, policy }) : null, policyLive) : null);
+  const budgetShare = balance === null ? null : await sharedAccountAtStop({ neighbours, owner, settings, account: budgetAccount, mint: NATIVE_MINT, balance, self }, books);
+  /* Her own wrapped SOL is closed into her wallet only while no other budget's sale pays into it. */
+  const unwrapFree = !names(neighbours, tokenAccountOf(owner, NATIVE_MINT));
+  const unwrapped = Boolean(budgetShare?.shared && budgetShare.home > 0n && unwrapFree);
+  const withdraw = !budgetShare ? [] : budgetShare.shared ? planWithdrawPart(mandate, budgetShare.home, { unwrap: unwrapFree }) : planWithdraw(mandate, budgetShare.home);
+  const base = [...(live.length ? planStop(mandate) : []), ...withdraw];
+  /* The coin the agent kept: the sale's own, or — its policy gone already — the coin the book names; never one another budget lives on. */
   const kept = sale?.held ?? word?.held ?? null;
-  const home = kept ? await keptBalance(connection, vault, kept) : null;
+  const keptFree = kept && !names(neighbours, heldAccountOf(vault, kept), kept.mint) ? kept : null;
+  const home = keptFree ? await keptBalance(connection, vault, keptFree) : null;
   const withHome = home ? [...base, ...planWithdrawHeld(mandate, home)] : base;
   const core = home && fits(owner, withHome) ? withHome : base;
-  const read = deps.tidy ? await deps.tidy({ owner, settings, vault, policy }).catch(() => NO_TIDY) : NO_TIDY;
-  /* The coin's account is the withdraw's to empty and close: the tidying leaves it alone. */
+  /* The coin's account is the withdraw's to empty and close: the tidying leaves it alone — and every account another budget names. */
   const keptAccount = core !== base && home ? heldAccountOf(vault, home) : null;
-  const tidy: Tidy = keptAccount ? { ...read, empty: read.empty.filter((empty) => !empty.account.equals(keptAccount)) } : read;
+  const tidy: Tidy = {
+    ...read,
+    empty: read.empty.filter((empty) => !(keptAccount && empty.account.equals(keptAccount)) && !names(neighbours, empty.account, ...(empty.mint ? [empty.mint] : []))),
+    unwrap: read.unwrap && unwrapFree && !unwrapped ? read.unwrap : null,
+  };
   /*
    * Nothing left of the mandate itself: for an agent that kept a coin, the tidying alone is still hers to sign (its coin's
    * account, her wSOL); a mandate without the agent's own sale answers as it always did.
    */
   const ownSale = Boolean(sale || word);
-  if (!core.length && (!ownSale || tidyIsEmpty(tidy))) return { ok: false, code: "NOTHING", reason: "Nothing left to stop." };
-  const [instructions] = withTidy({ human: owner, settings, vault }, [core], tidy).transactions;
-  if (!instructions?.length) return { ok: false, code: "NOTHING", reason: "Nothing left to stop." };
+  /*
+   * Her income — read before anything says «nothing»: its policy goes with her stop's first transaction (from then
+   * on nothing is deposited), and the income vault comes home in a transaction of its own. A stop whose first part landed
+   * already is asked again for the income alone. Only a record that names an income policy reads the income vault: every
+   * other stop — every mainnet one — is as it was.
+   */
+  /* The vault not read: her policy still goes (verified by its own read); the vault comes home at her next stop. */
+  const income = named
+    ? await incomeStopParts(connection, { owner, settings }, named).catch(() => incomePolicyOnly(connection, { owner, settings }, named).catch(() => "unread" as const))
+    : NO_INCOME_PARTS;
+  if (income === "unread") return { ok: false, code: "UNAVAILABLE", reason: "The income vault is not readable." };
+  const nothingElse = !core.length && (!ownSale || tidyIsEmpty(tidy));
+  if (nothingElse && !income.remove.length && !income.home.length) return { ok: false, code: "NOTHING", reason: "Nothing left to stop." };
+  /* The income policy rides in the stop's first transaction, before the tidying fills what is left of the packet. */
+  const withRemove = [...core, ...income.remove];
+  const [stopped] = nothingElse ? [[...income.remove] as TransactionInstruction[]] : withTidy({ human: owner, settings, vault }, [fits(owner, withRemove) ? withRemove : core], tidy).transactions;
+  if (!nothingElse && !stopped?.length && !income.remove.length && !income.home.length) return { ok: false, code: "NOTHING", reason: "Nothing left to stop." };
+  const removed = Boolean(stopped && income.remove.every((ix) => stopped.includes(ix)));
+  const transactions = removed ? [stopped ?? [], income.home] : [stopped ?? [], income.remove, income.home];
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
   /* The agent starts no sale of its own that could land before this stop and leave her vault short of the exact balance it takes home. */
   if (ownSale && deps.asked) await deps.asked(policy).catch(() => undefined);
   return {
     ok: true,
     record: { owner: owner.toBase58(), settings: settings.toBase58(), vault: vault.toBase58(), policy: policy.toBase58(), budget: budgetAccount.toBase58(), perTrade: "0", perDay: "0", expiresAt: "0" },
-    transactions: [toBase64(unsignedTransaction(owner, instructions, blockhash))],
-    fundLamports: (balance ?? 0n).toString(),
+    transactions: transactions.filter((instructions) => instructions.length).map((instructions) => toBase64(unsignedTransaction(owner, instructions, blockhash))),
+    fundLamports: (budgetShare?.home ?? 0n).toString(),
+    /*
+     * What stays in the shared account for her other budgets — and for this one's last trade — until the last
+     * stop; how much of it is this budget's own; and whether what comes home stays wrapped in her own account (another
+     * budget's sale pays into it), so nothing of it is SOL in her wallet to put anywhere at once.
+     */
+    ...(budgetShare?.shared
+      ? {
+          keptLamports: budgetShare.kept.toString(),
+          ...(budgetShare.own !== null ? { keptOwnLamports: budgetShare.own.toString() } : {}),
+          ...(budgetShare.home > 0n && !unwrapFree ? { homeWrapped: true as const } : {}),
+        }
+      : {}),
   };
+}
+
+/** Her stop's income — the policy's removal (with her stop's first transaction) and the income vault home (its own). */
+export type IncomeStopParts = Readonly<{ remove: readonly TransactionInstruction[]; home: readonly TransactionInstruction[] }>;
+const NO_INCOME_PARTS: IncomeStopParts = Object.freeze({ remove: [], home: [] });
+
+/**
+ * Her stop's income: the income policy `named` removed, and what the income vault holds back to her — within one
+ * transaction: what does not fit (an account of a coin over the packet) stays for her next stop. Nothing without them.
+ */
+export async function incomeStopParts(
+  connection: Pick<Connection, "getMultipleAccountsInfo" | "getTokenAccountsByOwner">,
+  at: Readonly<{ owner: PublicKey; settings: PublicKey }>,
+  named: PublicKey | null,
+): Promise<IncomeStopParts> {
+  const found = await incomeAtStop(connection, at.settings, named);
+  if (!found) return NO_INCOME_PARTS;
+  const remove = found.policy ? [settingsSyncInstruction({ settings: at.settings, rentPayer: at.owner, signers: [at.owner], policyAccounts: [found.policy], actions: [{ kind: "policyRemove", policy: found.policy }] })] : [];
+  if (!found.holdings) return { remove, home: [] };
+  const mandate: Mandate = {
+    cluster: "devnet",
+    terms: { human: at.owner, agent: at.owner, budgetMint: NATIVE_MINT, perTrade: 0n, perDay: 0n, slippageBps: 100, expiresAt: 0n, venue: { kind: "jupiter" }, income: { vault: incomeVaultOf(at.settings), ownerHash: new Uint8Array(32), viewTag: at.owner.toBytes() } },
+    settings: at.settings,
+    vault: ssaAddress.vault(at.settings, 0),
+    policy: PublicKey.default,
+    policySeed: 0n,
+    budgetAccount: PublicKey.default,
+  };
+  let coins = found.holdings.coins;
+  let home = planIncomeWithdraw(mandate, { ...found.holdings, coins });
+  while (coins.length && !fits(at.owner, home)) {
+    coins = coins.slice(0, -1);
+    home = planIncomeWithdraw(mandate, { ...found.holdings, coins });
+  }
+  return { remove, home: fits(at.owner, home) ? home : [] };
+}
+
+/** Her stop's income for the copy's stop — the same parts (its policy goes in the copy's own first transaction). */
+export const incomeStopOf = incomeStopParts;
+
+/** Only the income policy's removal, verified by its own read — when the income vault could not be read. */
+async function incomePolicyOnly(connection: Pick<Connection, "getMultipleAccountsInfo">, at: Readonly<{ owner: PublicKey; settings: PublicKey }>, named: PublicKey): Promise<IncomeStopParts> {
+  const [info] = await connection.getMultipleAccountsInfo([named], "confirmed");
+  if (!isIncomePolicy(info, at.settings, named)) return NO_INCOME_PARTS;
+  return { remove: [settingsSyncInstruction({ settings: at.settings, rentPayer: at.owner, signers: [at.owner], policyAccounts: [named], actions: [{ kind: "policyRemove", policy: named }] })], home: [] };
 }
 
 export type MandateStatus = Readonly<{ active: boolean; budgetLamports: string | null }>;

@@ -1,5 +1,6 @@
 import type { LaunchMarketRow, LaunchPresetView } from '../../lib/api/v1/contract.ts';
 import { LINK_KINDS, type FieldProblem, type FormCheck, type LinkKind } from '../../lib/launch/form.ts';
+import type { HoldAsk } from '../../city/lib/command/hold.ts';
 import { bookOf, parse, type Command } from '../../city/lib/command/parse.ts';
 import { wordsNow, type Same } from '../../city/lib/i18n/dict.ts';
 import { POOL_FEE, POOL_LADDER, POOL_SPLIT, phaseAt, poolChoiceOf, type PoolChoice, type PoolListed } from '../../city/lib/launch/pool.ts';
@@ -400,20 +401,22 @@ const POOL_EPOCH = new Date(0);
  */
 export function launchCommandOf(said: string, command: Command, towers: readonly Tower[], poolOpen: boolean): Command {
   if (command.kind !== 'launch' || !poolAskOf(said, POOL_EPOCH).asked) return command;
-  if (poolOpen) {
-    const again = parse(said, bookOf(towers), { subject: null, pools: true });
-    return again.kind === 'launch' ? again : command;
-  }
+  // The hold the line let through stays as it came — read again, a sentence never turns a shut switch on.
+  const same = (again: Command): Command => {
+    if (again.kind !== 'launch') return command;
+    const { hold: _again, ...plain } = again;
+    return command.hold ? { ...plain, hold: command.hold } : plain;
+  };
+  if (poolOpen) return same(parse(said, bookOf(towers), { subject: null, pools: true }));
   const plain = withoutPoolWords(said);
-  const again = plain ? parse(plain, bookOf(towers), { subject: null }) : null;
-  return again?.kind === 'launch' ? again : command;
+  return plain ? same(parse(plain, bookOf(towers), { subject: null })) : command;
 }
 
 /** What a sentence writes into the form: the ticker and the name it said, and the pool's choice where its door is open. */
-export type Fill = Readonly<{ symbol: string | null; name: string | null; pool: PoolChoice | null }>;
+export type Fill = Readonly<{ symbol: string | null; name: string | null; pool: PoolChoice | null; hold: HoldAsk | null }>;
 
-export function fillOf(draft: Readonly<{ symbol: string | null; name: string | null; pool?: string }>, poolOpen: boolean, now: Date): Fill {
-  return { symbol: draft.symbol, name: draft.name, pool: draft.pool && poolOpen ? poolChoiceOf(draft.pool, now) : null };
+export function fillOf(draft: Readonly<{ symbol: string | null; name: string | null; pool?: string; hold?: HoldAsk }>, poolOpen: boolean, now: Date): Fill {
+  return { symbol: draft.symbol, name: draft.name, pool: draft.pool && poolOpen ? poolChoiceOf(draft.pool, now) : null, hold: draft.hold ?? null };
 }
 
 /* ------------------------------------------------------------------ a stopped launch */

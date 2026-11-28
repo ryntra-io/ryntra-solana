@@ -265,6 +265,13 @@ test("the list: the card's pool first, then by trust and depth, the city's empty
   assert.equal(proInvites({ ...jito, tvlUsd: 900 }, { adds, deepUsd: 1 }), false, "a city's pool with liquidity stands by its depth");
   assert.deepEqual(proListRows([met, { ...jito, tvlUsd: 900 }], { ...input, which: "deep" }).map((row) => row.x.symbol), ["JitoSOL", "MET"], "a tie of bonus goes to the deeper pool");
   assert.equal(proLead([hold, dust], input), hold, "where no verified pool stands, the deepest");
+  // The pass of 24.11: SOL · USDC at 6 % with $277 led over SOL · USDC at 0.04 % with $101K («+2.4 %»).
+  const usdc = (n, totalBps, bonusBps, tvlUsd) => proRow({ address: at(20 + n), x: coin(SOL, "SOL", 9, 71), y: coin(USDC, "USDC", 6, 1), fee: { ...proRow().fee, totalBps, baseBps: totalBps }, bonusBps, tvlUsd });
+  const wide = usdc(1, 600, 240, 277);
+  const deep = usdc(2, 4, 1.6, 101_000);
+  assert.equal(proLead([wide, deep], input), deep, "a pool outdone by a deeper, cheaper pool of its pair does not lead");
+  assert.equal(proLead([wide, deep, met], input), met, "the best bonus among the pools a trade reaches");
+  assert.equal(proLead([wide, usdc(3, 900, 360, 50)], input), wide, "a dearer, shallower sibling does not outdo it");
   assert.equal(proLead([butt], input), null, "never a name kept out of sight");
   assert.deepEqual([proQuiet(met), proQuiet(butt), proQuiet(test1), proQuiet(twin), proQuiet(nameless)], [null, "crude", "test", "lookalike", "unnamed"]);
   assert.equal(proQuiet(named(9, "S0L", "Not Solana", 5)), "lookalike", "a known ticker in other letters");
@@ -283,4 +290,22 @@ test("a range's edges and the price between them: as many figures as the step ne
   assert.deepEqual(edgeTexts(149.04, 150.96, 150, 4), { low: "149.04", now: "150.00", high: "150.96" });
   assert.deepEqual([stepSignificant(1), stepSignificant(0.9999999999998899), stepSignificant(128.8), stepSignificant(5), stepSignificant(null)], [5, 5, 4, 5, 4]);
   assert.deepEqual([foldZeros("0.0000001383"), foldZeros("0.0001383"), foldZeros("0.003649"), foldZeros("12.5")], ["0.0₆1383", "0.0001383", "0.003649", "12.5"]);
+});
+
+/* A pool with nothing at its price, far from the market's: no «Be the first», out of «Active», last in «All». */
+
+test("the city's empty pool whose price lags the market invites nobody and stands last", async () => {
+  const { proListRows, proInvites } = await import("./pool-view.ts");
+  const met = proRow({ tvlUsd: 590 });
+  const fresh = proRow({ address: "EBEQoUmLTYoBMLShvubK7RBniYyx9CyLLos221c1u1kW", x: coin(JITO, "JitoSOL", 9, 97), tvlUsd: 0 });
+  const stale = proRow({ address: "4YCS111111111111111111111111111111111111111", x: coin(SOL, "SOL", 9, 71.5), y: coin(USDC, "USDC", 6, 1), tvlUsd: 0 });
+  const dust = proRow({ address: "Dust111111111111111111111111111111111111111", x: coin(JITO, "Rings", 9, null), tvlUsd: 0 });
+  const adds = (row) => row === fresh || row === stale;
+  const held = (row) => row === stale;
+  const input = { adds, held, deepUsd: 1, leadUsd: 100 };
+  assert.deepEqual(proListRows([stale, fresh, met], { ...input, which: "deep" }).map((row) => row.address), [met.address, fresh.address], "out of «Active»: the city's fresh empty pool still invites");
+  assert.deepEqual(proListRows([stale, dust, fresh, met], { ...input, which: "every" }).map((row) => row.address), [met.address, fresh.address, dust.address, stale.address], "last in «All», after the pools nobody adds to");
+  assert.equal(proInvites(stale, { adds, held, deepUsd: 1 }), false, "no «Be the first»");
+  assert.equal(proInvites(fresh, { adds, held, deepUsd: 1 }), true);
+  assert.equal(proInvites(stale, { adds, deepUsd: 1 }), true, "without the engine's word the list stays as it was");
 });

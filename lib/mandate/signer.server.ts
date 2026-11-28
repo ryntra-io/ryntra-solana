@@ -26,6 +26,12 @@
  * the person's own, and no other key of Ryntra's — no other agent's vault — stands in the trade. The registry not read
  * is a refusal.
  *
+ * Her income into her private balance by itself (`terms.income`): a trade whose money lands in the income vault
+ * carries, after the rule on what reached it, at most one execution of the income policy — the ring's deposit of what the
+ * trade brought, from that very account, to the private address her registry record names now (`./income.ts`
+ * `incomeRefusal`); a trade that lands anywhere else carries none. A trade too large for the packet with its deposit goes
+ * alone, and the deposit follows in a transaction of its own (`incomeOnlyRefusal`): the money waits in her own vault.
+ *
  * The chain holds the same rules again and is the authority: this signer only keeps the agent from signing, or paying
  * for, a trade the program would refuse — or one a bug of ours built.
  */
@@ -42,11 +48,13 @@ import { AGENT_COMPUTE_UNIT_LIMIT, AGENT_HEAP_BYTES, AGENT_UNIT_PRICE_MAX } from
 import { AGENT_FEE_RATES, agentFeeAccount, agentFeeRaw, pairFeeBps, readFeeTransfer, type FeeSides } from "./fee.ts";
 import { instructionRefusal, type AccountFacts, type InnerInstruction } from "./judge.ts";
 import { LIGHTHOUSE_PROGRAM_ID, heldIn, jupiterFeeOf, readReceivedAtLeast, tradeTerms, type TradeTerms } from "./result.ts";
-import { SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, readPolicyExecute, type ProgramInteractionPolicy } from "./ssa.ts";
-import { DLMM_PROGRAM_ID, JUPITER_PROGRAM_ID, LAYOUT, ROUTE_V2, copyChunks, copySalePolicyOf, feeMintOf, heldAccountOf, proceedsAccountOf, salePolicyOf, type HeldCoin } from "./terms.ts";
+import { NATIVE_MINT, SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, readPolicyExecute, type ProgramInteractionPolicy } from "./ssa.ts";
+import { DLMM_PROGRAM_ID, JUPITER_PROGRAM_ID, LAYOUT, ROUTE_V2, copyChunks, copySalePolicyOf, feeMintOf, heldAccountOf, payeeOf, proceedsAccountOf, salePolicyOf, type HeldCoin } from "./terms.ts";
 import { COIN_REFUSED, TOKEN_2022_PROGRAM_ID, afterTransferFee, isTokenProgram, readCoin, stockAccountRefusal, type Coin } from "./token-2022.ts";
 import { copySaleChunk, type Mandate } from "./human.ts";
+import { INCOME_VAULT_INDEX, RING_PROGRAM_ID, incomeAccountOf, incomeRefusal, ownerHashOf, readUserRecord, userRecordOf } from "./income.ts";
 import { coinRefusal, ryntraAccountRefusal, type AgentScreen } from "./ryntra-coins.server.ts";
+import { messageVersionRefusal } from "../solana/signed-version.ts";
 
 const ASSOCIATED_TOKEN_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
@@ -58,7 +66,15 @@ const ASSOCIATED_TOKEN_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25
  * the pair too — the venue's instruction names them — and a coin of Token-2022 is judged from its mint's own bytes.
  * `epoch` — the chain's epoch now, which sets the rate of a coin's transfer fee; needed only for such a coin.
  */
-export type AgentSignRequest = Readonly<{ lookupTables?: readonly AddressLookupTableAccount[]; facts: AccountFacts; promisedOut: bigint; feeSides: FeeSides; epoch?: bigint }>;
+export type AgentSignRequest = Readonly<{
+  lookupTables?: readonly AddressLookupTableAccount[];
+  facts: AccountFacts;
+  promisedOut: bigint;
+  feeSides: FeeSides;
+  epoch?: bigint;
+  /** The income vault's lamports before the trade — the most SOL a deposit may add over what the sale brought. */
+  incomeVaultLamports?: bigint;
+}>;
 
 /**
  * The coin on one side of a trade as the agent trades it, or why not: a token account of Token carries a coin with no
@@ -117,6 +133,8 @@ export type AgentSigner = Readonly<{
   keyRef: string | null;
   /** The signature over a trade's message, once the bounds allow it and the journal kept it; throws `AgentSignerRefused` otherwise. */
   signMessage(message: Uint8Array, request: AgentSignRequest): Promise<Uint8Array>;
+  /** The signature over a deposit of what waits in the income vault (`incomeOnlyRefusal`); throws `AgentSignerRefused` otherwise. */
+  signIncome(message: Uint8Array, request: Pick<AgentSignRequest, "facts" | "incomeVaultLamports" | "lookupTables">): Promise<Uint8Array>;
 }>;
 
 /**
@@ -204,6 +222,9 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
   } catch (error) {
     return `not a transaction message (${error instanceof Error ? error.message.split("\n")[0] : "unreadable"})`;
   }
+  /* A version-1 message names its fee in its own config, which the bounds below never read. */
+  const version = messageVersionRefusal(decoded);
+  if (version) return version;
   const agent = mandate.terms.agent;
   if (!decoded.staticAccountKeys[0]?.equals(agent)) return "the agent does not pay this transaction";
   if (decoded.header.numRequiredSignatures !== 1) return "the agent is not the only signer";
@@ -216,6 +237,10 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
   let executions = 0;
   let results = 0;
   let trade: TradeTerms | null = null;
+  /* What the rule asked of the receiving account, the coin that landed there, and the income executions seen. */
+  let ruleAmount: bigint | null = null;
+  let tradeMint: PublicKey | null = null;
+  let incomes = 0;
   /* What the person must hold more of after the trade: its minimum, less the bought coin's transfer fee. */
   let reaches = 0n;
   let withholds = false;
@@ -235,7 +260,7 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       const [payer, account, owner, mint, , tokenProgram] = instruction.keys.map((key) => key.pubkey);
       if (instruction.data.length !== 1 || instruction.data[0] !== 1) return "a token-account instruction other than an idempotent opening";
       if (!payer?.equals(agent)) return "a token account the agent does not pay for";
-      if (!owner || !(owner.equals(mandate.vault) || owner.equals(mandate.terms.human))) return "a token account for someone other than the vault or the person";
+      if (!owner || !(owner.equals(mandate.vault) || owner.equals(mandate.terms.human) || Boolean(mandate.terms.income?.vault.equals(owner)))) return "a token account for someone other than the vault or the person";
       if (!tokenProgram || !isTokenProgram(tokenProgram)) return "a token account of a program other than the token programs";
       if (!mint || !account?.equals(getAssociatedTokenAddressSync(mint, owner, true, tokenProgram))) return "a token account that is not the owner's own";
       if (!facts.has(account.toBase58())) facts.set(account.toBase58(), { owner: tokenProgram, data: Uint8Array.from([...mint.toBytes(), ...owner.toBytes(), ...new Uint8Array(101)]) });
@@ -251,6 +276,32 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       if (rule.amount < held + reaches) return "the rule asks less than the trade's minimum";
       /* A coin with a transfer fee: the rule asks exactly what is left of the minimum — more could never arrive. */
       if (withholds && rule.amount !== held + reaches) return "the rule does not count the coin's transfer fee off the minimum";
+      ruleAmount = rule.amount;
+      continue;
+    }
+    /* The income execution — after the trade and its rule, once, under the income policy alone. */
+    const income = mandate.terms.income;
+    if (program.equals(SSA_PROGRAM_ID) && income && mandate.incomePolicy && instruction.keys[0]?.pubkey.equals(mandate.incomePolicy)) {
+      incomes += 1;
+      if (incomes > 1) return "more than one income deposit";
+      if (!trade || !tradeMint || ruleAmount === null || results !== 1) return "the income deposit stands before the trade and its rule";
+      let view;
+      try {
+        view = readPolicyExecute({ programId: program, keys: instruction.keys.map((key) => key.pubkey), data: instruction.data }, INCOME_VAULT_INDEX);
+      } catch (error) {
+        return `an income execution of another shape (${error instanceof Error ? error.message : "unreadable"})`;
+      }
+      const record = facts.get(userRecordOf(mandate.terms.human).toBase58());
+      const read = readUserRecord(record?.data, mandate.terms.human);
+      if (!read || !ownerHashOf(mandate.terms.human, read.nullifier).every((byte, index) => byte === income.ownerHash[index])) return "her private address is not the one her income policy names";
+      const refusal = incomeRefusal(view, {
+        policy: mandate.incomePolicy,
+        agent,
+        income,
+        expect: { receiver: trade.receiver, mint: tradeMint, atLeast: ruleAmount, vaultLamports: request.incomeVaultLamports },
+        facts,
+      });
+      if (refusal) return refusal;
       continue;
     }
     if (program.equals(SSA_PROGRAM_ID)) {
@@ -286,6 +337,7 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       const bought = receiving?.data;
       if (!receiving || !bought || bought.length < 32) return "the person's receiving account could not be read";
       const boughtMint = new PublicKey(bought.subarray(0, 32));
+      tradeMint = boughtMint;
       /* A sale's money is the budget's token, in her own account of it — whatever the request says. */
       if ((selling || copyChunk !== null) && (!trade.receiver.equals(proceedsAccountOf(mandate.terms)) || !boughtMint.equals(mandate.terms.budgetMint))) return "the sale's money does not land in the person's own account of the budget's token";
       /* A copy's sale sells a coin of this policy's group, from the vault's own account of it. */
@@ -338,7 +390,79 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
     return `an instruction of a program outside the mandate (${program.toBase58()})`;
   }
   if (executions !== 1) return "not exactly one trade under the mandate";
-  return results === 1 ? null : "not exactly one rule on what reached the person";
+  if (results !== 1) return "not exactly one rule on what reached the person";
+  /* Money that lands in the income vault goes into her private balance in the same transaction, and only that money. */
+  const income = mandate.terms.income;
+  const pays = Boolean(income && trade && facts.get(trade.receiver.toBase58())?.data.subarray(32, 64).every((byte, index) => byte === income.vault.toBytes()[index]));
+  if (!pays && incomes !== 0) return "an income deposit of a trade that brings her nothing";
+  return null;
+}
+
+/**
+ * Why the message is not the agent's deposit of what waits in the income vault; null when it is: the agent pays
+ * and alone signs; besides the compute budget, exactly one execution of the income policy, judged as in a trade
+ * (`incomeRefusal`) against what the income vault's account holds now — read by the caller into the facts — and, for SOL,
+ * the vault's own over its reserve; her private address the one her record names now.
+ */
+export function incomeOnlyRefusal(message: Uint8Array, mandate: Mandate, request: Pick<AgentSignRequest, "facts" | "incomeVaultLamports" | "lookupTables">): string | null {
+  const income = mandate.terms.income;
+  if (!income || !mandate.incomePolicy) return "the mandate's income does not go private";
+  let decoded: VersionedMessage;
+  try {
+    decoded = VersionedMessage.deserialize(message);
+  } catch (error) {
+    return `not a transaction message (${error instanceof Error ? error.message.split("\n")[0] : "unreadable"})`;
+  }
+  const version = messageVersionRefusal(decoded);
+  if (version) return version;
+  const agent = mandate.terms.agent;
+  if (!decoded.staticAccountKeys[0]?.equals(agent)) return "the agent does not pay this transaction";
+  if (decoded.header.numRequiredSignatures !== 1) return "the agent is not the only signer";
+  let instructions;
+  try {
+    instructions = TransactionMessage.decompile(decoded, { addressLookupTableAccounts: [...(request.lookupTables ?? [])] }).instructions;
+  } catch {
+    return "the message names lookup tables it was not handed";
+  }
+  let deposits = 0;
+  for (const instruction of instructions) {
+    const program = instruction.programId;
+    if (program.equals(ComputeBudgetProgram.programId)) {
+      const data = instruction.data;
+      const tag = data[0];
+      if (tag === 2 && data.length === 5 && data.readUInt32LE(1) <= AGENT_COMPUTE_UNIT_LIMIT) continue;
+      if (tag === 1 && data.length === 5 && data.readUInt32LE(1) <= AGENT_HEAP_BYTES) continue;
+      if (tag === 3 && data.length === 9 && data.readBigUInt64LE(1) <= AGENT_UNIT_PRICE_MAX) continue;
+      return "a compute-budget instruction beyond the agent's bounds";
+    }
+    if (!program.equals(SSA_PROGRAM_ID) || !instruction.keys[0]?.pubkey.equals(mandate.incomePolicy)) return "an instruction other than the income deposit";
+    deposits += 1;
+    if (deposits > 1) return "more than one income deposit";
+    let view;
+    try {
+      view = readPolicyExecute({ programId: program, keys: instruction.keys.map((key) => key.pubkey), data: instruction.data }, INCOME_VAULT_INDEX);
+    } catch (error) {
+      return `an income execution of another shape (${error instanceof Error ? error.message : "unreadable"})`;
+    }
+    const record = request.facts.get(userRecordOf(mandate.terms.human).toBase58());
+    const read = readUserRecord(record?.data, mandate.terms.human);
+    if (!read || !ownerHashOf(mandate.terms.human, read.nullifier).every((byte, index) => byte === income.ownerHash[index])) return "her private address is not the one her income policy names";
+    /* What waits: the account the deposit names, as the caller read it — her income vault's, of the coin it holds. */
+    const deposit = view.instructions.find((inner) => inner.programId.equals(RING_PROGRAM_ID));
+    const sol = deposit?.data[2] === 0;
+    const account = sol ? incomeAccountOf(income.vault, NATIVE_MINT) : deposit?.accounts[5];
+    const held = account ? request.facts.get(account.toBase58()) : undefined;
+    if (!account || !held || held.data.length < 72) return "what waits in the income vault could not be read";
+    const refusal = incomeRefusal(view, {
+      policy: mandate.incomePolicy,
+      agent,
+      income,
+      expect: { receiver: account, mint: new PublicKey(held.data.subarray(0, 32)), atLeast: heldIn(held.data), vaultLamports: request.incomeVaultLamports },
+      facts: request.facts,
+    });
+    if (refusal) return refusal;
+  }
+  return deposits === 1 ? null : "no income deposit";
 }
 
 /**
@@ -348,10 +472,12 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
  */
 function opensProceeds(instructions: readonly TransactionInstruction[], mandate: Mandate): boolean {
   const proceeds = proceedsAccountOf(mandate.terms);
+  /* With her income going private the sale's money lands in the income vault's account — opened for it. */
+  const payee = payeeOf(mandate.terms);
   return instructions.some((instruction) => {
     if (!instruction.programId.equals(ASSOCIATED_TOKEN_PROGRAM) || instruction.data.length !== 1 || instruction.data[0] !== 1) return false;
     const [payer, account, owner, mint, , tokenProgram] = instruction.keys.map((key) => key.pubkey);
-    return Boolean(payer?.equals(mandate.terms.agent) && account?.equals(proceeds) && owner?.equals(mandate.terms.human) && mint?.equals(mandate.terms.budgetMint) && tokenProgram?.equals(TOKEN_PROGRAM_ID));
+    return Boolean(payer?.equals(mandate.terms.agent) && account?.equals(proceeds) && owner?.equals(payee) && mint?.equals(mandate.terms.budgetMint) && tokenProgram?.equals(TOKEN_PROGRAM_ID));
   });
 }
 
@@ -437,7 +563,7 @@ export function mandateSigner(
   const publicKey = mandate.terms.agent;
   const address = publicKey.toBase58();
   const now = options.now ?? (() => new Date());
-  const row = (fields: Pick<AgentSignatureRow, "messageSha256" | "signature" | "outcome" | "reason">): AgentSignatureRow => ({
+  const row = (fields: Pick<AgentSignatureRow, "messageSha256" | "signature" | "outcome" | "reason"> & Partial<Pick<AgentSignatureRow, "action" | "policy">>): AgentSignatureRow => ({
     v: 1,
     cluster: mandate.cluster,
     role: "agent",
@@ -449,10 +575,12 @@ export function mandateSigner(
     ...fields,
     at: now().toISOString(),
   });
-  const refuse = async (reason: string, messageSha256: string): Promise<never> => {
-    await options.journal(row({ messageSha256, signature: null, outcome: "REFUSED", reason })).catch(() => undefined);
+  const refuse = async (reason: string, messageSha256: string, action?: Partial<Pick<AgentSignatureRow, "action" | "policy">>): Promise<never> => {
+    await options.journal(row({ messageSha256, signature: null, outcome: "REFUSED", reason, ...action })).catch(() => undefined);
     throw new AgentSignerRefused(reason);
   };
+  /* The income deposit is journalled under the income policy, as its own action. */
+  const incomeRow = mandate.incomePolicy ? { action: "mandate.income", policy: mandate.incomePolicy.toBase58() } : { action: "mandate.income" };
   return {
     address,
     publicKey,
@@ -482,6 +610,20 @@ export function mandateSigner(
       }
       if (signature.length !== 64 || !ed25519Valid(message, signature, publicKey)) return refuse(`the ${key.mode} key's signature is not ${address}'s`, messageSha256);
       await options.journal(row({ messageSha256, signature: getBase58Decoder().decode(signature), outcome: "SIGNED", reason: null }));
+      return Uint8Array.from(signature);
+    },
+    async signIncome(message, request) {
+      const messageSha256 = sha256(message);
+      const refusal = incomeOnlyRefusal(message, mandate, request);
+      if (refusal) return refuse(refusal, messageSha256, incomeRow);
+      let signature: Uint8Array;
+      try {
+        signature = await key.sign(message);
+      } catch (error) {
+        return refuse(`the ${key.mode} key did not sign (${reasonOf(error)})`, messageSha256, incomeRow);
+      }
+      if (signature.length !== 64 || !ed25519Valid(message, signature, publicKey)) return refuse(`the ${key.mode} key's signature is not ${address}'s`, messageSha256, incomeRow);
+      await options.journal(row({ messageSha256, signature: getBase58Decoder().decode(signature), outcome: "SIGNED", reason: null, ...incomeRow }));
       return Uint8Array.from(signature);
     },
   };

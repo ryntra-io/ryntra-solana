@@ -19,6 +19,14 @@ import { nodeTapeSource } from "./tape.server.ts";
 
 const REST_MS = 30_000;
 
+/**
+ * The functions only the indexer calls, and how long each may take, ms. A busy pool's day counted in the database, a
+ * thousand rows written or a pool's old rows let go can take longer than a request's eight seconds; cut there, the step
+ * failed every minute and the pools' days stood still. A person's answer never waits on these.
+ */
+const INDEXER_WAIT_MS = 20_000;
+const INDEXER_ONLY = new Set(["pro_pool_txs_put", "pro_pool_state_put", "pro_pool_day", "pro_pool_txs_unread", "pro_pool_purge"]);
+
 let store: ProStore | null = null;
 let restUntil = 0;
 
@@ -27,7 +35,7 @@ const configured = (): boolean => !!(process.env.SUPABASE_URL && process.env.SUP
 /** The deployment's store; null where it has none, or while it rests after not answering. */
 export function proStore(now: number = Date.now()): ProStore | null {
   if (!configured() || now < restUntil) return null;
-  store ??= createSupabaseProStore((fn, args) => rpcResult("pro-pools", fn, args));
+  store ??= createSupabaseProStore((fn, args) => rpcResult("pro-pools", fn, args, INDEXER_ONLY.has(fn) ? { timeoutMs: INDEXER_WAIT_MS } : undefined));
   return store;
 }
 

@@ -1,15 +1,18 @@
 import { pl, words } from '../../city/lib/i18n/dict.ts';
 
 /**
- * The kit's private parts: the toggle «Public ⇄ Private», the band «others see» and the ring's counter
- * behind its «i». «Private», never «anonymous»: on the current ring the parties are seen, and so are the way in and the
+ * The kit's private parts: the header's one switch «Private» with its «i», the quiet «Public here»,
+ * the band «others see» and the ring's counter behind its «i». «Private», never «anonymous»: on the current ring the parties are seen, and so are the way in and the
  * way out. Nothing here promises more than the band's facts (`lib/privacy/exposure.ts`).
  */
 export const PRIVATE_KIT = words(
   {
     open: 'Public',
     private: 'Private',
-    modeName: 'Private mode',
+    hides: 'Balance hidden; in transfers, coin and amount too. What others see — before you sign.',
+    hidesLabel: 'What private hides',
+    openHere: 'Public here',
+    openHereLine: 'This screen works in public; private is coming.',
     band: 'Others see',
     who: 'Who',
     to: 'To',
@@ -30,11 +33,20 @@ export const PRIVATE_KIT = words(
     countHonest: 'The fewer people in the ring, the easier it is to guess whose money it is.',
     countEdge: 'Money going in and coming out is seen.',
     countProof: 'The proof is computed by a Helius server in a protected environment.',
+    countProofHere: 'The proof is computed on your device.',
+    keysWith: (wallet: string) => `Turn on private with ${wallet}`,
+    keysNot: 'This wallet can’t go private yet',
+    keysLabel: 'Why this wallet',
+    keysWhy: 'Your private balance’s keys come from one signature of your wallet. This wallet doesn’t give it yet.',
+    keysSoon: 'More wallets are coming. Your money stays where it is.',
   },
   {
     open: 'Відкрито',
     private: 'Приватно',
-    modeName: 'Приватний режим',
+    hides: 'Баланс сховано, у переказах — монету й суму. Що бачать інші — перед підписом.',
+    hidesLabel: 'Що ховає приватний режим',
+    openHere: 'Тут відкрито',
+    openHereLine: 'Цей екран працює відкрито; приватно — скоро.',
     band: 'Інші бачать',
     who: 'Хто',
     to: 'Кому',
@@ -55,6 +67,12 @@ export const PRIVATE_KIT = words(
     countHonest: 'Що менше людей у кільці, то легше вгадати, чиї це гроші.',
     countEdge: 'Вхід у кільце й вихід із нього видно.',
     countProof: 'Доказ рахує сервер Helius у захищеному середовищі.',
+    countProofHere: 'Доказ рахується на твоєму пристрої.',
+    keysWith: (wallet: string) => `Увімкни приватно з ${wallet}`,
+    keysNot: 'Цей гаманець поки не вміє приватно',
+    keysLabel: 'Чому цей гаманець',
+    keysWhy: 'Ключі приватного балансу — з одного підпису твого гаманця. Цей гаманець його поки не дає.',
+    keysSoon: 'Інші гаманці — скоро. Твої гроші лишаються, де були.',
   },
 );
 
@@ -62,10 +80,10 @@ export const PRIVATE_KIT = words(
 export const PRIVATE_KIT_STAND = words(
   {
     title: 'Private mode',
-    toggle: 'Toggle',
+    toggle: 'Header switch',
     off: 'Public',
     on: 'Private',
-    live: 'Remembered',
+    here: 'On a public screen',
     band: 'Before a signature',
     hide: 'Hide',
     return: 'Return',
@@ -79,16 +97,20 @@ export const PRIVATE_KIT_STAND = words(
     countReading: 'Reading',
     countLive: 'Live read',
     countRead: 'Read',
+    countDevice: 'Proof on the device',
     countEmpty: 'Not read',
     action: 'Send privately',
     page: 'Money',
+    keys: 'Wallet without private keys',
+    keysOther: 'Another wallet',
+    keysSame: 'The wallet it would name',
   },
   {
     title: 'Приватний режим',
-    toggle: 'Перемикач',
+    toggle: 'Перемикач у шапці',
     off: 'Відкрито',
     on: 'Приватно',
-    live: 'Запам’ятовує',
+    here: 'На відкритому екрані',
     band: 'Перед підписом',
     hide: 'Сховати',
     return: 'Повернути',
@@ -102,9 +124,13 @@ export const PRIVATE_KIT_STAND = words(
     countReading: 'Читаємо',
     countLive: 'Живе читання',
     countRead: 'Прочитано',
+    countDevice: 'Доказ на пристрої',
     countEmpty: 'Не прочитано',
     action: 'Надіслати приватно',
     page: 'Гроші',
+    keys: 'Гаманець без приватних ключів',
+    keysOther: 'Інший гаманець',
+    keysSame: 'Той, що радимо',
   },
 );
 

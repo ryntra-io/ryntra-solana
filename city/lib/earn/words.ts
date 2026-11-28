@@ -195,7 +195,7 @@ export type Words = Readonly<{
     restDone: string;
     restLine: string;
     problem: Readonly<Record<'format' | 'min' | 'ceiling' | 'sol', (figure: string) => string>>;
-    failures: Readonly<Record<'PIER_CLOSED' | 'PIER_STOPPED' | 'PIER_CEILING' | 'PIER_UNPRICED' | 'PIER_PAIR' | 'PIER_VENUE' | 'ZAP_PRICE' | 'ZAP_UNPRICED' | 'ZAP_NO_ROUTE' | 'NOTHING_TO_WITHDRAW', string>>;
+    failures: Readonly<Record<'PIER_CLOSED' | 'PIER_STOPPED' | 'PIER_CEILING' | 'PIER_UNPRICED' | 'PIER_PAIR' | 'PIER_VENUE' | 'ZAP_PRICE' | 'ZAP_UNPRICED' | 'ZAP_NO_ROUTE' | 'NOTHING_TO_WITHDRAW' | 'PIER_PRICE_STALE', string>>;
   }>;
   /** The piers of Meteora DLMM Pro: one position of a whole shape, a reward as the second line, an agent's care by one approval. */
   pro: Readonly<{
@@ -512,6 +512,7 @@ const EN: Words = {
       PIER_CLOSED: 'The Harbor is not open to this wallet yet.',
       PIER_STOPPED: 'New deposits are paused right now.',
       PIER_CEILING: 'More than the Harbor takes in one go for now.',
+      PIER_PRICE_STALE: 'The pool’s price lags the market and nothing is at it: no deposit until it meets the market.',
       PIER_UNPRICED: 'Meteora gives no price for this pool right now.',
       PIER_PAIR: 'Only SOL piers open from here.',
       PIER_VENUE: 'Only SOL piers open from here.',
@@ -947,6 +948,7 @@ const UK: Words = {
       PIER_CLOSED: 'Гавань для цього гаманця ще не відкрита.',
       PIER_STOPPED: 'Нові внески зараз призупинено.',
       PIER_CEILING: 'Більше, ніж Гавань поки приймає за раз.',
+      PIER_PRICE_STALE: 'Ціна пулу відстає від ринку, а біля неї порожньо: внесок — щойно ціна дожене ринок.',
       PIER_UNPRICED: 'Meteora зараз не дає ціни цього пулу.',
       PIER_PAIR: 'Звідси відкриваються лише SOL-причали.',
       PIER_VENUE: 'Звідси відкриваються лише SOL-причали.',

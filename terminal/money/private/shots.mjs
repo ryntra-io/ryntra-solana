@@ -26,6 +26,8 @@ const chrome = process.env.PRESS_CHROME;
 const browser = await chromium.launch(chrome ? { executablePath: chrome } : {});
 const SIZES = [
   { name: "wide", width: 1920, height: 1080, mobile: false },
+  { name: "desk", width: 1440, height: 900, mobile: false },
+  { name: "tablet", width: 820, height: 1180, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
 ].filter((size) => !process.env.SIZES || process.env.SIZES.split(",").includes(size.name));
 const LANGS = (process.env.LANGS ?? "en,uk").split(",");
@@ -121,7 +123,7 @@ async function contextFor(size, lang, address) {
   if (address) await context.addInitScript(standWallet, { address });
   await context.addInitScript(() => {
     try {
-      localStorage.setItem("ryntra.money.invoices.mode", "private");
+      localStorage.setItem("ryntra.private.mode.v1", JSON.stringify({ ever: true, by: { invoices: "private" } }));
     } catch {}
   });
   return context;
@@ -185,7 +187,8 @@ for (const size of SIZES) {
     await page.goto(`${base}/money?tab=invoices&lang=${lang}`, { waitUntil: "domcontentloaded", timeout: 180_000 });
     await page.waitForSelector("main h1", { timeout: 120_000 });
     await settle(page);
-    await page.waitForSelector(`[data-invoice-mode-at='${size.mobile ? "phone" : "head"}']`, { timeout: 60_000 });
+    // The old per-screen memory above carries into the one mode: the header's switch stands lit.
+    await page.waitForSelector("[data-private-switch='private']", { timeout: 60_000 });
     await page.waitForTimeout(2500);
     await shot(page, "off", size, lang);
     await tap(page.getByRole("button", { name: t.turnOn }));

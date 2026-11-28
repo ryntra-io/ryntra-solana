@@ -23,6 +23,14 @@
  * with Meteora's token badge is built with the badge where the coin has one, and refused here where it has none. It
  * decides no product rule: which schedule, which opening and who pays are the caller's.
  *
+ * **A pool from a public static config** (`buildStaticPool`) is the way a coin that has left its curve gets a
+ * DLMM Pro pool of its own (the Conviction pool): the terms are the config's — by default a fixed 1 % taken in
+ * USDC, liquidity keeps 90 % of it and the protocol 10 % (`./static-configs.server.ts`) — and the caller names the pair and
+ * the first price. A config has one pool for a pair, and the program's 1 848 public configs on mainnet are as many
+ * doors: a pair whose pool from one config is taken can still have one from another. A launch pool is the fallback only:
+ * a pair has one launch pool for ever, the first wallet that holds both coins takes it with its own terms, and its
+ * liquidity keeps 80 %, not 90 %.
+ *
  * Nothing here signs or sends; every build is unsigned bytes for the wallet (`./tx.server.ts`).
  */
 
@@ -32,11 +40,14 @@ import {
   BITMAP_SIZE,
   BaseFeeMode,
   CollectFeeMode,
+  MAX_SQRT_PRICE,
+  MIN_SQRT_PRICE,
   PoolExtension,
   PoolType,
   WHITELISTED_QUOTE_MINTS,
   decodePoolExtensionsFromData,
   deriveLaunchPool,
+  deriveStaticConfig,
   derivePool,
   deriveTokenBadge,
   encodePoolExtensions,
@@ -72,6 +83,7 @@ import { FEE_SHARES, basePeriodOf, decodeBaseFee, feeBpsOf, sqrtPriceOfPeriod, t
 import { DLMM_PRO_ACCESS_REGISTRY, DLMM_PRO_PROGRAM, DlmmProRefusal, accountDiscriminator, refusing } from "./sdk.server.ts";
 import { MAX_TICK_ID, MAX_TICK_SPACING, MIN_TICK_ID, alignTickDown, priceOfSqrtX64, sqrtPriceX64OfPrice } from "./ticks.ts";
 import { DLMM_PRO_UNITS, keyOf, seal, type DlmmProBuild, type DlmmProRent, type SealOptions } from "./tx.server.ts";
+import { DEFAULT_STATIC_CONFIG, isPublicAuthority, staticConfigBytes, staticConfigRowByIndex, staticConfigRowOf, staticConfigTermsOf, type StaticConfigTerms } from "./static-configs.server.ts";
 
 export type DlmmProContext = Readonly<{
   connection: Connection;
@@ -397,6 +409,18 @@ export function tokenAccountBytesOf(mint: PublicKey, info: AccountInfo<Buffer> |
   } catch {
     return DLMM_PRO_ACCOUNT_BYTES.tokenAccount2022;
   }
+}
+
+/**
+ * The size of a pool's vault of a coin, the rent a new pool's payer holds for it. The program makes a bare token
+ * account, not an associated one: 165 bytes for a classic coin and for a Token-2022 coin that asks nothing of its
+ * accounts — as the stand measured a Token-2022 coin's; the venue's allowance for one whose extensions ask
+ * more, or that cannot be read.
+ */
+export function vaultBytesOf(mint: PublicKey, info: AccountInfo<Buffer> | null): number {
+  if (!info) return DLMM_PRO_ACCOUNT_BYTES.tokenAccount2022;
+  if (!info.owner.equals(TOKEN_2022_PROGRAM_ID)) return DLMM_PRO_ACCOUNT_BYTES.tokenAccount;
+  return tokenAccountBytesOf(mint, info, TOKEN_2022_PROGRAM_ID) === getAccountLen([ExtensionType.ImmutableOwner]) ? DLMM_PRO_ACCOUNT_BYTES.tokenAccount : DLMM_PRO_ACCOUNT_BYTES.tokenAccount2022;
 }
 
 /** Whether a Token-2022 coin makes every new account of it frozen — its default account state. */
@@ -886,6 +910,59 @@ export const MAX_OPENING_AHEAD_SECONDS = 2_592_000;
  */
 export const MIN_OPENING_AHEAD_SECONDS = 120;
 
+/**
+ * A pool of a pair from a public static config. The terms are the config's; the caller names the pair, the
+ * first price and the market's price it stands against.
+ */
+export type StaticPoolRequest = Readonly<{
+  /** The fee payer and the one signer. Unlike a launch pool's, it needs to hold neither coin. */
+  wallet: Address;
+  /** Who the pool records as its creator. Absent — the wallet. */
+  creator?: Address;
+  /** The coin. */
+  tokenX: Address;
+  /** The pair's coin — USDC or wrapped SOL where the config takes its fee in token Y only. */
+  tokenY: Address;
+  /**
+   * The pool's first price: token Y per token X in whole tokens, a plain decimal string. The pool starts on exactly this
+   * price, not on the nearest tick of its spacing. In a Conviction pool — the price of the coin's DAMM v2
+   * pool, read when the pool is built.
+   */
+  price: string;
+  /**
+   * The market's price now, in the same units — the price the first one is held against (a new pool must not
+   * stand at an old price). A first price more than one step of the config's spacing from it is refused. The check is
+   * only as good as this number: the engine reads it itself from a source other than the one `price` came from (the
+   * market's price of the coin, as `GET /api/v1/earn/pools/bins` reads Jupiter's) — never from a person's request.
+   */
+  marketPrice: string;
+  /** A public static config's address; absent — `DEFAULT_STATIC_CONFIG` (a fixed 1 % in USDC). */
+  config?: Address;
+}>;
+
+export type StaticPoolBuild = DlmmProBuild &
+  Readonly<{
+    pool: Address;
+    oracle: Address;
+    reserveX: Address;
+    reserveY: Address;
+    bitmapExtension: Address | null;
+    /** The config the pool is made from, and every term it takes from it for ever — read from the chain. */
+    config: Address;
+    terms: StaticConfigTerms;
+    /** The first price as the program is told it (Q64.64), and as the pool will read it back. */
+    initialSqrtPriceX64: string;
+    startPrice: number;
+    /** How far the first price stands from the market's, basis points (signed: above the market is positive), and the most one step allows. */
+    gapBps: number;
+    stepBps: number;
+    /**
+     * The pair's launch pool where it has one — the other door, already taken; null when it is still free. Nothing is
+     * refused for it: a pool from a config lives at another address.
+     */
+    pairLaunchPool: Address | null;
+  }>;
+
 /** A fee schedule's request, word for word: a kind or a curve that is not one of the program's is refused, never read as the nearest. */
 function assertBaseFee(request: BaseFeeRequest): void {
   const kind = (request as { kind?: unknown } | null)?.kind;
@@ -1018,6 +1095,118 @@ export function createDlmmProPools(context: DlmmProContext) {
     return buildPool(request, { config, authority }, options);
   }
 
+  /**
+   * A pool of a pair from a public static config — unsigned, for the wallet alone. Before a signature is
+   * asked for, the build refuses what it can read the program, or the person, would lose by:
+   *   - a config that is not the program's static config, is not public (its pools' creator is a wallet, which would
+   *     have to sign), or no longer holds the terms the table read (`./static-configs.server.ts`) — a config can be closed and
+   *     made again at its index;
+   *   - a pair that has its pool from this config already — a config has one pool for a pair, whichever coin is first;
+   *   - a config that takes its fee in token Y only, paired with a coin that is neither USDC nor wrapped SOL;
+   *   - a first price outside the program's range, or farther from the market's price than one step of the spacing — a
+   *     new pool must not stand at an old price. An empty pool keeps its first price until somebody puts
+   *     liquidity at it, so the caller builds the first deposit into the same approval;
+   *   - a coin the program takes only with Meteora's token badge, where it has none; a wallet that cannot pay the rent
+   *     and the fee.
+   * A launch pool is the fallback, not the way (`buildLaunchPool`): one for a pair for ever, taken by the first wallet
+   * that holds both coins, 80 % of the fee to liquidity.
+   */
+  async function buildStaticPool(request: StaticPoolRequest, options: SealOptions = {}): Promise<StaticPoolBuild> {
+    const wallet = keyOf(request.wallet, "The wallet");
+    const creator = request.creator ? keyOf(request.creator, "The creator") : wallet;
+    const tokenX = keyOf(request.tokenX, "The coin");
+    const tokenY = keyOf(request.tokenY, "The pair's coin");
+    const config = keyOf(request.config ?? DEFAULT_STATIC_CONFIG, "The config");
+    if (tokenX.equals(tokenY)) throw new DlmmProRefusal("BAD_INPUT", "A pool needs two different coins.");
+    if (typeof request.price !== "string" || typeof request.marketPrice !== "string") throw new DlmmProRefusal("BAD_INPUT", "The first price and the market's are plain decimal strings.");
+
+    return refusing(async () => {
+      const pool = derivePool(config, tokenX, tokenY, programId);
+      const launchPool = deriveLaunchPool(tokenX, tokenY, programId);
+      const [configInfo, existing, launch, mints] = await Promise.all([
+        connection.getAccountInfo(config, "confirmed"),
+        connection.getAccountInfo(pool, "confirmed"),
+        connection.getAccountInfo(launchPool, "confirmed"),
+        connection.getMultipleAccountsInfo([tokenX, tokenY], "confirmed"),
+      ]);
+
+      /* The config: the program's, a static config whole, public, and — where the table has it — the terms it read. */
+      if (!configInfo || !configInfo.owner.equals(programId)) throw new DlmmProRefusal("BAD_INPUT", `No static config of DLMM Pro at ${config.toBase58()}.`);
+      let read: ReturnType<typeof staticConfigRowOf>;
+      try {
+        read = staticConfigRowOf(configInfo.data);
+      } catch {
+        throw new DlmmProRefusal("BAD_INPUT", `No static config of DLMM Pro at ${config.toBase58()}.`);
+      }
+      if (!isPublicAuthority(read.creatorAuthority)) throw new DlmmProRefusal("BAD_INPUT", "The static config is not public: its pools are made by one wallet, which would sign.");
+      /* A static config lives at the address its index derives; the table's row is looked up by that index. */
+      if (!deriveStaticConfig(read.row[0], programId).equals(config)) throw new DlmmProRefusal("BAD_INPUT", `No static config of DLMM Pro at ${config.toBase58()}.`);
+      const kept = staticConfigRowByIndex(read.row[0]);
+      if (kept &&!staticConfigBytes(kept).equals(Buffer.from(configInfo.data))) throw new DlmmProRefusal("BAD_INPUT", "The static config no longer holds the terms it was read with; read the table again before making a pool from it.");
+      const terms = staticConfigTermsOf(read.row);
+
+      /* The program's own account at that address is the pair's pool from this config. Lamports anyone sent there are not. */
+      if (existing && existing.owner.equals(programId)) throw new DlmmProRefusal("POOL_EXISTS", "This pair already has its pool from this config; a config has one for a pair.");
+      /* A pool with opening rules (the ActivationAccess tail) opens as its config says, and its rent is more: this build makes only pools that open at once. */
+      if ((read.row[3] & ~1) !== 0) throw new DlmmProRefusal("BAD_INPUT", "The static config gives its pools opening rules; this build makes pools that open to everyone at once.");
+      if (terms.feeCoin === "tokenY" && !WHITELISTED_QUOTE_MINTS.some((mint) => mint.equals(tokenY))) throw new DlmmProRefusal("BAD_INPUT", "A pool that collects its fee only in token Y pairs with wrapped SOL or USDC.");
+      const [mintX, mintY] = mints;
+      if (!mintX || !mintY) throw new DlmmProRefusal("BAD_INPUT", "A coin of the pair does not exist.");
+
+      /* The first price, exactly; and within one step of the market's. */
+      const decimals = await decimalsOf(connection, [tokenX, tokenY]);
+      const decimalsX = decimals.get(tokenX.toBase58())!;
+      const decimalsY = decimals.get(tokenY.toBase58())!;
+      const sqrtOf = (price: string, what: string): bigint => {
+        try {
+          return sqrtPriceX64OfPrice(price, decimalsX, decimalsY);
+        } catch (error) {
+          throw new DlmmProRefusal("BAD_INPUT", `${what}: ${error instanceof Error ? error.message : "not a number"}`);
+        }
+      };
+      const sqrtPrice = sqrtOf(request.price, "The first price");
+      const sqrtMarket = sqrtOf(request.marketPrice, "The market's price");
+      if (sqrtPrice < big(MIN_SQRT_PRICE) || sqrtPrice > big(MAX_SQRT_PRICE)) throw new DlmmProRefusal("BAD_INPUT", "The first price is outside the program's range.");
+      const root = Number(sqrtPrice) / Number(sqrtMarket);
+      const ratio = root * root;
+      const gapBps = (ratio - 1) * 10_000;
+      /* One step either way, as the pool's own ticks make it: up to ×(1 + step) above, down to ÷(1 + step) below. */
+      const step = 1 + terms.stepBps / 10_000;
+      if (!Number.isFinite(ratio) || ratio > step || ratio < 1 / step) {
+        throw new DlmmProRefusal("BAD_INPUT", `The first price stands ${(gapBps / 100).toFixed(2)} % from the market's; a new pool starts within one step (${(terms.stepBps / 100).toFixed(2)} %).`);
+      }
+
+      /* A coin the program takes only with Meteora's badge: the badge where it has one, a refusal here where it has not. */
+      const [badgeX, badgeY] = await Promise.all([tokenBadgeFor(connection, tokenX, mintX, "pool"), tokenBadgeFor(connection, tokenY, mintY, "pool")]);
+      const initialSqrtPrice = new BN(sqrtPrice.toString());
+      const built = await client.pool.initializePoolWithStaticConfig({ config, tokenXMint: tokenX, tokenYMint: tokenY, creator, payer: wallet, initialSqrtPrice, tokenXProgram: mintX.owner, tokenYProgram: mintY.owner, ...(badgeX ? { tokenBadgeX: badgeX } : {}), ...(badgeY ? { tokenBadgeY: badgeY } : {}) });
+      const sealed = await seal({ connection, wallet, instructions: built.tx.instructions, units: DLMM_PRO_UNITS.createLaunchPool + 2 * DLMM_PRO_UNITS.tokenAccount, fresh: [], options });
+      /* What the payer must hold: the fee, and the rent of the pool (with its reward slots where the config mines), its oracle, its two vaults and the bitmap's extension where the first price needs one. */
+      const sizes = DLMM_PRO_ACCOUNT_BYTES;
+      const cost = await assertAffords(connection, wallet, [], {
+        fee: BigInt(sealed.feeLamports),
+        instructions: built.tx.instructions,
+        accounts: [sizes.pool + (terms.liquidityMining ? sizes.poolRewards : 0), sizes.oracle, vaultBytesOf(tokenX, mintX), vaultBytesOf(tokenY, mintY), ...(built.tickArrayBitmapExtension ? [sizes.bitmapExtension] : [])],
+      });
+      return {
+        ...sealed,
+        ...cost,
+        pool: built.pool.toBase58(),
+        oracle: built.oracle.toBase58(),
+        reserveX: built.reserveX.toBase58(),
+        reserveY: built.reserveY.toBase58(),
+        bitmapExtension: built.tickArrayBitmapExtension?.toBase58() ?? null,
+        config: config.toBase58(),
+        terms,
+        initialSqrtPriceX64: sqrtPrice.toString(),
+        startPrice: priceOfSqrtX64(sqrtPrice, decimalsX, decimalsY),
+        gapBps,
+        stepBps: terms.stepBps,
+        pairLaunchPool: launch && launch.owner.equals(programId) ? launchPool.toBase58() : null,
+      };
+    });
+  }
+
   async function buildPool(request: LaunchPoolRequest, from: Readonly<{ config: PublicKey; authority: PublicKey }> | null, options: SealOptions): Promise<LaunchPoolBuild> {
     const wallet = keyOf(request.wallet, "The wallet");
     const creator = request.creator ? keyOf(request.creator, "The creator") : wallet;
@@ -1097,7 +1286,6 @@ export function createDlmmProPools(context: DlmmProContext) {
       const sealed = await seal({ connection, wallet, instructions: built.tx.instructions, units: DLMM_PRO_UNITS.createLaunchPool + 2 * DLMM_PRO_UNITS.tokenAccount, fresh: from && !from.authority.equals(wallet) ? [from.authority] : [], options });
       /* What the payer must hold: the fee, and the rent of the pool with the tails it is created with, its oracle, its two vaults, the bitmap's extension where the first price needs one, and any token account the build opens. */
       const sizes = DLMM_PRO_ACCOUNT_BYTES;
-      const vault = (program: PublicKey) => (program.equals(TOKEN_2022_PROGRAM_ID) ? sizes.tokenAccount2022 : sizes.tokenAccount);
       /* Against SOL the SDK wraps one lamport where the payer holds no wrapped SOL — the balance the program takes as its proof — and unwraps it at the end. */
       const proofs = from ? [] : [tokenX, tokenY].filter((mint) => mint.equals(NATIVE_MINT)).map((mint) => ({ mint, program: TOKEN_PROGRAM_ID, amount: 1n }));
       const cost = await assertAffords(connection, wallet, proofs, {
@@ -1106,8 +1294,8 @@ export function createDlmmProPools(context: DlmmProContext) {
         accounts: [
           sizes.pool + (opening ? sizes.poolActivation : 0) + (request.liquidityMining ? sizes.poolRewards : 0),
           sizes.oracle,
-          vault(mintX.owner),
-          vault(mintY.owner),
+          vaultBytesOf(tokenX, mintX),
+          vaultBytesOf(tokenY, mintY),
           ...(built.tickArrayBitmapExtension ? [sizes.bitmapExtension] : []),
         ],
       });
@@ -1155,7 +1343,7 @@ export function createDlmmProPools(context: DlmmProContext) {
     return derivePool(keyOf(config, "The config"), keyOf(mintA, "The coin"), keyOf(mintB, "The pair's coin"), programId).toBase58();
   }
 
-  return { read, list, launchPoolAddress, configPoolAddress, tickOfPrice, tickOfSqrtPrice, buildLaunchPool, buildConfigPool };
+  return { read, list, launchPoolAddress, configPoolAddress, tickOfPrice, tickOfSqrtPrice, buildLaunchPool, buildConfigPool, buildStaticPool };
 }
 
 export type DlmmProPools = ReturnType<typeof createDlmmProPools>;

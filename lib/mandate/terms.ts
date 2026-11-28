@@ -61,6 +61,7 @@ import { AGENT_FEE_CEILING_BPS, FEE_TRANSFER_TAG, agentFeeAccount, agentFeeRaw }
 import { DAYS_MAX } from "./budget.ts";
 import { USDC_MINTS, isTokenProgram } from "./token-2022.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID, type AccountConstraint, type DataConstraint, type InstructionConstraint, type ProgramInteractionPolicy } from "./ssa.ts";
+import type { IncomeTerms } from "./income.ts";
 
 export const JUPITER_PROGRAM_ID = new PublicKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");
 export const DLMM_PROGRAM_ID = new PublicKey("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo");
@@ -119,7 +120,13 @@ export type HeldCoin = Readonly<{ mint: PublicKey; program: PublicKey; dailyMax:
 export const heldAccountOf = (vault: PublicKey, held: Pick<HeldCoin, "mint" | "program">): PublicKey => getAssociatedTokenAddressSync(held.mint, vault, true, held.program);
 
 /** Her own account of the budget's token: the one account a sale's money may land in. */
-export const proceedsAccountOf = (terms: Pick<MandateTerms, "human" | "budgetMint">): PublicKey => getAssociatedTokenAddressSync(terms.budgetMint, terms.human, true, TOKEN_PROGRAM_ID);
+export const proceedsAccountOf = (terms: Pick<MandateTerms, "human" | "budgetMint" | "income">): PublicKey => getAssociatedTokenAddressSync(terms.budgetMint, payeeOf(terms), true, TOKEN_PROGRAM_ID);
+
+/**
+ * Who the money the agent brings her is paid to: her wallet, or — when her income goes into her private balance
+ * by itself — the income vault of her smart account, which the same transaction empties into the ring (`./income.ts`).
+ */
+export const payeeOf = (terms: Pick<MandateTerms, "human" | "income">): PublicKey => terms.income?.vault ?? terms.human;
 
 const U64_MAX = (1n << 64n) - 1n;
 
@@ -222,6 +229,11 @@ export type MandateTerms = Readonly<{
   heldCoin?: HeldCoin | undefined;
   /** The coins her copy repeats a leader's trades in, kept in her vault and sold on its own; absent — no copy. */
   copyCoins?: readonly CopyCoin[] | undefined;
+  /**
+   * Her income goes into her private balance by itself — what the agent brings her (a buy's coin, a sale's money)
+   * lands in the income vault instead of her wallet, and the income policy puts it into the ring in the same transaction.
+   */
+  income?: IncomeTerms | undefined;
 }>;
 
 /** The token program of the budget's account. */
@@ -262,6 +274,8 @@ function termRefusal(terms: Pick<MandateTerms, "expiresAt">, nowSeconds: bigint)
 
 /** Why the terms are not a mandate the engine writes; null when they are. */
 export function termsRefusal(terms: MandateTerms, nowSeconds: bigint): string | null {
+  const income = terms.income ? incomeTermsRefusal(terms, terms.income) : null;
+  if (income) return income;
   if (terms.copyCoins) return copyRefusal(terms, terms.copyCoins, nowSeconds);
   if (terms.budgetCoin) return terms.heldCoin ? "a coin she sells is no coin the agent keeps" : saleRefusal(terms, terms.budgetCoin, nowSeconds);
   const token = budgetToken(terms.budgetMint);
@@ -280,6 +294,14 @@ export function termsRefusal(terms: MandateTerms, nowSeconds: bigint): string | 
     if (fixed.outputProgram && !isTokenProgram(fixed.outputProgram)) return "a regular buy buys a coin of the token programs";
   }
   return terms.heldCoin ? heldRefusal(terms, terms.heldCoin) : null;
+}
+
+/** Why the income terms are not hers; null when they are. The owner hash itself is read from her record (`./income.ts`). */
+function incomeTermsRefusal(terms: MandateTerms, income: IncomeTerms): string | null {
+  if (income.ownerHash.length !== 32 || income.viewTag.length !== 32) return "her private address is 32 + 32 bytes";
+  if (!income.viewTag.every((byte, index) => byte === terms.human.toBytes()[index])) return "the income goes to her own private address";
+  if (income.vault.equals(terms.human) || income.vault.equals(terms.agent)) return "the income vault is a vault of her smart account";
+  return null;
 }
 
 /** Why the coin is not one the agent keeps in her vault and sells; null when it is. */
@@ -344,7 +366,9 @@ function receiverRule(index: number, terms: MandateTerms, vault: PublicKey): Acc
   /* A copy's buy lands in a token account of her vault — the signer holds it to the vault's own of a coin of hers. */
   if (terms.copyCoins) return tokenAccountOf(index, vault);
   const fixed = terms.fixedBuy;
-  return fixed ? keys(index, getAssociatedTokenAddressSync(fixed.outputMint, terms.human, true, fixed.outputProgram ?? TOKEN_PROGRAM_ID)) : tokenAccountOf(index, terms.human);
+  /* With her income going private, her coin lands in the income vault — pinned the same way. */
+  const payee = payeeOf(terms);
+  return fixed ? keys(index, getAssociatedTokenAddressSync(fixed.outputMint, payee, true, fixed.outputProgram ?? TOKEN_PROGRAM_ID)) : tokenAccountOf(index, payee);
 }
 
 /** On devnet a copy's buy goes through any pool of her coins — the gate's among them; null — not a copy. */

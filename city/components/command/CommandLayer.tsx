@@ -299,7 +299,12 @@ function faceOf(command: Command, w: Words, agent: (typeof INSTRUCT)['en']): { i
       return { icon: <MoneyGlyph />, label: w[command.place], fill: fill || null, where: null };
     }
     case 'earn':
+    // The city has no DLMM Pro ticket of its own — a pair's pool opens Earn.
+    case 'pool':
       return { icon: <EarnGlyph />, label: w.earn, fill: null, where: null };
+    // The city has no «Hold & believe» — never offered here (its gate is the terminal's); the coin's window.
+    case 'hold':
+      return { icon: <CoinIcon coin={command.coin} />, label: `$${command.coin.symbol}`, fill: null, where: command.coin.name };
     case 'launch':
       return { icon: <LaunchGlyph />, label: command.symbol ? w.launchAs(command.symbol) : w.launch, fill: command.name, where: null };
     case 'learn': {

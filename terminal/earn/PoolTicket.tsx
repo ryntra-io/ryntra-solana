@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { spendable } from '@/city/lib/districts/harbor/deposit';
 import { CARE_MODE, careToWithdraw, useCare, type CareRow } from '@/city/lib/earn/care';
 import { SOL_MINT } from '@/city/lib/earn/lst';
-import { GOAL_SHAPE, MAX_HALF, PIER_GOALS, PIER_SLIPPAGE_BPS, PIER_STYLES, STYLE_HALF, pierCosts, pierHalf, otherInSol, solShort, solUsd, styleOfHalf, unitsShort, zapFigures, type Pier, type PierGoal, type PierStyle } from '@/city/lib/earn/pier';
+import { GOAL_SHAPE, MAX_HALF, PIER_GOALS, PIER_RESERVE_LAMPORTS, PIER_SLIPPAGE_BPS, PIER_STYLES, STYLE_HALF, pierCosts, pierHalf, otherInSol, solShort, solUsd, styleOfHalf, unitsShort, zapFigures, type Pier, type PierGoal, type PierStyle } from '@/city/lib/earn/pier';
 import { pierSeries } from '@/city/lib/earn/pier-history';
 import { PIER_LOCKED, pierChoice, pierGoal, usePier, zapReviewOf } from '@/city/lib/earn/pier-store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
@@ -15,14 +15,18 @@ import { Action, AmountField, Chip, Kick, Quiet, Segment, SwitchRow } from '@/te
 import { Facts, Note, OneLine, Result, RiskDots, TicketHead, iconOf } from './bits';
 import { CARE_STOP_IDS, careBlock, careDaySol, caredHere, careStopOf, careWidthOf, type CareStopId } from './care-ticket';
 import { noticeKey } from './failures';
-import { SHAPE_WORD, factRows, gapLine, rangeLine } from './range/facts';
-import { dayEstimate, dayMove, edgeTexts, gapView, heldShare, pctText, rangeView, rangeWorth, reachOf, rentView } from './range/model';
+import { SHAPE_WORD, factRows, rangeLine } from './range/facts';
+import { GapNote } from './range/GapNote';
+import { binsEmpty, dayEstimate, dayMove, edgeTexts, gapView, heldShare, pctText, rangeView, rangeWorth, reachOf, rentView } from './range/model';
 import { Names, RangeEditor, RangeLine, useEditorId } from './range/RangeEditor';
 import { useBins, useTune } from './range/useBins';
 import { RANGE } from './range/words';
 import { feeText, shortUsd, sumText, widthRisk, type PoolRow } from './rows';
 import { useRefreshAfter } from './useReads';
 import { EARN } from './words';
+import { PrivateAddEnd, PrivateAddPart, usePocketReady, usePrivateAddPlan, usePrivateBusy, usePrivateEarnOn, usePrivateLabel, usePrivateSol } from './private/PrivateEarn';
+import { usePrivateEarn } from './private/usePrivateEarn';
+import { PRIVATE_EARN } from './private/words';
 import e from './earn.module.css';
 
 /** With a wallet the pool admits, the exact figures follow the form after this pause, once per choice. */
@@ -81,29 +85,46 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
   const states = owner && statesFor?.owner === owner ? statesFor.value : null;
   const admitted = states?.add === 'on';
   const costs = costsFor?.pool === pier.pool.address ? costsFor.value : null;
-  const choice = useMemo(() => pierChoice(pier, style, typed, holdings, owner, states?.ceilingUsd ?? null, costs, goal, own), [pier, style, goal, typed, holdings, owner, states, costs, own]);
+  // The agent's care: offered where its switch is open and the pool is not a copied strategy; off until she turns it on.
+  const careOffered = CARE_MODE !== 'closed' && !copied;
+  const [careChosen, setCareChosen] = useState(false);
+  const caring = careOffered && careChosen;
+  // In the private mode the SOL comes from the private balance — the wallet's open SOL is not what limits it.
+  // The agent's care is the open path: its own check of the wallet stands.
+  const priv = usePrivateEarnOn();
+  const fromPrivate = priv && !caring;
+  const choice = useMemo(() => pierChoice(pier, style, typed, fromPrivate ? null : holdings, owner, states?.ceilingUsd ?? null, costs, goal, own), [pier, style, goal, typed, holdings, owner, states, costs, own, fromPrivate]);
+  const pw = useWords(PRIVATE_EARN);
+  const privateSol = usePrivateSol();
+  const pocketReady = usePocketReady();
+  const privStep = usePrivateEarn((st) => (st.on === pier.pool.address ? st.step : null));
+  const privEnd = usePrivateEarn((st) => (st.on === pier.pool.address && st.flow === 'add' ? st.end : null));
+  const privateLabel = usePrivateLabel(phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.addToPool);
+  const privBusy = usePrivateBusy();
+  const privPlan = usePrivateAddPlan(fromPrivate, choice.lamports, spendable(holdings, SOL_MINT), costs?.total ?? PIER_RESERVE_LAMPORTS);
   const shown = reviewed && choice.key && reviewed.key === choice.key ? reviewed : null;
   const zapped = zapReviewOf(shown);
   const figures = zapped ? zapFigures(zapped, pier) : null;
   const bins = useBins('dlmm', pier.pool.address);
   const [tune, setTune] = useTune();
   const editorId = useEditorId();
-  // The agent's care: offered where its switch is open and the pool is not a copied strategy; off until she turns it on.
-  const careOffered = CARE_MODE !== 'closed' && !copied;
-  const [careChosen, setCareChosen] = useState(false);
-  const caring = careOffered && careChosen;
   const carePhase = useCare((st) => st.phase);
   const careNotice = useCare((st) => st.notice);
   const careStop = useCare((st) => st.stop);
   const cares = useCare((st) => st.cares);
   const here = useMemo(() => (careOffered ? caredHere(cares, pier.pool.address) : []), [careOffered, cares, pier.pool.address]);
 
+  // The pool's price far from the market's — and, with nothing at that price, no deposit until it meets it.
+  const binsRead = bins.status === 'ready' ? bins.value : null;
+  const gapNow = binsRead ? gapView(binsRead.market.gapPct, binsRead.stepBps, binsEmpty(binsRead.bins) ?? false) : null;
+  const held = gapNow?.held ?? false;
   // The exact figures of what is on the form, while the person reads it — the plain add's; the care builds its own.
   useEffect(() => {
-    if (caring || !connection || !admitted || !choice.key || phase !== 'idle' || notice || shown) return;
+    // From the private balance the Zap's figures are built once the SOL is out on the wallet: the press builds them.
+    if (held || caring || !connection || fromPrivate || !admitted || !choice.key || phase !== 'idle' || notice || shown) return;
     const timer = setTimeout(() => void usePier.getState().prepare(connection, { kind: 'add' }, useWallet.getState().holdings), AUTO_REVIEW_MS);
     return () => clearTimeout(timer);
-  }, [caring, connection, admitted, choice.key, phase, notice, shown]);
+  }, [held, caring, fromPrivate, connection, admitted, choice.key, phase, notice, shown]);
 
   // The wallet's cares, read once the ticket knows the wallet: one at work on this pool stands on top.
   useEffect(() => {
@@ -181,7 +202,7 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
     fee: figures ? { inPct: figures.feePct } : null,
     day: day ? { usd: sumText(day.dayUsd, lang), basis: day.basis } : null,
   });
-  const gap = read ? gapLine(rw, lang, gapView(read.market.gapPct, stepBps)) : null;
+  const marketSaid = gapNow?.far && read?.market.price ? `${edgeTexts(read.market.price, read.market.price, read.market.price, stepBps).now} ${pier.pool.y.symbol}` : null;
   // The range's two prices behind «Details», to the places the pool's step needs.
   const edges = edgeTexts(range.low, range.high, priceNow, stepBps);
   const problem =
@@ -197,9 +218,16 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
   const said = notice ? noticeKey(notice.text, 'pool') : null;
   const closed = connection !== null && states !== null && !admitted;
   const waiting = phase === 'reviewing' || PIER_LOCKED.has(phase);
-  const label = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.addToPool;
+  const poolLabel = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.addToPool;
+  const privLabel = privStep ? privateLabel : null;
+  const label = privLabel ?? poolLabel;
+  // A break left SOL on the wallet: the press uses it first and takes out only what is missing.
+  const privLeft = privEnd?.kind === 'wallet';
+  // Without a wallet the button connects one: nothing of the private balance stands in its way.
+  const privBlocked = fromPrivate && connection !== null && (!pocketReady || (privPlan?.kind === 'refuse' && !privLeft));
   const press = () => {
     if (!connection) return onConnect();
+    if (fromPrivate) return void usePrivateEarn.getState().add(connection, pier.pool.address, { lamports: choice.lamports, walletSol: sol, reserve: costs?.total ?? PIER_RESERVE_LAMPORTS });
     if (shown) void usePier.getState().confirm(connection, useWallet.getState().holdings);
     else void usePier.getState().prepare(connection, { kind: 'add' }, holdings);
   };
@@ -219,17 +247,17 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
       {bare ? null : <TicketHead coins={row.coins} name={row.name} sub={feeText(row.feePct, lang)} figure={pier.pool.fees24hUsd !== null ? shortUsd(pier.pool.fees24hUsd, lang) : null} figureCap={w.fees24} />}
       {here.length ? <CaredHere rows={here} /> : null}
       {/* While the wallet is open or the bytes travel, the form is what is being signed: it holds still. */}
-      <fieldset className={e.form} disabled={PIER_LOCKED.has(phase) || careBusy}>
+      <fieldset className={e.form} disabled={PIER_LOCKED.has(phase) || careBusy || privStep !== null}>
       <AmountField
         label={w.youPut}
-        aside={sol !== null ? w.balance(digits(solShort(sol), lang)) : undefined}
+        aside={fromPrivate ? (privateSol !== null ? pw.balance(digits(solShort(privateSol), lang)) : undefined) : sol !== null ? w.balance(digits(solShort(sol), lang)) : undefined}
         value={typed}
         onChange={(text) => edit(() => usePier.getState().setTyped(text))}
         asset={{ symbol: 'SOL', icon: iconOf(SOL_MINT) }}
       />
       <div className={e.choice}>
         <Kick>{w.goal}</Kick>
-        <Segment<PierGoal> label={w.goal} value={goal} onChange={(id) => edit(() => usePier.getState().setGoal(id))} items={PIER_GOALS.map((id) => ({ id, label: w[GOAL_WORD[id]] }))} />
+        <Segment<PierGoal> label={w.goal} value={goal} onChange={(id) => edit(() => usePier.getState().setGoal(id))} items={PIER_GOALS.map((id) => ({ id, label: w[GOAL_WORD[id]] }))} className={e.goals} />
         <Names items={PIER_GOALS.map((id) => ({ id, label: rw[SHAPE_WORD[GOAL_SHAPE[id]]], on: id === goal }))} />
       </div>
       <div className={e.choice}>
@@ -280,7 +308,7 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
           ) : null}
         </div>
       ) : null}
-      {gap ? <Note>{gap}</Note> : null}
+      <GapNote gap={gapNow} market={marketSaid} />
       {caring ? (
         <OneLine label={w.careHow} line={w.careLine}>
           <p>{w.careText1}</p>
@@ -334,8 +362,9 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
         <>
           {states?.stopped ? <Note>{w.paused}</Note> : closed || !addOpen ? <Note>{w.fClosed}</Note> : null}
           {notice ? <Note tone={notice.tone}>{said ? w[said] : notice.text}</Note> : null}
-          <Action onClick={press} busy={waiting} disabled={waiting || !addOpen || (connection !== null && (!admitted || Boolean(choice.problem)))}>
-            {connection ? label : w.connect}
+          {fromPrivate ? <PrivateAddPart pool={pier.pool.address} plan={privPlan} name={() => null} /> : null}
+          <Action onClick={press} busy={waiting || privStep !== null} disabled={waiting || privBusy || held || !addOpen || privBlocked || (connection !== null && (!admitted || Boolean(choice.problem)))}>
+            {held ? w.waitsMarket : connection ? label : w.connect}
           </Action>
         </>
       )}
@@ -448,6 +477,7 @@ function PoolOutcome({ pier, row }: { pier: Pier; row: PoolRow }) {
         linkLabel={w.explorer}
         extra={half && !restDone && back ? <p className={e.resultLine}>{w.restBack(digits(back, lang))}</p> : null}
       />
+      <PrivateAddEnd pool={pier.pool.address} />
       {half && !restDone && rest?.notice ? <Note tone={rest.notice.tone}>{restSaid ? w[restSaid] : rest.notice.text}</Note> : null}
       {outcome.kind === 'unknown' && connection ? (
         <Action onClick={() => void usePier.getState().recheck(connection.address)} busy={phase === 'sending'} disabled={phase === 'sending'}>

@@ -5,9 +5,9 @@ import { privateNetwork } from "@/lib/privacy/network";
 import { PayScreen } from "@/terminal/money/private/PayScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Invoice", path: "/private/pay", index: false });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Invoice", path: "/private/pay", index: false });
 
 /* A private invoice's page: the invoice rides in the `#fragment`, which never reaches the server — the page
    is the same for every invoice and holds nothing of one. With the private balance shut (`NEXT_PUBLIC_RYNTRA_PRIVATE`)

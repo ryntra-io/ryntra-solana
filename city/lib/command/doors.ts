@@ -287,6 +287,10 @@ export const cityDoors: Doors = {
     cityDoors.openTrade(ask.coin, ask.action, 'spot', 'market');
   },
 
+  /* The city has no «Hold & believe» and no DLMM Pro ticket of its own — the coin's window and Earn open, as said. */
+  openHold: (coin) => cityDoors.openCoin(coin),
+  openPool: () => cityDoors.openEarn(),
+
   askRyntra: (question) => {
     nextCommand();
     const tower = subjectTower();

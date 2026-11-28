@@ -3,7 +3,7 @@
 
 
 /** The contract this build of the package was generated from. */
-export const CONTRACT_VERSION = "1.108.0";
+export const CONTRACT_VERSION = "1.112.0";
 export const CONTRACT_MAJOR = 1;
 
 /** The header a client names its contract major in; a major the server does not serve is refused UNSUPPORTED_API. */
@@ -163,6 +163,10 @@ export const ERRORS = {
   PORTFOLIO_EXIT_TICKET_EXPIRED: { status: 410, retryable: false },
   PORTFOLIO_EXIT_SIGNED_MISMATCH: { status: 422, retryable: false },
   PORTFOLIO_EXIT_NOT_SIGNED: { status: 422, retryable: false },
+  NOT_OPEN: { status: 403, retryable: false },
+  CONVICTION_NOT_GRADUATED: { status: 409, retryable: false },
+  CONVICTION_PRICE_APART: { status: 409, retryable: false },
+  CONVICTION_NO_COINS: { status: 422, retryable: false },
 } as const;
 
 export type ApiErrorCode = keyof typeof ERRORS;

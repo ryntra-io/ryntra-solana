@@ -13,7 +13,7 @@ import { pctOfBps, proInvites, quoteFigure } from '@/terminal/pool/pool-view';
 import { POOL } from '@/terminal/pool/words';
 import { Action, Cell, Figure, Info, Kick, Quiet, Table, TableHead, TableRow, cx, priceText, stepFigure, usdText, type FoldStep } from '@/terminal/ui';
 import { Pair } from './bits';
-import { shortUsd, tightUsd } from './rows';
+import { FLOOR, shortUsd, tightUsd } from './rows';
 import { useBins } from './range/useBins';
 import { EARN } from './words';
 import e from './earn.module.css';
@@ -31,15 +31,19 @@ import p from '@/terminal/pool/pool.module.css';
    cut on 1440). G6 (faults 44, 118): the fee has its own column — it was the line under the pair and was
    cut («Launch pool · fee 0…»), and two pools of one pair read alike; the line says the step, which tells them apart.
    The coin's price is the ticket's and the pool page's. */
-const COLUMNS = 'minmax(220px, 3fr) repeat(4, minmax(60px, 1fr)) minmax(92px, 1fr) 84px';
+/* The fee is the shortest figure («0.04%»); the day's two take its room — a floor «≥ $459.97» stands whole on one line. */
+const COLUMNS = 'minmax(220px, 3fr) minmax(60px, 1fr) minmax(44px, 0.8fr) repeat(2, minmax(68px, 1fr)) minmax(92px, 1fr) 84px';
 /** On a narrower panel the day's volume goes first, then its fees: the pair, its liquidity, fee and bonus and the
  *  row's action stay, as on a phone. */
-const FOLD = ['minmax(220px, 3fr) repeat(3, minmax(60px, 1fr)) minmax(92px, 1fr) 84px', 'minmax(220px, 3fr) repeat(2, minmax(60px, 1fr)) minmax(92px, 1fr) 84px'] as const;
+const FOLD = ['minmax(220px, 3fr) minmax(60px, 1fr) minmax(44px, 0.8fr) minmax(68px, 1fr) minmax(92px, 1fr) 84px', 'minmax(220px, 3fr) minmax(60px, 1fr) minmax(44px, 0.8fr) minmax(92px, 1fr) 84px'] as const;
 
-/** A day's dollars in a cell: empty while the pool's day is not read, a floor «≥» where it was read in part. */
-function dayCell(day: ProDay | undefined, usd: number | null | undefined, lang: Lang): string {
+/**
+ * A day's dollars in a cell: empty while the pool's day is not read, a floor «≥» where it was read in part — on one line
+ * with its figure, never a «≥» over it.
+ */
+function dayCell(day: ProDay | undefined, usd: number | null | undefined, lang: Lang): ReactNode {
   if (!day || usd === null || usd === undefined) return '';
-  return day.whole ? shortUsd(usd, lang) : `≥ ${shortUsd(usd, lang)}`;
+  return day.whole ? shortUsd(usd, lang) : <span className={e.floor}>{`${FLOOR}${shortUsd(usd, lang)}`}</span>;
 }
 
 /** A coin's name as a line under its pair: a tokenised stock's own name, without its issuer's tail («… - Backed»). */
@@ -99,7 +103,7 @@ function usePhoneLine(): (row: ProPoolRow) => string {
   };
 }
 
-export function ProTable({ rows: listed, days, frontKey, held, adds, deepUsd, onPick }: { rows: readonly ProPoolRow[]; days: ReadonlyMap<string, ProDay>; frontKey: string | null; held: boolean; adds: (row: ProPoolRow) => boolean; deepUsd: number; onPick: (row: ProPoolRow) => void }) {
+export function ProTable({ rows: listed, days, frontKey, held, adds, stale, deepUsd, onPick }: { rows: readonly ProPoolRow[]; days: ReadonlyMap<string, ProDay>; frontKey: string | null; held: boolean; adds: (row: ProPoolRow) => boolean; stale?: (row: ProPoolRow) => boolean; deepUsd: number; onPick: (row: ProPoolRow) => void }) {
   const w = useWords(EARN);
   const q = useWords(POOL);
   const lang = useLang();
@@ -145,7 +149,7 @@ export function ProTable({ rows: listed, days, frontKey, held, adds, deepUsd, on
                     {proName(row)}
                   </Link>
                 )}
-                <span className={cx(e.cap, proInvites(row, { adds, deepUsd }) && e.invite)}>{lineOf(row, proInvites(row, { adds, deepUsd }))}</span>
+                <span className={cx(e.cap, proInvites(row, { adds, deepUsd, held: stale }) && e.invite)}>{lineOf(row, proInvites(row, { adds, deepUsd, held: stale }))}</span>
               </span>
             </span>
             <Cell end>{row.tvlUsd !== null ? usdText(row.tvlUsd, lang) : '—'}</Cell>
@@ -175,7 +179,7 @@ export function ProTable({ rows: listed, days, frontKey, held, adds, deepUsd, on
  * A phone's rows of DLMM Pro: the pair with its fee and step, its liquidity in its own column, the limit bonus; a tap
  * opens the pool's ticket as a sheet.
  */
-export function ProPhoneRows({ rows, held, adds, deepUsd, onPick }: { rows: readonly ProPoolRow[]; held: boolean; adds: (row: ProPoolRow) => boolean; deepUsd: number; onPick: (row: ProPoolRow) => void }) {
+export function ProPhoneRows({ rows, held, adds, stale, deepUsd, onPick }: { rows: readonly ProPoolRow[]; held: boolean; adds: (row: ProPoolRow) => boolean; stale?: (row: ProPoolRow) => boolean; deepUsd: number; onPick: (row: ProPoolRow) => void }) {
   const w = useWords(EARN);
   const q = useWords(POOL);
   const lang = useLang();
@@ -195,7 +199,7 @@ export function ProPhoneRows({ rows, held, adds, deepUsd, onPick }: { rows: read
             <button type="button" className={cx(e.sym, e.rowHit)} disabled={held} onClick={() => onPick(row)} data-earn-pick="">
               {proName(row)}
             </button>
-            {proInvites(row, { adds, deepUsd }) ? <span className={cx(e.cap, e.invite)}>{lineOf(row, true)}</span> : <span className={e.cap}>{phoneLine(row)}</span>}
+            {proInvites(row, { adds, deepUsd, held: stale }) ? <span className={cx(e.cap, e.invite)}>{lineOf(row, true)}</span> : <span className={e.cap}>{phoneLine(row)}</span>}
           </span>
           <span className={e.pMid}>{tightUsd(row.tvlUsd, lang)}</span>
           <span className={e.pSide}>

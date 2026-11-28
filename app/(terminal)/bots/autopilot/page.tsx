@@ -5,9 +5,9 @@ import { BotsScreen } from "@/terminal/bots/BotsScreen";
 import { botDoors, botOpen } from "@/terminal/bots/kinds";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Money autopilot", path: "/bots/autopilot" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Money autopilot", path: "/bots/autopilot" });
 
 /* A bot's own page in «Bots»: the frame around it is the terminal's layout. It stands on the Agents shelf
    while this bot's engine runs here; otherwise, and with the terminal's switch closed, the address answers 404. */

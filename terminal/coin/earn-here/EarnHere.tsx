@@ -12,7 +12,7 @@ import { chooseRows, dayUsdText, withProDays, type ChooseRow } from '@/terminal/
 import { feeText, resultTone, shortUsd, sumText, type PositionRow } from '@/terminal/earn/rows';
 import { TicketBody, useTicketPlaced } from '@/terminal/earn/TicketPanel';
 import { ticketKey, useTicket, useTicketHeld, type Ticket } from '@/terminal/earn/ticket';
-import { useEarnFigures, useEarnReads, type EarnFigures } from '@/terminal/earn/useReads';
+import { useEarnFigures, type EarnFigures } from '@/terminal/earn/useReads';
 import { ViewTicket } from '@/terminal/earn/ViewTicket';
 import { EARN } from '@/terminal/earn/words';
 import e from '@/terminal/earn/earn.module.css';
@@ -35,39 +35,11 @@ import h from './earn-here.module.css';
  * city's stores', untouched. This file only lays them out on the coin's screen.
  */
 
-/** How often the catalogue of pools is read again while the coin's pools are in view. */
-const CATALOG_AGAIN_MS = 60_000;
-
 const POOL_COLUMNS = 'minmax(170px, 1.6fr) minmax(64px, 0.6fr) repeat(3, minmax(84px, 1fr)) minmax(92px, auto)';
 const MINE_COLUMNS = 'minmax(170px, 1.6fr) repeat(2, minmax(96px, 1fr)) minmax(92px, auto)';
 
-/**
- * Earn's reads, run while the coin's screen draws Earn's figures — a tab of the pools, the drawer — and never else: the
- * city's pools and the wallet's positions (`useEarnReads`), and the catalogue of every Meteora pool. Mounted once by the
- * screen.
- */
-export function EarnHereReads() {
-  const need = useEarnHere((st) => st.need > 0 || st.open);
-  return need ? <Reads /> : null;
-}
-
-function Reads() {
-  const owner = useWallet((st) => st.connection?.address ?? null);
-  useEarnReads(owner);
-  useEffect(() => {
-    const read = () => {
-      if (document.visibilityState === 'visible') void useCatalog.getState().load();
-    };
-    read();
-    const timer = setInterval(read, CATALOG_AGAIN_MS);
-    document.addEventListener('visibilitychange', read);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', read);
-    };
-  }, []);
-  return null;
-}
+/** Earn's reads live in a module of their own, without the tickets: the pool's page mounts them in its first code. */
+export { EarnHereReads } from './EarnHereReads';
 
 type CoinEarn = Readonly<{
   owner: string | null;
@@ -353,13 +325,15 @@ export function EarnDrawer({ mint, sym }: { mint: string; sym: string }) {
   return <Drawer mint={mint} sym={sym} />;
 }
 
-function Drawer({ mint, sym }: { mint: string; sym: string }) {
+/**
+ * What stands for the pick, wherever it stands — the coin's drawer or the pool page's right column: the
+ * pool's add, a position's take or exit, a pool shown to compare, as Earn shows them.
+ */
+function usePickBody(mint: string, sym: string, connect: () => void): ReactNode {
   const w = useWords(EARN_HERE);
   const want = useEarnHere((st) => st.want);
-  const held = useTicketHeld();
   const front = useFront();
   const { owner, figures, rows, read, at } = useCoinEarn(mint);
-  const sheet = useRef<HTMLDivElement>(null);
   const waiting = want !== null;
   const shown = waiting ? null : front;
   useTicketPlaced(shown);
@@ -371,6 +345,29 @@ function Drawer({ mint, sym }: { mint: string; sym: string }) {
     if (best && openTicket(rowTicket(best))) return;
     useEarnHere.setState({ want: null });
   }, [want, read, rows]);
+
+  const viewRow = shown?.kind === 'view' ? rows.find((row) => row.address === shown.address) : undefined;
+  return !shown ? (
+    read !== 'reading' && !rows.length ? (
+      <Line>{w.noPools(sym)}</Line>
+    ) : (
+      <Bones rows={4} />
+    )
+  ) : shown.kind === 'view' ? (
+    viewRow ? (
+      <ViewTicket row={viewRow} nowMs={at || Date.now()} />
+    ) : (
+      <Bones rows={4} />
+    )
+  ) : (
+    <TicketBody ticket={shown} figures={figures} owner={owner} onConnect={connect} />
+  );
+}
+
+function Drawer({ mint, sym }: { mint: string; sym: string }) {
+  const w = useWords(EARN_HERE);
+  const held = useTicketHeld();
+  const sheet = useRef<HTMLDivElement>(null);
 
   const connect = useCallback(() => {
     // A phone's wallet lives in the frame's own sheet: the drawer gives way to it.
@@ -407,22 +404,7 @@ function Drawer({ mint, sym }: { mint: string; sym: string }) {
     };
   }, []);
 
-  const viewRow = shown?.kind === 'view' ? rows.find((row) => row.address === shown.address) : undefined;
-  const body: ReactNode = !shown ? (
-    read !== 'reading' && !rows.length ? (
-      <Line>{w.noPools(sym)}</Line>
-    ) : (
-      <Bones rows={4} />
-    )
-  ) : shown.kind === 'view' ? (
-    viewRow ? (
-      <ViewTicket row={viewRow} nowMs={at || Date.now()} />
-    ) : (
-      <Bones rows={4} />
-    )
-  ) : (
-    <TicketBody ticket={shown} figures={figures} owner={owner} onConnect={connect} />
-  );
+  const body = usePickBody(mint, sym, connect);
 
   return (
     <>
@@ -437,5 +419,42 @@ function Drawer({ mint, sym }: { mint: string; sym: string }) {
         <div className={h.body}>{body}</div>
       </div>
     </>
+  );
+}
+
+/**
+ * The pick in the pool page's right column, in place of the pool's own ticket: «Take» in «My pools» under the
+ * chart puts the position's own ticket here (its fees, leaving), as the coin's screen puts it in its drawer. Its control
+ * gives the column back to the pool's ticket — never while a signature is out.
+ */
+export function EarnPickPanel({ mint, sym }: { mint: string; sym: string }) {
+  const open = useEarnHere((st) => st.open);
+  if (!open) return null;
+  return <PickPanel mint={mint} sym={sym} />;
+}
+
+function PickPanel({ mint, sym }: { mint: string; sym: string }) {
+  const w = useWords(EARN_HERE);
+  const held = useTicketHeld();
+  const box = useRef<HTMLDivElement>(null);
+  const connect = useCallback(() => {
+    if (window.matchMedia(NARROW).matches) openPanel('sheet');
+    connectWallet();
+  }, []);
+  const body = usePickBody(mint, sym, connect);
+  // On a phone the column stands over the tables: the ticket comes into view where «Take» was pressed under it.
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, []);
+  return (
+    <div ref={box} className={h.panel} role="region" aria-label={w.earnOnCoin(sym)} data-earn-here="panel">
+      <div className={h.bar}>
+        <span className={h.barTitle}>{w.poolsOf(sym)}</span>
+        <button type="button" className={h.close} data-earn-here="close" aria-label={w.close} disabled={held} onClick={() => closeDrawer()}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className={h.body}>{body}</div>
+    </div>
   );
 }

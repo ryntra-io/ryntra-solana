@@ -23,7 +23,8 @@ import { AGENTS } from '@/terminal/agents/words';
 import { DriveWeek } from '@/terminal/agents/drive/DriveWeek';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
-import { Figure, Kick, Panel } from '@/terminal/ui';
+import { Figure, Info, Kick, Panel, usePrivateMode } from '@/terminal/ui';
+import { solPlain } from '@/terminal/agents/figures';
 import { BotChart } from './BotChart';
 import { SOL_COIN, coinOf, useTowers } from './parts';
 import type { BotParts } from './Paper';
@@ -43,13 +44,30 @@ export function useSolUsd(): number | null {
 }
 
 /**
+ * What of this bot a stop left in her vault, one quiet line under its answer: her bots share one vault, and
+ * while the others work there they buy from it; what is left comes back with the last stop. Why — behind the «i».
+ */
+function KeptLine({ raw, mixed }: { raw: string; mixed: boolean }) {
+  const w = useWords(AGENTS);
+  const lang = useLang();
+  return (
+    <span className={b.kept} data-kept="">
+      <span>{(mixed ? w.keptLineAll : w.keptLine)(solPlain(raw, lang))}</span>
+      <Info label={w.keptHow}>{w.keptWhy}</Info>
+    </span>
+  );
+}
+
+/**
  * «Stop» on a bot of the budget, one at a time, the city's own way (`terminal/agents/useAgentsData.ts` `stopAgent`): one
- * signature, the rest back to the wallet; its answer stays long enough to be read.
+ * signature, the rest back to the wallet; its answer stays long enough to be read. What stayed in her vault for
+ * her other bots is said under it, never promised home now.
  */
 export function useStop(onPilotGone: () => void) {
   const w = useWords(AGENTS);
+  const [mode] = usePrivateMode();
   const [stopping, setStopping] = useState<string | null>(null);
-  const [stopped, setStopped] = useState<Readonly<{ role: MineRow['role']; result: StopResult; at: number }> | null>(null);
+  const [stopped, setStopped] = useState<Readonly<{ role: MineRow['role']; result: StopResult; at: number; kept: string | null; held: boolean; mixed: boolean }> | null>(null);
   useEffect(() => {
     if (!stopped) return;
     const timer = setTimeout(() => setStopped(null), noteLeftMs({ kind: stopped.result, at: stopped.at }, Date.now()) ?? NOTE_YES_MS);
@@ -59,11 +77,22 @@ export function useStop(onPilotGone: () => void) {
     if (stopping) return;
     setStopping(row.key);
     setStopped(null);
-    void stopAgent(row, onPilotGone)
-      .then((result) => result && setStopped({ role: row.role, result, at: Date.now() }))
+    void stopAgent(row, onPilotGone, mode === 'private')
+      .then((result) => {
+        if (!result) return;
+        /* What the stop left with her other bots — its note's own word, only for a stop of a mandate. */
+        const said = result === 'stopped' && row.stop && 'record' in row.stop ? useMandate.getState().note : null;
+        setStopped({ role: row.role, result, at: Date.now(), kept: said?.kept ?? null, held: said?.held === true, mixed: said?.mixed === true });
+      })
       .finally(() => setStopping(null));
   };
-  const note = stopped ? <Note warn={stopped.result !== 'stopped'}>{stopped.result === 'stopped' && stopped.role === 'pilot' ? w.pilotStopped : noteWords(w, stopped.result)}</Note> : null;
+  const said = stopped?.result === 'stopped' && stopped.role === 'pilot' ? w.pilotStopped : stopped?.kept ? (stopped.held ? w.noteStoppedHeld : w.noteStoppedPart) : stopped ? noteWords(w, stopped.result) : '';
+  const note = stopped ? (
+    <Note warn={stopped.result !== 'stopped'}>
+      {said}
+      {stopped.kept ? <KeptLine raw={stopped.kept} mixed={stopped.mixed} /> : null}
+    </Note>
+  ) : null;
   return { stopping, stop, note };
 }
 
@@ -87,7 +116,8 @@ export function useMandateNote(agent = false): ReactNode {
   const why = note.kind === 'refused' ? refusalLine(note.reason, lang) : null;
   return (
     <Note warn={note.kind !== 'on' && note.kind !== 'stopped'}>
-      <span data-bot-refusal={why ? '' : undefined}>{why ?? (agent && note.kind === 'on' ? w.noteOnAgent : noteWords(w, note.kind))}</span>
+      <span data-bot-refusal={why ? '' : undefined}>{why ?? (agent && note.kind === 'on' ? w.noteOnAgent : note.kind === 'stopped' && note.kept ? (note.held ? w.noteStoppedHeld : w.noteStoppedPart) : noteWords(w, note.kind))}</span>
+      {note.kind === 'stopped' && note.kept ? <KeptLine raw={note.kept} mixed={note.mixed === true} /> : null}
     </Note>
   );
 }

@@ -112,6 +112,17 @@ function without(parts: readonly bigint[], taken: readonly bigint[]): bigint[] {
   return left;
 }
 
+/**
+ * Ryntra's fee that really went: the fee outputs of the transfers that landed, nothing of a transfer that was refused,
+ * failed or whose answer was lost. What the payout record and the report say was paid (a payout stopped halfway pays
+ * the fee of its first transfers only).
+ */
+export function feeOfLanded(plan: Readonly<{ batches: readonly Batch[] }>, landed: Iterable<number>): bigint {
+  let fee = 0n;
+  for (const i of new Set(landed)) fee += plan.batches[i]?.fee ?? 0n;
+  return fee;
+}
+
 export function planPayout(input: PlanInput): Plan {
   const batches = batchesOf(input.rows, input.coin, input.perTransfer, input.fee);
   const opens = input.rows.filter((r) => r.route === 'open' && r.coin === input.coin && r.address && r.units !== null);

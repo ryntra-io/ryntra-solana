@@ -117,6 +117,8 @@ export const STOCK_POSITION = words(
   {
     label: 'Stock in this pool',
     line: 'The issuer can pause this token',
+    /** The pause is on now — the same words the shelf and the coin say (`issuerPowersLine`). */
+    paused: 'Transfers paused by the issuer',
     issuerWhy: (issuer: string) =>
       `${issuer} issues this token. It can pause every transfer of it — while it is paused nothing goes into the pool or comes out of it — and it can move or burn the token in any wallet, the pool included.`,
     hoursWhy: 'On Solana the token trades around the clock; the company’s shares trade only while the exchange is open.',
@@ -127,6 +129,7 @@ export const STOCK_POSITION = words(
   {
     label: 'Акція в цьому пулі',
     line: 'Емітент може призупинити цей токен',
+    paused: 'Перекази зупинено емітентом',
     issuerWhy: (issuer: string) =>
       `${issuer} випускає цей токен. Він може зупинити всі його перекази — поки діє пауза, у пул і з пулу нічого не рухається, — і може переміщати чи спалювати токен у будь-якому гаманці, зокрема в пулі.`,
     hoursWhy: 'На Solana токен торгується цілодобово, а акції компанії — лише поки біржа відкрита.',

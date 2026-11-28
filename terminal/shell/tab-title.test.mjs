@@ -34,7 +34,7 @@ test("every page of the terminal names its tab in English as its metadata does, 
       wrong.push(`${name}: its address names no tab — add it to tab-title.ts`);
       continue;
     }
-    const said = read(name).match(/buildTerminalMetadata\(\{ name: "([^"]+)", path: (?:"([^"]+)"|(\w+))/);
+    const said = read(name).match(/(?:buildTerminalMetadata|terminalMetadata)\(\{ name: "([^"]+)", path: (?:"([^"]+)"|(\w+))/);
     if (said) {
       if (said[1] !== TAB_WORDS.en[key]) wrong.push(`${name}: the metadata says «${said[1]}», the tab «${TAB_WORDS.en[key]}»`);
       const path = said[2] ?? paths[said[3]];

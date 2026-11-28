@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EARN_OPEN } from '@/city/lib/earn/flag';
 import { useEarn } from '@/city/lib/earn/open';
-import { LST_BY_MINT, SOL_MINT } from '@/city/lib/earn/lst';
-import { USDC_MINT, pierOf } from '@/city/lib/earn/pier';
+import { pierOf } from '@/city/lib/earn/pier';
 import { PIER_MODE } from '@/city/lib/earn/pier-gate';
 import { PIER_BUSY, usePier } from '@/city/lib/earn/pier-store';
 import { proKnown, proOffered } from '@/city/lib/earn/pro';
@@ -12,6 +11,7 @@ import { PRO_BUSY, useProPier } from '@/city/lib/earn/pro-store';
 import { useEarnData } from '@/city/lib/earn/store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
+import { seenHere } from '@/city/lib/trade/ladder-seen';
 import { LADDER_BUSY, LADDER_OPEN, useLadder } from '@/city/lib/trade/pro-store';
 import { useTrade, type TowerRef } from '@/city/lib/trade/store';
 import { useWallet } from '@/city/lib/trade/wallet';
@@ -32,10 +32,11 @@ import { StockPoolFacts } from '@/terminal/stocks/StockPoolFacts';
 import { DlmmStockTicket } from '@/terminal/stocks/dlmm/DlmmStockTicket';
 import { useDlmmStockPool } from '@/terminal/stocks/dlmm/useDlmmStockPool';
 import { Action, Icon, Info, Panel, Quiet, QuietLink, Tabs, cx } from '@/terminal/ui';
-import { proOffer, ticketTabs, type DeskPool, type TicketTab } from './desk-pool';
+import { positionAdds, proOffer, ticketTabs, type DeskPool, type TicketTab } from './desk-pool';
 import { elsewhereBetter, pctOfBps } from './pool-view';
 import type { Read } from './usePro';
 import { POOL } from './words';
+import { useHarborPool, usePositionWay } from './position-way';
 import s from '@/terminal/coin/ticket.module.css';
 import p from './pool.module.css';
 
@@ -43,43 +44,6 @@ import p from './pool.module.css';
 function connect(): void {
   if (window.matchMedia(NARROW).matches) openPanel('sheet');
   connectWallet();
-}
-
-/**
- * Whether a position opens in a pool from here: its form (`open`), not known yet (`waiting`), or none (`none`) — then
- * the ticket has no Position tab at all (the QA of 19.11: on ~75 of 80 pools the tab said «Positions here —
- * coming» over an empty column, and on MET/SOL it sent the person to a pool with $0 in it). A DLMM Pro pool where the
- * engine serves it and the terminal offers it (`proOffer` — the city's own pools; any pool once its switch is open), a
- * DLMM pool Earn adds to (SOL against USDC or a staked SOL). Read only: nothing here opens anything.
- */
-export type PositionWay = 'open' | 'waiting' | 'none';
-
-export function usePositionWay(pool: DeskPool): PositionWay {
-  const proList = useProPier((st) => st.list);
-  const harbor = useHarborPool(pool);
-  const harborList = useEarnData((st) => st.piers);
-  useEffect(() => {
-    if (pool.venue === 'pro') void useProPier.getState().loadPiers();
-  }, [pool.venue]);
-  if (pool.venue === 'pro') {
-    if (!pool.pro) return 'none';
-    if (proList.status === 'idle' || proList.status === 'loading') return 'waiting';
-    if (proList.status !== 'ready') return 'none';
-    const served = proList.value.piers.find((pier) => pier.address === pool.address) ?? null;
-    return proOffer(pool.pro, served !== null, served !== null && proOffered(served, proList.value.network)) === 'ticket' ? 'open' : 'none';
-  }
-  if (harbor) return 'open';
-  // A DLMM pool of SOL against USDC or a staked SOL may be one Earn adds to: not known until Earn's pools are read.
-  const harborLike = pool.venue === 'dlmm' && harborPair(pool);
-  return harborLike && EARN_OPEN && (harborList.status === 'idle' || harborList.status === 'loading') ? 'waiting' : 'none';
-}
-
-/** SOL against USDC or a staked SOL — the pairs Earn's own pools are made of (`pierOf`). */
-function harborPair(pool: Pick<DeskPool, 'x' | 'y'>): boolean {
-  const xSol = pool.x.mint === SOL_MINT;
-  if (xSol === (pool.y.mint === SOL_MINT)) return false;
-  const other = xSol ? pool.y.mint : pool.x.mint;
-  return other === USDC_MINT || LST_BY_MINT.has(other);
 }
 
 /**
@@ -102,8 +66,11 @@ export function PoolSide({ pool, coin, usd, pro, onOrders, foot, trade, phone = 
   const w = useWords(POOL);
   const ladderOn = LADDER_OPEN && pool.venue === 'pro';
   const ladder = useLadderHere(ladderOn ? { mint: coin.mint, symbol: coin.symbol } : null);
-  // The coin has no pool for a ladder, or its market did not read: no Limit tab. While its market is read the tab stands.
-  const noLadder = useLadder((st) => st.mint === coin.mint && (st.market.status === 'failed' || (st.market.status === 'ready' && !st.market.value)));
+  // The coin has no pool for a ladder, or its market did not read since the ticket came: no Limit tab. While its market is
+  // read the tab stands — a read that failed before it came too: it is read again (`useLadderHere`). The page reads the same
+  // before this code is there (`seenOf`): its frame comes as the ticket does.
+  const [came] = useState(() => useLadder.getState().market);
+  const noLadder = useLadder((st) => st.mint === coin.mint && seenHere(st.market, came) === 'none');
   const harbor = useHarborPool(pool);
   const way = usePositionWay(pool);
   const named = partOf(useAddressTail(), 'tab');
@@ -113,8 +80,9 @@ export function PoolSide({ pool, coin, usd, pro, onOrders, foot, trade, phone = 
   const empty = pool.tvlUsd === 0;
   // While it is not known whether a position opens here, the Position tab stands only where the page would open on it —
   // a pool Earn may add to, a pool that holds nothing, an address that names it — as a waiting box, never a swap a
-  // person starts typing in that then jumps away; elsewhere it comes only once it is known to open.
-  const adds = way === 'open' || stock.read !== null || (way === 'waiting' && (pool.venue !== 'pro' || empty || named === 'position'));
+  // person starts typing in that then jumps away; elsewhere it comes only once it is known to open. The page
+  // reads the same before this code is there (`positionAdds`).
+  const adds = positionAdds({ way, stock: stock.read !== null, venue: pool.venue, empty, named });
   const { tabs, first } = useMemo(() => ticketTabs({ venue: pool.venue, ladder: trade && ladderOn && !noLadder, trade, adds, empty }), [pool.venue, ladderOn, noLadder, trade, adds, empty]);
   const [tab, setTab] = useState<TicketTab>(first ?? 'swap');
   useTabInAddress(tab, setTab, tabs, first ?? 'swap');
@@ -308,19 +276,6 @@ function Failed({ onAgain }: { onAgain: () => void }) {
   );
 }
 
-/** A DLMM pool of Earn's own (`/api/city/earn/piers`): SOL against USDC or a staked SOL — the pools Earn adds to. */
-function useHarborPool(pool: DeskPool) {
-  const list = useEarnData((st) => st.piers);
-  useEffect(() => {
-    if (EARN_OPEN && pool.venue !== 'pro') void useEarnData.getState().loadPiers();
-  }, [pool.venue]);
-  return useMemo(() => {
-    if (pool.venue === 'pro' || list.status !== 'ready') return null;
-    const found = list.value.pools.find((entry) => entry.address === pool.address);
-    return found && pierOf(found) ? found : null;
-  }, [list, pool.venue, pool.address]);
-}
-
 /** A DLMM pool's position: Earn's own form where Earn adds to the pool; elsewhere «soon», with the pool's page at Meteora. */
 function DlmmPosition({ pool, harbor, stock, peek, act }: { pool: DeskPool; harbor: ReturnType<typeof useHarborPool>; stock: ReturnType<typeof useDlmmStockPool>; peek: boolean; act: Act }) {
   const w = useWords(POOL);
@@ -366,8 +321,10 @@ export function BonusCard({ row, pools, mint, sym }: { row: ProPoolRow; pools: R
   // the market reads; the list of pools, where it is read, gives the fee as the list says it.
   const ladder = useLadder((st) => (st.mint === mint && st.market.status === 'ready' && st.market.value ? st.market.value : null));
   // Nothing while the coin's ladder market is read: a figure of this pool's that turns into another pool's, or a card that
-  // comes late and pushes the ladder down, is worse than a card that comes once.
-  const reading = useLadder((st) => st.mint !== mint || st.market.status === 'none' || st.market.status === 'loading');
+  // comes late and pushes the ladder down, is worse than a card that comes once. A read that failed is read again as the
+  // ticket shows it: nothing on it either — the card stood one frame over the Limit tab's wait (+74 px), then
+  // went as the read started again. One that fails again takes the Limit tab, and the card with it.
+  const reading = useLadder((st) => st.mint !== mint || st.market.status !== 'ready');
   const elsewhere = ladder !== null && ladder.pool !== row.address;
   const ladderPool = ladder?.pool ?? null;
   const there = elsewhere && pools.status === 'ready' ? (pools.value.find((entry) => entry.address === ladderPool) ?? null) : null;

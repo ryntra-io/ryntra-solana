@@ -761,3 +761,48 @@
     justify-content: space-between;
   }
 }
+
+/* ── the ladder the agent puts in by itself: one line a ladder ─────────────── */
+.ladderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ladderTitle {
+  font-size: var(--type-action);
+  font-weight: 600;
+}
+
+.ladderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 44px;
+}
+
+.ladderActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ladderWords {
+  display: flex;
+  flex: 1 1 180px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ladderLine {
+  text-wrap: pretty;
+}
+
+.ladderTerms {
+  font-size: var(--type-small);
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}

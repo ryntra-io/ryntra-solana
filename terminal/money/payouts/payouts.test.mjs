@@ -47,7 +47,10 @@ test("the words are private, never anonymous, and promise no monthly signature",
       .map((v) => (typeof v === "string" ? v : v(...Array.from({ length: v.length }, (_, i) => (i ? 3 : 2)))))
       .join(" \n ");
     assert.doesNotMatch(said, /anonym|анонім|untrace|не відстеж|invisible|невидим|first private|перш(ий|а|е) приват/i, lang);
-    assert.doesNotMatch(said, /every month|monthly|щомісяця|щомісячн/i, `${lang}: only «as last time», never «every month in one signature»`);
+    // «Monthly» puts the list ready each month and the wallet signs it: never «every month in one signature»,
+    // never «on its own».
+    assert.doesNotMatch(said, /(every month|monthly|щомісяця|щомісячн)[^.\n]*(one signature|один підпис|одним підписом|automatic|on its own|сам[аео]? собою|автоматично)/i, `${lang}: never «every month in one signature»`);
+    assert.match(said, /your wallet signs|підписує твій гаманець/i, `${lang}: «Monthly» says the wallet signs each month`);
     assert.doesNotMatch(said, /who receives[^.;]*hidden|кому[^.;]*сховано/i, `${lang}: recipients are seen in a ring transfer`);
   }
   assert.equal(PAYOUTS.uk.people(1), "1 людина");
@@ -55,8 +58,8 @@ test("the words are private, never anonymous, and promise no monthly signature",
   assert.equal(PAYOUTS.uk.people(9), "9 людей");
   assert.equal(PAYOUTS.en.noFeeLine(1), "No Ryntra fee · 1 signature");
   assert.equal(PAYOUTS.uk.noFeeLine(3), "Без комісії Ryntra · 3 підписи");
-  assert.equal(PAYOUTS.en.feeLine("0.2", "0.2", 1), "Ryntra fee 0.2% · 0.2 SOL · 1 signature");
-  assert.equal(PAYOUTS.uk.feeLine("0,2", "0,2", 5), "Комісія Ryntra 0,2% · 0,2 SOL · 5 підписів");
+  assert.equal(PAYOUTS.en.feeLine("0.2 SOL", "0.2", 1), "Ryntra fee 0.2% · 0.2 SOL · 1 signature");
+  assert.equal(PAYOUTS.uk.feeLine("0,2 SOL", "0,2", 5), "Комісія Ryntra 0,2% · 0,2 SOL · 5 підписів");
 });
 
 test("the screen: «Others see» says who receives is seen, one line before the signature, nothing on chain but money", () => {
@@ -71,4 +74,17 @@ test("the screen: «Others see» says who receives is seen, one line before the 
     assert.doesNotMatch(code(path), /mainnet/i, `${path}: no mainnet`);
     assert.doesNotMatch(code(path), /fetch\(/, `${path}: talks to nothing itself — the ring through the relay only`);
   }
+});
+
+test("a payout pays in the coins the private balance holds, as «Send» reads them — SOL always among them", async () => {
+  const { payCoins } = await import("./payouts-view.ts");
+  const usdc = { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "usdc", decimals: 6, hidden: 5n, logo: "static", icon: null };
+  assert.deepEqual(payCoins([]).map((c) => c.symbol), ["SOL"]);
+  const coins = payCoins([usdc, { ...usdc, mint: "So11111111111111111111111111111111111111112", hidden: 1n }]);
+  assert.deepEqual(coins.map((c) => [c.symbol, c.decimals]), [["SOL", 9], ["USDC", 6]], "SOL first; one coin a symbol");
+  const screen = code("terminal/money/payouts/Payouts.tsx");
+  assert.match(screen, /payCoins\(sendCoins\(/, "the coins are «Send»'s own reading");
+  assert.match(screen, /useContacts\(contactsOpen\(\) \? owner : null\)/, "the address book only where contacts are open");
+  assert.match(screen, /const again = await findNames\(asked\)/, "a .skr name is asked again right before the money moves");
+  assert.doesNotMatch(screen, /localStorage|sessionStorage/, "no new local store");
 });

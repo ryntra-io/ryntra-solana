@@ -10,8 +10,13 @@ import "./fallbacks.css";
  * font: a face fetched from Google Fonts at build time made every build depend on Google's answer. Each
  * family is one face per script under one family name, Latin and Cyrillic, each with Google's own `unicode-range`, so
  * the browser composes them as it composed Google's stylesheet. The variables carry what they carried — `--font-geist`
- * is `'Geist', 'Geist Fallback'` — and the fallbacks keep Google's metrics (`./fallbacks.css`). What Google preloaded
- * is preloaded: both scripts of the interface faces, the Latin of the display accent.
+ * is `'Geist', 'Geist Fallback'` — and the fallbacks keep Google's metrics (`./fallbacks.css`).
+ *
+ * Preloaded is only what the terminal's first frame draws with: both scripts of Geist, its words. Geist Mono
+ * and Unbounded come when a page draws with them, without a preload, `display: swap` as every face here. A preload is
+ * fetched on every page, at the same priority as the page's stylesheet: on a slow phone the seven faces the terminal
+ * preloaded (≈330 KB, Unbounded among them — the landing's accent, which no screen of the terminal shows) took the
+ * stylesheet's bandwidth, and the first frame waited for them. Before, each face preloaded what Google's had.
  *
  * The variable names are historical: `--font-geist` / `--font-geist-mono` feed `--ry-font-sans` / `--ry-font-mono` in
  * the token projection, `--font-sora` is the display accent.
@@ -52,6 +57,7 @@ export const geistMono = localFont({
     { path: "./files/geist-mono-latin-wght-normal.woff2", weight: "600", style: "normal" },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-geist-mono",
   adjustFontFallback: false,
   fallback: ["'Geist Mono Fallback'"],
@@ -68,6 +74,7 @@ export const geistMonoCyrillic = localFont({
     { path: "./files/geist-mono-cyrillic-wght-normal.woff2", weight: "600", style: "normal" },
   ],
   display: "swap",
+  preload: false,
   adjustFontFallback: false,
   declarations: [
     { prop: "font-family", value: "Geist Mono" },
@@ -75,6 +82,7 @@ export const geistMonoCyrillic = localFont({
   ],
 });
 
+/** The landing's display accent: no screen of the terminal draws with it, so it is not preloaded. */
 export const unbounded = localFont({
   src: [
     { path: "./files/unbounded-latin-wght-normal.woff2", weight: "400", style: "normal" },
@@ -82,6 +90,7 @@ export const unbounded = localFont({
     { path: "./files/unbounded-latin-wght-normal.woff2", weight: "700", style: "normal" },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-sora",
   adjustFontFallback: false,
   fallback: ["'Unbounded Fallback'"],

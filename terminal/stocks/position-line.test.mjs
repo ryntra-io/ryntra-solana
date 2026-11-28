@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { notAStock } from "../../lib/stocks/pool-facts.ts";
-import { stockLineOf, stockWhyOf } from "./position-line.ts";
+import { issuerPowersLine, notAStock } from "../../lib/stocks/pool-facts.ts";
+import { stockLineOf, stockLineText, stockWhyOf } from "./position-line.ts";
 import { STOCK_POSITION } from "./words.ts";
 
 /* The one line before the signature of a position in a stock's pool, and what stands behind its «i». */
@@ -44,7 +44,7 @@ test("behind «i»: where the issuer does not offer it, as its own terms say —
 test("the words: a person's, both languages, no word of the token program and no promise of income", () => {
   for (const lang of ["en", "uk"]) {
     const w = STOCK_POSITION[lang];
-    const all = [w.label, w.line, w.issuerWhy("Backpack Securities"), w.hoursWhy, w.notOffered("X"), w.limited("X"), w.careWhy].join(" ");
+    const all = [w.label, w.line, w.paused, w.issuerWhy("Backpack Securities"), w.hoursWhy, w.notOffered("X"), w.limited("X"), w.careWhy].join(" ");
     assert.doesNotMatch(all, /Token-?2022|delegate|делегат|hook|хук|extension|розширенн|mint|мінт|APY|APR|дохід гарант|guarantee|x1000/i, lang);
   }
   assert.deepEqual(Object.keys(STOCK_POSITION.en).sort(), Object.keys(STOCK_POSITION.uk).sort());
@@ -57,4 +57,15 @@ test("the DLMM Pro ticket draws the stock's line in place of the volatile pair's
   assert.match(line, /useStockPoolFacts\(mint, given\)/, "the ticket hands no facts: the line reads them itself");
   assert.match(line, /<OneLine /);
   assert.doesNotMatch(read("./stocks.module.css").replace(/\/\*[\s\S]*?\*\//g, ""), /#[0-9a-f]{3,8}\b|rgba?\(/i, "colours only from the tokens");
+});
+
+test("a pause that is on now is said as such — the line the shelf and the coin say, not «can pause»", () => {
+  const paused = facts({ powers: { take: true, pause: true, paused: true } });
+  assert.equal(stockLineText(STOCK_POSITION.uk, paused), "Перекази зупинено емітентом");
+  assert.equal(stockLineText(STOCK_POSITION.en, paused), "Transfers paused by the issuer");
+  assert.equal(stockLineText(STOCK_POSITION.uk, paused), issuerPowersLine({ take: false, pause: true, paused: true }, "uk"), "one wording across the screens");
+  for (const not of [facts(), facts({ powers: { take: true, pause: true, paused: false } }), null, undefined, notAStock(ANT)]) {
+    assert.equal(stockLineText(STOCK_POSITION.uk, not), "Емітент може призупинити цей токен");
+  }
+  assert.match(code("./StockPositionLine.tsx"), /line=\{stockLineText\(w, facts\)\}/);
 });

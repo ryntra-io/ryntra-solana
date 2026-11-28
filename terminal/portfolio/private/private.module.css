@@ -263,3 +263,115 @@
 .resultNo {
   color: var(--warm);
 }
+
+/* The coin a step moves — one tap on its logo and name. */
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pickItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: var(--type-body);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.pickItem:hover {
+  color: var(--ice);
+}
+
+.pickItem:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+
+.pickItem[aria-checked='true'] {
+  color: var(--ice);
+  background: var(--chosen);
+  border-color: transparent;
+}
+
+.coinWorth {
+  min-width: 64px;
+  text-align: right;
+  color: var(--soft);
+}
+
+@media (max-width: 520px) {
+  .pickItem {
+    min-height: 44px;
+  }
+}
+
+/* The room a button will take, kept unseen while the block reads. */
+.kept {
+  visibility: hidden;
+}
+
+/* On the home page: money that came to the open wallet, one quiet «Hide» with its amount. A desk keeps the
+   button at the head's right and the band under; a phone stacks them, the button last, in the thumb's reach. */
+.arrived {
+  min-width: 0;
+}
+
+.arrivedBody {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badge name act'
+    'band band band';
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.arrivedBody > .badge {
+  grid-area: badge;
+}
+
+.arrivedName {
+  display: flex;
+  grid-area: name;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.arrivedBand {
+  grid-area: band;
+  min-width: 0;
+}
+
+/* Only while a step failed: a row of its own across the panel, never an empty row kept for it. */
+.arrivedFail {
+  grid-column: 1 / -1;
+}
+
+.arrivedAct {
+  grid-area: act;
+}
+
+@media (max-width: 767px) {
+  .arrivedBody {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'badge name'
+      'band band'
+      'act act';
+  }
+
+  .arrivedAct {
+    width: 100%;
+  }
+}

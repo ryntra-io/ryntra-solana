@@ -44,7 +44,7 @@ test("the faces: Hubot Sans for the numbers, Geist for the words, Mona Sans and 
   assert.match(css, /--ui: var\(--font-geist, 'Geist'\), var\(--font-ui/);
   const layout = readFileSync(new URL("../../app/(terminal)/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /CITY_FONTS\.className/);
-  assert.match(layout, /LANG_BOOT_SCRIPT/);
+  assert.match(layout, /langBootScript\(lang\)|LANG_BOOT_SCRIPT/);
 });
 
 test("the numbers' zero is plain: one glyph of the terminal's own, ahead of Hubot Sans for U+0030 alone", () => {

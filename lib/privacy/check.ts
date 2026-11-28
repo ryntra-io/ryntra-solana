@@ -14,7 +14,7 @@
  * Nothing here signs, keeps or prints a secret: functions take bytes and verdicts and give verdicts back.
  */
 
-import { DERIVE_FROM_WALLET, PRIVATE_NET, type PrivateNetwork } from './network.ts';
+import { DERIVE_FROM_WALLET, KEYS_WALLETS_HELIUS, PRIVATE_NET, type PrivateNetwork } from './network.ts';
 
 export type Verdict = 'yes' | 'no' | 'unknown';
 
@@ -54,11 +54,11 @@ export type KeysFrom = Readonly<{ ok: true; keys: Keys }> | Readonly<{ ok: false
 
 /**
  * The private balance's keys from one answer to the key request. The SDK checks the signature against the request and
- * the owner itself (`TRANSACTION_INVALID_DERIVATION_SEED` otherwise); a wallet that returned other bytes, or signed
- * something else, «changed» the request. The caller zeroes the signature after this.
+ * the owner itself (`TRANSACTION_INVALID_DERIVATION_SEED` otherwise); a wallet that returned other bytes (`signedFits`),
+ * or signed something else, «changed» the request. The caller zeroes the signature after this.
  */
 export function keysFromAnswer(sdk: Sdk, proofService: unknown, owner: string, request: Uint8Array, answer: KeysAnswer): KeysFrom {
-  if (answer.signedMessage && sameBytes(answer.signedMessage, request) !== 'yes') return { ok: false, why: 'changed' };
+  if (signedFits(answer.signedMessage, request, answer.signature) === 'no') return { ok: false, why: 'changed' };
   const seed = new Uint8Array(answer.signature);
   try {
     return { ok: true, keys: sdk.LocalKeys.fromDerivationSeed({ solanaPublicKey: owner, derivationSeed: seed }, proofService) };
@@ -71,8 +71,11 @@ export function keysFromAnswer(sdk: Sdk, proofService: unknown, owner: string, r
   }
 }
 
-/** Why a wallet cannot give the keys: no message signing, a changed request, two different signatures. */
-export type KeysCannot = 'no-sign' | 'changed' | 'differs';
+/**
+ * Why a wallet cannot give the keys: no message signing, a changed request, two different signatures, or the wallet
+ * itself turns the key request down for a website (`declined`) — not the person's «Cancel».
+ */
+export type KeysCannot = 'no-sign' | 'changed' | 'differs' | 'declined';
 
 /** One word for a wallet's answers to the key request; null — fits, or not known yet. */
 export function keysCannot(facts: Readonly<{ signMessage: boolean; sameBytes: Verdict; valid: Verdict; repeatable: Verdict }>): KeysCannot | null {
@@ -85,6 +88,101 @@ export function keysCannot(facts: Readonly<{ signMessage: boolean; sameBytes: Ve
 /** The wallets the owner's check showed give the keys — named to a person whose wallet cannot (`network.ts`). */
 export function walletsThatCan(list: readonly string[] = DERIVE_FROM_WALLET): readonly string[] {
   return [...new Set(list.map((name) => name.trim()).filter(Boolean))];
+}
+
+/**
+ * The one wallet the band names to a person whose wallet cannot give the keys: the owner's checked wallets
+ * first, then the ones Helius named (`KEYS_WALLETS_HELIUS`) — never the wallet the person is on. Null — none to name.
+ */
+export function walletToSuggest(current: string | null, list: readonly string[] = [...DERIVE_FROM_WALLET, ...KEYS_WALLETS_HELIUS]): string | null {
+  const now = current?.trim().toLowerCase() ?? '';
+  return walletsThatCan(list).find((name) => name.toLowerCase() !== now) ?? null;
+}
+
+/**
+ * One signature of the key request through `sign` (the wallet's `solana:signMessage`): the answer; 'no-sign' — the wallet
+ * has no message signing (`sign` gave null); 'declined' — the wallet itself will not serve the request (`keysDeclined`).
+ * The person's «Cancel», or any refusal the wallets' sources do not name, is thrown as `KEYS_REFUSED` with the wallet's
+ * own words — said on the screen as before.
+ */
+export async function askKeysWith(sign: () => Promise<KeysAnswer | null>): Promise<KeysAnswer | 'no-sign' | 'declined'> {
+  let answer: KeysAnswer | null;
+  try {
+    answer = await sign();
+  } catch (error) {
+    if (keysDeclined(error)) return 'declined';
+    const said = (error as { message?: unknown } | null)?.message;
+    const failure = new Error(typeof said === 'string' ? said : String(error)) as Error & { code: string };
+    failure.code = 'KEYS_REFUSED';
+    throw failure;
+  }
+  return answer ?? 'no-sign';
+}
+
+/**
+ * The codes the wallets' own sources give for a request the wallet will not serve, as opposed to the person's «Cancel»
+ * (`4001` in Phantom's, Solflare's and Backpack's tables; `-3` «sign request declined» on Mobile Wallet Adapter). Every
+ * one is in `WALLETS.md` with its source:
+ * - `-32000` Invalid Input — Phantom, Solflare, Backpack; Phantom turns such requests down before any prompt. JSON-RPC
+ *   uses `-32000` for any server error too, so it counts only with the words «Invalid Input» (`DECLINED_WORDS`);
+ * - `-32601` Method Not Found — the same three tables;
+ * - `-2` ERROR_INVALID_PAYLOADS «payloads invalid for signing» — Mobile Wallet Adapter (the Seeker's wallet);
+ * - `6160001`, `6160002` — `@wallet-standard/errors`: the wallet or its account does not implement the feature.
+ * No wallet documents a code for «this site may not have these keys»; a wallet that turns the request down another way
+ * reads as a cancel, as before.
+ */
+const DECLINED_CODES: ReadonlySet<number> = new Set([-32601, -2, 6160001, 6160002]);
+/** The wallets' own words for the same, where a wrapper keeps the words and drops the code (`WALLETS.md`). */
+const DECLINED_WORDS: readonly RegExp[] = [/payloads invalid for signing/i, /\bInvalid Input\b/, /\bMethod Not Found\b/i];
+/** The person's own «Cancel», by the same sources — never read as the wallet's refusal, whatever the words around it. */
+const CANCEL_CODES: ReadonlySet<number> = new Set([4001, -3, 4001000]);
+
+/** The error and what wrappers carry inside it: `cause` (Mobile Wallet Adapter's Wallet Standard), `error` (wallet-adapter). */
+function errorChain(error: unknown): readonly unknown[] {
+  const chain: unknown[] = [];
+  let at: unknown = error;
+  for (let depth = 0; depth < 4 && at !== undefined && at !== null && !chain.includes(at); depth += 1) {
+    chain.push(at);
+    const next = at as { cause?: unknown; error?: unknown };
+    at = typeof at === 'object' ? (next.cause ?? next.error) : undefined;
+  }
+  return chain;
+}
+
+function codeOf(error: unknown): number | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === 'number' && Number.isFinite(code)) return code;
+  if (typeof code === 'string' && /^-?\d+$/.test(code)) return Number(code);
+  return null;
+}
+
+/**
+ * Whether a wallet's refusal of the key request was the wallet's own, not the person's «Cancel». Only what
+ * the wallets' own sources name counts (`docs/research/ryntra-private-2026-11-27/WALLETS.md`); anything else is the
+ * person's cancel, said as before. The error is read for its code, name and message only — never kept or logged.
+ */
+export function keysDeclined(error: unknown): boolean {
+  const chain = errorChain(error);
+  const codes = chain.map(codeOf).filter((code): code is number => code !== null);
+  if (codes.some((code) => CANCEL_CODES.has(code))) return false;
+  if (codes.some((code) => DECLINED_CODES.has(code))) return true;
+  return chain.some((link) => {
+    const said = typeof link === 'string' ? link : typeof (link as { message?: unknown } | null)?.message === 'string' ? (link as { message: string }).message : '';
+    return DECLINED_WORDS.some((re) => re.test(said));
+  });
+}
+
+/**
+ * Do the bytes the wallet says it signed fit the key request? The request itself — or, on Mobile Wallet Adapter (the
+ * Seeker's wallet), the request with the signature after it: its Wallet Standard returns the signed payload whole
+ * (`@solana-mobile/wallet-standard-mobile`, `WALLETS.md`). Null bytes say nothing. The signature itself is checked by
+ * the SDK against the request either way.
+ */
+export function signedFits(signedMessage: Uint8Array | null | undefined, request: Uint8Array, signature: Uint8Array): Verdict {
+  if (!signedMessage) return 'unknown';
+  if (sameBytes(signedMessage, request) === 'yes') return 'yes';
+  const whole = signedMessage.length === request.length + signature.length;
+  return whole && sameBytes(signedMessage.subarray(0, request.length), request) === 'yes' && sameBytes(signedMessage.subarray(request.length), signature) === 'yes' ? 'yes' : 'no';
 }
 
 /* ---------------- 2. the ring's registry ---------------- */
@@ -175,8 +273,13 @@ export type CheckReport = Readonly<{
   device: 'phone' | 'desktop';
   versions: readonly string[] | null;
   signMessage: boolean;
-  /** The key request, asked twice. `refused` — what the wallet said when it did not sign. */
-  keys: Readonly<{ sameBytes: Verdict; valid: Verdict; repeatable: Verdict; refused: string | null }>;
+  /** The wallet gives the keys through `tspp:deriveSeed` — asked first where it has it. */
+  deriveSeed?: boolean;
+  /**
+   * The key request, asked twice. `refused` — what the wallet said when it did not sign; `declined` — that refusal was
+   * the wallet's own, not the person's «Cancel» (`keysDeclined`).
+   */
+  keys: Readonly<{ sameBytes: Verdict; valid: Verdict; repeatable: Verdict; refused: string | null; declined?: boolean }>;
   v1: Readonly<{ signed: Verdict; messageKept: Verdict; valid: Verdict; landed: string | null; refused: string | null }>;
   /**
    * The registry record for this address against the wallet's keys; 'unread' — not checked yet; 'locked' — a record is
@@ -194,8 +297,9 @@ export type CheckLine = 'yes' | 'no' | 'refused' | 'unasked';
 
 /** Check 1: does the wallet give the private balance's keys? */
 export function keysLine(report: CheckReport): Readonly<{ line: CheckLine; why: KeysCannot | null }> {
-  const why = keysCannot({ signMessage: report.signMessage, ...report.keys });
+  const why = keysCannot({ ...report.keys, signMessage: report.signMessage || Boolean(report.deriveSeed) });
   if (why) return { line: 'no', why };
+  if (report.keys.refused && report.keys.declined) return { line: 'no', why: 'declined' };
   if (report.keys.refused) return { line: 'refused', why: null };
   const { sameBytes: kept, valid, repeatable } = report.keys;
   if (kept !== 'no' && valid === 'yes' && repeatable === 'yes') return { line: 'yes', why: null };
@@ -243,7 +347,7 @@ export function reportText(report: CheckReport, at: Date, network: PrivateNetwor
   const v1 = v1Line(report);
   const keysText = {
     yes: 'yes — same bytes, valid, the same signature twice',
-    no: { 'no-sign': 'no — the wallet does not sign messages', changed: 'no — the wallet changed the request', differs: 'no — two signatures differ' }[keys.why ?? 'no-sign'],
+    no: { 'no-sign': 'no — the wallet does not sign messages', changed: 'no — the wallet changed the request', differs: 'no — two signatures differ', declined: 'no — the wallet turns the key request down by itself' }[keys.why ?? 'no-sign'],
     refused: `refused — ${report.keys.refused ?? ''}`.trim(),
     unasked: 'not checked',
   }[keys.line];
@@ -265,6 +369,7 @@ export function reportText(report: CheckReport, at: Date, network: PrivateNetwor
     `signTransaction versions: ${report.versions ? report.versions.join(', ') : 'not declared'}`,
     `signs v1: ${signsV1(report.versions)}`,
     `signMessage: ${report.signMessage ? 'yes' : 'no'}`,
+    `tspp:deriveSeed: ${report.deriveSeed ? 'yes' : 'no'}`,
     `key request returned byte for byte: ${report.keys.sameBytes}`,
     `key request signature valid: ${report.keys.valid}`,
     `two key request signatures equal: ${report.keys.repeatable}`,

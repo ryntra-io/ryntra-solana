@@ -9,6 +9,7 @@ import { AgentLine } from './AgentLine';
 import { Events } from './Events';
 import { MENU_SHEET, PHONE_HEAD, togglePanel, useFrame } from './frame';
 import { MARKET_ITEM, itemHref } from './menu';
+import { HeaderPrivate } from './PrivateMode';
 import { useMenu } from './Rail';
 import { KIT_PATH } from './shelves';
 import { WalletButton } from './Wallet';
@@ -16,7 +17,7 @@ import { SHELL } from './words';
 import s from './shell.module.css';
 
 /**
- * The header of every screen: the agent's line, the events and the wallet. On a phone the menu's button stands first —
+ * The header of every screen: the agent's line, the events, the one switch «Private» and the wallet. On a phone the menu's button stands first —
  * three lines, where a person looks for a menu — and opens the menu's sheet; the mark beside it leads home, as
  * it does on every site. Once the page scrolls, the header keeps its place over the screen on a ground of its own.
  */
@@ -62,6 +63,7 @@ export function Header() {
       <AgentLine />
       <div className={s.spacer} />
       <Events />
+      <HeaderPrivate />
       <WalletButton />
     </header>
   );

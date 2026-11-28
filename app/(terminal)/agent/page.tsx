@@ -6,9 +6,9 @@ import { ScoutScreen } from "@/terminal/agents/scout/ScoutScreen";
 import { TraderScreen } from "@/terminal/agents/TraderScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Agents", path: "/agent" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Agents", path: "/agent" });
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

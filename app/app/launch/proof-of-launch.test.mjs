@@ -71,5 +71,5 @@ test("the metadata and the picture name their IPFS address and their pinned copy
   assert.match(PAGE, /<Row label=\{word\("receiptMetadata"\)\} value=\{<Stored file=\{token\.storage\.metadata\}/);
   assert.match(PAGE, /file\.ipfs \? \(/, "the IPFS copy once pinned");
   assert.match(PAGE, /word\("storageNotPinned"\)/, "said when it is not pinned yet");
-  assert.match(read("lib/launch/view.server.ts"), /storage,\n\s+observedAt/);
+  assert.match(read("lib/launch/view.server.ts"), /storage,\n\s+(conviction:[^\n]*\n\s+)?observedAt/);
 });

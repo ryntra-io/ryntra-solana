@@ -4,6 +4,7 @@ import { readCity } from '@/city/lib/market/jupiter';
 import { publicHttps } from '@/city/lib/net';
 import { launchViewDeps } from '@/lib/launch/runtime.server';
 import { readLaunchView } from '@/lib/launch/view.server';
+import { lookupSpotIcon } from '@/lib/spot/markets.server';
 
 /**
  * Same-origin token logos for the city's sign atlas (WebGL can only read same-origin or CORS images).
@@ -14,6 +15,10 @@ import { readLaunchView } from '@/lib/launch/view.server';
  * because one gateway alone rate-limits a city's worth of logos. A logo that cannot be served is "no logo" — 204, never
  * an error status, because the city simply keeps the coin's badge. The edge keeps every answer for a day — a logo
  * and a "no logo" alike — so a city's worth of visitors never asks the gateways twice; a busy gateway, a minute.
+ *
+ * One address for every coin's logo: a coin that is neither a tower nor a Ryntra launch — USDT, EURC, a
+ * stock, a pool's other coin — takes the picture Solana's catalogue lists for it (`lookupSpotIcon`, the same address
+ * `/api/spot/icon` reads), so a row draws its logo from the first ask instead of a «no logo» here and a second ask there.
  */
 const TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif']);
 const MAX_BYTES = 1_000_000;
@@ -23,6 +28,15 @@ const noLogo = (cache = DAY) => new NextResponse(null, { status: 204, headers: {
 const BUSY = 'public, s-maxage=60';
 /** A coin that is not a tower may be a launch minutes old: its "no logo" is asked again sooner. */
 const SOON = 'public, max-age=600, s-maxage=600';
+
+/** The picture Solana's catalogue lists for a coin (Jupiter's), as `/api/spot/icon` reads it; null — none, or no answer. */
+async function cataloguePicture(mint: string): Promise<string | null> {
+  try {
+    return await lookupSpotIcon(mint);
+  } catch {
+    return null;
+  }
+}
 
 /** The picture a Ryntra launch was made with, read from the launch's own record; null for anything else. */
 async function launchPicture(mint: string): Promise<string | null> {
@@ -50,6 +64,17 @@ function candidates(icon: URL): URL[] {
   if (!ipfs) return [icon];
   const start = ipfs.cid.charCodeAt(ipfs.cid.length - 1) % IPFS_GATEWAYS.length;
   return [0, 1].map((i) => new URL(`${IPFS_GATEWAYS[(start + i) % IPFS_GATEWAYS.length]}${ipfs.cid}${ipfs.path}`));
+}
+
+/** What a picture is, from its own first bytes: PNG, JPEG, GIF, WebP or SVG; anything else is no logo. */
+function sniffImage(bytes: Uint8Array): string | null {
+  const b = bytes;
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'image/gif';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  const head = new TextDecoder('latin1').decode(b.subarray(0, 256)).trimStart();
+  return /^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(head) ? 'image/svg+xml' : null;
 }
 
 async function fetchImage(start: URL): Promise<Response | 'retry' | null> {
@@ -80,7 +105,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ mint: s
   }
   let url = tower?.verified && tower.icon ? publicHttps(tower.icon) : null;
   if (!url && !tower) {
-    const picture = await launchPicture(mint);
+    const picture = (await launchPicture(mint)) ?? (await cataloguePicture(mint));
     url = picture ? publicHttps(picture) : null;
     if (!url) return noLogo(SOON);
   }
@@ -99,14 +124,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ mint: s
       break;
     }
     if (!res) return noLogo(busy ? BUSY : DAY);
-    const type = (res.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+    const declared = (res.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+    // IPFS and Arweave serve a picture with no type, or as bytes: its own first bytes say what it is.
+    const unnamed = declared === '' || declared === 'application/octet-stream' || declared === 'binary/octet-stream';
     // A logo that says it is too big is refused before a byte of it is read.
-    if (!TYPES.has(type) || Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) {
+    if ((!TYPES.has(declared) && !unnamed) || Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) {
       await res.body?.cancel();
       return noLogo();
     }
     const body = await res.arrayBuffer();
     if (body.byteLength > MAX_BYTES) return noLogo();
+    const type = unnamed ? sniffImage(new Uint8Array(body)) : declared;
+    if (!type) return noLogo();
     return new NextResponse(body, {
       headers: {
         'Content-Type': type,

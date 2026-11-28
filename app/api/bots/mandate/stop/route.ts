@@ -6,6 +6,7 @@ import { mandateFailure, mandateHeaders, openMandate, ownerProof, readMandateBod
 import { askedStop, stopSale } from "@/lib/mandate/exit.server";
 import { stopTidy } from "@/lib/mandate/sale.server";
 import { mandateConnection, reviewStop } from "@/lib/mandate/service.server";
+import { agentBooks } from "@/lib/mandate/shared-vault.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +22,8 @@ const PROOF_WAIT_MS = 1_500;
  */
 
 const Base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
-const BodySchema = z.object({ owner: Base58, settings: Base58, policy: Base58 }).strict();
+/* `incomePolicy` — the record's income policy: her stop removes it and empties the income vault to her. */
+const BodySchema = z.object({ owner: Base58, settings: Base58, policy: Base58, incomePolicy: Base58.nullish() }).strict();
 
 export async function POST(request: Request) {
   const gate = openMandate(request, "stop");
@@ -49,6 +51,8 @@ export async function POST(request: Request) {
     ? {
         tidy: stopTidy({ store, connection, network: gate.network }),
         sale: stopSale({ store, network: gate.network }),
+        /* Another budget of her smart account on the same account keeps what its book counts on; the rest comes home. */
+        books: agentBooks({ store, network: gate.network }),
         asked: async (policy: Parameters<ReturnType<typeof askedStop>>[0]) => {
           if (await Promise.race([proven, waited])) await askedStop({ store, network: gate.network })(policy);
         },
@@ -56,5 +60,7 @@ export async function POST(request: Request) {
     : {};
   const review = await reviewStop(body, gate.network, connection, { ...book, agent: gate.agent });
   if (!review.ok) return mandateFailure(review.code === "VALIDATION_ERROR" ? 400 : review.code === "UNAVAILABLE" ? 503 : 422, review.code, review.reason, gate.rate);
-  return Response.json({ network: gate.network, transactions: review.transactions, returnLamports: review.fundLamports }, { headers: mandateHeaders(gate.rate) });
+  /* What stays in her vault for her other bots, how much of it is this bot's, and whether what comes home stays wrapped. */
+  const kept = { ...(review.keptLamports ? { keptLamports: review.keptLamports } : {}), ...(review.keptOwnLamports ? { keptOwnLamports: review.keptOwnLamports } : {}), ...(review.homeWrapped ? { homeWrapped: true } : {}) };
+  return Response.json({ network: gate.network, transactions: review.transactions, returnLamports: review.fundLamports, ...kept }, { headers: mandateHeaders(gate.rate) });
 }

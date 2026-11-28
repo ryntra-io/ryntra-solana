@@ -125,13 +125,19 @@ function engine(answers) {
 }
 
 test("a mint is named by its Ryntra launch first, else by Jupiter's market, else by nothing", async () => {
-  const both = engine({ [`/api/v1/launch/${LAUNCH}`]: { token: LAUNCH, symbol: "MOON", name: "Moon", image: null }, "/api/spot/market": { market: { mint: LAUNCH, symbol: "MOON2", name: "Other", icon: "https://cdn.example/m.png", verified: false } } });
+  const launches = { markets: [{ token: OTHER, symbol: "ELSE", name: "Else", image: null }, { token: LAUNCH, symbol: "MOON", name: "Moon", image: null }] };
+  const both = engine({ "/api/v1/launch/markets": launches, "/api/spot/market": { market: { mint: LAUNCH, symbol: "MOON2", name: "Other", icon: "https://cdn.example/m.png", verified: false } } });
   const launched = await readCoinFacts(LAUNCH, both);
   assert.equal(launched.symbol, "MOON");
   assert.equal(launched.launch, true);
   assert.equal(launched.icon, spotIcon(LAUNCH, "https://cdn.example/m.png"), "the market's picture when the launch has none");
-  const market = engine({ "/api/spot/market": { market: { mint: JUP, symbol: "JUP", name: "Jupiter", icon: null, verified: true } } });
+  const market = engine({ "/api/v1/launch/markets": launches, "/api/spot/market": { market: { mint: JUP, symbol: "JUP", name: "Jupiter", icon: null, verified: true } } });
   assert.equal((await readCoinFacts(JUP, market)).symbol, "JUP");
+  /* A coin that is no launch is never asked about one by its address — no «404» in the console. */
+  assert.ok(!market.asked.some((one) => one.url === `/api/v1/launch/${JUP}`), "no launch read of a coin the list does not hold");
+  /* The list did not answer (a stand without Launch): the launch's own read, as before. */
+  const fallback = engine({ [`/api/v1/launch/${LAUNCH}`]: { token: LAUNCH, symbol: "MOON", name: "Moon", image: null } });
+  assert.equal((await readCoinFacts(LAUNCH, fallback)).symbol, "MOON");
   assert.equal(await readCoinFacts(OTHER, engine({})), null);
   /* The market did not answer (Jupiter's budget spent): the catalogue's row of this very mint names it. */
   const catalogue = engine({ "/api/solana/tokens/search": { tokens: [{ mint: JUP, symbol: "JUP", name: "Jupiter", icon: null, isVerified: true, isSuspicious: false }, { mint: OTHER, symbol: "jlUSDC", name: "Jupiter Lend USDC", icon: null, isVerified: true, isSuspicious: false }] } });

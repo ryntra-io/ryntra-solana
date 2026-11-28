@@ -1,51 +1,6 @@
-/* «Money → Invoices», private: the mode switch in the page's head, the recipient's panel and list, and the
-   payer's page. Tokens only (docs/terminal/DESIGN.md); corners and cuts are the kit's own. Lilac is the private mode's
-   language, amber stays on the one action. */
-
-/* «Open ⇄ Private» in the page's head: the kit's switch between its two words; the word in force is lit. */
-.mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--type-body);
-  font-weight: 600;
-  color: var(--dim);
-}
-
-/* The phone's own row for it: under the head, above the panel, to the right. */
-.modePhone {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .modePhone {
-    display: flex;
-    justify-content: flex-end;
-  }
-}
-
-.modeWord {
-  min-height: 44px;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-
-.modeWord:focus-visible {
-  outline: 1px solid var(--edge);
-  outline-offset: 4px;
-}
-
-.modeOn {
-  color: var(--ice);
-}
-
-.modePrivate {
-  color: var(--lilac);
-}
+/* «Money → Invoices», private: the recipient's panel and list, and the payer's page; the mode is the
+   header's one switch. Tokens only (docs/terminal/DESIGN.md); corners and cuts are the kit's own. Lilac is
+   the private mode's language, amber stays on the one action. */
 
 /* The panel's head: the lock in a lit well, the kick and the main figure beside it. */
 .head {

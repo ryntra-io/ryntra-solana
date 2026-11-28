@@ -8,7 +8,7 @@ import { agentNetworkOf, budgetFund } from '../../../lib/mandate/budget.ts';
 import { recordOf } from '../../../lib/mandate/service.server.ts';
 import { checkUnsigned, sameMessage } from './mandate-check.ts';
 import { budgetLimits, createMandateStore, isMandateRecord, keyFor, MANDATE_NET, mandateNetwork } from './mandate.ts';
-import { enableAgent, stopAgent } from './mandate-sign.ts';
+import { enableAgent, stopAgent, stopAnswerOf } from './mandate-sign.ts';
 
 const human = Keypair.generate();
 const agent = Keypair.generate();
@@ -216,4 +216,47 @@ test('mainnet keeps its mandates apart from devnet’s in the browser', () => {
   assert.equal(keyFor('devnet'), 'ryntra.city.mandate.v1', 'devnet keeps the key it always had');
   assert.equal(keyFor(null), 'ryntra.city.mandate.v1');
   assert.notEqual(keyFor('mainnet'), keyFor('devnet'));
+});
+
+test('what her stop left in her vault for her other bots comes back with the answer — a malformed or empty figure never does', async () => {
+  const plan = enablePlan();
+  const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
+  const { record } = await enableAgent(who, MEDIUM, null, { fetch: engine(plan).fetch, sign: walletSigns });
+  for (const [kept, said] of [['20000000', { kind: 'stopped', kept: '20000000', mixed: true }], ['0', { kind: 'stopped' }], ['-5', { kind: 'stopped' }], [7, { kind: 'stopped' }], [undefined, { kind: 'stopped' }]]) {
+    const { fetch: base } = engine(plan);
+    const fetch = async (url, init) => {
+      const answer = await base(url, init);
+      if (url !== '/api/bots/mandate/stop') return answer;
+      const body = await answer.json();
+      return Response.json(kept === undefined ? body : { ...body, keptLamports: kept });
+    };
+    assert.deepEqual(await stopAgent(who, record, { fetch, sign: walletSigns }), said, String(kept));
+  }
+});
+
+test('the stop says this bot\'s own share of what stayed when it knows it, «held» when nothing came home, and keeps the route\'s answer for what rides along before the wallet', async () => {
+  const plan = enablePlan();
+  const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
+  const { record } = await enableAgent(who, MEDIUM, null, { fetch: engine(plan).fetch, sign: walletSigns });
+  const cases = [
+    [{ returnLamports: '10000000', keptLamports: '20000000', keptOwnLamports: '5000000' }, { kind: 'stopped', kept: '5000000' }, { returnLamports: '10000000', homeWrapped: false }],
+    [{ returnLamports: '10000000', keptLamports: '20000000', keptOwnLamports: '0' }, { kind: 'stopped' }, { returnLamports: '10000000', homeWrapped: false }],
+    [{ returnLamports: '0', keptLamports: '430000000' }, { kind: 'stopped', kept: '430000000', held: true, mixed: true }, { returnLamports: '0', homeWrapped: false }],
+    [{ returnLamports: '10000000', keptLamports: '20000000', keptOwnLamports: '5000000', homeWrapped: true }, { kind: 'stopped', kept: '5000000' }, { returnLamports: '10000000', homeWrapped: true }],
+    [{ returnLamports: 'x' }, { kind: 'stopped' }, { returnLamports: null, homeWrapped: false }],
+  ];
+  for (const [said, result, answer] of cases) {
+    const { fetch: base } = engine(plan);
+    const fetch = async (url, init) => {
+      const reply = await base(url, init);
+      if (url !== '/api/bots/mandate/stop') return reply;
+      const body = await reply.json();
+      return Response.json({ ...body, ...said });
+    };
+    /* What rides along reads the answer the moment the wallet is asked — the stop's own signer untouched. */
+    let atSigning = null;
+    const sign = async (input) => ((atSigning = stopAnswerOf(record.policy)), walletSigns(input));
+    assert.deepEqual(await stopAgent(who, record, { fetch, sign }), result, JSON.stringify(said));
+    assert.deepEqual(atSigning, answer);
+  }
 });

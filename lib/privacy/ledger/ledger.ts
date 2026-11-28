@@ -9,6 +9,7 @@
 
 import { lineOf } from '../payouts/list.ts';
 import type { Route } from '../payouts/check.ts';
+import { isMark, type RepeatMark } from '../payouts/repeat.ts';
 
 export type LineState = 'paid' | 'failed' | 'waiting';
 
@@ -38,6 +39,8 @@ export type PayoutRecord = Readonly<{
   /** Ryntra's fee on the whole payout, decimal text. */
   fee: string;
   lines: readonly LedgerLine[];
+  /** The month of a monthly payout this payout pays (`../payouts/repeat.ts`); absent for a payout of its own. */
+  repeat?: RepeatMark;
 }>;
 
 /** How many payouts the record keeps; older ones leave the browser (the person's report files keep them). */
@@ -58,6 +61,7 @@ export function isRecord(value: unknown): value is PayoutRecord {
     typeof r.at === 'number' &&
     typeof r.coin === 'string' &&
     Array.isArray(r.lines) &&
+    (r.repeat === undefined || isMark(r.repeat)) &&
     r.lines.every((l) => l && typeof l.to === 'string' && typeof l.amount === 'string' && ['paid', 'failed', 'waiting'].includes(l.state))
   );
 }

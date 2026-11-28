@@ -7,9 +7,9 @@ import { coinHref, shelfOn } from "@/terminal/shell/shelves";
 import { BRIDGE_PATH, leaveOf } from "@/terminal/swap/leave";
 import { SwapScreen } from "@/terminal/swap/SwapScreen";
 
-import { buildTerminalMetadata } from "../../seo";
+import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
-export const metadata: Metadata = buildTerminalMetadata({ name: "Swap", path: "/swap" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Swap", path: "/swap" });
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

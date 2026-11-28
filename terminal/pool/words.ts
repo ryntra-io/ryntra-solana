@@ -135,7 +135,7 @@ export const POOL = words(
     fillsWhy: 'An order’s bonus is counted when its owner collects it, so one filled and not yet collected is not here yet.',
     readFrom: (when: string) => `Read from ${when}`,
     mine: 'Your position here',
-    // The person's own range over «Liquidity by price», the fees to collect, what this device saw.
+    // The person's own range over «Liquidity by price», the fees to collect, its history (from the chain).
     mineRange: 'Your range',
     unclaimed: 'Fees to collect',
     history: 'History',
@@ -143,7 +143,7 @@ export const POOL = words(
     histIn: 'Put in',
     histCollected: 'Fees taken',
     histAdded: 'Fees put back',
-    histWhy: 'As this device saw it, in dollars at SOL’s price now.',
+    histWhy: 'From the position’s opening, in dollars at SOL’s price now.',
     walletOf: (short: string) => `Wallet ${short}`,
   },
   {
@@ -275,7 +275,7 @@ export const POOL = words(
     histIn: 'Вкладено',
     histCollected: 'Комісій забрано',
     histAdded: 'Комісій докладено',
-    histWhy: 'Як бачив цей пристрій, у доларах за ціною SOL зараз.',
+    histWhy: 'Від відкриття позиції, у доларах за ціною SOL зараз.',
     walletOf: (short: string) => `Гаманець ${short}`,
   },
 );

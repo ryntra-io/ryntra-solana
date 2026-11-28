@@ -29,6 +29,11 @@
  *   anywhere in the band;
  * - **lockPermanently** — moves a share of every slot's unlocked liquidity into permanent lock: it keeps earning and
  *   can never be taken out, by anyone;
+ * - **lockVesting** — moves a share of every slot's unlocked liquidity under a schedule: nothing before the
+ *   cliff, a share at it, then equal shares each period (`./vesting.ts`). It keeps earning; what the schedule has
+ *   released comes out as unlocked liquidity does, and `remove` and `read` count it the moment it is due — the program
+ *   moves it to unlocked only when it touches the slot. One schedule a position, ever; only the owner locks. An opening
+ *   locks the same way as its own step, `LOCK_VESTING`;
  * - **delegate** — approves a wallet on the NFT's account (amount 0) and sets what it may do: add, remove, collect
  *   fees, collect rewards, change ranges. Whatever a delegate takes out the program pays only into the owner's own
  *   associated accounts; what it adds it pays from its own. A build signed by anyone but the holder is refused here
@@ -59,9 +64,11 @@ import {
   positionDelegatePermissionMask,
   positionTotalLiquidity,
   tickIdFromSqrtPrice,
+  ActivationType,
   type DecodedPosition,
   type DecodedPositionWithReward,
   type LiquidityRange,
+  type LockVestingPositionParameters,
   type Pool,
   type PositionArray,
 } from "@meteora-ag/dlmm-pro-sdk";
@@ -70,11 +77,12 @@ import { PublicKey, type TransactionInstruction } from "@solana/web3.js";
 import BN from "bn.js";
 
 import type { Address } from "../../contracts.ts";
-import { DLMM_PRO_ACCOUNT_BYTES, assertAffords, assertHolds, assertOpen, assertSigner, bitmapExtensionFor, clientPastDust, clockOf, missingTickArrays, modelWith, poolWhole, tokenProgramOf, transferFeeMintOf, type DlmmProContext } from "./pools.server.ts";
+import { DLMM_PRO_ACCOUNT_BYTES, assertAffords, assertHolds, assertOpen, assertSigner, bitmapExtensionFor, clientPastDust, clockOf, missingTickArrays, modelWith, poolWhole, tokenProgramOf, transferFeeMintOf, type DlmmProClock, type DlmmProContext } from "./pools.server.ts";
 import { DlmmProRefusal, refusing } from "./sdk.server.ts";
 import { shapeOf, shapeViewOf, type ShapeRequest, type ShapeView } from "./shapes.server.ts";
 import { MAX_POSITION_RANGES, isqrt, splitRangesForGrowth, tickArrayIndexOf } from "./ticks.ts";
 import { DLMM_PRO_UNITS, bpsOf, keyOf, rawOf, seal, sealPacked, unitsOf, type DlmmProBuild, type DlmmProRent, type DlmmProTx, type SealOptions } from "./tx.server.ts";
+import { POSITION_ALREADY_HAD_VESTING, VestingRefusal, nextReleaseAt, releasableAt, releasedBpsAt, scheduleOfAccount, vestingEndOf, vestingFailureWords, vestingTermsOf, type VestingRequest, type VestingSchedule, type VestingTerms, type VestingUnit } from "./vesting.ts";
 
 /** The widest band of the price a deposit may be built for, basis points of the price either way. */
 export const MAX_DEPOSIT_SLIPPAGE_BPS = 5_000;
@@ -101,7 +109,14 @@ export type PositionSlotView = Readonly<{
   liquidity: string;
   unlocked: string;
   lockedForEver: string;
+  /** Under the lock's schedule, as the slot's account counts it — what is already due included (`releasable`). */
   vesting: string;
+  /** What the schedule has released from the slot and the program has moved to unlocked so far. */
+  released: string;
+  /** Due under the schedule at the moment of the read but still counted as vesting: the program frees it the next time it touches the slot. */
+  releasable: string;
+  /** What a withdrawal may take now: unlocked, and what the schedule has released. */
+  free: string;
   /** What the slot's whole liquidity is worth at the pool's price, per coin, rounded down. */
   xRaw: string;
   yRaw: string;
@@ -127,8 +142,43 @@ export type PositionView = Readonly<{
   feeYRaw: string;
   /** The share of the position's liquidity that can never be taken out, basis points. */
   lockedBps: number;
+  /** The position's vesting schedule, read from its own account; null — it never had one. */
+  vesting: PositionVestingView | null;
   /** No liquidity, no fees, no rewards in any slot: it can be closed. */
   empty: boolean;
+}>;
+
+/**
+ * A position's vesting schedule and where it stands at the moment of a read. Points are in the pool's own time
+ * (`unit`: seconds on a timestamp pool, slots on a slot pool); on a timestamp pool each is also told as a date.
+ */
+export type PositionVestingView = Readonly<{
+  unit: VestingUnit;
+  /** The pool's own time the view was read at. */
+  at: number;
+  cliffPoint: number;
+  cliffUnlockBps: number;
+  bpsPerPeriod: number;
+  periodFrequency: number;
+  numberOfPeriod: number;
+  /** The last release: the cliff and every period. */
+  endPoint: number;
+  /** The next release after `at`; null once everything is released. */
+  nextReleasePoint: number | null;
+  /** On a timestamp pool, the same three as dates (ISO); null on a slot pool. */
+  cliffAt: string | null;
+  endsAt: string | null;
+  nextReleaseAt: string | null;
+  /** The share the schedule has released by `at`, basis points. */
+  releasedBps: number;
+  /** Liquidity that entered the schedule, every slot: vesting and released. */
+  scheduledLiquidity: string;
+  /** Released and already moved to unlocked by the program. */
+  releasedLiquidity: string;
+  /** Due at `at` and still counted as vesting: free the moment the program touches the slots. */
+  releasableLiquidity: string;
+  /** Not released yet. */
+  lockedLiquidity: string;
 }>;
 
 export type OpenPositionRequest = Readonly<{
@@ -151,6 +201,12 @@ export type OpenPositionRequest = Readonly<{
   slippageBps: number;
   /** Lock this share of what was deposited for ever, basis points; absent — nothing is locked. */
   lockBps?: number;
+  /**
+   * Put what was deposited under a vesting schedule as its own step, `LOCK_VESTING` — after `LOCK` when both
+   * are asked for, so its share is of what the permanent lock left unlocked. Checked here before anything is built
+   * (`./vesting.ts`); absent — no schedule.
+   */
+  vesting?: VestingRequest;
   /**
    * The most ranges the shape may take, 1 to 45; absent — 45. Every range costs rent the position keeps until it is
    * closed — and a position locked for ever is never closed — so fewer ranges is a coarser shape for less rent.
@@ -184,11 +240,11 @@ export type OpenPositionRequest = Readonly<{
   sizing?: "band" | "landing";
 }>;
 
-export type OpenRole = "OPEN" | "WIDEN" | "DEPOSIT" | "LOCK" | "HANDOVER";
+export type OpenRole = "OPEN" | "WIDEN" | "DEPOSIT" | "LOCK" | "LOCK_VESTING" | "HANDOVER";
 
 export type OpenPositionBuild = DlmmProRent &
   Readonly<{
-  /** In the order they are sent, one program call each: open, widen (when the ranges need more than one call), deposit, lock. */
+  /** In the order they are sent, one program call each: open, widen (when the ranges need more than one call), deposit, lock, lock with a schedule, hand-over. */
   steps: readonly (DlmmProTx & Readonly<{ role: OpenRole }>)[];
   /**
    * The same in the fewest transactions that hold them — one, for a position of few ranges; each says which steps it
@@ -209,6 +265,8 @@ export type OpenPositionBuild = DlmmProRent &
   newTickArrays: number;
   shape: ShapeView;
   deposit: DepositView;
+  /** The schedule the opening locks under, as checked; null — none. */
+  vesting: VestingTermsView | null;
 }>;
 /* What an opening tells of its rent is for the whole position, whichever of `steps` or `packed` is sent. */
 
@@ -219,6 +277,9 @@ export type OpenPositionBuild = DlmmProRent &
  * weight.
  */
 export type DepositView = Readonly<{ xRaw: string; yRaw: string; paidXRaw: string; paidYRaw: string; maximumXRaw: string; maximumYRaw: string; multiplier: string }>;
+
+/** A schedule that passed the checks, as numbers: `cliffPoint` null — at the moment the lock lands. */
+export type VestingTermsView = Readonly<{ unit: VestingUnit; cliffPoint: number | null; cliffUnlockBps: number; bpsPerPeriod: number; periodFrequency: number; numberOfPeriod: number; bps: number }>;
 
 const big = (value: { toString(): string }) => BigInt(value.toString());
 const bn = (value: bigint) => new BN(value.toString());
@@ -243,6 +304,81 @@ export function createDlmmProPositions(context: DlmmProContext) {
   }
 
   const rangeOf = (slot: Pick<DecodedPosition, "tickLowerId" | "tickUpperId">) => ({ tickLowerId: slot.tickLowerId, tickUpperId: slot.tickUpperId });
+
+  /** The pool's own time — slots on a slot pool, seconds otherwise: what a schedule's points are in. */
+  const unitOf = (pool: Pick<Pool, "activationType">): VestingUnit => (pool.activationType === ActivationType.Slot ? "slot" : "timestamp");
+  const pointOf = (pool: Pick<Pool, "activationType">, clock: DlmmProClock) => (unitOf(pool) === "slot" ? clock.slot : clock.unix);
+  /** A schedule checked before anything is built, refused in the venue's own words. */
+  const termsOf = (request: VestingRequest, pool: Pick<Pool, "activationType">, clock: DlmmProClock): VestingTerms => {
+    try {
+      return vestingTermsOf(request, { unit: unitOf(pool), now: pointOf(pool, clock) });
+    } catch (error) {
+      if (error instanceof VestingRefusal) throw new DlmmProRefusal("BAD_INPUT", error.message, error.program);
+      throw error;
+    }
+  };
+  const parametersOf = (terms: VestingTerms, expectedLayoutVersion: number | null): LockVestingPositionParameters => ({
+    cliffPoint: terms.cliffPoint === null ? null : bn(terms.cliffPoint),
+    cliffUnlockBps: terms.cliffUnlockBps,
+    bpsPerPeriod: terms.bpsPerPeriod,
+    periodFrequency: bn(terms.periodFrequency),
+    numberOfPeriod: terms.numberOfPeriod,
+    bps: terms.bps,
+    expectedLayoutVersion,
+  });
+  const termsViewOf = (terms: VestingTerms, unit: VestingUnit): VestingTermsView => ({
+    unit,
+    cliffPoint: terms.cliffPoint === null ? null : Number(terms.cliffPoint),
+    cliffUnlockBps: terms.cliffUnlockBps,
+    bpsPerPeriod: terms.bpsPerPeriod,
+    periodFrequency: Number(terms.periodFrequency),
+    numberOfPeriod: terms.numberOfPeriod,
+    bps: terms.bps,
+  });
+  /** What of a slot the schedule has made due by `at` and the slot still counts as vesting. */
+  const releasableOf = (schedule: VestingSchedule | null, slot: DecodedPosition, at: bigint) => releasableAt(schedule, { vesting: big(slot.vestingLiquidity), released: big(slot.releasedVestingLiquidity) }, at);
+  /** What a withdrawal or a lock may move of a slot at `at`: the program releases what is due before it does either. */
+  const freeOf = (schedule: VestingSchedule | null, slot: DecodedPosition, at: bigint) => big(slot.unlockedLiquidity) + releasableOf(schedule, slot, at);
+  /** A position's schedule as of `at`, over its slots. */
+  const vestingViewOf = (schedule: VestingSchedule, slots: readonly DecodedPosition[], unit: VestingUnit, at: bigint): PositionVestingView => {
+    let vesting = 0n;
+    let released = 0n;
+    let releasable = 0n;
+    for (const slot of slots) {
+      vesting += big(slot.vestingLiquidity);
+      released += big(slot.releasedVestingLiquidity);
+      releasable += releasableOf(schedule, slot, at);
+    }
+    const next = nextReleaseAt(schedule, at);
+    const end = vestingEndOf(schedule);
+    const dateOf = (value: bigint | null) => (unit === "timestamp" && value !== null ? new Date(Number(value) * 1000).toISOString() : null);
+    return {
+      unit,
+      at: Number(at),
+      cliffPoint: Number(schedule.cliffPoint),
+      cliffUnlockBps: schedule.cliffUnlockBps,
+      bpsPerPeriod: schedule.bpsPerPeriod,
+      periodFrequency: Number(schedule.periodFrequency),
+      numberOfPeriod: schedule.numberOfPeriod,
+      endPoint: Number(end),
+      nextReleasePoint: next === null ? null : Number(next),
+      cliffAt: dateOf(schedule.cliffPoint),
+      endsAt: dateOf(end),
+      nextReleaseAt: dateOf(next),
+      releasedBps: releasedBpsAt(schedule, at),
+      scheduledLiquidity: (vesting + released).toString(),
+      releasedLiquidity: released.toString(),
+      releasableLiquidity: releasable.toString(),
+      lockedLiquidity: (vesting - releasable).toString(),
+    };
+  };
+  /** Why nothing could be taken out while a schedule holds the liquidity: when it next releases. */
+  const notYetReleased = (schedule: VestingSchedule, unit: VestingUnit, at: bigint) => {
+    const next = nextReleaseAt(schedule, at);
+    if (next === null) return "The position has no unlocked liquidity to take out.";
+    const when = unit === "timestamp" ? `${new Date(Number(next) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC` : `slot ${next}`;
+    return `${releasedBpsAt(schedule, at) > 0 ? "Nothing more has released from the lock yet" : "Nothing has released from the lock yet"}: the next release is at ${when}.`;
+  };
 
   /** Whether the position lets a delegate do one thing: the permission bit on its account. */
   const mayDelegate = (head: Pick<PositionArray, "delegatePermission">, permission: PositionPermission) => (head.delegatePermission & (1 << PERMISSION_BIT[permission])) !== 0;
@@ -379,7 +515,9 @@ export function createDlmmProPositions(context: DlmmProContext) {
       const poolKey = keyOf(request.pool, "The pool");
       const nftMint = keyOf(request.nftMint, "The position's NFT");
       const state = await loaded(poolKey, nftMint);
-      const claimable = await client.position.getClaimableFees({ pool: poolKey, nftMint });
+      const [claimable, clock] = await Promise.all([client.position.getClaimableFees({ pool: poolKey, nftMint }), clockOf(context)]);
+      const schedule = scheduleOfAccount(state.head.vesting);
+      const at = pointOf(state.pool, clock);
       let x = 0n;
       let y = 0n;
       let all = 0n;
@@ -403,6 +541,9 @@ export function createDlmmProPositions(context: DlmmProContext) {
           unlocked: slot.unlockedLiquidity.toString(),
           lockedForEver: slot.permanentLockedLiquidity.toString(),
           vesting: slot.vestingLiquidity.toString(),
+          released: slot.releasedVestingLiquidity.toString(),
+          releasable: releasableOf(schedule, slot, at).toString(),
+          free: freeOf(schedule, slot, at).toString(),
           xRaw: worth.amountX.toString(),
           yRaw: worth.amountY.toString(),
           feeXRaw: (fees?.feeX ?? new BN(0)).toString(),
@@ -422,6 +563,7 @@ export function createDlmmProPositions(context: DlmmProContext) {
         feeXRaw: claimable.feeX.toString(),
         feeYRaw: claimable.feeY.toString(),
         lockedBps: all === 0n ? 0 : Number((locked * 10_000n) / all),
+        vesting: schedule ? vestingViewOf(schedule, state.slots, unitOf(state.pool), at) : null,
         empty: all === 0n && claimable.feeX.isZero() && claimable.feeY.isZero() && !pendingRewards,
       };
     });
@@ -464,10 +606,13 @@ export function createDlmmProPositions(context: DlmmProContext) {
       const amountY = rawOf(request.amountYRaw, "The amount of token Y");
       if (amountX === 0n && amountY === 0n) throw new DlmmProRefusal("AMOUNT_ZERO", "Both amounts are zero.");
       const lockBps = request.lockBps === undefined ? null : bpsOf(request.lockBps, "The share to lock", 1, 10_000);
+      if (lockBps === 10_000 && request.vesting !== undefined) throw new DlmmProRefusal("BAD_INPUT", "Everything is locked for ever: nothing is left for a schedule to hold.");
       const slippageBps = bpsOf(request.slippageBps, "The band of the price", 0, MAX_DEPOSIT_SLIPPAGE_BPS);
       const handOverTo = request.handOverTo === undefined ? null : receiverOf(request.handOverTo, wallet, nftMint);
       const { model, pool, clock } = await modelWith(context, poolKey, wallet.toBase58());
       assertOpen(model, "addLiquidity");
+      /* The schedule is checked before anything is built: a lock the program would refuse is never handed over to sign. */
+      const vesting = request.vesting === undefined ? null : termsOf(request.vesting, pool, clock);
       if (request.maxRanges !== undefined && (!Number.isInteger(request.maxRanges) || request.maxRanges < 1 || request.maxRanges > MAX_POSITION_RANGES)) throw new DlmmProRefusal("BAD_INPUT", `A position holds 1 to ${MAX_POSITION_RANGES} ranges.`);
       /* The price the opening is built for: the pool's own, or the one a swap sent ahead of it leaves the pool at. */
       const ahead = request.ahead ? aheadOf(request.ahead) : null;
@@ -520,6 +665,11 @@ export function createDlmmProPositions(context: DlmmProContext) {
         const lockedTx = await client.position.lockPermanentPosition({ pool: poolKey, nftMint, owner: wallet, bps: lockBps });
         parts.push({ role: "LOCK", instructions: lockedTx.tx.instructions, units: unitsOf(DLMM_PRO_UNITS.lockPermanent.base, DLMM_PRO_UNITS.lockPermanent.perRange, ranges.length), fresh: [] });
       }
+      if (vesting) {
+        /* A position these very steps open has no schedule yet and no layout a delegate could have changed. */
+        const vested = await client.position.lockVestingPosition({ pool: poolKey, nftMint, owner: wallet, parameters: parametersOf(vesting, null) });
+        parts.push({ role: "LOCK_VESTING", instructions: vested.tx.instructions, units: unitsOf(DLMM_PRO_UNITS.lockVesting.base, DLMM_PRO_UNITS.lockVesting.perRange, ranges.length), fresh: [] });
+      }
       /* The hand-over goes last: what was deposited and locked is the receiver's from the moment the NFT moves. */
       const handOver = handOverTo ? handOverInstructions(nftMint, wallet, handOverTo) : [];
       if (handOverTo) parts.push({ role: "HANDOVER", instructions: handOver, units: DLMM_PRO_UNITS.handOver, fresh: [] });
@@ -565,6 +715,7 @@ export function createDlmmProPositions(context: DlmmProContext) {
         newTickArrays: arrays,
         shape: shapeViewOf(request.shape.strategy, shape),
         deposit: size.view,
+        vesting: vesting ? termsViewOf(vesting, unitOf(pool)) : null,
       };
     });
   }
@@ -627,6 +778,11 @@ export function createDlmmProPositions(context: DlmmProContext) {
   /**
    * Takes out a share of the unlocked liquidity — of every slot, or of the slots named — into the owner's accounts.
    *
+   * Under a vesting schedule, unlocked is also what the schedule has released by the build and the program has not yet
+   * moved (`releasable` of a `read`): the program releases it first, then takes the share — so a withdrawal after the
+   * cliff takes exactly what has vested. `releasing` is that part of the slots taken from; it can only grow by the
+   * moment the removal lands, and what it pays with it, so the minimums hold. `liquidity` is the share taken, as built.
+   *
    * What a removal pays moves with the price: of token X least at the highest price, of token Y at the lowest — and
    * near a range's edge one of the two goes to nothing. So `slippageBps` is a band of the price, either way, as in a
    * deposit: `minimum` is what the slots pay at the end of the band that pays least of each coin, after the coin's own
@@ -640,7 +796,7 @@ export function createDlmmProPositions(context: DlmmProContext) {
   async function remove(
     request: Readonly<{ pool: Address; nftMint: Address; owner: Address; signer?: Address; bps: number; slots?: readonly number[]; slippageBps: number }>,
     options: SealOptions = {},
-  ): Promise<DlmmProBuild & Readonly<{ expected: Readonly<{ xRaw: string; yRaw: string }>; minimum: Readonly<{ xRaw: string; yRaw: string }> }>> {
+  ): Promise<DlmmProBuild & Readonly<{ expected: Readonly<{ xRaw: string; yRaw: string }>; minimum: Readonly<{ xRaw: string; yRaw: string }>; floor: Readonly<{ xRaw: string; yRaw: string }>; liquidity: string; releasing: string }>> {
     return refusing(async () => {
       const poolKey = keyOf(request.pool, "The pool");
       const nftMint = keyOf(request.nftMint, "The position's NFT");
@@ -654,9 +810,17 @@ export function createDlmmProPositions(context: DlmmProContext) {
       assertOpen(model, "removeLiquidity");
       const named = request.slots ? [...new Set(request.slots)].sort((a, b) => a - b) : null;
       if (named && (named.length === 0 || named.some((index) => !Number.isInteger(index) || index < 0 || index >= state.slots.length))) throw new DlmmProRefusal("BAD_INPUT", "A slot named is not one of the position's.");
-      const indexes = (named ?? state.slots.map((_, index) => index)).filter((index) => !state.slots[index]!.unlockedLiquidity.muln(bps).divn(10_000).isZero());
-      if (indexes.length === 0) throw new DlmmProRefusal("NOTHING_TO_DO", "The position has no unlocked liquidity to take out.");
-      const shares = indexes.map((index) => ({ slot: state.slots[index]!, liquidity: state.slots[index]!.unlockedLiquidity.muln(bps).divn(10_000) }));
+      /* What each slot may give: its unlocked liquidity and what the schedule has released by now, which the program frees first. */
+      const schedule = scheduleOfAccount(state.head.vesting);
+      const at = pointOf(pool, clock);
+      const shareOf = (index: number) => (freeOf(schedule, state.slots[index]!, at) * BigInt(bps)) / 10_000n;
+      const indexes = (named ?? state.slots.map((_, index) => index)).filter((index) => shareOf(index) > 0n);
+      if (indexes.length === 0) {
+        const anyFree = (named ?? state.slots.map((_, index) => index)).some((index) => freeOf(schedule, state.slots[index]!, at) > 0n);
+        throw new DlmmProRefusal("NOTHING_TO_DO", anyFree ? "The share asked for is too small to take anything out: ask for more of it." : schedule ? notYetReleased(schedule, unitOf(pool), at) : "The position has no unlocked liquidity to take out.");
+      }
+      const shares = indexes.map((index) => ({ slot: state.slots[index]!, liquidity: bn(shareOf(index)) }));
+      const releasing = indexes.reduce((sum, index) => sum + releasableOf(schedule, state.slots[index]!, at), 0n);
       /* What the shares pay at a price — the pool's own (null), or another the removal may land at. */
       const paysAt = (sqrtPrice: bigint | null) =>
         shares.reduce(
@@ -676,6 +840,19 @@ export function createDlmmProPositions(context: DlmmProContext) {
       const netX = arrives(bn(now.x), mintX, clock.epoch);
       const netY = arrives(bn(now.y), mintY, clock.epoch);
       const minimum = { x: arrives(bn(least.x), mintX, clock.epoch), y: arrives(bn(least.y), mintY, clock.epoch) };
+      /*
+       * What to tell as «at least»: ONE worth, at the pool's price now. Each coin's least above is the removal's
+       * own bound, at its own end of the band; told together as a pair they read as a loss the person cannot have — and
+       * a pair from one end is no bound either: the removal lands wherever the price is in the band. What holds is the
+       * worth at the price now: what a range pays at any price, counted at the price now, is worth no less than what it
+       * pays at the price now itself. So the pair told is the least worth of the band's ends and the price now, counted
+       * there; only its worth is a bound.
+       */
+      const nowSqrt = big(pool.sqrtPrice);
+      const worthNow = (pays: Readonly<{ x: bigint; y: bigint }>) => (pays.x * nowSqrt * nowSqrt) / (1n << 128n) + pays.y;
+      /* Counted as it arrives: a coin with a transfer fee pays less than it leaves, and the least is the least of what arrives. */
+      const arrived = (pays: Readonly<{ x: bigint; y: bigint }>) => ({ x: arrives(bn(pays.x), mintX, clock.epoch), y: arrives(bn(pays.y), mintY, clock.epoch) });
+      const floor = (slippageBps === 0 ? [now] : [paysAt(band.low), paysAt(band.high), now]).map(arrived).reduce((least, pays) => (worthNow(pays) < worthNow(least) ? pays : least));
       const sdk = await clientPastDust(context, [owner], coinsOf(pool));
       const built = await sdk.position.removeLiquidityByBps({
         pool: poolKey,
@@ -690,7 +867,15 @@ export function createDlmmProPositions(context: DlmmProContext) {
       });
       const sealed = await seal({ connection, wallet: signer, instructions: built.tx.instructions, units: unitsOf(DLMM_PRO_UNITS.removeLiquidity.base, DLMM_PRO_UNITS.removeLiquidity.perRange, indexes.length, 2 * DLMM_PRO_UNITS.tokenAccount), options });
       const cost = await assertPaysFor(signer, sealed, built.tx.instructions, receivingOf(pool, owner, most.x, most.y));
-      return { ...sealed, ...cost, expected: { xRaw: netX.toString(), yRaw: netY.toString() }, minimum: { xRaw: minimum.x.toString(), yRaw: minimum.y.toString() } };
+      return {
+        ...sealed,
+        ...cost,
+        expected: { xRaw: netX.toString(), yRaw: netY.toString() },
+        minimum: { xRaw: minimum.x.toString(), yRaw: minimum.y.toString() },
+        floor: { xRaw: floor.x.toString(), yRaw: floor.y.toString() },
+        liquidity: shares.reduce((sum, share) => sum + big(share.liquidity), 0n).toString(),
+        releasing: releasing.toString(),
+      };
     });
   }
 
@@ -804,10 +989,34 @@ export function createDlmmProPositions(context: DlmmProContext) {
       const bps = bpsOf(request.bps, "The share to lock", 1, 10_000);
       const state = await loaded(poolKey, nftMint);
       await assertHolds(connection, nftMint, owner, "the position");
-      if (state.slots.every((slot) => slot.unlockedLiquidity.muln(bps).divn(10_000).isZero())) throw new DlmmProRefusal("NOTHING_TO_DO", "The position has no unlocked liquidity to lock.");
+      /* The program releases what a schedule has made due before it locks: that is unlocked too. */
+      const schedule = scheduleOfAccount(state.head.vesting);
+      const at = pointOf(state.pool, await clockOf(context));
+      if (state.slots.every((slot) => (freeOf(schedule, slot, at) * BigInt(bps)) / 10_000n === 0n)) throw new DlmmProRefusal("NOTHING_TO_DO", "The position has no unlocked liquidity to lock.");
       const built = await client.position.lockPermanentPosition({ pool: poolKey, nftMint, owner, bps, expectedLayoutVersion: state.head.layoutVersion });
       const sealed = await seal({ connection, wallet: owner, instructions: built.tx.instructions, units: unitsOf(DLMM_PRO_UNITS.lockPermanent.base, DLMM_PRO_UNITS.lockPermanent.perRange, state.slots.length), options });
       return { ...sealed, ...(await assertPaysFor(owner, sealed, [])) };
+    });
+  }
+
+  /**
+   * Puts a share of every slot's unlocked liquidity of a position that is there already under a vesting schedule: nothing before the cliff, `cliffUnlockBps` at it, then `bpsPerPeriod` every `periodFrequency`. Only the
+   * holder of the NFT; one schedule a position, ever — a position that had one is refused here, in a person's words,
+   * before the program would refuse it (6042). The schedule is checked before anything is built (`./vesting.ts`).
+   */
+  async function lockVesting(request: Readonly<{ pool: Address; nftMint: Address; owner: Address; schedule: VestingRequest }>, options: SealOptions = {}): Promise<DlmmProBuild & Readonly<{ vesting: VestingTermsView }>> {
+    return refusing(async () => {
+      const poolKey = keyOf(request.pool, "The pool");
+      const nftMint = keyOf(request.nftMint, "The position's NFT");
+      const owner = keyOf(request.owner, "The owner");
+      const state = await loaded(poolKey, nftMint);
+      await assertHolds(connection, nftMint, owner, "the position");
+      if (scheduleOfAccount(state.head.vesting)) throw new DlmmProRefusal("BAD_INPUT", vestingFailureWords(POSITION_ALREADY_HAD_VESTING)!, POSITION_ALREADY_HAD_VESTING);
+      const terms = termsOf(request.schedule, state.pool, await clockOf(context));
+      if (state.slots.every((slot) => (big(slot.unlockedLiquidity) * BigInt(terms.bps)) / 10_000n === 0n)) throw new DlmmProRefusal("NOTHING_TO_DO", "The position has no unlocked liquidity to put under the lock.");
+      const built = await client.position.lockVestingPosition({ pool: poolKey, nftMint, owner, parameters: parametersOf(terms, state.head.layoutVersion) });
+      const sealed = await seal({ connection, wallet: owner, instructions: built.tx.instructions, units: unitsOf(DLMM_PRO_UNITS.lockVesting.base, DLMM_PRO_UNITS.lockVesting.perRange, state.slots.length), options });
+      return { ...sealed, ...(await assertPaysFor(owner, sealed, [])), vesting: termsViewOf(terms, unitOf(state.pool)) };
     });
   }
 
@@ -877,7 +1086,7 @@ export function createDlmmProPositions(context: DlmmProContext) {
     });
   }
 
-  return { read, worthAtPrice, open, add, remove, collect, compound, lockPermanently, delegate, handOver, close, clockOf: () => clockOf(context) };
+  return { read, worthAtPrice, open, add, remove, collect, compound, lockPermanently, lockVesting, delegate, handOver, close, clockOf: () => clockOf(context) };
 }
 
 export type DlmmProPositions = ReturnType<typeof createDlmmProPositions>;

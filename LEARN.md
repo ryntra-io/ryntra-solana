@@ -63,7 +63,7 @@ market cap, liquidity, holders and a risk mark, filtered and sorted your way, an
 One coin: a live chart with drawing tools and indicators, the coin's trades, holders and traders, and one ticket for
 **market**, **limit** and **stop** orders. Where the coin has a Meteora pool, the pool's liquidity is drawn on the
 chart; where it has a Meteora DLMM Pro pool, the Limit tab places a ladder of up to 25 prices with a maker bonus
-([Earn](#earn), [METEORA.md](METEORA.md#dlmm-pro)). The fee is shown before you sign.
+([Earn](#earn), [METEORA.md](METEORA.md#3-limit-orders-that-pay-you)). The fee is shown before you sign.
 
 Under the chart, **Pools** lists the coin's Meteora pools with their liquidity, volume and fees of the day, and **My
 pools** your own positions in them: add, review or withdraw in a drawer, without leaving the coin. After a buy, the
@@ -221,6 +221,23 @@ share of Ryntra's fee is coming.
 
 </details>
 
+## Private
+
+One switch in the header — **Private** — turns the whole terminal private. Your coins move into a private balance on
+Helius Privacy Rings: **Hide**, **Return** and **Send** for SOL and the classic coins your wallet holds, and on chain a
+private transfer shows neither its amount nor its recipient. **Swap** and **Earn** — Meteora pools and DLMM Pro
+included — draw straight from the private balance and pay back into it; **Payouts** pay a whole team from one file;
+a bot's or a creator's income can go into it with the same approval. The keys of the private balance come from your own
+wallet, and the proof of a private send is made in your own browser.
+
+<details>
+<summary><b>In the code</b></summary>
+
+- The switch: [`terminal/shell/PrivateMode.tsx`](terminal/shell/PrivateMode.tsx); the screens: [`terminal/portfolio/private/`](terminal/portfolio/private), [`terminal/earn/private/`](terminal/earn/private), [`terminal/money/payouts/`](terminal/money/payouts)
+- The engine: [`lib/privacy/`](lib/privacy), [`app/api/v1/privacy/`](app/api/v1/privacy)
+
+</details>
+
 ## On your phone
 
 ![Ryntra on a phone: the market, a coin, Swap, Earn and Launch](public/showcase/screen-phones.jpg)
@@ -254,6 +271,8 @@ yours stops it.
 
 ## Honest notes
 
-- Coming: the Scout trading with real money; private mode on mainnet; futures on Phoenix in the terminal.
+- Coming: the Scout trading with real money; futures on Phoenix in the terminal.
+- Private: a coin on Token-2022 cannot go into the private balance yet, and the network fee of a private action is
+  paid from your own wallet.
 - Nothing here promises a profit. Fees, the minimum and the risk are shown before every signature; most new coins lose
   value.

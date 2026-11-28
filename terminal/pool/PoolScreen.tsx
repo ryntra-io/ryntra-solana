@@ -6,28 +6,34 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { Tower } from '@/city/lib/market/types';
+import { EARN_OPEN } from '@/city/lib/earn/flag';
 import { SOL_MINT } from '@/city/lib/earn/lst';
+import { useProPier } from '@/city/lib/earn/pro-store';
+import { useEarnData } from '@/city/lib/earn/store';
+import { ladderSeen, useLadderSeen } from '@/city/lib/trade/ladder-seen';
+import { TRADE_OPEN } from '@/city/lib/trade/gates';
 import { useTrade } from '@/city/lib/trade/store';
 import { useWallet } from '@/city/lib/trade/wallet';
 import type { EarnPool } from '@/lib/earn-pools/model';
 import { coinPriceIn, pairOf, tickerOf, type ProPoolRow } from '@/lib/pro-pools/model';
 import { CoinFacts } from '@/terminal/coin/CoinFacts';
 import { useCoinDepth } from '@/terminal/coin/CoinDepth';
-import { CoinUnder, type UnderTab } from '@/terminal/coin/CoinUnder';
+import type { UnderTab } from '@/terminal/coin/CoinUnder';
+import { EarnHereReads } from '@/terminal/coin/earn-here/EarnHereReads';
+import { useDrawerReset, useEarnHere } from '@/terminal/coin/earn-here/store';
 import { standIn } from '@/terminal/coin/coin-view';
 import { Desk } from '@/terminal/coin/Desk';
 import { CoinGlyph } from '@/terminal/coin/glyphs';
 import { setDeskFolded, useDesk } from '@/terminal/coin/desk-store';
 import { DESK } from '@/terminal/coin/desk-words';
-import { Holders, MarketTrades, Traders } from '@/terminal/coin/MarketTabs';
 import { bare } from '@/terminal/coin/parts';
 import { PoolBook, Trades } from '@/terminal/coin/Tape';
-import { TICKET_OPEN } from '@/terminal/coin/Ticket';
 import { USDC_LOGO, spotLogo } from '@/terminal/coin/staples';
 import { readPools } from '@/terminal/coin/usePoolLayer';
 import { useSpotMarket, useTape } from '@/terminal/coin/useCoinMarket';
 import { COIN } from '@/terminal/coin/words';
 import { useBins } from '@/terminal/earn/range/useBins';
+import { FLOOR } from '@/terminal/earn/rows';
 import { logoOf } from '@/terminal/market/depth-view';
 import { partOf, useAddressTail } from '@/terminal/shell/address';
 import { useMarket } from '@/terminal/shell/useMarket';
@@ -35,13 +41,16 @@ import { useDismiss } from '@/terminal/shell/useDismiss';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { setPoolKind } from '@/terminal/shell/pool-kind';
 import { CoinLogo, Icon, Info, Page, Quiet, QuietLink, Tabs, Title, priceText, stepFigure, usdText } from '@/terminal/ui';
-import { binsVenueOf, carriedTab, pairGroups, pairPools, poolHref, VENUE_MARK, VENUE_SHORT, type DeskPool, type PairPool } from './desk-pool';
+import { proLimitsWindow } from '@/lib/pro-limits/gate';
+import { DLMM_STOCKS_SCREEN } from '@/terminal/stocks/dlmm/flag';
+import { binsVenueOf, carriedTab, pairGroups, pairPools, poolHref, positionAdds, ticketFrameOf, ticketTabs, VENUE_MARK, VENUE_SHORT, type DeskPool, type PairPool } from './desk-pool';
 import { Distribution } from './Distribution';
+import { later, laterCode } from './later';
+import { FILLS, FRAMED, TicketHold } from './ticket-frame';
 import { distributionOf, pctOfBps, quoteFigure } from './pool-view';
-import { PoolSide, usePositionWay } from './PoolSide';
+import { usePositionWay } from './position-way';
 import { useDeskPool } from './useDeskPool';
 import { MineHere, useMineHere } from './MineHere';
-import { ProFills, ProTrades } from './ProTape';
 import type { ProDay } from './pro-tape';
 import { useProPools, type Read } from './usePro';
 import { useProDay } from './useProTape';
@@ -50,12 +59,83 @@ import u from '@/terminal/coin/coin.module.css';
 import h from '@/terminal/coin/head.module.css';
 import t from '@/terminal/coin/tape.module.css';
 import p from './pool.module.css';
+/* The styles of the desk's later parts stand in the page's first stylesheet: only their code comes later.
+   A part's own stylesheet, loading beside its code, holds every update of the page until it is in (React waits for a
+   stylesheet in flight before it shows anything new): the pool's head, its data come, would wait for the ticket's
+   styles. `first-frame.test.mjs` keeps this list whole — every stylesheet a later part brings that the page does not. */
+import '@/terminal/bots/bots.module.css';
+import '@/terminal/coin/earn-here/earn-here.module.css';
+import '@/terminal/coin/ladder/ladder.module.css';
+import '@/terminal/coin/market.module.css';
+import '@/terminal/earn/keeper/keeper.module.css';
+import '@/terminal/earn/range/range.module.css';
+import '@/terminal/earn/shape/shape.module.css';
+import '@/terminal/stocks/private/private.module.css';
+import '@/terminal/stocks/stocks.module.css';
 
 /** The chart draws in the browser only: its engine is loaded with the screen, and the frame waits in its place. */
 const CoinChart = dynamic(() => import('@/terminal/coin/CoinChart').then((m) => m.CoinChart), {
   ssr: false,
   loading: () => <div className={u.chartWait} aria-busy="true" />,
 });
+
+/*
+ * The desk's other heavy parts come the chart's way: the ticket with its three tabs (Position · Limit · Swap,
+ * with every form behind them), the tables under the chart and DLMM Pro's own trades and fills are each their own part
+ * of the code, not the page's first. The page's first code is the frame, the head, the pool's read and its book: on a
+ * slow phone it is alive seconds sooner. Each part's frame stands in its place meanwhile with the skeleton's sweep of
+ * light (`PartWait`), and every part is asked for as soon as the page is alive (`warmDesk`), while the pool is still
+ * read — so the desk comes whole, never a part after a part, and a part whose code is here stands at once, never its
+ * frame first (`later.tsx`). A part whose code did not come says so in its own frame with one quiet «Try again»
+ * (`PartFell`): the pool's page stays. The chart is not asked for early: its stylesheet (≈23 KB) would hold the head's
+ * first show until it is in; it comes once the desk stands, as before.
+ *
+ * The book stays in the first code (≈19 KB of source, three modules): «Liquidity by price» over it takes the room the
+ * book does not need, so a book that came later moved the bars' axis by its whole height the moment it stood (≈200 px).
+ */
+const sideCode = laterCode(() => import('./PoolSide'));
+const underCode = laterCode(() => import('@/terminal/coin/CoinUnder'));
+const tabsCode = laterCode(() => import('@/terminal/coin/MarketTabs'));
+const proTapeCode = laterCode(() => import('./ProTape'));
+const earnCode = laterCode(() => import('@/terminal/coin/earn-here/EarnHere'));
+
+const PoolSide = later(sideCode, (m) => m.PoolSide, FRAMED);
+const CoinUnder = later(underCode, (m) => m.CoinUnder, FILLS);
+const MarketTrades = later(tabsCode, (m) => m.MarketTrades, FILLS);
+const Holders = later(tabsCode, (m) => m.Holders, FILLS);
+const Traders = later(tabsCode, (m) => m.Traders, FILLS);
+const ProTrades = later(proTapeCode, (m) => m.ProTrades, FILLS);
+const ProFills = later(proTapeCode, (m) => m.ProFills, FILLS);
+/* The pick in the right column — Earn's own tickets, every form behind them: only «Take» or «Add» in the tables
+   under the chart opens it, and their code (`CoinUnder`) brings Earn's with it, so it stands at once when asked for. */
+const EarnPickPanel = later(earnCode, (m) => m.EarnPickPanel, FRAMED);
+
+/**
+ * Every later part, asked for at once: by the time the pool is read they are here. DLMM Pro's trades and fills too
+ * (≈8 KB): a first tap on «Trades» or «Limits» never waits for its code; and Earn's pick — its code comes with the tables
+ * under the chart anyway, so the first «Take» or «Add» stands at once, no frame first. A part that fails here is asked
+ * again where it stands.
+ */
+function warmDesk(): void {
+  for (const code of [sideCode, underCode, tabsCode, proTapeCode, earnCode]) void code.get().catch(() => undefined);
+}
+
+/**
+ * The piers' lists — whether a position opens in the pool (`usePositionWay`) — read beside the pool's own read, not after
+ * it: the desk comes knowing them, and the ticket's frame is chosen right as it comes. Both lists, the pool's
+ * kind not known yet: each is read once and kept by its store (a read on its way is never asked twice).
+ */
+function warmWay(): void {
+  void useProPier.getState().loadPiers();
+  if (EARN_OPEN) void useEarnData.getState().loadPiers();
+}
+
+/** Whether a market buy or sale opens from the ticket: the Spot's own switch (`TICKET_OPEN` of `coin/Ticket.tsx`), read here without the ticket's code. */
+const TICKET_OPEN = TRADE_OPEN;
+/** Whether DLMM Pro's limit orders are drawn (`LADDER_OPEN` of the ladder's store), read here without the ladder's code. */
+const LADDER_ON = proLimitsWindow(process.env.NEXT_PUBLIC_RYNTRA_CITY_PRO_LIMITS) !== null;
+/** Whether a DLMM pool may be a stock's, whose ticket takes two coins (`useDlmmStockPool`), read without its code. */
+const STOCK_MAYBE = DLMM_STOCKS_SCREEN !== 'off';
 
 /**
  * A book that scrolls ends on a row's own edge: it is cut to the bottom of its last whole row in view, so no row stands
@@ -147,6 +227,10 @@ export function PoolScreen({ address }: { address: string }) {
   // «Try again» reads the pool afresh: the reads under the page start over.
   const [turn, setTurn] = useState(0);
   const again = useCallback(() => setTurn((n) => n + 1), []);
+  useEffect(() => {
+    warmDesk();
+    warmWay();
+  }, []);
   return (
     <Page kind="desk" data-pool={address}>
       <PoolRead key={turn} address={address} onAgain={again} />
@@ -158,22 +242,43 @@ function PoolRead({ address, onAgain }: { address: string; onAgain: () => void }
   const w = useWords(POOL);
   const read = useDeskPool(address);
   if (read.status === 'ready') return <PoolDesk key={read.value.address} pool={read.value} />;
+  if (read.status === 'reading') return <PoolWait label={w.looking} />;
   return (
     <div className={u.lost} role="status">
-      <Title as="p">{read.status === 'none' ? w.notFoundAny : read.status === 'failed' ? w.failedPool : w.looking}</Title>
-      {read.status === 'reading' ? null : (
-        <span className={p.lostActs}>
-          {/* A pool that did not read says so with one quiet «Try again», as the pools' list does — never a bare title. */}
-          {read.status === 'failed' ? (
-            <Quiet size="s" onClick={onAgain}>
-              {w.again}
-            </Quiet>
-          ) : null}
-          <QuietLink href="/earn" size="s">
-            {w.toEarn}
-          </QuietLink>
-        </span>
-      )}
+      <Title as="p">{read.status === 'none' ? w.notFoundAny : w.failedPool}</Title>
+      <span className={p.lostActs}>
+        {/* A pool that did not read says so with one quiet «Try again», as the pools' list does — never a bare title. */}
+        {read.status === 'failed' ? (
+          <Quiet size="s" onClick={onAgain}>
+            {w.again}
+          </Quiet>
+        ) : null}
+        <QuietLink href="/earn" size="s">
+          {w.toEarn}
+        </QuietLink>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The pool's desk while it is read: the head's row and the desk's frames — the chart, the pool's column,
+ * the ticket — where they will stand, the chart's sweep of light in each; the words only for a screen reader. On a
+ * phone's first frame (on a slow phone, seconds before the page comes alive) a bare «Reading the pool…» stood on the dark.
+ */
+function PoolWait({ label }: { label: string }) {
+  return (
+    <div className={p.wait} role="status" aria-busy="true" aria-label={label}>
+      <div className={p.waitHead} aria-hidden="true">
+        <span className={p.waitPair} />
+        <span className={p.waitLine} />
+        <span className={p.waitLine} />
+      </div>
+      <div className={p.waitDesk} aria-hidden="true">
+        <div className={p.waitBlock} />
+        <div className={p.waitBlock} />
+        <div className={p.waitBlock} />
+      </div>
     </div>
   );
 }
@@ -249,6 +354,9 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
   // The pool's book stands on its price: the rows over it and under it in view, whatever its height.
   const columnRef = useRef<HTMLDivElement>(null);
   const booked = bins.status === 'ready';
+  // The box is held as state, not a ref: a column folded and opened again, or a desk turned phone, mounts a new box, and
+  // its watch starts on that one.
+  const [bookBox, setBookBox] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!booked || columnTab !== 'pool') return;
     const frame = requestAnimationFrame(() => {
@@ -271,9 +379,6 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
   // The column gives «Liquidity by price» the room the book does not need, so a tall desk has no gap over the book; a
   // short one scrolls the book, and its last row, cut by the column's edge, fades out as more to scroll — never a row
   // cut in half (2560 had ~120 px of nothing over the book, 1440 a row cut through).
-  // The box is held as state, not a ref: a column folded and opened again, or a desk turned phone, mounts a new box, and
-  // its watch starts on that one.
-  const [bookBox, setBookBox] = useState<HTMLDivElement | null>(null);
   // The book's last row stands whole:
   // the book is as tall as the whole rows that fit, and the room left goes to «Liquidity by price» over it. Again when
   // the column's height changes; the column's own size is watched, never the book's, which this sets.
@@ -311,6 +416,32 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
     };
   }, [bookBox]);
   const way = usePositionWay(pool);
+  // The ticket's tabs as it will draw them, read without its code (`PoolSide.tsx` reads the same) — with the coin's
+  // ladder as its store knows it: read on the coin's own page without a ladder, the ticket comes with no Limit
+  // tab; read with one, the Limit tab comes with the ladder drawn.
+  const named = partOf(useAddressTail(), 'tab');
+  // The phone's frame is chosen as the desk comes, before the ticket stands: the coin's ladder as its store
+  // knew it then, read once — the coin's page may leave its read on its way, and a frame that turned with it as it came
+  // back moved the tables under the skeleton (410 → 558 / 435 px), or hid them; what it brings after this is the ticket's
+  // own, as it comes. Whether a position opens here is read beside the pool's own read (`warmWay`): the desk comes knowing
+  // it — before, the piers answered ≈200 ms after the desk came and its frame turned then (410 → 614 / 558 px).
+  const [seen] = useState(() => ladderSeen(useLadderSeen.getState(), mint));
+  const shapeOf = (stock: boolean) =>
+    ticketTabs({
+      venue: pool.venue,
+      ladder: TICKET_OPEN && LADDER_ON && pool.venue === 'pro' && seen !== 'none',
+      trade: TICKET_OPEN,
+      adds: positionAdds({ way, stock, venue: pool.venue, empty: pool.tvlUsd === 0, named }),
+      empty: pool.tvlUsd === 0,
+    });
+  // Whether the ticket stands at all: none — the trade closed and no position here — and neither the ticket nor its
+  // frame stands, never a frame that comes and goes. A DLMM pool may be a stock's, whose ticket takes two coins: the
+  // ticket reads that itself, so it stands there.
+  const ticketOn = shapeOf(STOCK_MAYBE && pool.venue === 'dlmm').tabs.length > 0;
+  // How its frame stands on a phone: as the ticket comes — on the tab it opens on, before its own read of a stock's
+  // pool, which only the ticket asks (with its code), so nothing of it is read yet (an ordinary DLMM pool comes as one
+  // swap, never with tabs). No tab then — no frame, on a desk too: a stock's ticket comes after its own read.
+  const ticketFrame = ticketFrameOf({ ...shapeOf(false), named, way, venue: pool.venue, wallet: connected, ladder: seen === 'ladder' });
   const snapUnder = useSnapUnder();
   const book = binsVenue ? <PoolBook address={pool.address} venue={binsVenue} side={side} usd={usd} name={pair.name} bins={bins} /> : null;
   const marketTab = (which: 'market' | 'holders' | 'traders' | 'depth'): ReactNode =>
@@ -321,10 +452,19 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
   const mineEntries = useMineHere(pool, solUsd);
   const mineRanges = useMemo(() => mineEntries.flatMap((entry) => (entry.range ? [entry.range] : [])), [mineEntries]);
   const mine = <MineHere entries={mineEntries} solUsd={solUsd} />;
+  // «Take» in «My pools» puts the position's own ticket in the right column; its control gives the pool's back.
+  const picked = useEarnHere((st) => st.open);
+  useDrawerReset(mint);
   const ticket = (
     <div className={p.ticketCol}>
-      {mine}
-      <PoolSide pool={pool} coin={ref} usd={usd} pro={proPools} onOrders={onOrders} foot={<CoinFacts market={market} depth={depth} />} trade={TICKET_OPEN} />
+      {picked ? (
+        <EarnPickPanel mint={mint} sym={sym} />
+      ) : (
+        <>
+          {mine}
+          {ticketOn ? <PoolSide pool={pool} coin={ref} usd={usd} pro={proPools} onOrders={onOrders} foot={<CoinFacts market={market} depth={depth} />} trade={TICKET_OPEN} frame={ticketFrame} /> : null}
+        </>
+      )}
     </div>
   );
   const column = (
@@ -394,10 +534,22 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
             {column}
           </div>
           <div className={p.phoneTicket}>
-            {mine}
-            <PoolSide pool={pool} coin={ref} usd={usd} pro={proPools} onOrders={onOrders} trade={TICKET_OPEN} phone />
+            {picked ? (
+              <EarnPickPanel mint={mint} sym={sym} />
+            ) : (
+              <>
+                {mine}
+                {ticketOn ? (
+                  <TicketHold frame={ticketFrame} coming={sideCode.here() === null}>
+                    <PoolSide pool={pool} coin={ref} usd={usd} pro={proPools} onOrders={onOrders} trade={TICKET_OPEN} phone frame={ticketFrame} />
+                  </TicketHold>
+                ) : null}
+              </>
+            )}
           </div>
-          <div className={u.phoneUnder}>{under(['market'])}</div>
+          <div className={p.phoneUnder}>
+            {under(['market'])}
+          </div>
         </>
       ) : (
         // The pool's head is one row, not the coin's two: its desk takes the window's height that row leaves.
@@ -417,6 +569,8 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
           />
         </div>
       )}
+      {/* Earn's reads for «My pools» and the pick, while either draws them. */}
+      <EarnHereReads />
     </>
   );
 }
@@ -445,7 +599,7 @@ function PoolHead({ pool, usd, quoteUsd, pro, day, logoOf: logo, spot, sym }: { 
   const row = pool.pro;
   // A day read only in part is a floor of the day's figure; its hours are behind the «i».
   // A day not read yet, or not at all, leaves its figures out rather than dashed (the pools' table does the same).
-  const dayOf = (label: string, value: number | null | undefined): [string, string][] => (day === null || value === null || value === undefined ? [] : [[label, `${day.whole ? '' : '≥ '}${usdText(value, lang)}`]]);
+  const dayOf = (label: string, value: number | null | undefined): [string, string][] => (day === null || value === null || value === undefined ? [] : [[label, `${day.whole ? '' : FLOOR}${usdText(value, lang)}`]]);
   const figures: [string, string, ('up' | undefined)?][] = row
     ? [
         [w.liquidity, usdOf(row.tvlUsd)],

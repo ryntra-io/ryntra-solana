@@ -10,6 +10,8 @@ import { creatorOpen } from "@/lib/spot/creator-scan.server";
 import { CoinScreen } from "@/terminal/coin/CoinScreen";
 import { SHARE_CARD_SIZE, coinCardPath } from "@/terminal/share/cards";
 import { mintOf } from "@/terminal/coin/coin-view";
+import { requestLang } from "@/terminal/shell/lang.server";
+import { inLang } from "@/terminal/shell/metadata.server";
 import { shelfOn } from "@/terminal/shell/shelves";
 
 import { buildTerminalMetadata, SITE, SITE_NAME, TWITTER } from "../../../seo";
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const card = { url: `${SITE}${coinCardPath(mint)}`, ...SHARE_CARD_SIZE };
   if (!coin) {
     /* Not read (a person, or the read was slow): the coin's card still, which reads the coin itself; home's for an address that is no mint. */
-    const base = buildTerminalMetadata();
+    const base = inLang(buildTerminalMetadata(), "/coin", await requestLang());
     if (!isMint(mint)) return { ...base, alternates: { canonical: url }, robots: { index: false, follow: true } };
     const image = { ...card, alt: "A Solana coin on Ryntra" };
     return { ...base, alternates: { canonical: url }, robots: { index: false, follow: true }, openGraph: { ...base.openGraph, url, images: [image] }, twitter: { ...base.twitter, images: [image.url] } };

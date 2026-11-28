@@ -59,9 +59,8 @@ export function pctText(pct: number, lang: Lang): string {
  * reads «$1.6K», not «$2K» — above, the terminal's own short sum.
  */
 export function depthText(pool: Pick<ShelfPool, 'tvlUsd'>, lang: Lang): string {
-  const usd = pool.tvlUsd;
-  if (Number.isFinite(usd) && usd >= 999.5 && usd < 9_950) return digits(`$${(usd / 1e3).toFixed(1)}K`, lang);
-  return usdText(usd, lang);
+  // The terminal's short form keeps the tenth itself: «$1.6K», never «$2K».
+  return usdText(pool.tvlUsd, lang);
 }
 
 /** A day's volume as text, and whether it is a floor; null — no figure to say. */

@@ -86,7 +86,9 @@
 /* A laptop's desk (1440): the pool's four figures stay in sight, the price's step among them; «Pool details»
    says its «i» alone and the figures stand a step closer. */
 @media (min-width: 1361px) and (max-width: 1680px) {
-  .poolHead {
+  /* Over the coin's head's own gap (`coin/head.module.css`: 14 px on a desk under 1600) in whichever order the build
+     merges the two sheets (in import order the coin's comes after this one). */
+  .poolHead[data-pool-head] {
     gap: 12px;
   }
 
@@ -876,5 +878,246 @@ a.tapeWallet:focus-visible {
 
   .phoneBlock[data-quiet] .emptyPool {
     padding: 20px 16px;
+  }
+}
+
+/* ── the desk while the pool is read ───────────────────── */
+
+/* The head's row and the desk's frames in their places, a sweep of light through each — never a bare «Reading the
+   pool…» on the dark. Laid out by the window's width alone, so the server's first frame already stands right on a phone. */
+.wait {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.waitHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+}
+
+.waitPair {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.waitLine {
+  width: min(240px, 40%);
+  height: 14px;
+}
+
+.waitLine + .waitLine {
+  width: min(140px, 22%);
+}
+
+/* As tall as the desk will stand (`.deskBox > div`, the same measure), so nothing moves when the pool comes. */
+.waitDesk {
+  --desk-h: max(600px, calc(100dvh - var(--top) - 156px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 20vw, 300px) clamp(300px, 24vw, 360px);
+  gap: 8px;
+  height: var(--desk-h);
+}
+
+.waitBlock,
+.waitPair,
+.waitLine {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+}
+
+.waitBlock::after,
+.waitPair::after,
+.waitLine::after,
+.partWait::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -40%;
+  width: 40%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--lilac), transparent);
+  animation: waitSweep 1.6s ease-in-out infinite;
+}
+
+@keyframes waitSweep {
+  to {
+    left: 100%;
+  }
+}
+
+@media (max-width: 1023px) {
+  .waitDesk {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 34vw, 340px);
+  }
+
+  .waitDesk > :nth-child(2) {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .waitDesk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 320px 220px;
+    height: auto;
+  }
+
+  .waitDesk > :nth-child(2) {
+    display: block;
+  }
+
+  .waitDesk > :nth-child(3) {
+    display: none;
+  }
+}
+
+/* ── the desk's later parts while their code comes ─────────── */
+
+/* The ticket, the book and the tables under the chart come after the page's first code: each part's place holds its
+   frame meanwhile, with the same sweep of light, so the desk stands as it will and nothing moves when a part comes. In
+   the desk's own frame (the book, the tables) it fills the frame; the ticket, which has no frame of the desk's, and a
+   phone's tables stand in one of their own. */
+.partWait {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow: hidden;
+}
+
+.partWait[data-framed],
+.phoneUnder > .partWait {
+  flex: 1 0 auto;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+}
+
+.partWait[data-framed] {
+  min-height: 320px;
+}
+
+/* The ticket's frame on a phone is as tall as the ticket stands the moment its code comes (`ticketFrameOf`), measured at
+   360, 390 and 430, `uk` and `en` alike: a limit order or a position not known to open yet — the tabs over the tab's own
+   wait; a position — DLMM's form, DLMM Pro's; a swap — alone or under its tabs, a line taller with a wallet (its
+   balance). Its hold (`TicketHold`) keeps that height while the code comes and until the ticket stands in it
+   — a frame or two of the ticket's own first state never moves the tables under it; then the ticket is as tall as it
+   is. A ladder already read comes drawn (`ladder`): its frame is the ladder as it comes, by the phone's width. The
+   tables under it hold still when it comes, scrolled to or not. */
+.ticketHold {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+/* A ticket that comes as nothing, and its code not here yet: no frame, and no row's gap for an empty hold. */
+.ticketHold:empty {
+  display: none;
+}
+
+.ticketHold[data-hold][data-ticket='wait'],
+.ticketHold > .partWait[data-ticket='wait'] {
+  min-height: 410px;
+}
+
+/* The ladder as it comes drawn, by the phone's width and the ticket's language — its words wrap a line
+   sooner in `uk` — measured on a build with production's switches, a wallet or none alike (`eyes-404.mjs`, step H):
+   `en` 822.3 px under 348, 804.8 under 372, 803 from 372; `uk` 822.3 under 372, 820.5 under 390, 803 from 390. */
+.ticketHold[data-hold][data-ticket='ladder'][data-lang='en'],
+.ticketHold[data-lang='en'] > .partWait[data-ticket='ladder'] {
+  min-height: 822.3px;
+}
+
+.ticketHold[data-hold][data-ticket='ladder'][data-lang='uk'],
+.ticketHold[data-lang='uk'] > .partWait[data-ticket='ladder'] {
+  min-height: 822.3px;
+}
+
+@media (min-width: 348px) {
+  .ticketHold[data-hold][data-ticket='ladder'][data-lang='en'],
+  .ticketHold[data-lang='en'] > .partWait[data-ticket='ladder'] {
+    min-height: 804.8px;
+  }
+}
+
+@media (min-width: 372px) {
+  .ticketHold[data-hold][data-ticket='ladder'][data-lang='en'],
+  .ticketHold[data-lang='en'] > .partWait[data-ticket='ladder'] {
+    min-height: 803px;
+  }
+
+  .ticketHold[data-hold][data-ticket='ladder'][data-lang='uk'],
+  .ticketHold[data-lang='uk'] > .partWait[data-ticket='ladder'] {
+    min-height: 820.5px;
+  }
+}
+
+@media (min-width: 390px) {
+  .ticketHold[data-hold][data-ticket='ladder'][data-lang='uk'],
+  .ticketHold[data-lang='uk'] > .partWait[data-ticket='ladder'] {
+    min-height: 803px;
+  }
+}
+
+.ticketHold[data-hold][data-ticket='position'],
+.ticketHold > .partWait[data-ticket='position'] {
+  min-height: 614.4px;
+}
+
+.ticketHold[data-hold][data-ticket='pro-position'],
+.ticketHold > .partWait[data-ticket='pro-position'] {
+  min-height: 558.4px;
+}
+
+.ticketHold[data-hold][data-ticket='swap'],
+.ticketHold > .partWait[data-ticket='swap'] {
+  min-height: 434.9px;
+}
+
+.ticketHold[data-hold][data-ticket='swap-wallet'],
+.ticketHold > .partWait[data-ticket='swap-wallet'] {
+  min-height: 464.9px;
+}
+
+.ticketHold[data-hold][data-ticket='swap-tabs'],
+.ticketHold > .partWait[data-ticket='swap-tabs'] {
+  min-height: 490.9px;
+}
+
+.ticketHold[data-hold][data-ticket='swap-tabs-wallet'],
+.ticketHold > .partWait[data-ticket='swap-tabs-wallet'] {
+  min-height: 520.9px;
+}
+
+.phoneUnder > .partWait {
+  min-height: 240px;
+}
+
+/* A part whose code did not come: its frame, still, with one quiet «Try again» in its middle. */
+.partWait[data-part-fell] {
+  display: grid;
+  place-items: center;
+}
+
+.partWait[data-part-fell]::after {
+  content: none;
+}
+
+/* A fall where its wait had no frame (a ticket that may come as nothing): one line, as tall as its «Try again». */
+.partWait[data-framed][data-slim] {
+  min-height: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waitBlock::after,
+  .waitPair::after,
+  .waitLine::after,
+  .partWait::after {
+    animation: none;
+    left: 30%;
   }
 }

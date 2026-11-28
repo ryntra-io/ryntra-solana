@@ -134,3 +134,19 @@ test("the coin's panel offers «Pools» on a desk and «My pools» with a wallet
   assert.match(ticket, /onEarn && bought && trade\.outputMint === tower\.mint/);
   assert.match(screen, /withPool \? \(\) => openBest\(mint\) : undefined/);
 });
+
+test("on a pool's page «Take» in «My pools» puts the position's ticket in the right column, on a desk and on a phone", () => {
+  const pool = read("../../pool/PoolScreen.tsx");
+  const here = read("./EarnHere.tsx");
+  // The pick takes the pool's own ticket's place — the column, never a second ticket beside it — and gives it back.
+  assert.equal((pool.match(/\{picked \? \(\s*<EarnPickPanel mint=\{mint\} sym=\{sym\} \/>/g) ?? []).length, 2, "the desk's column and the phone's");
+  assert.match(pool, /const picked = useEarnHere\(\(st\) => st\.open\);/);
+  assert.match(pool, /useDrawerReset\(mint\);/);
+  assert.match(pool, /<EarnHereReads \/>/);
+  // The drawer and the column show one and the same body: the add, the take or exit, the pool to compare.
+  assert.equal((here.match(/usePickBody\(mint, sym, connect\)/g) ?? []).length, 2);
+  assert.match(here, /export function EarnPickPanel\(/);
+  assert.match(here, /data-earn-here="panel"/);
+  // Its control gives the column back — never while a signature is out.
+  assert.match(here, /disabled=\{held\} onClick=\{\(\) => closeDrawer\(\)\}/);
+});

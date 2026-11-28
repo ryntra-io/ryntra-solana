@@ -1412,6 +1412,47 @@
  * PAYING · ENDED). The honest-launch check holds the slot to it. No new error code. A client that does not show it
  * needs no release.
  *
+ * **1.112.0 — a ladder's send, settled from the chain.** Additive, on «Conviction Pool».
+ * `POST /api/v1/launch/{mint}/conviction/build` also answers `position` and `nftMint` — the ladder these bytes make —
+ * and `lastValidBlockHeight`, the block height after which none of them can land. `GET /api/v1/launch/{mint}/conviction`
+ * also answers `complete` — false where a remembered ladder or the coin itself could not be read now, so an absent
+ * ladder is not proof it is not there — and `blockHeight`, the chain's confirmed height at the read (null when it was
+ * not read). A send answered PENDING, or not answered at all, is settled by these two reads: the ladder's `nftMint`
+ * among `positions` — it landed; a complete read without it and `blockHeight` past the build's `lastValidBlockHeight` —
+ * it never will. No new error code. A client that does not show it needs no release.
+ *
+ * **1.111.0 — «Conviction Pool».** Additive. `POST /api/v1/launch/{mint}/conviction/quote`
+ * and `…/build` take `{ owner, x: 1.25 | 2 | 5, lockMonths: 3 | 6 | 12, amount?, ranges? }` and answer the ladder — the
+ * pool it stands in (`static` from the public static config, or the pair's `launch` pool; `exists` false — made first in
+ * the same approval), the price now, the floor and the top, the ranges, the coins, the rent and the network fee, the
+ * schedule (a cliff of 30, 90 or 180 days, then 2, 3 or 6 parts every 30 days) and the one `line` before the
+ * signature; `build` adds `buildId` and the unsigned transactions. `…/submit` takes `{ buildId, owner,
+ * signedWireBase64 }` and answers CONFIRMED · PENDING · FAILED with the signatures. `GET /api/v1/launch/{mint}/conviction`
+ * reads the creator's ladder and «Тримаю й вірю» from the chain; `GET /api/v1/launch/{mint}` adds `conviction` — the
+ * creator's ladder. New error codes `NOT_OPEN` (mainnet without `RYNTRA_CONVICTION=open`), `CONVICTION_NOT_GRADUATED`,
+ * `CONVICTION_PRICE_APART`, `CONVICTION_NO_COINS`. A client that does not offer it needs no release.
+ *
+ * **1.110.0 — an opening in one transaction, asked for.** Additive, on
+ * `POST /api/v1/earn/pro/review`: an opening's request may say `zap: true` — build it as one transaction through
+ * Meteora's Zap where that is served. Only then, and only where it was built so, the summary says `leastIn` and
+ * `staysUpToLamports` beside `goesIn`. The Zap lands anywhere in its band: `goesIn` is what goes in with the price where
+ * the Review built it, counted at the swap's expected output; of `leastIn` only `lamports` is a bound — the least worth
+ * the program puts in anywhere in the band, counted at the Review's price; under it the transaction does not land; its
+ * `xRaw` and `yRaw` are no bound of a coin each. `staysUpToLamports` is the most of what was named that may stay in the
+ * wallet, in SOL or the other coin: what is named less `leastIn` and the swap's fee, counted at the Review's price. A client that asks `zap` shows
+ * them before the signature. A request without `zap` is built as before — two transactions, `goesIn` and
+ * `staysLamports` meaning what they did. A leaving's summary adds `leastWorthLamports`: the least worth it pays anywhere
+ * in the band, counted at the price now; `minimum` keeps its meaning — the removal's own least of each coin. No new error
+ * code. A client that neither asks `zap` nor reads the new fields needs no release.
+ *
+ * **1.109.0 — a pier whose price stands away from the market's.** Additive, on
+ * `GET /api/v1/earn/pro/piers`: each pier says `empty` — nothing stands at its price — and `market` — where the market
+ * prices the pair (Jupiter) and how far the pier's own price stands from it, in per cent and in the pier's steps, `far`
+ * beyond two of its steps and one per cent, either side alike. An opening of `POST /api/v1/earn/pro/review` into a pier that is `empty` and `far`
+ * is refused with `EARN_PRO_PIER_NOT_OPEN` (its first deposit would go in at the old price and be sold to arbitrage), as
+ * is an opening into any pier whose own swap would move the price beyond the same bound. No new error code. A
+ * client that does not read the fields needs no release.
+ *
  * **1.108.0 — what the reward for a launch's pool liquidity costs and whom it pays.** Additive,
  * on the routes of a launch into a pool: the build's and the view's `reward` say `perDayRaw` — a day of it — and
  * `locked` — who earns it while the launch's own locked liquidity is the only liquidity at the price: the creator's
@@ -1622,7 +1663,7 @@ import { EXIT_ACTIONS, EXIT_MODES, EXIT_TARGETS } from "../../portfolio/exit/mod
 import { EXIT_RELAY_STATES, EXIT_SKIP_REASONS, EXIT_STEP_KINDS } from "../../portfolio/exit/steps.ts";
 
 export const API_MAJOR = 1;
-export const API_CONTRACT_VERSION = "1.108.0";
+export const API_CONTRACT_VERSION = "1.112.0";
 export const API_HEADER = "X-Ryntra-API";
 export const API_VERSION_HEADER = "X-Ryntra-API-Version";
 export const NETWORK = "solana:mainnet";
@@ -1925,6 +1966,15 @@ export const ERROR_CODES = [
   "PORTFOLIO_EXIT_SIGNED_MISMATCH",
   /** 1.100.0: the wallet's signature is missing or does not verify. Nothing was sent. */
   "PORTFOLIO_EXIT_NOT_SIGNED",
+  /* 1.111.0 — «Conviction Pool» */
+  /** 1.111.0: the action is not open on this network yet. Nothing was built or sent. */
+  "NOT_OPEN",
+  /** 1.111.0: the coin is still on its curve — the ladder goes up once it moves to its pool. */
+  "CONVICTION_NOT_GRADUATED",
+  /** 1.111.0: the coin's DLMM Pro pool prices it away from its main pool, pairs the other way round, or the price moved into the ladder. */
+  "CONVICTION_PRICE_APART",
+  /** 1.111.0: the wallet holds none of the coins named, or fewer than named. */
+  "CONVICTION_NO_COINS",
 ] as const;
 export type ApiErrorCode = (typeof ERROR_CODES)[number];
 
@@ -2117,6 +2167,10 @@ export const ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   PORTFOLIO_EXIT_TICKET_EXPIRED: 410,
   PORTFOLIO_EXIT_SIGNED_MISMATCH: 422,
   PORTFOLIO_EXIT_NOT_SIGNED: 422,
+  NOT_OPEN: 403,
+  CONVICTION_NOT_GRADUATED: 409,
+  CONVICTION_PRICE_APART: 409,
+  CONVICTION_NO_COINS: 422,
 };
 
 /* ------------------------------------------------------------ capabilities */
@@ -12377,6 +12431,117 @@ export const LaunchPairWatchSchema = z
   .strict();
 export type LaunchPairWatch = z.infer<typeof LaunchPairWatchSchema>;
 
+/* ------------------------------------------------------------ «Conviction Pool» */
+
+/*
+ * `POST /api/v1/launch/{mint}/conviction/{quote,build,submit}` and `GET /api/v1/launch/{mint}/conviction`: a holder's
+ * coins as a ladder in the coin's DLMM Pro pool from ×X of the price now upward (Bid-Ask), under a vesting lock —
+ * nothing before the cliff, then equal parts every 30 days. The creator's default amount is every coin of the first
+ * purchase still in the wallet; any other holder names an amount. No cap on the amount. The wallet signs every
+ * transaction of it at once (a new pool's first) and pays the fees and the rent. Mainnet only with `RYNTRA_CONVICTION=open`.
+ */
+export const CONVICTION_X_VALUES = [1.25, 2, 5] as const;
+export const CONVICTION_LOCK_MONTHS_VALUES = [3, 6, 12] as const;
+const ConvictionRaw = z.string().regex(/^[1-9][0-9]{0,19}$/);
+const ConvictionBuildId = z.string().regex(/^[0-9a-f]{32}$/);
+const ConvictionWire = z.string().min(1).max(4_000);
+
+export const ConvictionRequestSchema = z
+  .object({
+    owner: Address,
+    x: z.union([z.literal(1.25), z.literal(2), z.literal(5)]),
+    lockMonths: z.union([z.literal(3), z.literal(6), z.literal(12)]),
+    /** The coins to put in the ladder, smallest units; absent — for the creator, every coin of the first purchase in the wallet. */
+    amount: ConvictionRaw.optional(),
+    /** How many ranges the ladder is held in, 1 to 45; absent — 20. */
+    ranges: z.number().int().min(1).max(45).optional(),
+  })
+  .strict();
+export type ConvictionRequest = z.infer<typeof ConvictionRequestSchema>;
+
+export const ConvictionScheduleSchema = z.object({ cliffAt: Iso, parts: z.number().int().min(0), periodSeconds: z.number().int().min(0), endsAt: Iso }).strict();
+
+export const ConvictionQuoteResponseSchema = z
+  .object({
+    ok: z.literal(true),
+    role: z.enum(["creator", "holder"]),
+    /** The pool the ladder stands in: from the public static config, or the pair's launch pool; `exists` false — this approval makes it first. */
+    pool: z.object({ kind: z.enum(["static", "launch"]), address: Address.nullable(), exists: z.boolean() }).strict(),
+    priceNowUsd: z.number().positive(),
+    /** Nothing of the ladder sells below it. */
+    floorPriceUsd: z.number().positive(),
+    topPriceUsd: z.number().positive(),
+    ranges: z.array(z.object({ tickLowerId: z.number().int(), tickUpperId: z.number().int(), weight: z.number().int(), priceLowerUsd: z.number().positive(), priceUpperUsd: z.number().positive() }).strict()).min(1).max(45),
+    amountRaw: ConvictionRaw,
+    coin: z.object({ symbol: z.string(), decimals: z.number().int().min(0).max(18) }).strict(),
+    /** The rent of the pool (where new) and the ladder; the ladder's comes back once the position is closed after the lock. */
+    rentLamports: z.number().int(),
+    feeLamports: z.number().int().nonnegative(),
+    schedule: ConvictionScheduleSchema,
+    /** The one line before the signature: the floor, the lock's end, the rent and the network fee. */
+    line: z.string().max(400),
+  })
+  .strict();
+export type ConvictionQuoteResponse = z.infer<typeof ConvictionQuoteResponseSchema>;
+
+export const ConvictionBuildResponseSchema = ConvictionQuoteResponseSchema.extend({
+  buildId: ConvictionBuildId,
+  unsignedWireBase64: z.array(ConvictionWire).min(1).max(8),
+  expiresAt: Iso,
+  /** 1.112.0: the ladder these bytes make — its position account and the NFT that holds it. */
+  position: Address,
+  nftMint: Address,
+  /** 1.112.0: the block height after which none of these transactions can land. */
+  lastValidBlockHeight: z.number().int().nonnegative(),
+}).strict();
+export type ConvictionBuildResponse = z.infer<typeof ConvictionBuildResponseSchema>;
+
+export const ConvictionSubmitRequestSchema = z.object({ buildId: ConvictionBuildId, owner: Address, signedWireBase64: z.array(ConvictionWire).min(1).max(8) }).strict();
+export type ConvictionSubmitRequest = z.infer<typeof ConvictionSubmitRequestSchema>;
+
+export const ConvictionSubmitResponseSchema = z
+  .object({
+    ok: z.literal(true),
+    /** CONFIRMED — every transaction is on chain; PENDING — sent and not answered in time: read the coin before building again; FAILED — one did not land, those after it were not sent. */
+    state: z.enum(["CONFIRMED", "PENDING", "FAILED"]),
+    signatures: z.array(z.string()),
+    reason: z.string().max(400).optional(),
+  })
+  .strict();
+export type ConvictionSubmitResponse = z.infer<typeof ConvictionSubmitResponseSchema>;
+
+/** A ladder as the chain shows it: its NFT in the wallet it was built for, liquidity in it, a schedule on its account. */
+export const ConvictionViewSchema = z
+  .object({
+    owner: Address,
+    floorPriceUsd: z.number().positive(),
+    lockedUntil: Iso,
+    nextReleaseAt: Iso.nullable(),
+    /** What the ladder holds, counted as coins at its floor. */
+    coinsInLadderRaw: z.string().regex(/^[0-9]{1,20}$/),
+    /** The creator's ladder against the first purchase, basis points; null for a holder or a launch without one. */
+    ladderShareOfFirstBuyBps: z.number().int().min(0).max(10_000).nullable(),
+    schedule: ConvictionScheduleSchema,
+  })
+  .strict();
+export type ConvictionView = z.infer<typeof ConvictionViewSchema>;
+
+export const ConvictionReadResponseSchema = z
+  .object({
+    mint: Address,
+    creator: ConvictionViewSchema.nullable(),
+    /** «Тримаю й вірю»: how many other holders hold above a price, with how many coins. */
+    holders: z.object({ count: z.number().int().min(0), coinsRaw: z.string().regex(/^[0-9]{1,30}$/), lowestFloorPriceUsd: z.number().positive().nullable() }).strict(),
+    positions: z.array(ConvictionViewSchema.extend({ role: z.enum(["creator", "holder"]), position: Address, nftMint: Address, pool: Address }).strict()),
+    /** 1.112.0: every remembered ladder and the coin were read now; false — an absent ladder is not proof it is not there. */
+    complete: z.boolean(),
+    /** 1.112.0: the chain's confirmed block height at the read; null when it was not read. */
+    blockHeight: z.number().int().nonnegative().nullable(),
+    observedAt: Iso,
+  })
+  .strict();
+export type ConvictionReadResponse = z.infer<typeof ConvictionReadResponseSchema>;
+
 export const LaunchTokenResponseSchema = z
   .object({
     network: LaunchNetworkId,
@@ -12421,6 +12586,11 @@ export const LaunchTokenResponseSchema = z
      * so); new launches on it wait. Absent or null while the pair has not been read.
      */
     pairWatch: LaunchPairWatchSchema.nullable().optional(),
+    /**
+     * 1.111.0: the creator's ladder in the coin's DLMM Pro pool, read from the chain — «sells only above
+     * $X · locked until D». Absent or null — none, it is empty, or its NFT is in another wallet.
+     */
+    conviction: ConvictionViewSchema.nullable().optional(),
     observedAt: Iso,
   })
   .strict();
@@ -16153,6 +16323,19 @@ export const EarnProPierSchema = z
      * where a deployment opened stock pools; no agent looks after a position there.
      */
     stock: z.object({ issuer: z.string().min(1).max(60) }).strict().nullable().optional(),
+    /**
+     * 1.109.0, additive: nothing stands at the pool's price — no liquidity in range there, limit orders not
+     * counted. No swap can be made at that price, so nothing pulls it back to the market's.
+     */
+    empty: z.boolean().optional(),
+    /**
+     * 1.109.0, additive: where the market prices the pair — token Y per token X from Jupiter's dollar prices,
+     * as `GET /api/v1/earn/pools/bins` — and how far the pool's price stands from it: `gapPct` per cent of the market's
+     * (positive — the pool is dearer), `steps` the same in the pool's own price steps, `far` beyond two steps and one per
+     * cent. Null where the market's price was not read (mainnet's coins only). A pier that is `empty` and `far` takes no
+     * opening: `POST /api/v1/earn/pro/review` answers `EARN_PRO_PIER_NOT_OPEN`.
+     */
+    market: z.object({ price: z.number().positive(), gapPct: z.number(), steps: z.number(), far: z.boolean() }).strict().nullable().optional(),
   })
   .strict();
 export type EarnProPier = z.infer<typeof EarnProPierSchema>;
@@ -16205,6 +16388,8 @@ export const EarnProReviewRequestSchema = z.discriminatedUnion("action", [
       style: z.enum(EARN_PRO_STYLES),
       lamports: EarnProRaw,
       columns: z.array(z.number().int().min(0).max(EARN_PRO_SHAPE_LEVELS)).length(EARN_PRO_SHAPE_COLUMNS).optional(),
+      /** 1.110.0, additive: ask an opening in one transaction through Meteora's Zap where it is served — the client then shows `leastIn` and `staysUpToLamports`. */
+      zap: z.literal(true).optional(),
     })
     .strict()
     /* `columns` with `custom` and only with it, painted on both sides of the price — as the server reads it. */
@@ -16228,6 +16413,10 @@ export const EarnProSummarySchema = z.discriminatedUnion("action", [
     .object({
       action: z.literal("open"),
       goesIn: EarnProAmountsSchema,
+      /** 1.110.0, additive: an opening in one transaction — only `lamports` is a bound: the least worth that goes in anywhere in the band, at the Review's price. */
+      leastIn: EarnProAmountsSchema.optional(),
+      /** 1.110.0, additive: beside `leastIn` — the most that may stay in the wallet, in SOL or the other coin. */
+      staysUpToLamports: EarnProRaw.optional(),
       staysLamports: EarnProRaw,
       bandBps: z.number().int().min(1).max(500),
       lowerPrice: z.number().positive(),
@@ -16242,7 +16431,8 @@ export const EarnProSummarySchema = z.discriminatedUnion("action", [
     .strict(),
   z.object({ action: z.literal("compound"), collected: EarnProAmountsSchema, bandBps: z.number().int().min(0).max(500), networkLamports: z.number().int().min(0) }).strict(),
   z.object({ action: z.literal("collect"), fees: EarnProAmountsSchema.nullable(), rewards: z.array(EarnProRewardLeast).max(2), networkLamports: z.number().int().min(0), depositLamports: z.number().int().min(0) }).strict(),
-  z.object({ action: z.literal("leave"), expected: EarnProAmountsSchema, minimum: EarnProAmountsSchema, bandBps: z.number().int().min(0).max(500), fees: EarnProAmountsSchema.nullable(), rewards: z.array(EarnProRewardLeast).max(2), networkLamports: z.number().int().min(0) }).strict(),
+  /* 1.110.0, additive: `leastWorthLamports` — the least worth the leaving pays anywhere in the band, at the price now; `minimum` — the removal's own least of each coin. */
+  z.object({ action: z.literal("leave"), expected: EarnProAmountsSchema, minimum: EarnProAmountsSchema, leastWorthLamports: EarnProRaw.optional(), bandBps: z.number().int().min(0).max(500), fees: EarnProAmountsSchema.nullable(), rewards: z.array(EarnProRewardLeast).max(2), networkLamports: z.number().int().min(0) }).strict(),
   z.object({ action: z.literal("close"), networkLamports: z.number().int().min(0) }).strict(),
   /* The stop watches `stopCoin` counted in `stopUnit`: SOL in dollars on a dollar pier, the staked SOL in SOL on a staked one. */
   z.object({ action: z.literal("care_on"), agent: Address, rights: z.array(z.string().min(1).max(32)).min(1).max(5), stopBelow: z.number().positive().nullable(), stopCoin: z.string().min(1).max(10), stopUnit: z.string().min(1).max(10), networkLamports: z.number().int().min(0) }).strict(),

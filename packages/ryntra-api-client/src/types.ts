@@ -26,7 +26,7 @@
  */
 
 export const API_MAJOR = 1 as const;
-export const API_CONTRACT_VERSION = "1.108.0" as const;
+export const API_CONTRACT_VERSION = "1.112.0" as const;
 export const API_HEADER = "X-Ryntra-API" as const;
 export const API_VERSION_HEADER = "X-Ryntra-API-Version" as const;
 export const NETWORK = "solana:mainnet" as const;
@@ -202,7 +202,12 @@ export type ApiErrorCode =
   | "PORTFOLIO_EXIT_TICKET_INVALID"
   | "PORTFOLIO_EXIT_TICKET_EXPIRED"
   | "PORTFOLIO_EXIT_SIGNED_MISMATCH"
-  | "PORTFOLIO_EXIT_NOT_SIGNED";
+  | "PORTFOLIO_EXIT_NOT_SIGNED"
+  /* 1.111.0 — «Conviction Pool» */
+  | "NOT_OPEN"
+  | "CONVICTION_NOT_GRADUATED"
+  | "CONVICTION_PRICE_APART"
+  | "CONVICTION_NO_COINS";
 
 /** 1.7.0: the stable ids a plan issue may carry beside its message. */
 export type PlanIssueCode =
@@ -5237,8 +5242,86 @@ export type LaunchTokenResponse = Readonly<{
   pair?: Readonly<{ mint: string; symbol: string; decimals: number }>;
   /** 1.73.0 (SOL-L12) — the pair currency's watch; absent or null while not read. */
   pairWatch?: LaunchPairWatch | null;
+  /** 1.111.0 — the creator's ladder in the coin's DLMM Pro pool, from the chain; absent or null — none. */
+  conviction?: ConvictionView | null;
   observedAt: string;
 }>;
+
+/* ------------------------------------------------------------ 1.111.0 — «Conviction Pool» */
+
+/** 1.111.0 — the ladder's terms: X of the price now, and the lock in months. */
+export type ConvictionX = 1.25 | 2 | 5;
+export type ConvictionLockMonths = 3 | 6 | 12;
+
+/** `POST /api/v1/launch/{mint}/conviction/{quote,build}` */
+export type ConvictionRequest = Readonly<{
+  owner: string;
+  x: ConvictionX;
+  lockMonths: ConvictionLockMonths;
+  /** Smallest units; absent — for the creator, every coin of the first purchase in the wallet. */
+  amount?: string;
+  /** 1 to 45; absent — 20. */
+  ranges?: number;
+}>;
+
+export type ConvictionSchedule = Readonly<{ cliffAt: string; parts: number; periodSeconds: number; endsAt: string }>;
+
+export type ConvictionQuoteResponse = Readonly<{
+  ok: true;
+  role: "creator" | "holder";
+  pool: Readonly<{ kind: "static" | "launch"; address: string | null; exists: boolean }>;
+  priceNowUsd: number;
+  floorPriceUsd: number;
+  topPriceUsd: number;
+  ranges: readonly Readonly<{ tickLowerId: number; tickUpperId: number; weight: number; priceLowerUsd: number; priceUpperUsd: number }>[];
+  amountRaw: string;
+  coin: Readonly<{ symbol: string; decimals: number }>;
+  rentLamports: number;
+  feeLamports: number;
+  schedule: ConvictionSchedule;
+  /** The one line before the signature. */
+  line: string;
+}>;
+
+export type ConvictionBuildResponse = ConvictionQuoteResponse &
+  Readonly<{
+    buildId: string;
+    unsignedWireBase64: readonly string[];
+    expiresAt: string;
+    /** 1.112.0 — the ladder these bytes make: its position account and the NFT that holds it. */
+    position: string;
+    nftMint: string;
+    /** 1.112.0 — the block height after which none of these transactions can land. */
+    lastValidBlockHeight: number;
+  }>;
+
+export type ConvictionSubmitRequest = Readonly<{ buildId: string; owner: string; signedWireBase64: readonly string[] }>;
+export type ConvictionSubmitResponse = Readonly<{ ok: true; state: "CONFIRMED" | "PENDING" | "FAILED"; signatures: readonly string[]; reason?: string }>;
+
+/** 1.111.0 — a ladder as the chain shows it. */
+export type ConvictionView = Readonly<{
+  owner: string;
+  floorPriceUsd: number;
+  lockedUntil: string;
+  nextReleaseAt: string | null;
+  coinsInLadderRaw: string;
+  ladderShareOfFirstBuyBps: number | null;
+  schedule: ConvictionSchedule;
+}>;
+
+/** `GET /api/v1/launch/{mint}/conviction` */
+export type ConvictionReadResponse = Readonly<{
+  mint: string;
+  creator: ConvictionView | null;
+  holders: Readonly<{ count: number; coinsRaw: string; lowestFloorPriceUsd: number | null }>;
+  positions: readonly (ConvictionView & Readonly<{ role: "creator" | "holder"; position: string; nftMint: string; pool: string }>)[];
+  /** 1.112.0 — every remembered ladder and the coin were read now; false — an absent ladder is not proof it is not there. */
+  complete: boolean;
+  /** 1.112.0 — the chain's confirmed block height at the read; null when it was not read. */
+  blockHeight: number | null;
+  observedAt: string;
+}>;
+
 
 /** 1.55.0 — a file Ryntra keeps for a launch: its sha256, its IPFS address (CID v1 raw), its pinned IPFS copy. */
 export type LaunchStoredFile = Readonly<{ sha256: string; cid: string; ipfs: Readonly<{ url: string; pinnedAt: string }> | null }>;

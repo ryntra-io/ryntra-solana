@@ -3,7 +3,7 @@ import { fit, keyOf, ROWS_MAX, suggest, type Book, type Command, type Context, t
 import { planCommand } from '../../city/lib/command/plan.ts';
 import { readDraft, type SentenceNeed } from '../../lib/sentence/plan.ts';
 import { agentRow, crewOpen, planRecurring } from '../agents/read.ts';
-import { coinHref, shelfHref, type ShelfId, type View } from './shelves.ts';
+import { PRO_PATH, coinHref, shelfHref, type ShelfId, type View } from './shelves.ts';
 
 /**
  * The agent's line in the terminal: the city's own reading of a sentence (`city/lib/command/parse.ts` — the same words,
@@ -69,6 +69,12 @@ export function targetOf(command: Command): AskTarget | null {
       return at('market', command.coin.mint);
     case 'ladder':
       return at('market', command.ask.coin.mint);
+    // «Hold my KITE above ×2»: the coin's own screen, where «Hold & believe» stands.
+    case 'hold':
+      return at('market', command.coin.mint);
+    // «Put 1 SOL into SOL-USDC on DLMM Pro»: Earn's DLMM Pro tab, at its own address; any other pool of the pair on Earn.
+    case 'pool':
+      return command.pro ? { shelf: 'earn', mint: null, path: PRO_PATH } : at('earn');
     case 'mint':
       return at('market', command.mint);
     case 'money':
@@ -124,6 +130,7 @@ export const EVERY_GATE: Gates = {
   dollar: true,
   pilot: true,
   ladder: true,
+  hold: true,
 };
 
 /**
@@ -143,6 +150,7 @@ export function gatesFor(on: (id: ShelfId) => boolean, engine: Gates): Gates {
     dollar: engine.dollar === true && on('earn'),
     pilot: engine.pilot === true && on('agents'),
     ladder: engine.ladder === true && on('market'),
+    hold: engine.hold === true && on('market') && on('launch'),
   };
 }
 

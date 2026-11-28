@@ -75,6 +75,8 @@ The home screen above is the **Market**: new launches live and every coin in one
 screens out the traps and trades the ones it likes on paper with live prices. **Portfolio** shows everything a wallet
 holds across Solana — coins, pools, staking, deposits — and collects every fee or exits everything from one place.
 **Money** sends, receives, asks for a payment with a link and pays on a schedule by itself.
+**Private** — one switch keeps your coins in a private balance on Helius Privacy Rings: a private transfer
+shows neither its amount nor its recipient, and Swap, Earn and Payouts draw from it and pay back into it.
 
 ### On your phone
 
@@ -103,15 +105,20 @@ a person builds on a pool from the terminal and signs each step in their own wal
 - **Limit orders with a maker bonus.** Up to 25 prices in one order, each filled at its own price; a filled order
   earns part of the pool's fee — on a pool's page and a coin's Limit tab.
 - **Grid.** Buys each step down and sells each step up on DLMM Pro limit orders, both sides in one approval — in Bots.
+  With *By itself*, your agent places it again for you inside your own smart account.
 - **Earn on a coin's page.** Under a coin's chart, its Meteora pools with their volume and fees, and your own positions:
   add, review or withdraw without leaving the coin.
 - **Launch straight into a pool.** No curve: the coin trades in its own pool from the time you pick, a fee against
-  snipers falls as it grows, and the supply goes in as liquidity locked for ever — in Launch.
+  snipers falls as it grows, the supply goes in as liquidity locked for ever, and you can set part of the coins aside
+  to reward the people who add liquidity — in Launch.
+- **Conviction Pool.** *Hold my coins above ×2*: when the coin reaches its pool, your coins stand as a ladder above ×2 of
+  the price under a lock of 3 to 12 months, and your agent can put it in for you with one approval made in advance.
+- **Say it.** *Put 1 SOL into SOL-USDC on DLMM Pro* — your agent opens the pool's ticket filled; you sign.
 - **Your agent looks after it.** As Meteora's delegate with three rights — fees, rewards and the exit at your stop —
   and the program pays only into your accounts.
 
-<p align="center"><img src="public/showcase/pro-pool.jpg" alt="MET/SOL, a Meteora DLMM Pro pool on its own page: price, liquidity, limit bonus +0.6 %, fee 1.5 % and price step on top; the chart; the pool's liquidity by price around the pool price and its book read from the bins; the ticket — Position, Limit, Swap — on Limit, a ladder of prices with the bonus" width="100%"></p>
-<p align="center"><b>A pool's page</b> — MET/SOL on Meteora DLMM Pro: its liquidity by price, its book, and a ladder of limit orders with the bonus.</p>
+<p align="center"><img src="public/showcase/pro-pool.jpg" alt="SOL/USDC, the deepest Meteora DLMM Pro pool, on its own page: price $70.50, liquidity $105.5K, 24h volume $208K, fees $83, fee 0.04 %; the live chart; the pool's liquidity by price around the pool price and its book read from the bins; the position ticket — 1 SOL, goal Even, range Medium, 70.098 to 71.029 USDC over 33 steps" width="100%"></p>
+<p align="center"><b>A pool's page</b> — SOL/USDC on Meteora DLMM Pro: its liquidity by price and its book, both read from the bins, and the position ticket.</p>
 
 <table>
   <tr>
@@ -120,25 +127,35 @@ a person builds on a pool from the terminal and signs each step in their own wal
       <b>Your shape</b> — painted on the pool's page, saved as yours.
     </td>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-grid.jpg" alt="Grid on MET's Meteora DLMM Pro pool: twelve levels drawn on the chart between a low and a high price, the step, what each cycle earns and the maker bonus +0.60 %">
+      <img src="public/showcase/pro-grid.jpg" alt="Bots → Grid on MET's Meteora DLMM Pro pool: twelve levels between $0.17429 and $0.213021 drawn on the live chart, a step of 1.84 %, +$0.33 each cycle, the bonus +0.60 %, $200 in, and the choice Me or By itself">
       <b>Grid</b> — levels on MET's chart, both sides in one approval, the bonus on every fill.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab: Meteora DLMM Pro pools on Solana, the deepest of verified coins on top, then the ones waiting for a first position — the pair, the price, the liquidity, the fee now and the limit bonus — and MET/SOL's liquidity by price beside them">
-      <b>Every pool</b> — the deepest on top, then the ones waiting for a first position.
+      <img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 44 Meteora DLMM Pro pools with $234K in them — SKR/ANSEM, SOL/USDC, USDT/USDC, ANT/ANTx, AVGOx/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, SKR/ANSEM's liquidity by price and Place a limit order">
+      <b>Every pool</b> — 44 on mainnet, live, with the day's volume and fees.
     </td>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-launch.jpg" alt="Launch straight to a pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours, behind a sniper shield, the liquidity locked; how people see the coin before it opens">
-      <b>Launch</b> — straight into the coin's own pool, at the time you pick.
+      <img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; Reward liquidity providers on, 2 % of the coins for 30 days; the launch fee 0 SOL, the network cost about 0.10 SOL, your share of fees 40 %; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield">
+      <b>Launch</b> — straight into the coin's own pool, with a reward for its liquidity.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/showcase/pro-conviction.jpg" alt="The Launch form with Hold my coins above ×2 on: Sell only above ×1.25, ×2 or ×5; Locked for 3, 6 or 12 months; Your agent puts it in when the coin reaches its pool; the agent's approval about 0.08 SOL, about 0.05 SOL comes back">
+      <b>Conviction Pool</b> — your coins only sell above ×2, under a lock, and your agent puts them in.
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/showcase/pro-say.jpg" alt="One sentence to the agent — Put 1 SOL into SOL-USDC on DLMM Pro — opens Earn's DLMM Pro tab with SOL/USDC's ticket filled: You put 1 SOL, goal Even, range Medium; the mark Filled by your agent">
+      <b>Say it</b> — one sentence opens the pool's ticket, filled by your agent.
     </td>
   </tr>
 </table>
 
 Program `dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n` · SDK `@meteora-ag/dlmm-pro-sdk` 0.1.3, pinned · every path
-rehearsed on the program's own binary before mainnet. **[METEORA.md](METEORA.md#dlmm-pro)** maps each piece to its
-file, with the tests that prove it.
+rehearsed on the program's own binary before mainnet. **[METEORA.md](METEORA.md)** shows each piece on the live site,
+how it works, the file that does it and the tests that prove it.
 
 ## How it works
 
@@ -192,8 +209,8 @@ yours stops it.
 | [`supabase/`](supabase) | The database schema, migration by migration |
 | [`public/`](public) | Static assets and these pictures |
 
-8,507 files, each test beside the code it tests. Every update of this repository is one commit named for what
-shipped; the latest is from 2026-11-24.
+8,718 files, each test beside the code it tests. Every update of this repository is one commit named for what
+shipped; the latest is from 2026-11-28.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · Jupiter · Meteora DLMM Pro, DLMM, DBC and
 DAMM v2 · Squads · Relay · Supabase · Expo and React Native · Vercel.
@@ -249,7 +266,7 @@ for Solana tokens, is published separately under Apache-2.0.
 ## Learn more
 
 - **[LEARN.md](LEARN.md)** — every screen in plain words, with the code behind it
-- **[METEORA.md](METEORA.md)** — how Ryntra uses Meteora, DLMM Pro first, file by file
+- **[METEORA.md](METEORA.md)** — everything Ryntra builds on Meteora, on the live site: how it works and the code behind it
 - **[SECURITY.md](SECURITY.md)** — reporting a vulnerability
 
 [hello@ryntra.io](mailto:hello@ryntra.io) · [@Ryntra_io on X](https://x.com/Ryntra_io) · [ryntra.io](https://ryntra.io)

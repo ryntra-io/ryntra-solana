@@ -100,7 +100,7 @@ test("the head's row: the figures it lacks, in the best terminals' order, «—�
   assert.deepEqual(row.map((f) => f.tone), [undefined, "up", "up", "down", undefined, undefined]);
   const uk = headFigures(of("fresh"), "uk");
   assert.deepEqual(uk.map((f) => f.label), ["Повна оцінка", "5 хв", "1 год", "6 год", "Трейдери 24 год", "Вік"]);
-  assert.deepEqual(uk.map((f) => f.value), ["$41K", "+12,40%", "+42,70%", "+186,40%", "386", "38 хв"]);
+  assert.deepEqual(uk.map((f) => f.value), ["$41,2K", "+12,40%", "+42,70%", "+186,40%", "386", "38 хв"]);
   const reading = headFigures(null, "en");
   assert.equal(reading.length, 6, "the row keeps its place while it reads");
   assert.ok(reading.every((f) => f.value === "—"));

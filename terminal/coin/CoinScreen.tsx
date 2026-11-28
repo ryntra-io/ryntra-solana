@@ -29,6 +29,7 @@ import { CoinHead, type HeadCoin } from './CoinHead';
 import { CoinLost } from './CoinLost';
 import { answeredReads } from './coin-view';
 import { CoinUnder, type MoreTabSpec, type UnderTab } from './CoinUnder';
+import { HoldSheet } from './conviction/Conviction';
 import { CreatorTab } from './creator/CreatorTab';
 import { CREATOR } from './creator/words';
 import { figure, standIn, type Named } from './coin-view';
@@ -253,7 +254,7 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
       {/* The stock's pools on Meteora under its facts (not in the phone's sheet); the facts above say the hours and the rights once. */}
       {stock && flow ? <StockPoolsShelf mint={mint} facts={false} /> : null}
       {/* The stock's facts already say what its issuer can do: «Rights» does not say it twice. */}
-      <CoinFacts market={market} depth={depth} passport={passport} flow={flow} issuerPowers={!stock} />
+      <CoinFacts market={market} depth={depth} passport={passport} flow={flow} issuerPowers={!stock} conviction={stock ? undefined : mint} />
     </>
   );
 
@@ -324,6 +325,8 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
       )}
       <EarnHereReads />
       <EarnDrawer mint={mint} sym={sym} />
+      {/* «Hold & believe» — the ladder's one signature, over the coin. */}
+      <HoldSheet mint={mint} sym={`$${sym}`} />
     </Page>
   );
 }

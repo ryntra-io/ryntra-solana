@@ -28,8 +28,8 @@ import p from './private-invoices.module.css';
 
 type Words = (typeof PRIVATE_INVOICE_WORDS)['en'];
 
-/** The coin's mark: SOL by its own icon route, as the open invoices draw it. */
-const SOL_ICON = '/api/icon/So11111111111111111111111111111111111111112';
+/** The coin's mark: SOL by the picture kept with the site — no route is asked. */
+const SOL_ICON = '/site/universe/SOL.png';
 
 /** «3 days left», «ще 5 год» — how long an invoice still waits. */
 export function leftText(left: Left | null, w: Words): string | null {

@@ -30,7 +30,8 @@ export const PRO_BUSY: ReadonlySet<ProPhase> = new Set(['reviewing', 'wallet', '
 export const PRO_LOCKED: ReadonlySet<ProPhase> = new Set(['wallet', 'sending']);
 
 /** What the open card is about to do: an opening of the pier on screen, or one action on the boat on screen. */
-export type ProTarget = Readonly<{ kind: 'open' }> | Readonly<{ kind: Exclude<ProAction, 'open'>; nftMint: string }>;
+/** `zap` — the terminal's ticket asks an opening in one transaction: it alone says what may stay in the wallet. */
+export type ProTarget = Readonly<{ kind: 'open'; zap?: true }> | Readonly<{ kind: Exclude<ProAction, 'open'>; nftMint: string }>;
 
 export type ProReviewed = Readonly<{ key: string; review: ProReview; at: number }>;
 export type ProNotice = Readonly<{ tone: 'warn' | 'error'; text: string }>;
@@ -139,8 +140,8 @@ export const useProPier = create<Store>((set, get) => {
       const goal = proGoalOf(st.pier, st.goal);
       const choice = proChoice(st.pier, st.style, goal, st.typed, holdings, owner, st.shape);
       if (!choice.key || !choice.lamports) return null;
-      const opening = { action: 'open', owner, pool: st.pier.address, style: st.style, lamports: choice.lamports.toString() } as const;
-      return { key: choice.key, body: st.shape ? { ...opening, goal: 'custom', columns: [...st.shape] } : { ...opening, goal } };
+      const opening = { action: 'open', owner, pool: st.pier.address, style: st.style, lamports: choice.lamports.toString(), ...(target.zap ? { zap: true as const } : {}) } as const;
+      return { key: target.zap ? `${choice.key}:zap` : choice.key, body: st.shape ? { ...opening, goal: 'custom', columns: [...st.shape] } : { ...opening, goal } };
     }
     const boat = st.boat;
     if (!boat || boat.nftMint !== target.nftMint) return null;

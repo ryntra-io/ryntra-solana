@@ -38,8 +38,8 @@ export type FactWords = Readonly<{
   day: string;
   dayOf: (usd: string) => string;
   dayPool: (usd: string) => string;
-  gapDear: (pct: string) => string;
-  gapCheap: (pct: string) => string;
+  gapBelow: (pct: string) => string;
+  gapAbove: (pct: string) => string;
 }>;
 
 export const SHAPE_WORD: Readonly<Record<ShapeId, 'spot' | 'curve' | 'bidAsk' | 'wave'>> = { spot: 'spot', curve: 'curve', bid_ask: 'bidAsk', wave: 'wave' };
@@ -93,9 +93,9 @@ export function rangeLine(w: Pick<FactWords, 'binsOf' | 'stepsOf'>, lang: Lang, 
   return digits(`${prices.low} – ${prices.high} ${unit} · ${count}`, lang);
 }
 
-/** The one line said when the pool's price stands far from the market's; null when it does not. */
-export function gapLine(w: Pick<FactWords, 'gapDear' | 'gapCheap'>, lang: Lang, gap: GapView | null): string | null {
+/** The one line said when the pool's price stands far from the market's, with its side; null when it does not. */
+export function gapLine(w: Pick<FactWords, 'gapBelow' | 'gapAbove'>, lang: Lang, gap: GapView | null): string | null {
   if (!gap || !gap.far) return null;
   const pct = digits(pctText(gap.pct), lang);
-  return gap.dearer ? w.gapDear(pct) : w.gapCheap(pct);
+  return gap.dearer ? w.gapAbove(pct) : w.gapBelow(pct);
 }

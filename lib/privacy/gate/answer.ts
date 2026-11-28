@@ -13,7 +13,10 @@ import { screen, type ListSource } from './sources.ts';
 export type AnswerDeps = Readonly<{
   settings: GateSettings;
   source: ListSource;
-  /** The private balance runs on the test network; off it, the empty source and a missing cap are no answer. */
+  /**
+   * The private balance runs on the test network; off it, the empty source is no answer. A missing cap is no cap on
+   * either network.
+   */
   testNetwork: boolean;
   /** Dollars per SOL now; `null` — no price. Asked only when a cap is set. */
   solUsd: () => Promise<number | null>;
@@ -31,7 +34,7 @@ export function capLamports(usd: number, solUsd: number | null): bigint | null {
 
 export async function capOf(deps: AnswerDeps): Promise<Cap> {
   const { capUsd } = deps.settings;
-  if (capUsd === null) return deps.testNetwork ? null : { lamports: null };
+  if (capUsd === null) return null; // No cap unless one is set, on every network
   if (capUsd === 'unreadable') return { lamports: null };
   const price = await deps.solUsd().catch(() => null);
   return { lamports: capLamports(capUsd, price) };

@@ -5,17 +5,30 @@ import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { exposureParts, type PrivateAction } from '@/lib/privacy/exposure';
-import { lamportsOf, solText } from '@/lib/privacy/flows';
+import { solText } from '@/lib/privacy/flows';
 import { LINK_FEE_LAMPORTS, LINK_MIN_LAMPORTS, PRIVATE_TEST, RING_SOL, explorerUrl } from '@/lib/privacy/network';
 import { keyCopyFile } from '@/lib/privacy/codes';
-import { walletsThatCan } from '@/lib/privacy/check';
-import { usePrivate, type PrivateFailure } from '@/lib/privacy/usePrivate';
+import { usePrivate } from '@/lib/privacy/usePrivate';
+import { incomePrivate, mergeHidden, pendingIncome, type HiddenUntil, type PendingIncome, type WalletNow } from '@/lib/privacy/income/model';
+import { incomeStep, walletNowOf as walletByRelay } from '@/lib/privacy/income/hide';
+import { markIncome, proveIncome, readIncome, type IncomeAnswer } from '@/lib/privacy/income/read.client';
+import { loadPrivate } from '@/lib/privacy/sdk.client';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
+import type { PortfolioResponse } from '@/lib/api/v1/contract';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
-import { AmountField, Chip, Figure, Kick, Panel, Quiet, QuietLink, Segment } from '@/terminal/ui';
+import { AmountField, Chip, CoinLogo, Figure, Kick, Panel, PrivacyKeysLine, Quiet, QuietLink, Segment, usdText, usePrivateMode } from '@/terminal/ui';
+import type { MarketFact } from '../all-view';
 import { Glyph } from '../glyphs';
+import { logosFor } from '../logos';
+import { rememberCoin, useRemembered } from './useRemembered';
+import { noteReturned } from './arrived-memory';
+import { NATIVE_SOL, NEW_COIN_SOL, RING_COINS, TOKEN_2022, coinText, coinUnits, hiddenWorth, privateCoins, walletCoins, walletNowOf, worthOf, type PrivateCoin } from './coins-view';
 import { PRIVATE } from './words';
 import s from './private.module.css';
+import { failureText, useStageLabel } from './stage';
+
+// The stage line and the failure's words live in `./stage.ts`, which brings no stylesheet — other screens take them from there.
+export { failureText, useStageLabel };
 
 type Tab = 'hide' | 'return' | 'send';
 type Words = (typeof PRIVATE)['en'];
@@ -41,51 +54,7 @@ export function SeenLine({ action, w, who }: { action: PrivateAction; w: Words; 
   );
 }
 
-function failureText(failure: PrivateFailure, w: Words): string {
-  if (failure.code === 'NOT_READ') return w.notReadAfter;
-  if (failure.code === 'KEYS_REFUSED') return w.keysRefused;
-  if (failure.code === 'TOO_SMALL') return w.tooSmall;
-  if (failure.code === 'WALLET_REFUSED') return w.refused;
-  if (failure.code === 'GATE_FLAGGED') return w.gateFlagged;
-  if (failure.code === 'GATE_FLAGGED_TO') return w.gateFlaggedTo;
-  if (failure.code === 'GATE_BACK_ONLY') return w.gateBackOnly;
-  if (failure.code === 'GATE_PAUSED') return w.gatePaused;
-  if (failure.code === 'GATE_UNCHECKED') return w.gateUnchecked;
-  if (failure.code === 'GATE_OVER_CAP') return w.gateOverCap(failure.detail);
-  if (failure.code === 'KEYS_ELSEWHERE') return failure.detail === 'another wallet' || failure.detail === 'not these keys' || failure.detail === 'not a key copy' ? w.wrongCopy : w.elsewhere;
-  return w.failed;
-}
-
-/** The proof may take up to 20 seconds; past that the line says so calmly. */
-const PREPARE_USUAL_S = 20;
-
-/**
- * Where a running step is, as the busy button says it: the key request and its repeat, preparing with the seconds,
- * the wallet's signature, sending with the seconds, reading. Null while nothing runs.
- */
-function useStageLabel(w: Words): string | null {
-  const lang = useLang();
-  const stage = usePrivate((st) => st.stage);
-  const since = usePrivate((st) => st.since);
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!stage || since === null) return;
-    const tick = () => setSeconds(Math.max(0, Math.floor((Date.now() - since) / 1000)));
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [stage, since]);
-  if (!stage) return null;
-  const sec = digits(String(seconds), lang);
-  if (stage === 'keys') return w.stageKeys;
-  if (stage === 'again') return w.stageAgain;
-  if (stage === 'prepare') return seconds < PREPARE_USUAL_S ? w.stagePrepare(sec) : w.stageSlow(sec);
-  if (stage === 'sign') return w.stageSign;
-  if (stage === 'send') return w.stageSend(sec);
-  return w.stageRead;
-}
-
-function TxLine({ signature, w }: { signature: string; w: Words }) {
+export function TxLine({ signature, w }: { signature: string; w: Words }) {
   return (
     <p className={s.tx}>
       {w.done} ·{' '}
@@ -117,9 +86,10 @@ function saveFile(name: string, text: string): void {
 /**
  * «Private balance» in Portfolio's side column, with the private balance open (`NEXT_PUBLIC_RYNTRA_PRIVATE`): the sum,
  * the coins, and Hide · Return · Send on one segment; before each signature the line «Others see». Everything else —
- * how it works, the key copy — waits behind «i» and quiet buttons. Only on the person's own wallet.
+ * how it works, the key copy — waits behind «i» and quiet buttons. Only on the person's own wallet. `lead` — the page's
+ * first block while the terminal is private: its sum as big as the open wallet's total, the same field.
  */
-export function PrivateBalance() {
+export function PrivateBalance({ answer = null, fact = noFact, lead = false }: { answer?: Pick<PortfolioResponse, 'positions'> | null; fact?: (mint: string) => MarketFact | null; lead?: boolean } = {}) {
   const w = useWords(PRIVATE);
   const connection = useWallet((st) => st.connection);
   const lang = useLang();
@@ -133,19 +103,24 @@ export function PrivateBalance() {
 
   const stageLabel = useStageLabel(w);
   const signsV1 = connection ? walletSignsV1(connection.wallet) : false;
-  const can = walletsThatCan();
-  const sol = st.held?.find((h) => h.mint === RING_SOL)?.amount ?? 0n;
-  const others = st.held?.filter((h) => h.mint !== RING_SOL) ?? [];
+  // Every coin: what the private balance holds and what the wallet could hide. The test network's balance is
+  // offered only its own coins — the portfolio reads mainnet.
+  const remembered = useRemembered(st.owner);
+  const coins = privateCoins(st.held ?? [], walletCoins(answer), fact, !PRIVATE_TEST, remembered);
+  const sol = coins[0]!.hidden;
+  const worth = hiddenWorth(coins);
+  const shown = coins.filter((c) => c.hidden > 0n);
+  const many = shown.some((c) => c.mint !== RING_SOL);
 
   return (
-    <Panel gap={14} edge label={w.title} className={s.block}>
+    <Panel gap={14} pad={lead ? 'l' : 'm'} edge label={w.title} className={s.block}>
       <div className={s.head}>
         <span className={s.badge}>
           <Glyph name="lock" />
         </span>
         <span className={s.words}>
           <Kick>{w.title}</Kick>
-          {st.phase === 'ready' ? <Figure value={digits(solText(sol), lang)} unit="SOL" size="m" /> : null}
+          {st.phase === 'ready' ? (many ? worth !== null ? <Figure value={usdText(worth, lang)} size={lead ? 'xl' : 'm'} /> : null : <Figure value={digits(solText(sol), lang)} unit="SOL" size={lead ? 'xl' : 'm'} />) : null}
           {st.phase === 'off' ? <p className={s.line}>{w.offLine}</p> : null}
           {st.phase === 'locked' ? <p className={s.line}>{w.lockedLine}</p> : null}
           {st.phase === 'cannot' ? <p className={s.line}>{w.cannotLine}</p> : null}
@@ -184,15 +159,23 @@ export function PrivateBalance() {
         </>
       ) : null}
 
+      {/* The page's first block (`lead`): while it reads, the room of its one button is kept, so the open wallet under it
+          does not move when it answers «Open». */}
+      {lead && (st.phase === 'loading' || st.phase === 'none') ? (
+        <Quiet full disabled aria-hidden="true" tabIndex={-1} className={s.kept}>
+          {w.openDo}
+        </Quiet>
+      ) : null}
+
       {st.phase === 'locked' ? (
         <Quiet full disabled={st.busy !== null} aria-busy={st.busy === 'open' || undefined} onClick={() => void st.unlock()}>
           {st.busy === 'open' ? (stageLabel ?? w.working) : w.openDo}
         </Quiet>
       ) : null}
 
+      {st.phase === 'cannot' ? <PrivacyKeysLine /> : null}
       {st.phase === 'cannot' ? (
         <div className={s.row} data-cannot={st.cannot ?? undefined}>
-          {can.length ? <p className={s.line}>{w.worksWith(can.join(', '))}</p> : null}
           <QuietLink href="/private/check" size="s">
             {w.checkWallet}
           </QuietLink>
@@ -212,20 +195,16 @@ export function PrivateBalance() {
 
       {st.phase === 'ready' ? (
         <>
-          {others.length ? (
+          {many ? (
             <ul className={s.coins} aria-label={w.coins}>
-              {others.map((h) => (
-                <li key={h.mint} className={s.coin}>
-                  <span className={s.coinName} translate="no">
-                    {h.mint.slice(0, 4)}…{h.mint.slice(-4)}
-                  </span>
-                  <span>{h.amount.toString()}</span>
-                </li>
+              {shown.map((c) => (
+                <CoinRow key={c.mint} coin={c} fact={fact} w={w} />
               ))}
             </ul>
           ) : null}
           {st.copyDue ? <CopyDue w={w} /> : null}
-          <Act w={w} held={sol} stageLabel={stageLabel} />
+          <Income w={w} answer={answer} coins={coins} fact={fact} />
+          <Act w={w} coins={coins} fact={fact} stageLabel={stageLabel} walletRead={answer !== null} remembered={remembered} />
           <Links w={w} />
           {st.keys === 'copy' ? (
             <div className={s.row}>
@@ -250,6 +229,109 @@ export function PrivateBalance() {
       ) : null}
       {st.last && !st.busy && (!st.failure || st.failure.code === 'NOT_READ') ? <TxLine signature={st.last.signature} w={w} /> : null}
     </Panel>
+  );
+}
+
+/**
+ * «Income»: what her bots, agents and launches brought her open wallet since the last time she put it away,
+ * one row a coin, each with where it came from and one «Hide» — one signature, SOL from a sale unwrapped in it. Shown
+ * while income goes private: her word in her bots' settings, else the terminal's switch «Private». Never more than the
+ * wallet holds of the coin now.
+ */
+function Income({ w, answer, coins, fact }: { w: Words; answer: Pick<PortfolioResponse, 'positions'> | null; coins: readonly PrivateCoin[]; fact: (mint: string) => MarketFact | null }) {
+  const lang = useLang();
+  const owner = usePrivate((st) => st.owner);
+  const held = usePrivate((st) => st.held);
+  const busy = usePrivate((st) => st.busy);
+  const connection = useWallet((st) => st.connection);
+  const [mode] = usePrivateMode();
+  // What was read, for whom; `proof` — her wallet has not proved itself to Ryntra yet: one tap shows it.
+  const [income, setIncome] = useState<Readonly<{ owner: string; read: IncomeAnswer | 'proof' }> | null>(null);
+  const [relayWallet, setRelayWallet] = useState<WalletNow | null>(null);
+  const [hiding, setHiding] = useState<string | null>(null);
+  const [asked, setAsked] = useState(0);
+  // The marks this screen made: a read that started before one landed never brings that income back.
+  const made = useRef<Readonly<{ owner: string | null; marks: HiddenUntil }>>({ owner: null, marks: {} });
+  if (made.current.owner !== owner) made.current = { owner, marks: {} };
+
+  useEffect(() => {
+    if (!owner) return;
+    let live = true;
+    void readIncome(owner).then((read) => {
+      if (!live || !read) return;
+      setIncome({ owner, read });
+      // The test network's wallet is read through the relay — its own account of each coin that came in: the portfolio
+      // reads the main network.
+      if (PRIVATE_TEST && read !== 'proof') void loadPrivate().then((ctx) => walletByRelay(ctx, owner, read.items.map((i) => i.mint))).then((wallet) => live && setRelayWallet(wallet), () => undefined);
+    });
+    return () => {
+      live = false;
+    };
+  }, [owner, held, asked]);
+
+  if (!owner || !connection || !income || income.owner !== owner) return null;
+  if (income.read === 'proof') {
+    return (
+      <div className={s.row} data-private-income="proof">
+        <Kick>{w.incomeTitle}</Kick>
+        <span className={s.grow} />
+        <Quiet size="s" disabled={busy !== null} onClick={async () => (await proveIncome(connection)) && setAsked((n) => n + 1)}>
+          {w.incomeShow}
+        </Quiet>
+      </div>
+    );
+  }
+  const read = income.read;
+  const wallet = PRIVATE_TEST ? relayWallet : walletNowOf(answer, owner);
+  if (!wallet || !incomePrivate(read.incomePrivate, mode === 'private')) return null;
+  const hiddenUntil = mergeHidden(read.hiddenUntil, made.current.marks);
+  const pending = pendingIncome(read.items, wallet, { hiddenUntil, now: Date.now() });
+  const shown = pending.filter((item) => item.kind === 'sol' || coinText(item.raw, coins.find((c) => c.mint === item.mint)?.decimals ?? wallet.coins.get(item.mint)?.decimals ?? null) !== null);
+  if (!shown.length) return null;
+
+  async function put(item: PendingIncome) {
+    if (!owner || !connection) return;
+    setHiding(item.mint);
+    try {
+      const step = incomeStep(item, owner);
+      if (!(await usePrivate.getState().hide(step.amount, step.mint, step.setup))) return;
+      // Put away: never offered again from this screen, whatever a read in flight says, and kept on the server.
+      made.current = { owner, marks: mergeHidden(made.current.marks, { [item.mint]: item.until }) };
+      await markIncome(connection, item.mint, item.until);
+      setAsked((n) => n + 1);
+    } finally {
+      setHiding(null);
+    }
+  }
+
+  return (
+    <div className={s.form} data-private-income="">
+      <Kick>{w.incomeTitle}</Kick>
+      <ul className={s.coins} aria-label={w.incomeTitle}>
+        {shown.map((item) => {
+          const sol = item.kind === 'sol';
+          // The same coin as the block draws it — its logo asked for only when the public wallet shows it too.
+          const drawn = coins.find((c) => c.mint === (sol ? RING_SOL : item.mint)) ?? null;
+          const decimals = sol ? 9 : (drawn?.decimals ?? wallet.coins.get(item.mint)?.decimals ?? null);
+          const symbol = sol ? 'SOL' : (drawn?.symbol ?? fact(item.mint)?.symbol ?? null);
+          const text = coinText(item.raw, decimals) ?? '';
+          return (
+            <li key={item.mint} className={s.coin} data-income-coin={sol ? NATIVE_SOL : item.mint}>
+              {drawn ? <Logo coin={drawn} fact={fact} /> : <CoinLogo src={null} symbol={symbol ?? '?'} size="s" />}
+              <span className={s.words}>
+                <span translate="no">{`+${digits(text, lang)} ${symbol ?? ''}`.trim()}</span>
+                <span className={s.line}>{item.sources.map(w.incomeFrom).join(' · ')}</span>
+              </span>
+              <span className={s.grow} />
+              <Quiet size="s" disabled={busy !== null} aria-busy={hiding === item.mint || undefined} onClick={() => void put(item)} data-income-hide="">
+                {hiding === item.mint ? w.working : w.incomeHide}
+              </Quiet>
+            </li>
+          );
+        })}
+      </ul>
+      {/* «Others see» for a «Hide» stands right under, before the same signature. */}
+    </div>
   );
 }
 
@@ -307,41 +389,136 @@ function Restore({ w }: { w: Words }) {
   );
 }
 
-function Act({ w, held, stageLabel }: { w: Words; held: bigint; stageLabel: string | null }) {
+const noFact = (): MarketFact | null => null;
+
+/** The pictures kept with the site — no route is asked for them. */
+const SOL_PICTURE = '/site/universe/SOL.png';
+const USDC_PICTURE = '/site/universe/USDC.png';
+
+/** A coin's logo with its whole queue of addresses, by the mint the market knows it by. */
+/**
+ * A coin's logo. Only a coin that stands in the public wallet too asks for its picture (`logosFor`, the routes the wallet's
+ * own rows ask); SOL and USDC draw the pictures kept with the site; a coin only the private balance holds is drawn by its
+ * letter — no request names it anywhere (`coin.logo`).
+ */
+function Logo({ coin, fact }: { coin: PrivateCoin; fact: (mint: string) => MarketFact | null }) {
+  const list = coin.logo === 'wallet' ? logosFor(coin.marketMint, fact(coin.marketMint)) : coin.logo === 'static' ? [coin.mint === RING_SOL ? SOL_PICTURE : USDC_PICTURE] : [];
+  return <CoinLogo src={list[0] ?? null} also={list.slice(1)} symbol={coin.symbol} size="s" />;
+}
+
+/** One coin of the private balance: its logo and name, the amount, and its worth when the market prices it. */
+function CoinRow({ coin, fact, w }: { coin: PrivateCoin; fact: (mint: string) => MarketFact | null; w: Words }) {
+  const lang = useLang();
+  const text = coinText(coin.hidden, coin.decimals);
+  const worth = worthOf(coin.hidden, coin.decimals, coin.price);
+  return (
+    <li className={s.coin}>
+      <Logo coin={coin} fact={fact} />
+      <span className={s.coinName} translate="no">
+        {coin.symbol}
+      </span>
+      <span className={s.grow} />
+      {text === null ? (
+        <span className={s.coinWorth} aria-label={w.noAmount}>
+          —
+        </span>
+      ) : (
+        <span>{digits(text, lang)}</span>
+      )}
+      {worth !== null ? <span className={s.coinWorth}>{usdText(worth, lang)}</span> : null}
+    </li>
+  );
+}
+
+/** The coin a step moves: one tap on its logo and name; the one picked stands marked. */
+function CoinPick({ coins, value, onChange, fact, w }: { coins: readonly PrivateCoin[]; value: string; onChange: (mint: string) => void; fact: (mint: string) => MarketFact | null; w: Words }) {
+  if (coins.length < 2) return null;
+  return (
+    <div className={s.pick} role="radiogroup" aria-label={w.coin}>
+      {coins.map((coin) => (
+        <button key={coin.mint} type="button" role="radio" aria-checked={coin.mint === value} className={s.pickItem} onClick={() => onChange(coin.mint)}>
+          <Logo coin={coin} fact={fact} />
+          <span translate="no">{coin.symbol}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words; coins: readonly PrivateCoin[]; fact: (mint: string) => MarketFact | null; stageLabel: string | null; walletRead: boolean; remembered: (mint: string) => unknown }) {
   const lang = useLang();
   const [tab, setTab] = useState<Tab>('hide');
-  const [amount, setAmount] = useState('');
+  const [picked, setPicked] = useState<string>(RING_SOL);
+  const [draft, setDraft] = useState<Readonly<{ key: string; text: string }>>({ key: '', text: '' });
   const [to, setTo] = useState('');
   const [needsLink, setNeedsLink] = useState(false);
+  const [solOnlyFor, setSolOnlyFor] = useState('');
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const busy = usePrivate((st) => st.busy);
-  const lamports = lamportsOf(amount);
-  const tooMuch = lamports !== null && tab !== 'hide' && lamports > held;
+  // «Hide» offers what the wallet holds and the ring takes; «Return» and «Send» — what the private balance holds. SOL is
+  // always there, as before.
+  const offered = coins.filter((c) => c.mint === RING_SOL || (tab === 'hide' ? c.canHide && c.open !== null : c.hidden > 0n && (tab === 'return' || c.decimals !== null)));
+  const coin = offered.find((c) => c.mint === picked) ?? offered[0] ?? coins[0]!;
+  // What was typed counts only for the coin and the step it was typed on: another coin or another tab starts empty.
+  const key = `${tab}:${coin.mint}`;
+  const amount = draft.key === key ? draft.text : '';
+  const setAmount = (text: string) => setDraft({ key, text });
+  const sol = coin.mint === RING_SOL;
+  // A coin nobody named (received privately, never in this wallet): «Return» takes all of it back, where the wallet names it.
+  // A coin nobody named, once the wallet has been read: «Return all» is its own button, never the meaning of another.
+  const whole = tab === 'return' && coin.decimals === null && walletRead;
+  const units = whole ? coin.hidden : coinUnits(amount, coin.decimals);
+  // «Hide» cannot put in more than the wallet holds; «Return» and «Send» — more than the private balance holds.
+  const tooMuch = units !== null && (tab === 'hide' ? coin.open !== null && units > coin.open : units > coin.hidden);
   const toOk = tab !== 'send' || ADDRESS.test(to.trim());
-  const tooSmallLink = needsLink && lamports !== null && lamports < LINK_MIN_LAMPORTS;
-  const ready = lamports !== null && !tooMuch && !tooSmallLink && toOk && busy === null;
+  const tooSmallLink = needsLink && units !== null && units < LINK_MIN_LAMPORTS;
+  const solOnly = solOnlyFor !== '' && solOnlyFor === key;
+  const setSolOnly = (on: boolean) => setSolOnlyFor(on ? key : '');
+  const ready = units !== null && !tooMuch && !tooSmallLink && !solOnly && toOk && busy === null;
+  // The once-only charge for a coin's place in the ring: not for a coin the ring already keeps, nor one this balance hid before.
+  const firstTime = tab === 'hide' && !sol && coin.hidden === 0n && RING_COINS[coin.mint] === undefined && remembered(coin.mint) === null;
+  const asideUnits = tab === 'hide' ? coin.open : coin.hidden;
+  const asideText = asideUnits === null ? null : coinText(asideUnits, coin.decimals);
+  const aside = asideText === null ? undefined : tab === 'hide' ? w.inWallet(`${digits(asideText, lang)} ${coin.symbol}`) : `${digits(asideText, lang)} ${coin.symbol}`;
 
   const reset = () => {
-    setAmount('');
+    setDraft({ key: '', text: '' });
     setNeedsLink(false);
+    setSolOnly(false);
   };
 
   async function go() {
-    if (lamports === null) return;
+    if (units === null) return;
     const st = usePrivate.getState();
-    if (tab === 'hide' && (await st.hide(lamports))) reset();
-    if (tab === 'return' && (await st.giveBack(lamports))) reset();
+    const mint = sol ? undefined : coin.mint;
+    if (tab === 'hide' && (await st.hide(units, mint))) {
+      const owner = st.owner;
+      if (owner && !sol && coin.decimals !== null) void rememberCoin(owner, coin.mint, { symbol: coin.symbol, decimals: coin.decimals }).catch(() => undefined);
+      reset();
+    }
+    // What she returns to her wallet here is hers to keep in the open — the home page does not offer it back
+    // as money that arrived. (Other screens return to the wallet only on the way into a swap, a pool or a stock; what of
+    // it stays in the wallet when the next step fails is offered back, on purpose.)
+    const returner = st.owner;
+    if (tab === 'return' && (await st.giveBack(units, mint, coin.program === 'token2022' ? TOKEN_2022 : undefined))) {
+      if (returner) void noteReturned(returner, mint, units).catch(() => undefined);
+      reset();
+    }
     if (tab === 'send') {
-      const sent = await st.send(to.trim(), lamports);
+      const sent = await st.send(to.trim(), units, mint);
       if (sent === 'sent') reset();
-      if (sent === 'link') setNeedsLink(true);
+      // A link carries SOL only: another coin to a wallet without a private balance stays here, with one line.
+      if (sent === 'link') {
+        if (sol) setNeedsLink(true);
+        else setSolOnly(true);
+      }
     }
   }
 
   async function asLink() {
-    if (lamports === null) return;
-    const url = await usePrivate.getState().makeLink(lamports);
+    if (units === null || !sol) return;
+    const url = await usePrivate.getState().makeLink(units);
     if (url) {
       setLink(url);
       reset();
@@ -349,7 +526,7 @@ function Act({ w, held, stageLabel }: { w: Words; held: bigint; stageLabel: stri
   }
 
   const action: PrivateAction = tab === 'send' ? (needsLink ? 'link' : 'send') : tab;
-  const label = busy && busy !== 'take' ? (stageLabel ?? w.working) : tab === 'hide' ? w.hideDo : tab === 'return' ? w.returnDo : needsLink ? w.makeLink : w.sendDo;
+  const label = busy && busy !== 'take' ? (stageLabel ?? w.working) : tab === 'hide' ? w.hideDo : tab === 'return' ? (whole ? w.returnAll : w.returnDo) : needsLink ? w.makeLink : w.sendDo;
 
   return (
     <div className={s.form}>
@@ -359,6 +536,7 @@ function Act({ w, held, stageLabel }: { w: Words; held: bigint; stageLabel: stri
         onChange={(next) => {
           setTab(next);
           setNeedsLink(false);
+          setSolOnly(false);
           setLink(null);
         }}
         items={[
@@ -367,7 +545,18 @@ function Act({ w, held, stageLabel }: { w: Words; held: bigint; stageLabel: stri
           { id: 'send', label: w.sendTab },
         ]}
       />
-      <AmountField label={w.amount} value={amount} onChange={setAmount} unit="SOL" size="s" aside={tab === 'hide' ? undefined : `${digits(solText(held), lang)} SOL`} />
+      <CoinPick
+        coins={offered}
+        value={coin.mint}
+        fact={fact}
+        w={w}
+        onChange={(mint) => {
+          setPicked(mint);
+          reset();
+        }}
+      />
+      {whole ? <p className={s.line}>{w.returnWhole}</p> : <AmountField label={w.amount} value={amount} onChange={setAmount} unit={coin.symbol} size="s" aside={aside} />}
+      {tooMuch ? <p className={s.fail}>{w.tooMuchCoin}</p> : null}
       {tab === 'send' ? (
         <label className={s.field}>
           <span className={s.fieldLabel}>{w.to}</span>
@@ -381,11 +570,14 @@ function Act({ w, held, stageLabel }: { w: Words; held: bigint; stageLabel: stri
             onChange={(event) => {
               setTo(event.target.value);
               setNeedsLink(false);
+              setSolOnly(false);
             }}
           />
         </label>
       ) : null}
       {needsLink ? <p className={s.line}>{w.noPrivate(digits(solText(LINK_FEE_LAMPORTS), lang))}</p> : null}
+      {solOnly ? <p className={s.line}>{w.linkSolOnly}</p> : null}
+      {firstTime ? <p className={s.line}>{w.newCoin(digits(NEW_COIN_SOL, lang))}</p> : null}
       {tooSmallLink ? <p className={s.fail}>{w.tooSmall}</p> : null}
       <SeenLine action={action} w={w} />
       <Quiet full disabled={!ready} aria-busy={(busy !== null && busy !== 'take') || undefined} onClick={() => void (needsLink ? asLink() : go())}>

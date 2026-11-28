@@ -3,8 +3,12 @@
 import { useEffect, useId, useState } from 'react';
 
 import { num, useWords } from '@/city/lib/i18n/dict';
+import { useWallet } from '@/city/lib/trade/wallet';
 import { useLang } from '@/city/lib/i18n/lang';
+import { walletToSuggest } from '@/lib/privacy/check';
 import { bandOf, type BandAction, type BandMode, type BandPart, type Shown, type Viewer } from '@/lib/privacy/exposure';
+import { useKeysNow } from '@/lib/privacy/keys-now';
+import { useProverNow } from '@/lib/privacy/prover-now';
 import type { RingCount } from '@/lib/privacy/ring-count';
 import { Icon } from './icons';
 import { Info } from './Info';
@@ -69,10 +73,13 @@ export function usePrivacyCount(given?: CountState): CountState {
 
 /**
  * What the «i» of the band says: the SOL in the ring and the private balances now, and the honest lines — the fewer
- * people, the easier to guess; in and out are seen; who computes the proof. No promise. Read when the «i» opens.
+ * people, the easier to guess; in and out are seen; who computes the proof — this device once it proves here,
+ * else Helius's server. No promise. Read when the «i» opens. `proof` holds the last line from outside (the kit's stand).
  */
-export function PrivacyCount({ given }: { given?: CountState }) {
+export function PrivacyCount({ given, proof }: { given?: CountState; proof?: 'device' | 'enclave' }) {
   const w = useWords(PRIVATE_KIT);
+  const here = useProverNow((st) => st.path);
+  const onDevice = (proof ?? here) === 'device';
   const lang = useLang();
   const now = usePrivacyCount(given);
   const count = now.state === 'read' ? now.count : null;
@@ -87,18 +94,50 @@ export function PrivacyCount({ given }: { given?: CountState }) {
       <span className={p.countSub}>{count?.balances != null ? w.countPeople(count.balances) : null}</span>
       <span className={p.countLine}>{w.countHonest}</span>
       <span className={p.countLine}>{w.countEdge}</span>
-      <span className={p.countLine}>{w.countProof}</span>
+      <span className={p.countLine} data-on-device={onDevice ? 'yes' : 'no'}>
+        {onDevice ? w.countProofHere : w.countProof}
+      </span>
     </span>
   );
 }
 
 /** The «i» with the counter, for wherever a private screen wants it (the band carries one). */
-export function PrivacyInfo({ given }: { given?: CountState }) {
+export function PrivacyInfo({ given, proof }: { given?: CountState; proof?: 'device' | 'enclave' }) {
   const w = useWords(PRIVATE_KIT);
   return (
     <Info label={w.infoLabel}>
-      <PrivacyCount given={given} />
+      <PrivacyCount given={given} proof={proof} />
     </Info>
+  );
+}
+
+/* ── the wallet that cannot give the keys ──────────────────────────────── */
+
+/**
+ * Where the connected wallet cannot give the private balance's keys (it turns the key request down, has no
+ * message signing, or signs it differently each time): one quiet line naming a wallet that can, the why behind its «i».
+ * Nothing when the wallet can, or when the person only pressed «Cancel» — that is said where the step ran, as before.
+ * `shown` holds it from outside (the kit's stand and the shots).
+ */
+export function PrivacyKeysLine({ shown }: { shown?: Readonly<{ wallet: string | null }> }) {
+  const w = useWords(PRIVATE_KIT);
+  const now = useKeysNow();
+  // Said only for the wallet and address connected now: another wallet, or none, has not been asked yet.
+  const here = useWallet((st) => st.connection);
+  const live = Boolean(now.cannot) && here?.address === now.owner && here?.wallet === now.wallet;
+  if (!shown && !live) return null;
+  const suggest = walletToSuggest(shown ? shown.wallet : now.wallet);
+  return (
+    <div className={p.keys} data-keys-cannot={shown ? 'shown' : (now.cannot ?? undefined)}>
+      <span className={p.keysWord}>{suggest ? w.keysWith(suggest) : w.keysNot}</span>
+      <span className={p.bandGrow} />
+      <Info label={w.keysLabel}>
+        <span className={p.keysWhy}>
+          <span>{w.keysWhy}</span>
+          <span>{w.keysSoon}</span>
+        </span>
+      </Info>
+    </div>
   );
 }
 
@@ -111,7 +150,23 @@ export function PrivacyInfo({ given }: { given?: CountState }) {
  * counter. In the public mode it says what plain Solana shows: everything. Stands in the action panel above the amber
  * button; two by two on a phone. Hidden in a build without the private mode.
  */
-export function PrivacyBand({ action, mode = 'private', expanded = false, count }: { action: BandAction; mode?: BandMode; expanded?: boolean; count?: CountState }) {
+export function PrivacyBand({
+  action,
+  mode = 'private',
+  expanded = false,
+  count,
+  keys,
+  proof,
+}: {
+  action: BandAction;
+  mode?: BandMode;
+  expanded?: boolean;
+  count?: CountState;
+  /** The «wallet cannot give the keys» line, held from outside (the kit's stand); absent — the live wallet's. */
+  keys?: Readonly<{ wallet: string | null }>;
+  /** Where the proof is computed, held from outside (the kit's stand); absent — the page's own (`prover-now.ts`). */
+  proof?: 'device' | 'enclave';
+}) {
   const w = useWords(PRIVATE_KIT);
   const [open, setOpen] = useState(expanded);
   const id = useId();
@@ -129,7 +184,7 @@ export function PrivacyBand({ action, mode = 'private', expanded = false, count 
             <Icon name="chevron" size="s" className={p.moreMark} />
           </button>
         ) : null}
-        {more ? <PrivacyInfo given={count} /> : null}
+        {more ? <PrivacyInfo given={count} proof={proof} /> : null}
       </div>
       <div className={p.strip}>
         {band.cells.map(({ part, shown }) => (
@@ -139,6 +194,7 @@ export function PrivacyBand({ action, mode = 'private', expanded = false, count 
           </div>
         ))}
       </div>
+      {band.mode === 'private' ? <PrivacyKeysLine shown={keys} /> : null}
       {more && open ? (
         <table id={id} className={p.viewers}>
           <thead>

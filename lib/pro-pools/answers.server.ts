@@ -14,6 +14,9 @@
  *   finished a step, or it does not hold the pool (it indexes the deepest pools — those the table shows), the answer
  *   comes from the instance's own memory exactly as before (`./days.server.ts`, `./tape.server.ts`). A person sees no
  *   difference; `from` is for the route's own bookkeeping, never part of the body.
+ * - **Only a current day.** A pool's day the indexer has not counted within `liveMs` is not today's: an indexer that
+ *   stopped once left days of three days before standing as the last twenty-four hours. Such a pool is answered as
+ *   the database were away for it — from the instance's own memory — never with the old figures.
  *
  * No `next` import: the routes wrap it, the tests run it over a store in memory.
  */
@@ -39,7 +42,11 @@ export type AnswerLimits = Readonly<{
   fresh: number;
 }>;
 
-export const ANSWER_LIMITS: AnswerLimits = Object.freeze({ pools: 64, tries: 3, staleMs: 60_000, liveMs: 10 * 60_000, orders: 1_000, fresh: 60 });
+/*
+ * `staleMs`: the cron starts a step every minute; an answer starts one only where the cron has missed a few — a step
+ * started behind an answer has the answer's time, not the cron's, and one cut short holds the lease from the next.
+ */
+export const ANSWER_LIMITS: AnswerLimits = Object.freeze({ pools: 64, tries: 3, staleMs: 5 * 60_000, liveMs: 10 * 60_000, orders: 1_000, fresh: 60 });
 
 /** How long the edge keeps any of these answers, seconds: fresh, then served stale while it is asked again. */
 export const ANSWER_CACHE = Object.freeze({ fresh: 15, stale: 30 });
@@ -60,6 +67,12 @@ const ready = (states: StoreStates): boolean => states.step.endedAgo !== null;
 const stepDue = (states: StoreStates, limits: AnswerLimits): boolean => !states.step.running && (states.step.startedAgo === null || states.step.startedAgo >= limits.staleMs);
 /** The pool is among those the indexer writes: its row is no older than the last step by more than `liveMs`. */
 const live = (state: PoolState, states: StoreStates, limits: AnswerLimits): boolean => state.writtenAgo - (states.step.startedAgo ?? 0) < limits.liveMs;
+
+/** The pool's day was counted within `liveMs` of `now`: the figures are the last twenty-four hours, not a day long past. */
+export const currentDay = (state: PoolState | undefined, now: number, limits: Pick<AnswerLimits, "liveMs"> = ANSWER_LIMITS): boolean => {
+  const at = state?.summary ? Date.parse(state.summary.at) : NaN;
+  return Number.isFinite(at) && now - at < limits.liveMs;
+};
 
 /** One pool's day from its row: counted, still counting, or — after the node's refusals in a row — unknown. */
 export function dayEntryOf(pool: string, state: PoolState | undefined, limits: Pick<AnswerLimits, "tries"> = ANSWER_LIMITS): ProDayEntry {
@@ -99,8 +112,17 @@ export async function daysAnswer(deps: DaysDeps): Promise<DaysResult | null> {
     /* The pools as listed now; where the chain did not list them, the pools the indexer holds. */
     const listed = rows ? rows.slice(0, limits.pools).map((row) => row.address) : [...states.pools.values()].filter((state) => live(state, states, limits)).map((state) => state.pool);
     if (rows || listed.length > 0) {
-      const days = listed.map((pool) => dayEntryOf(pool, states.pools.get(pool), limits));
-      return { answer: { network: deps.network, at: new Date(now).toISOString(), fresh: limits.fresh, days }, refresh: null, from: "store", step: stepDue(states, limits), down: false };
+      /* The pools whose day the indexer has not counted lately are counted by the instance, as where the database is away. */
+      const behind = rows ? rows.slice(0, limits.pools).filter((row) => !currentDay(states.pools.get(row.address), now, limits)) : [];
+      const spare = behind.length > 0 ? await deps.memory(behind).catch(() => null) : null;
+      const counted = new Map((spare?.answer.days ?? []).filter((day) => day.state === "ready").map((day) => [day.pool, day]));
+      const days = listed.map((pool) => {
+        const state = states.pools.get(pool);
+        if (currentDay(state, now, limits)) return dayEntryOf(pool, state, limits);
+        /* A day long past is no figure at all: the instance's count, else what the store says without it — counting, or unknown. */
+        return counted.get(pool) ?? dayEntryOf(pool, state ? { ...state, summary: null } : undefined, limits);
+      });
+      return { answer: { network: deps.network, at: new Date(now).toISOString(), fresh: limits.fresh, days }, refresh: spare?.refresh ?? null, from: "store", step: stepDue(states, limits), down: false };
     }
   }
   if (!rows) return null;
@@ -132,7 +154,7 @@ export async function tapeAnswer(deps: TapeDeps): Promise<TapeResult | null> {
   const { states } = read;
   let down = read.down;
   const state = states?.pools.get(row.address);
-  if (store && states && ready(states) && state?.summary && live(state, states, limits)) {
+  if (store && states && ready(states) && state?.summary && live(state, states, limits) && currentDay(state, now, limits)) {
     const head = { pool: tapePoolOf(row), depth: state.summary.depth };
     const told = { from: "store", step: stepDue(states, limits), down: false } as const;
     try {

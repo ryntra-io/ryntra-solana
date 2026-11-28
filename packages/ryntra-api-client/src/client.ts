@@ -168,6 +168,12 @@ import {
   type LaunchBoostView,
   type LaunchSplitView,
   type LaunchEarlyAccessViewResponse,
+  type ConvictionBuildResponse,
+  type ConvictionQuoteResponse,
+  type ConvictionReadResponse,
+  type ConvictionRequest,
+  type ConvictionSubmitRequest,
+  type ConvictionSubmitResponse,
   type ActivityResponse,
   type MonitoringSurfaceResponse,
   type MonitoringWriteRequest,
@@ -544,6 +550,13 @@ export function createRyntraApiClient(options: RyntraApiClientOptions) {
       split: (mint: string) => call<LaunchSplitView>("GET", `/api/v1/launch/${encodeURIComponent(mint)}/split`),
       /** 1.56.0 — an early-access launch as the chain shows it; with `wallet`, that wallet's deposit, claim and refund. */
       earlyAccess: (mint: string, wallet?: string) => call<LaunchEarlyAccessViewResponse>("GET", `/api/v1/launch/${encodeURIComponent(mint)}/early-access${query({ wallet })}`),
+      /** 1.111.0 — «Conviction Pool»: the ladder above ×X under a vesting lock — its quote, its build to sign at once, its submit, and the coin's ladders from the chain. */
+      conviction: {
+        read: (mint: string) => call<ConvictionReadResponse>("GET", `/api/v1/launch/${encodeURIComponent(mint)}/conviction`),
+        quote: (mint: string, request: ConvictionRequest) => call<ConvictionQuoteResponse>("POST", `/api/v1/launch/${encodeURIComponent(mint)}/conviction/quote`, request),
+        build: (mint: string, request: ConvictionRequest) => call<ConvictionBuildResponse>("POST", `/api/v1/launch/${encodeURIComponent(mint)}/conviction/build`, request),
+        submit: (mint: string, request: ConvictionSubmitRequest) => call<ConvictionSubmitResponse>("POST", `/api/v1/launch/${encodeURIComponent(mint)}/conviction/submit`, request),
+      },
     },
     /** 1.75.0 — a team's roles and rights (TEAM-1): the matrix is public; everything else behind the bearer. */
     teams: {

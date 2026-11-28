@@ -164,8 +164,11 @@ export type StockRecord =
 const SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const AMOUNT = /^\d{1,30}$/;
-/** The most transactions an income pack holds: the claim's (DLMM splits a wide range) and the deposit. */
-export const INCOME_MOST = 8;
+/**
+ * The most transactions an income pack holds: the claim's (DLMM splits a wide range) and the deposit. More than one
+ * relay call's statuses (`MAX_SIGNATURES`): its steps are read back in calls of that many; a claim that would not fit is refused before anything is signed (`chooseIncomePath`).
+ */
+export const INCOME_MOST = 24;
 
 /** A kept record as it was written, or null for anything that does not read as one. */
 export function readStockRecord(text: string | null | undefined): StockRecord | null {

@@ -85,7 +85,7 @@ test("the pools table: a DLMM Pro row takes its day where it was read; a row not
   assert.equal(d1.volume24hUsd, 9, "another venue's figures stay its own");
   const [silent] = withProDays([proRow("pro", "P3")], days);
   assert.equal(dayUsdText(silent, silent.volume24hUsd, "en"), "", "a pool whose day did not answer: an empty cell");
-  assert.equal(dayUsdText(p2, p2.volume24hUsd, "en"), "≥ $700.00", "a floor says itself");
+  assert.equal(dayUsdText(p2, p2.volume24hUsd, "en"), "\u2265\u00a0$700.00", "a floor says itself, held to its figure");
   assert.equal(dayUsdText(d1, null, "en"), "—", "another venue's unknown keeps its dash");
 });
 

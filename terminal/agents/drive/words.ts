@@ -15,6 +15,8 @@ export const DRIVE = words(
     // What she hears and where.
     hear: 'What you hear',
     where: 'Where',
+    income: 'Income',
+    incomePrivate: 'Income — private',
     t_bought: 'Bought',
     t_sold: 'Sold',
     t_paused: 'Paused',
@@ -72,6 +74,8 @@ export const DRIVE = words(
     notify: 'Сповіщення',
     hear: 'Що чути',
     where: 'Куди',
+    income: 'Дохід',
+    incomePrivate: 'Дохід — приватно',
     t_bought: 'Куплено',
     t_sold: 'Продано',
     t_paused: 'Пауза',

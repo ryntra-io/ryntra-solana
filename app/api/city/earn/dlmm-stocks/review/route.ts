@@ -1,5 +1,6 @@
 import { earnOpen } from '@/city/lib/earn/flag';
 import { reviewDlmmStockAction } from '@/lib/earn-dlmm/stocks.server';
+import { dlmmFirstDepositHold } from '@/lib/earn-pools/first-deposit.server';
 import { parseReviewInput } from '@/lib/liquidity/studio/actions';
 import { reviewLiquidityAction } from '@/lib/liquidity/studio/actions.server';
 import { liquidityFailure, liquidityHeaders, openLiquidityDoor } from '@/lib/liquidity/studio/http.server';
@@ -24,6 +25,12 @@ export async function POST(request: Request) {
   const input = parseReviewInput(door.body);
   if (!input || input.venue !== 'meteora-dlmm') return liquidityFailure(400, 'BAD_REQUEST', 'The request was not understood.', door.rate);
   if (door.mismatch(input.request.owner)) return liquidityFailure(403, 'WALLET_MISMATCH', "The session's wallet is not this action's wallet.", door.rate);
+  if (input.action === 'add') {
+    // A stock's thin pool lags the market most often — nothing on its active bin and the price far from the
+    // market's, the deposit would go in at the old price and arbitrage would take the difference.
+    const held = await dlmmFirstDepositHold(input.request.pool);
+    if (held) return liquidityFailure(409, held.code, held.message, door.rate);
+  }
   const reviewed = input.action === 'add' ? await reviewDlmmStockAction(door.body) : await reviewLiquidityAction(door.body);
   if (!reviewed.ok) return liquidityFailure(reviewed.status, reviewed.code, reviewed.reason, door.rate);
   return Response.json(reviewed.value, { headers: liquidityHeaders(door.rate) });

@@ -7,6 +7,7 @@ import { run } from '@/city/lib/command/run';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { poolDoorHere, useLaunch } from '@/city/lib/launch/district';
+import { dropHold, leaveHold } from '@/city/lib/launch/hold-fill';
 import { usePool } from '@/city/lib/launch/pool';
 import type { Ask } from '@/terminal/shell/ask';
 import { shelfHref, shelfOn } from '@/terminal/shell/shelves';
@@ -86,10 +87,14 @@ export function LaunchScreen() {
         if (fill.pool) usePool.getState().setChoice(fill.pool);
         const said = { ...(fill.symbol ? { symbol: fill.symbol } : {}), ...(fill.name ? { name: fill.name } : {}) };
         if (Object.keys(said).length) launch.setDraft(said);
+        // «… and hold my coins above ×2 until summer» — the multiple and the lock left for the form's Conviction
+        // switch, which turns itself on with them; a sentence without it lets an earlier one go.
+        if (fill.hold) leaveHold(null, fill.hold);
+        else dropHold();
         const now = useLaunch.getState().draft;
         filled.current = { name: now.name, symbol: now.symbol };
         // The mark says what is true: the agent filled the form only where its sentence named something.
-        setByAgent(Boolean(fill.name || fill.symbol || fill.pool));
+        setByAgent(Boolean(fill.name || fill.symbol || fill.pool || fill.hold));
         if (!fill.name) nameRef.current?.focus({ preventScroll: true });
       }),
     );

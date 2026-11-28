@@ -5,7 +5,7 @@ import { useLang } from '@/city/lib/i18n/lang';
 import type { PoolFacts } from '@/lib/stocks/pool-facts';
 import { OneLine } from '@/terminal/earn/bits';
 import { Icon } from '@/terminal/ui';
-import { stockLineOf, stockWhyOf } from './position-line';
+import { stockLineOf, stockLineText, stockWhyOf } from './position-line';
 import { useStockPoolFacts } from './useStockPoolFacts';
 import { STOCK_FACTS, STOCK_POSITION } from './words';
 import s from './stocks.module.css';
@@ -25,8 +25,8 @@ export function StockPositionLine({ mint, issuer, facts: given }: { mint: string
   const d = useWords(STOCK_FACTS);
   const view = stockLineOf(facts, lang);
   return (
-    <div className={s.line} data-stock-line="" data-off-hours={view.offHours ? '' : undefined}>
-      <OneLine line={w.line} label={w.label} tone="warn">
+    <div className={s.line} data-stock-line="" data-off-hours={view.offHours ? '' : undefined} data-paused={facts?.powers?.paused === true ? '' : undefined}>
+      <OneLine line={stockLineText(w, facts)} label={w.label} tone="warn">
         {stockWhyOf(w, view, facts?.issuer?.label ?? issuer).map((why) => (
           <p key={why}>{why}</p>
         ))}

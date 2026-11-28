@@ -7,11 +7,13 @@
  *   Unset — no cap. Set to something that does not read as an amount above zero — deposits wait with the
  *   «check is not answering» line rather than run without the cap someone meant to set.
  * - `RYNTRA_PRIVATE_GATE_SOURCE` — where the lists of flagged addresses come from. `none` (the default): no list is
- *   connected, nobody is marked — the test network's stand-in, accepted on the test network only. `list`: the addresses
- *   in `RYNTRA_PRIVATE_GATE_LIST` are marked — for trying the gate by hand. `silent`: a source that never answers — for
- *   seeing what a person is told then. Any other name is a source not connected yet and reads as silent, so naming a
- *   provider before its adapter exists holds deposits instead of letting them through unchecked.
- * - `RYNTRA_PRIVATE_GATE_LIST` — addresses for the `list` source, separated by commas, spaces or new lines.
+ *   connected, nobody is marked — the test network's stand-in, accepted on the test network only. `ofac`: the Solana
+ *   addresses on the US Treasury's SDN list, public data with no key (`ofac.ts`) — the source for mainnet. `list`: the
+ *   addresses in `RYNTRA_PRIVATE_GATE_LIST` are marked — for trying the gate by hand. `silent`: a source that never
+ *   answers — for seeing what a person is told then. Any other name is a source not connected yet and reads as silent,
+ *   so naming a provider before its adapter exists holds deposits instead of letting them through unchecked.
+ * - `RYNTRA_PRIVATE_GATE_LIST` — addresses for the `list` source, separated by commas, spaces or new lines; with
+ *   `ofac` they are marked on top of the list.
  *
  * A provider's key, when one is chosen, is a server variable of its adapter's own and never reaches this file's answer.
  */
@@ -25,7 +27,7 @@ export const GATE_ENV = Object.freeze({
   list: 'RYNTRA_PRIVATE_GATE_LIST',
 });
 
-export type SourceName = 'none' | 'list' | 'silent';
+export type SourceName = 'none' | 'ofac' | 'list' | 'silent';
 
 export type GateSettings = Readonly<{
   paused: boolean;
@@ -50,6 +52,7 @@ function capOf(text: string | undefined): GateSettings['capUsd'] {
 function sourceOf(text: string | undefined): SourceName {
   const name = text?.trim().toLowerCase() ?? '';
   if (name === '' || name === 'none') return 'none';
+  if (name === 'ofac') return 'ofac';
   if (name === 'list') return 'list';
   return 'silent';
 }

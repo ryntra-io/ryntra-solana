@@ -28,6 +28,7 @@ import { z } from "zod";
 
 import type { Mandate } from "../mandate/human.ts";
 import { NATIVE_MINT } from "../mandate/ssa.ts";
+import { incomeVaultOf } from "../mandate/income.ts";
 import { COPY_COINS_MAX, copyBuySize, copyChunks, type CopyCoin, type MandateTerms } from "../mandate/terms.ts";
 import { COPY_BOUNDS, COPY_SHARES, DAY_S, leaderLeft } from "./copy-agent.ts";
 import { PAPER_LATE_S } from "./paper.ts";
@@ -122,6 +123,9 @@ const RowSchema = z
         /** Devnet's gate pool; absent — Jupiter. */
         pool: z.string().regex(BASE58).optional(),
         coins: z.array(CoinSchema).min(1).max(COPY_COINS_MAX),
+        /** Her income into her private balance by itself — the income policy and the owner hash it pins (hex). */
+        incomePolicy: z.string().regex(BASE58).optional(),
+        incomeHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
       })
       .strict(),
     status: z.enum(["working", "stopped"]),
@@ -175,6 +179,8 @@ export function copyMandateOf(row: CopyMoneyRow, agent: PublicKey): Mandate {
     expiresAt: BigInt(m.expiresAt),
     venue: m.pool ? { kind: "dlmm", pool: new PublicKey(m.pool) } : { kind: "jupiter" },
     copyCoins: copyCoinsOf(row),
+    /* A sale's money lands in the income vault and goes into her private balance — as her copy was signed. */
+    ...(row.cluster === "devnet" && m.incomePolicy && m.incomeHash ? { income: { vault: incomeVaultOf(new PublicKey(m.settings)), ownerHash: Uint8Array.from(Buffer.from(m.incomeHash, "hex")), viewTag: new PublicKey(row.owner).toBytes() } } : {}),
   };
   return {
     cluster: row.cluster,
@@ -185,6 +191,7 @@ export function copyMandateOf(row: CopyMoneyRow, agent: PublicKey): Mandate {
     policySeed: BigInt(m.policySeed),
     budgetAccount: new PublicKey(m.budget),
     salePolicies: m.salePolicies.map((policy) => new PublicKey(policy)),
+    ...(row.cluster === "devnet" && m.incomePolicy && m.incomeHash ? { incomePolicy: new PublicKey(m.incomePolicy) } : {}),
   };
 }
 
@@ -215,6 +222,7 @@ export function copyRowOf(input: Readonly<{ mandate: Mandate; leader: string; sh
       expiresAt: terms.expiresAt.toString(),
       ...(terms.venue.kind === "dlmm" ? { pool: terms.venue.pool.toBase58() } : {}),
       coins: coins.map((coin) => ({ mint: coin.mint.toBase58(), program: coin.program.toBase58(), dailyMax: coin.dailyMax.toString(), ...(coin.pool ? { pool: coin.pool.toBase58() } : {}) })),
+      ...(mandate.incomePolicy && terms.income ? { incomePolicy: mandate.incomePolicy.toBase58(), incomeHash: Buffer.from(terms.income.ownerHash).toString("hex") } : {}),
     },
     status: "working",
     since: input.nowIso,

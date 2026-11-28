@@ -42,6 +42,8 @@ const browser = await chromium.launch({ executablePath: chrome, args: ["--use-an
 const SIZES = [
   { name: "wide2560", width: 2560, height: 1440, mobile: false },
   { name: "wide", width: 1920, height: 1080, mobile: false },
+  { name: "desk", width: 1440, height: 900, mobile: false },
+  { name: "tablet", width: 820, height: 1180, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
 ].filter((size) => !process.env.SIZES || process.env.SIZES.split(",").includes(size.name));
 const LANGS = (process.env.LANGS ?? "uk,en").split(",");
@@ -283,7 +285,7 @@ for (const size of SIZES) {
     await connect(check.page);
     await button(check.page, "Підписати запит ключів двічі", "Sign the key request twice").click();
     await waitIdle(check.page);
-    await button(check.page, "Підписати v1", "Sign v1").click();
+    await button(check.page, "Підписати пробну транзакцію", "Sign a test transaction").click();
     await waitIdle(check.page);
     await button(check.page, "Перевірити адресу", "Check this address").click();
     await waitIdle(check.page);

@@ -26,5 +26,9 @@ export function engineGates(): Gates {
     // `gatesNow`): the ladders' window switch (`LADDER_OPEN` of `city/lib/trade/pro-store.ts`) over the trade's — written
     // out here, so the frame does not load the ladders' store. The engine's own gate still answers: mainnet stays shut until it opens there.
     ladder: proLimitsWindow(process.env.NEXT_PUBLIC_RYNTRA_CITY_PRO_LIMITS) !== null && switches.trade,
+    // «… and hold my coins above ×2 until summer» fills the Conviction Pool's switch in the launch form and a
+    // coin's «Hold & believe» (city/lib/launch/hold-fill.ts) — the screens, open with Launch's own switch. Where the
+    // engine answers `NOT_OPEN` the switch and the sheet are not drawn, and a launch said with it opens as a plain launch.
+    hold: CITY_LAUNCH_SWITCH,
   };
 }

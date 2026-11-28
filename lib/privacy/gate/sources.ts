@@ -1,7 +1,8 @@
 /**
- * Where the lists of flagged addresses come from — one interface, connected separately.
- * Until then the default source is empty, and two test sources
- * let the gate be tried by hand on the test network.
+ * Where the lists of flagged addresses come from — one interface, connected separately. The default source is empty
+ * (the test network's stand-in); `ofac` is the US Treasury's SDN list, public and keyless — the source for mainnet,
+ * read on the server only (`ofac.ts`, connected by `sources.server.ts`); two test sources let the gate be tried by
+ * hand on the test network. This file reaches the browser (`client.ts`), so it never imports the SDN list's reader.
  *
  * A source answers one thing: which of these addresses are flagged. It never says by which list, and neither does the
  * gate's answer: a person is told «flagged», not why. A source that throws, answers `null` or misses the deadline has
@@ -30,9 +31,13 @@ export function listSource(addresses: Iterable<string>): ListSource {
   return Object.freeze({ empty: false, flagged: async (asked: readonly string[]) => new Set(asked.filter((a) => marked.has(a))) });
 }
 
+/**
+ * The source the settings name. `ofac` lives on the server (`sources.server.ts`); anywhere else — the test-network
+ * pass in a script — it has no answer here: every address `unchecked`, never `clear`.
+ */
 export function sourceFor(settings: GateSettings): ListSource {
   if (settings.source === 'list') return listSource(settings.list);
-  if (settings.source === 'silent') return SILENT_SOURCE;
+  if (settings.source === 'silent' || settings.source === 'ofac') return SILENT_SOURCE;
   return EMPTY_SOURCE;
 }
 

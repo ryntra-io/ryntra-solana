@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { Phase } from '@/city/lib/launch/flow';
+import { useLandedHold } from '@/terminal/coin/conviction/HoldToggle';
 import { connectOrPick } from '@/terminal/coin/parts';
 import { WalletPick } from '@/terminal/coin/WalletPick';
 import { useWhen } from './Form';
@@ -24,7 +25,7 @@ export function Act({ m, onTopUp, onNewPicture, onEdit }: { m: LaunchModel; onTo
   const [picking, setPicking] = useState(false);
   const phase = m.phase;
   if (phase?.step === 'failed') return <Refused m={m} failure={phase.failure} onTopUp={onTopUp} onNewPicture={onNewPicture} onEdit={onEdit} />;
-  if (phase?.step === 'done') return <Landed m={m} title={phase.liftoff.state === 'PENDING' ? m.w.onItsWay(phase.liftoff.symbol) : m.w.liveTitle(phase.liftoff.symbol)} mint={phase.liftoff.token} line={null} />;
+  if (phase?.step === 'done') return <Done m={m} liftoff={phase.liftoff} />;
   if (phase?.step === 'pooled') return <Pooled m={m} pooled={phase.pooled} />;
   if (phase) return <Progress m={m} phase={phase} />;
 
@@ -165,6 +166,12 @@ function Landed({ m, title, mint, line }: { m: LaunchModel; title: string; mint:
       </Quiet>
     </div>
   );
+}
+
+/** The coin is out on its curve; where the creator asked its coins to hold above ×N, the card says the ladder waits for the pool. */
+function Done({ m, liftoff }: { m: LaunchModel; liftoff: Extract<Phase, { step: 'done' }>['liftoff'] }) {
+  const hold = useLandedHold(liftoff.token);
+  return <Landed m={m} title={liftoff.state === 'PENDING' ? m.w.onItsWay(liftoff.symbol) : m.w.liveTitle(liftoff.symbol)} mint={liftoff.token} line={hold} />;
 }
 
 /** The coin is in its pool: when trading opens, counted down. */

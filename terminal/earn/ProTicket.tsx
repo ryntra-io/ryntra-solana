@@ -4,7 +4,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { spendable } from '@/city/lib/districts/harbor/deposit';
 import { SOL_MINT } from '@/city/lib/earn/lst';
 import { GOAL_SHAPE, PIER_STYLES, STYLE_HALF, solShort, type PierStyle } from '@/city/lib/earn/pier';
-import { PRO_MIN_LAMPORTS, proGoalsShown, bandPct, proAmounts, proChoice, proOther, proReward, proShapeFault, proShapeRanges, proSolText, type ProGoal, type ProPier } from '@/city/lib/earn/pro';
+import { PRO_MIN_LAMPORTS, PRO_RESERVE_LAMPORTS, proGoalsShown, bandPct, proAmounts, proChoice, proOther, proReward, proShapeFault, proShapeRanges, proSolText, type ProGoal, type ProPier } from '@/city/lib/earn/pro';
 import { PRO_LOCKED, proGoalOf, proNetwork, useProPier } from '@/city/lib/earn/pro-store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
@@ -22,14 +22,18 @@ import { Facts, Note, OneLine, Result, RiskDots, TicketHead, iconOf } from './bi
 import { noticeKey } from './failures';
 import { watchLedger } from './ledger';
 import { lineOf } from './PoolTicket';
-import { SHAPE_WORD, factRows, gapLine, rangeLine } from './range/facts';
-import { edgeTexts, gapView, pctText, stretchView, type ShapeId } from './range/model';
+import { SHAPE_WORD, factRows, rangeLine } from './range/facts';
+import { GapNote } from './range/GapNote';
+import { binsEmpty, edgeTexts, gapView, pctText, stretchView, type ShapeId } from './range/model';
 import { Names, RangeEditor, RangeLine, useEditorId } from './range/RangeEditor';
 import { useBins, useTune } from './range/useBins';
 import { RANGE } from './range/words';
 import { feeText, widthRisk, type Coin, type PoolRow } from './rows';
 import { useRefreshAfter } from './useReads';
 import { EARN } from './words';
+import { PrivateAddEnd, PrivateAddPart, usePocketReady, usePrivateAddPlan, usePrivateBusy, usePrivateEarnOn, usePrivateLabel, usePrivateSol } from './private/PrivateEarn';
+import { proChain, usePrivateEarn } from './private/usePrivateEarn';
+import { PRIVATE_EARN } from './private/words';
 import e from './earn.module.css';
 
 /** With a wallet here, the exact figures follow the form after this pause, once per choice. */
@@ -84,20 +88,39 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
   const holdingsFor = useWallet((st) => st.holdings);
   const owner = connection?.address ?? null;
   const holdings = holdingsFor && holdingsFor.owner === owner ? holdingsFor : null;
-  const choice = useMemo(() => proChoice(pier, style, goal, typed, holdings, owner, shape), [pier, style, goal, typed, holdings, owner, shape]);
-  const shown = reviewed && choice.key && reviewed.key === choice.key ? reviewed : null;
+  // In the private mode the SOL comes from the private balance — the wallet's open SOL is not what limits it,
+  // the same way as Earn's pools. Where the signature is not open here (`soon`), nothing private stands.
+  const priv = usePrivateEarnOn();
+  const fromPrivate = priv && !soon;
+  const choice = useMemo(() => proChoice(pier, style, goal, typed, fromPrivate ? null : holdings, owner, shape), [pier, style, goal, typed, holdings, owner, shape, fromPrivate]);
+  const pw = useWords(PRIVATE_EARN);
+  const privateSol = usePrivateSol();
+  const pocketReady = usePocketReady();
+  const privStep = usePrivateEarn((st) => (st.on === pier.address ? st.step : null));
+  const privEnd = usePrivateEarn((st) => (st.on === pier.address && st.flow === 'add' ? st.end : null));
+  const privBusy = usePrivateBusy();
+  const privPlan = usePrivateAddPlan(fromPrivate, choice.lamports, spendable(holdings, SOL_MINT), PRO_RESERVE_LAMPORTS, proChain());
+  const privateLabel = usePrivateLabel(phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.addToPool);
+  // This ticket asks the opening in one transaction (`zap`), and shows only a Review asked so — it alone says what may stay in the wallet.
+  const shown = reviewed && choice.key && reviewed.key === `${choice.key}:zap` ? reviewed : null;
   const summary = shown?.review.summary.action === 'open' ? shown.review.summary : null;
 
   // An opening that lands here starts the device's entry of the position: its result against holding is counted from it.
   useEffect(() => watchLedger(), []);
-  // The exact figures of what is on the form, while the person reads it.
+  // How far the pool's price stands from the market's — the bins' read while it stands (twenty seconds fresh),
+  // else the engine's own of the list; and with nothing at the price, no deposit until the price meets the market's.
+  const binsRead = bins.status === 'ready' ? bins.value : null;
+  const gapNow = gapView(binsRead?.market.gapPct ?? pier.market?.gapPct ?? null, binsRead?.stepBps ?? stepBpsOfSpacing(pier.tickSpacing), (binsRead ? binsEmpty(binsRead.bins) : null) ?? pier.empty ?? false);
+  const held = gapNow?.held ?? false;
+  // The exact figures of what is on the form, while the person reads it. From the private balance they are built once the
+  // SOL is out on the wallet: the press builds them.
   useEffect(() => {
-    if (soon || !connection || !choice.key || phase !== 'idle' || notice || shown) return;
-    const timer = setTimeout(() => void useProPier.getState().prepare(connection, { kind: 'open' }, useWallet.getState().holdings), AUTO_REVIEW_MS);
+    if (held || soon || fromPrivate || !connection || !choice.key || phase !== 'idle' || notice || shown) return;
+    const timer = setTimeout(() => void useProPier.getState().prepare(connection, { kind: 'open', zap: true }, useWallet.getState().holdings), AUTO_REVIEW_MS);
     return () => clearTimeout(timer);
-  }, [soon, connection, choice.key, phase, notice, shown]);
+  }, [held, soon, fromPrivate, connection, choice.key, phase, notice, shown]);
 
-  if (outcome) return <ProOutcome row={row} other={proOther(pier).symbol} />;
+  if (outcome) return <ProOutcome row={row} other={proOther(pier).symbol} on={pier.address} part={<PrivateAddEnd pool={pier.address} />} />;
 
   const sol = spendable(holdings, SOL_MINT);
   const other = proOther(pier);
@@ -130,15 +153,22 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
     steps: 'steps',
     shape: PRO_GOAL_SHAPE[goal],
     goesIn: summary ? proAmounts(pier, summary.goesIn.xRaw, summary.goesIn.yRaw) : null,
-    exact: true,
+    /* Through the Zap what goes in is anywhere from `leastIn` up — the Review's figure is told with «≈». */
+    exact: !summary?.leastIn,
     swap: summary ? (BigInt(summary.swap.lamports) > 0n ? { from: `${proSolText(summary.swap.lamports)} SOL`, to: other.symbol, rate: null, unit: other.symbol } : 'none') : null,
     rent: summary ? { pay: proSolText(summary.depositLamports), back: proSolText(summary.depositLamports), all: true, exact: true } : null,
     fee: { inPct: null },
     day: null,
   });
-  const gap = read ? gapLine(rw, lang, gapView(read.market.gapPct, stepBps)) : null;
+  const marketPrice = read?.market.price ?? pier.market?.price ?? null;
+  const marketSaid = gapNow?.far && marketPrice ? `${edgeTexts(marketPrice, marketPrice, marketPrice, stepBps).now} ${pier.y.symbol}` : null;
   const waiting = phase === 'reviewing' || PRO_LOCKED.has(phase);
-  const label = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.addToPool;
+  const poolLabel = phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.addToPool;
+  const label = (privStep ? privateLabel : null) ?? poolLabel;
+  // A break left SOL on the wallet: the press uses it first and takes out only what is missing.
+  const privLeft = privEnd?.kind === 'wallet';
+  // Without a wallet the button connects one: nothing of the private balance stands in its way.
+  const privBlocked = fromPrivate && connection !== null && (!pocketReady || (privPlan?.kind === 'refuse' && !privLeft));
   // The grid reaches as far as the width: its two edges and the price between them, under it — to the places the pool's
   // step needs, the price as the pool's head says it.
   const edges = edgeTexts(counted.low, counted.high, priceNow, stepBps);
@@ -162,18 +192,19 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
   };
   const press = () => {
     if (!connection) return onConnect();
+    if (fromPrivate) return void usePrivateEarn.getState().addPro(connection, pier.address, { lamports: choice.lamports, walletSol: sol, reserve: PRO_RESERVE_LAMPORTS });
     if (shown) void useProPier.getState().confirm(connection, useWallet.getState().holdings);
-    else void useProPier.getState().prepare(connection, { kind: 'open' }, holdings);
+    else void useProPier.getState().prepare(connection, { kind: 'open', zap: true }, holdings);
   };
 
   return (
     <>
       {bare ? null : <TicketHead coins={row.coins} name={row.name} sub={`${feeText(row.feePct, lang)} · ${w.pro}`} />}
       {/* While the wallet is open or the bytes travel, the form is what is being signed: it holds still. */}
-      <fieldset className={e.form} disabled={PRO_LOCKED.has(phase)}>
+      <fieldset className={e.form} disabled={PRO_LOCKED.has(phase) || privStep !== null}>
       <AmountField
         label={w.youPut}
-        aside={sol !== null ? w.balance(digits(solShort(sol), lang)) : undefined}
+        aside={fromPrivate ? (privateSol !== null ? pw.balance(digits(solShort(privateSol), lang)) : undefined) : sol !== null ? w.balance(digits(solShort(sol), lang)) : undefined}
         value={typed}
         onChange={(text) => edit(() => useProPier.getState().setTyped(text))}
         asset={{ symbol: 'SOL', icon: iconOf(SOL_MINT) }}
@@ -201,7 +232,7 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
         <Names items={PIER_STYLES.map((id) => ({ id, label: digits(`±${pctText(stretchView(priceNow, stepBps, STYLE_HALF[id], read?.bins ?? null).upPct)}%`, lang), on: id === style }))} />
       </div>
       {shape ? (
-        <ShapePainter onShape={keepShape} locked={PRO_LOCKED.has(phase)} {...gridPrices} />
+        <ShapePainter onShape={keepShape} locked={PRO_LOCKED.has(phase) || privStep !== null} {...gridPrices} />
       ) : (
         <>
           <RangeLine line={rangeLine(rw, lang, range, pier.y.symbol, 'steps', stepBps)} open={tune} onOpen={setTune} controls={editorId} />
@@ -209,6 +240,20 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
         </>
       )}
       </fieldset>
+      {summary?.leastIn && summary.staysUpToLamports ? (
+        // One transaction: it lands anywhere in its band — from its least to what the Review counted — and the rest stays in the wallet, in SOL or the other coin. Both before the signature.
+        <div className={e.get} data-earn-least="">
+          <span className={e.getCol}>
+            <span className={e.cap}>{w.dGoesIn}</span>
+            <span className={e.incomeFigure}>{digits(`${proSolText(summary.leastIn.lamports)}–${proSolText(summary.goesIn.lamports)} SOL`, lang)}</span>
+          </span>
+          <span className={e.getCol}>
+            <span className={e.cap}>{w.zapStays}</span>
+            <span className={e.incomeFigure}>{digits(w.upTo(`${proSolText(summary.staysUpToLamports)} SOL`), lang)}</span>
+            <span className={e.cap}>{w.inCoins('SOL', other.symbol)}</span>
+          </span>
+        </div>
+      ) : null}
       {reward ? (
         // The pool's own reward is income: said beside its fee, not behind «Details».
         <div className={e.get} data-earn-income="">
@@ -224,13 +269,13 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
           </span>
         </div>
       ) : null}
-      {gap ? <Note>{gap}</Note> : null}
+      <GapNote gap={gapNow} market={marketSaid} />
       <OneLine label={w.poolDetails} line={lineOf([w.poolFee(feeText(row.feePct, lang)), summary ? w.band(digits(bandPct(summary.bandBps), lang)) : null, w.ryntraNone])}>
         <Facts
           rows={[
             [w.dRange, exactEdges ? `${digits(exactEdges.low, lang)} – ${digits(exactEdges.high, lang)} ${pier.y.symbol}` : null],
             [w.dGoesIn, summary ? `≈ ${digits(proAmounts(pier, summary.goesIn.xRaw, summary.goesIn.yRaw), lang)}` : null],
-            [w.dStays, stays ? `≈ ${digits(proSolText(stays), lang)} SOL` : null],
+            [w.dStays, summary?.staysUpToLamports ? digits(w.upTo(`${proSolText(summary.staysUpToLamports)} SOL`), lang) : stays ? `≈ ${digits(proSolText(stays), lang)} SOL` : null],
             [w.dSwap, summary ? `${digits(proSolText(summary.swap.lamports), lang)} SOL → ${other.symbol}, ${w.dSwapPool}` : null],
             [w.dMinimum, `${digits(solShort(PRO_MIN_LAMPORTS), lang)} SOL`],
             [w.dNetwork, summary ? `${digits(proSolText(summary.networkLamports), lang)} SOL` : null],
@@ -240,7 +285,7 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
         {summary ? <p data-earn-shape="position">{digits(sw.positionOf(String(summary.ranges), proSolText(summary.depositLamports)), lang)}</p> : null}
         {shown ? <p>{w.approvals(String(shown.review.transactions.length))}</p> : null}
         {reward ? <p>{w.dReward(digits(reward.perDay, lang), reward.symbol)}</p> : null}
-        <p>{w.bandText}</p>
+        <p>{summary?.staysUpToLamports ? w.zapBandText : w.bandText}</p>
         <p>{w.rangeText}</p>
         <p>{w.referralText}</p>
         <p>{w.keysText}</p>
@@ -248,9 +293,10 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
       {problem ? <Note>{problem}</Note> : unpainted ? <Note>{fault === 'detail' ? digits(sw.detail(String(proShapeRanges(shape!, style))), lang) : sw.paintBoth}</Note> : null}
       {notice ? <Note tone={notice.tone}>{w[said ?? 'notSent']}</Note> : null}
       {pier.stock ? <StockPositionLine mint={other.mint} issuer={pier.stock.issuer} /> : risk}
+      {fromPrivate ? <PrivateAddPart pool={pier.address} plan={privPlan} name={() => null} /> : null}
       {soon ?? (
-        <Action onClick={press} busy={waiting} disabled={waiting || (connection !== null && (Boolean(choice.problem) || unpainted || !pier.takesDeposits))}>
-          {connection ? label : w.connect}
+        <Action onClick={press} busy={waiting || privStep !== null} disabled={waiting || privBusy || held || privBlocked || (connection !== null && (Boolean(choice.problem) || unpainted || !pier.takesDeposits))}>
+          {held ? w.waitsMarket : connection ? label : w.connect}
         </Action>
       )}
     </>
@@ -268,14 +314,19 @@ const DONE = {
   care_off: ['ok', 'doneTakeLine'],
 } as const;
 
-/** How a Pro action ended, in plain words: done, in part, not at all, or not known yet — never sent twice. */
-export function ProOutcome({ row, other }: { row: Readonly<{ coins: readonly Coin[]; name: string; feePct: number | null }>; other: string }) {
+/**
+ * How a Pro action ended, in plain words: done, in part, not at all, or not known yet — never sent twice. `on` and
+ * `part`: the pier or position a flow from the private balance runs for, and its line under the result —
+ * while that flow runs, the card offers no next step of its own.
+ */
+export function ProOutcome({ row, other, on = null, part = null }: { row: Readonly<{ coins: readonly Coin[]; name: string; feePct: number | null }>; other: string; on?: string | null; part?: ReactNode }) {
   const w = useWords(EARN);
   const lang = useLang();
   const outcome = useProPier((st) => st.outcome);
   const phase = useProPier((st) => st.phase);
   const sent = useProPier((st) => st.sent);
   const connection = useWallet((st) => st.connection);
+  const privStep = usePrivateEarn((st) => (on !== null && st.on === on ? st.step : null));
   useRefreshAfter(outcome?.kind === 'done' || outcome?.kind === 'partial', connection?.address ?? null);
   if (!outcome) return null;
   const action = sent?.review.action ?? 'open';
@@ -286,7 +337,8 @@ export function ProOutcome({ row, other }: { row: Readonly<{ coins: readonly Coi
     <>
       <TicketHead coins={row.coins} name={row.name} sub={`${feeText(row.feePct, lang)} · ${w.pro}`} />
       <Result good={good} word={word} line={good ? w[DONE[action][1]] : null} link={signature ? explorerTxUrl(proNetwork(), signature) : null} linkLabel={w.explorer} />
-      {outcome.kind === 'unknown' && connection ? (
+      {part}
+      {privStep !== null ? null : outcome.kind === 'unknown' && connection ? (
         <Action onClick={() => void useProPier.getState().recheck(connection.address)} busy={phase === 'sending'} disabled={phase === 'sending'}>
           {w.checking}
         </Action>

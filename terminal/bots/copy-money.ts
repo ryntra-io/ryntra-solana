@@ -2,6 +2,7 @@ import { checkUnsigned, sameMessage } from '../../city/lib/bots/mandate-check.ts
 import { budgetFund } from '../../lib/mandate/budget.ts';
 import { COPY_WORST_DAYS, copyBudgetOf } from '../../lib/wallet-watch/copy-agent.ts';
 import { typedSol, type CopyForm } from './copy-view.ts';
+import { MANDATE_INCOME } from '../../city/lib/bots/mandate.ts';
 
 /**
  * «Copy a wallet» with money — her start, her stop and her freeze from the screen, loaded on the tap. The server
@@ -85,7 +86,9 @@ export async function startWithMoney(who: Who, leader: string, form: CopyForm, d
   const perDaySol = typedSol(form.day);
   if (perDaySol === null) return { kind: 'refused', code: 'BUDGET' };
   const budget = copyBudgetOf({ perDaySol, sharePct: form.share, days: form.days });
-  const built = await call(deps.fetch, 'review', { owner: who.address, leader, perDaySol, sharePct: form.share, days: form.days, boundPct: form.bound });
+  // A sale's money into her private balance by itself — asked only where the deployment opens it (devnet).
+  const income = MANDATE_INCOME ? await import('../../city/lib/bots/mandate-sign.ts').then((m) => m.incomeWanted(who.address)).catch(() => false) : false;
+  const built = await call(deps.fetch, 'review', { owner: who.address, leader, perDaySol, sharePct: form.share, days: form.days, boundPct: form.bound, ...(income ? { income: true } : {}) });
   /* The review refuses the copy whole only when none of the wallet's coins is one the agent trades. */
   if (!built.ok) return built.status === 422 && built.code === 'REFUSED' ? { kind: 'refused', code: 'NO_COINS' } : failureOf(built);
   const v = built.value;
@@ -96,7 +99,8 @@ export async function startWithMoney(who: Who, leader: string, form: CopyForm, d
   if (v.perDay !== budget.perDay.toString() || v.perTrade !== budget.perTrade.toString() || v.fundLamports !== budgetFund(budget).toString() || v.worstLamports !== (BigInt(COPY_WORST_DAYS) * budget.perDay).toString()) {
     return { kind: 'refused', code: 'SHOWN' };
   }
-  const signed = await signChecked(who, transactions, MONEY_START_MAX, deps.sign);
+  /* Her income policy is one transaction more in the same approval. */
+  const signed = await signChecked(who, transactions, MONEY_START_MAX + (income ? 1 : 0), deps.sign);
   if (signed.kind !== 'ok') return signed;
   const started = await relayStart(deps.fetch, { owner: who.address, policy: v.policy, review: v.review }, signed.items);
   if (started.kind !== 'started') return started;
@@ -127,7 +131,7 @@ export async function finishWithMoney(who: Who, policy: string, review: string, 
   if (!transactions) return { kind: 'refused', code: 'SHAPE' };
   let items: readonly string[] | null = null;
   if (transactions.length) {
-    const signed = await signChecked(who, transactions, MONEY_START_MAX, deps.sign);
+    const signed = await signChecked(who, transactions, MONEY_START_MAX + (MANDATE_INCOME ? 1 : 0), deps.sign); // A start may carry the income policy
     if (signed.kind !== 'ok') return signed;
     items = signed.items;
   }

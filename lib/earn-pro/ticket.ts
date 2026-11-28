@@ -16,7 +16,7 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { VersionedTransaction } from "@solana/web3.js";
+import { ComputeBudgetProgram, VersionedTransaction } from "@solana/web3.js";
 
 import { TICKET_KEY_ENV, TICKET_TTL_MS, decodeWire, openCosigners, reviewedDigest, sealCosigners, walletAdditionsAllowed, type Cosigner } from "../liquidity/studio/ticket.ts";
 import { base58 } from "../solana/limits/model.ts";
@@ -42,6 +42,13 @@ export type EarnProTicket = Readonly<{
   cosign: string | null;
   /** A care's stop the person chose, token Y per token X; only on `care_on`. */
   stopBelow: number | null;
+  /**
+   * The transactions built with no compute-limit instruction, by their place (the Zap opening, which fits a
+   * message only so). The network gives such a transaction 200 000 units an instruction, up to 1.4 million, so a
+   * priority price a wallet adds would be judged against a limit it does not have: a wallet may add no Compute Budget
+   * instruction to them at all. Absent on a ticket issued before.
+   */
+  bare?: readonly number[];
   issuedAt: number;
   expiresAt: number;
 }>;
@@ -53,6 +60,14 @@ const secretOf = (env: Env): string | null => {
 const mac = (payload: string, secret: string) => createHmac("sha256", secret).update(`${PURPOSE}.${payload}`).digest("base64url");
 
 export const ticketKeyHere = (env: Env): boolean => secretOf(env) !== null;
+
+const COMPUTE_BUDGET = ComputeBudgetProgram.programId;
+
+/** Whether a built transaction carries no Compute Budget instruction at all; null for bytes that cannot be read. */
+export function withoutComputeBudget(wireBase64: string): boolean | null {
+  const decoded = decodeWire(wireBase64);
+  return decoded ? !decoded.instructions.some((instruction) => instruction.programId.equals(COMPUTE_BUDGET)) : null;
+}
 
 /** The digest of a built, unsigned transaction; null for bytes that cannot be read. */
 export function digestOf(wireBase64: string): string | null {
@@ -101,6 +116,7 @@ export function readEarnProTicket(value: unknown, env: Env, now = Date.now()): E
     !parsed.messages.every((digest) => typeof digest === "string" && /^[0-9a-f]{64}$/.test(digest)) ||
     !(parsed.cosign === null || (typeof parsed.cosign === "string" && parsed.cosign.length <= 4_096)) ||
     !(parsed.stopBelow === null || (typeof parsed.stopBelow === "number" && Number.isFinite(parsed.stopBelow) && parsed.stopBelow > 0)) ||
+    !(parsed.bare === undefined || (Array.isArray(parsed.bare) && parsed.bare.every((at) => Number.isInteger(at) && at >= 0 && at < parsed.messages!.length))) ||
     typeof parsed.issuedAt !== "number" ||
     typeof parsed.expiresAt !== "number"
   ) {
@@ -135,6 +151,8 @@ export function checkEarnProSigned(ticket: EarnProTicket, signed: readonly unkno
     const transaction = decodeWire(wire);
     if (!transaction) return { ok: false, code: "SIGNED_MISMATCH", index };
     if (reviewedDigest(transaction) !== ticket.messages[index] || !walletAdditionsAllowed(transaction)) return { ok: false, code: "SIGNED_MISMATCH", index };
+    /* Built with no compute limit: a wallet's Compute Budget instruction would be judged against a limit the network does not give it. */
+    if (ticket.bare?.includes(index) && transaction.instructions.some((instruction) => instruction.programId.equals(COMPUTE_BUDGET))) return { ok: false, code: "SIGNED_MISMATCH", index };
     if (transaction.feePayer?.toBase58() !== ticket.owner) return { ok: false, code: "SIGNED_MISMATCH", index };
     const mine = cosigners.filter((cosigner) => cosigner.index === index).map((cosigner) => cosigner.key);
     try {

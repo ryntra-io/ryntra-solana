@@ -108,7 +108,6 @@ export const PRIVATE_STOCK_STAND = words(
     issuer: 'The issuer stopped the token',
     income: 'Fees to private balance',
     incomeDone: 'Fees in the private balance',
-    off: 'Public',
   },
   {
     page: 'Приватна акція — стенд',
@@ -121,6 +120,5 @@ export const PRIVATE_STOCK_STAND = words(
     issuer: 'Емітент зупинив токен',
     income: 'Комісії в приватний баланс',
     incomeDone: 'Комісії в приватному балансі',
-    off: 'Відкрито',
   },
 );

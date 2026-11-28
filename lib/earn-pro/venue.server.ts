@@ -9,7 +9,8 @@
  * A venue is one per connection, kept for the process: making one builds the program's coders from its IDL.
  */
 
-import { Connection } from "@solana/web3.js";
+import { derivePosition, findNftAccount } from "@meteora-ag/dlmm-pro-sdk";
+import { Connection, PublicKey } from "@solana/web3.js";
 
 import { ATTRIBUTION_REGISTRY } from "../attribution/registry.ts";
 import { DLMM_PRO_PROGRAM, DlmmProRefusal, type DlmmProRefusalCode } from "../core/venues/meteora-dlmm-pro/sdk.server.ts";
@@ -30,6 +31,33 @@ export { CUSTOM_GOAL, EARN_GOALS, EARN_STYLES, isEarnGoal, isEarnStyle, isOpenGo
 export type { DlmmProSteps } from "../core/venues/meteora-dlmm-pro/bins.server.ts";
 export type { DlmmProPool } from "../core/venues/meteora-dlmm-pro/pools.server.ts";
 export type { DlmmProBuild, DlmmProTx } from "../core/venues/meteora-dlmm-pro/tx.server.ts";
+
+/**
+ * A position's own account, derived from its NFT, and the NFT's account in its holder's wallet — the reader of
+ * what went into a position (`lib/earn/entries-node.server.ts`) lists the account's history and reads the opening's
+ * deposit there. Pure derivations: nothing is read, built or signed.
+ */
+export const proPositionAccount = (nftMint: string): string => derivePosition(new PublicKey(nftMint), new PublicKey(DLMM_PRO_PROGRAM)).toBase58();
+export const proNftAccount = (nftMint: string, owner: string): string => findNftAccount(new PublicKey(nftMint), new PublicKey(owner)).toBase58();
+
+/**
+ * Of these NFTs, those with a DLMM Pro position at the derived address, and the pool each names (its first
+ * field after the discriminator) — one read of the accounts for up to a hundred. The reader of what went into a position
+ * walks a history only where a position of the pool asked stands. Reads only.
+ */
+export async function proPositionPools(connection: Connection, nftMints: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  const program = new PublicKey(DLMM_PRO_PROGRAM);
+  const found = new Map<string, string>();
+  for (let at = 0; at < nftMints.length; at += 100) {
+    const chunk = nftMints.slice(at, at + 100);
+    const infos = await connection.getMultipleAccountsInfo(chunk.map((mint) => new PublicKey(proPositionAccount(mint))), "confirmed");
+    infos.forEach((info, index) => {
+      if (!info || !info.owner.equals(program) || info.data.length < 40) return;
+      found.set(chunk[index]!, new PublicKey(Buffer.from(info.data).subarray(8, 40)).toBase58());
+    });
+  }
+  return found;
+}
 
 /** The owner of Ryntra's referral token accounts: Launch's own fee identity on mainnet; on devnet the stand names one or there is none. */
 export function referralOwnerOf(network: EarnProNetwork, env: Readonly<Record<string, string | undefined>> = process.env): string | null {

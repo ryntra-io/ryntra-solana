@@ -85,12 +85,24 @@ async function json(fetcher: Fetcher, url: string, init: RequestInit): Promise<u
 
 const browserFetch: Fetcher = (input, init) => fetch(input, init);
 
+/**
+ * The launch's row of this mint in the engine's list of every Ryntra launch (`/api/v1/launch/markets`): the list always
+ * answers, so a coin that is no launch — a stock, SOL, any coin of the market — is named without a «not found» in the
+ * browser's console. The row carries what the name needs (token, symbol, name, image). The
+ * list did not answer (a stand without Launch, the network): the launch's own read is asked, as before.
+ */
+async function launchRow(fetcher: Fetcher, mint: string, signal: AbortSignal | undefined): Promise<unknown> {
+  const list = record(await json(fetcher, '/api/v1/launch/markets', { headers: API_HEADERS, signal, cache: 'no-store' }));
+  if (Array.isArray(list?.markets)) return list.markets.find((row) => record(row)?.token === mint) ?? null;
+  return json(fetcher, `/api/v1/launch/${mint}`, { headers: API_HEADERS, signal, cache: 'no-store' });
+}
+
 /** A Ryntra launch's own name first; otherwise Jupiter's market of the mint; nothing when neither knows it. */
 export async function readCoinFacts(mint: string, options: ReadOptions = {}): Promise<CoinFacts | null> {
   if (!isMint(mint)) return null;
   const fetcher = options.fetch ?? browserFetch;
   const [launch, market] = await Promise.all([
-    json(fetcher, `/api/v1/launch/${mint}`, { headers: API_HEADERS, signal: options.signal, cache: 'no-store' }),
+    launchRow(fetcher, mint, options.signal),
     json(fetcher, `/api/spot/market?mint=${mint}`, { headers: { accept: 'application/json' }, signal: options.signal }),
   ]);
   const fromLaunch = factsFromLaunch(mint, launch);

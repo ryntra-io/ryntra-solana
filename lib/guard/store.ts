@@ -545,6 +545,12 @@ export const GUARD_COLLECTIONS = [
   "launchDlmmPro",
   "launchDlmmProBuilds",
   "launchDlmmProSends",
+  /* «Conviction Pool»: a ladder built for a wallet, keyed `<cluster>:<mint>:<nft>` — only where it lives; its
+     facts are read from the chain. The builds waiting for a signature, keyed `<cluster>:<build id>`, and each build
+     that was sent, under the same key. A value in the same column; no DDL. */
+  "launchConviction",
+  "launchConvictionBuilds",
+  "launchConvictionSends",
   /* Ryntra Launch: every send of a launch, keyed `solana:<cluster>:<creator>:<build>` — the creator's day and the
      network's hour are counted from it, the sends the chain refused included. */
   "launchAttempts",
@@ -722,6 +728,18 @@ export const GUARD_COLLECTIONS = [
      sign, what the agent did (`open`, `claim`, `reinvest`, `rebalance`, `exit`) with its signature. Public data only; a
      value in the same column; no DDL. */
   "agentCare",
+  /* The grid that runs by itself (`lib/grid-auto/`): one row per grid, keyed `g:<cluster>:<owner>:<vault index>`
+     — the policies and the vault it lives in, the messages the person was asked to sign, what the agent did; beside it
+     the agent's round (`p:<row key>`: its orders, what waits to be placed, what it sent and has not yet seen land) and
+     one claim per round window (`t:<row key>:<window>`), so two instances never act on the same grid at once. Public
+     data only; a value in the same column; no DDL. */
+  "gridAuto",
+  /* The Conviction Pool's ladder the agent puts in by itself (`lib/conviction-auto/`): one row per ladder, keyed
+     `l:<cluster>:<owner>:<vault index>` — the policy and the vault it lives in, the messages the person was asked to
+     sign, the send the agent has not yet seen answered, what it did; beside it the stop's messages (`s:<row key>`) and
+     one claim per round window (`t:<row key>:<window>`). Public data, but for the ladder's NFT key, sealed with the server's
+     key (`nftSealed`); a value in the same column; no DDL. */
+  "convictionAuto",
   /* The Scout (`lib/scout/`): its paper desk (`desk:<network>`, versioned), its journal by the hour
      (`journal:<network>:<hour>`, versioned) and one claim per pass slot (`pass:<network>:<slot>`). Public data only; a
      value in the same column; no DDL. */

@@ -11,7 +11,7 @@ import type { WeekSummary } from '@/lib/agent-drive/week';
 
 export type { DriveTopic };
 
-export type DriveSettingsView = Readonly<{ topics: Readonly<Record<DriveTopic, boolean>>; telegram: boolean; push: boolean; locale: 'en' | 'uk'; timezone: string; kept: boolean }>;
+export type DriveSettingsView = Readonly<{ owner?: string; topics: Readonly<Record<DriveTopic, boolean>>; telegram: boolean; push: boolean; locale: 'en' | 'uk'; timezone: string; incomePrivate?: boolean | null; kept: boolean }>;
 
 export type CardItem = Readonly<{
   id: string;
@@ -70,7 +70,7 @@ export function readSettings(ask = false): Promise<Kept<DriveSettingsView> | nul
 }
 
 /** Keeps one change of hers. */
-export async function keepSettings(change: Readonly<{ topics?: Partial<Record<DriveTopic, boolean>>; telegram?: boolean; push?: boolean; locale?: 'en' | 'uk'; timezone?: string }>): Promise<Kept<DriveSettingsView>> {
+export async function keepSettings(change: Readonly<{ topics?: Partial<Record<DriveTopic, boolean>>; telegram?: boolean; push?: boolean; locale?: 'en' | 'uk'; timezone?: string; incomePrivate?: boolean | null }>): Promise<Kept<DriveSettingsView>> {
   const kept = await proven<DriveSettingsView>(
     () => fetch(SETTINGS, { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(change) }),
     true,

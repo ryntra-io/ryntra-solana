@@ -664,7 +664,7 @@ export async function readTidy(
     const amount = read ? heldIn(read.data) : 0n;
     if (read && read.owner.equals(program) && sweep !== null && paused !== null && !(paused && amount > 0n) && mintInfo.data.length > 44) {
       const left = amount > 0n ? { left: { mint: coinMint, amount, decimals: mintInfo.data[44]!, to: tokenAccountOf(input.owner, coinMint, program) } } : {};
-      empty.push({ account, program, ...(sweep ? { withheld: coinMint } : {}), ...left });
+      empty.push({ account, program, mint: coinMint, ...(sweep ? { withheld: coinMint } : {}), ...left });
     }
   }
   return { policies, empty, unwrap };

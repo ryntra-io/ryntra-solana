@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { DollarAsset, DollarSide } from '../../city/lib/earn/dollar.ts';
 import { useDollar } from '../../city/lib/earn/dollar-store.ts';
@@ -8,6 +9,7 @@ import type { PierMode } from '../../city/lib/earn/pier-gate.ts';
 import { useProPier } from '../../city/lib/earn/pro-store.ts';
 import { useSaver } from '../../city/lib/earn/saver-store.ts';
 import { useEarnData } from '../../city/lib/earn/store.ts';
+import { onPrivateFlow, privateFlowRunning } from './private/held.ts';
 import type { PoolRow, StakeRow } from './rows.ts';
 import type { EarnFigures } from './useReads.ts';
 
@@ -145,6 +147,8 @@ export function heldForm(state: Pick<UnderWay, 'pier' | 'pro'>, listed: (kind: '
 }
 
 export function ticketHeld(): boolean {
+  // A flow from the private balance holds the ticket from its first step to its last, wallet open or not.
+  if (privateFlowRunning()) return true;
   return heldNow({ busy: useEarn.getState().busy, pool: usePier.getState().outcome?.kind ?? null, pro: useProPier.getState().outcome?.kind ?? null });
 }
 
@@ -153,7 +157,8 @@ export function useTicketHeld(): boolean {
   const busy = useEarn((st) => st.busy);
   const pool = usePier((st) => st.outcome?.kind ?? null);
   const pro = useProPier((st) => st.outcome?.kind ?? null);
-  return heldNow({ busy, pool, pro });
+  const running = useSyncExternalStore(onPrivateFlow, privateFlowRunning, () => false);
+  return running || heldNow({ busy, pool, pro });
 }
 
 /** A finished outcome — done, or failed with only the network's fee spent — may give way to a fresh form. */

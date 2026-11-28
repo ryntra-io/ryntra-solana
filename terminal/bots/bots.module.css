@@ -757,3 +757,13 @@
     grid-column: auto;
   }
 }
+
+/* What a stop left in her vault for her other bots: one quiet line under the stop's answer, its «i» beside it. */
+.kept {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--dim);
+  font-weight: 500;
+}
