@@ -39,6 +39,7 @@ export const TAB_WORDS = words(
   {
     home: 'Ryntra — your AI agent on Solana',
     swap: 'Swap',
+    futures: 'Futures',
     bridge: 'Bridge',
     launch: 'Launch',
     earn: 'Earn',
@@ -66,6 +67,7 @@ export const TAB_WORDS = words(
   {
     home: 'Ryntra — твій AI-агент на Solana',
     swap: 'Обмін',
+    futures: 'Ф’ючерси',
     bridge: 'Міст',
     launch: 'Запуск',
     earn: 'Заробіток',

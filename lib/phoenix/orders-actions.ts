@@ -18,8 +18,8 @@ import { networkFeeOf, redacted, signatureStates } from "../liquidity/studio/act
 import { BLOCKHASH_LIFE_BLOCKS, BLOCKHASH_LIFE_MS, BLOCKHASH_SUBMIT_MARGIN_MS, readBlockhashLife, signableWindowMs, web3ChainReader, type ChainReader } from "../solana/blockhash-life.ts";
 import { buildV1Wire, setLoadedAccountsDataSizeLimit, viewOfWire, type TxView, type V1Limits } from "../solana/v1-tx.ts";
 
-import { loadedDataLimit, PRIORITY_MICRO_LAMPORTS } from "./collateral-actions.ts";
-import { checkSigned, collateralDigest, traderAccountOf, web3Instruction, type KitInstruction } from "./collateral.ts";
+import { loadedDataLimit, PRIORITY_MICRO_LAMPORTS, TOKEN_ACCOUNT_RENT_LAMPORTS, tokenAmountOf } from "./collateral-actions.ts";
+import { admitCollateral, checkSigned, collateralCallsOnly, collateralDigest, ownAta, PHOENIX_USD_MINT, traderAccountOf, USDC_MINT, web3Instruction, type KitInstruction } from "./collateral.ts";
 import {
   addsRisk,
   admitOrders,
@@ -114,6 +114,8 @@ export type OrderDeps = Readonly<{
   readBook: (symbol: string) => Promise<BookLevels | null>;
   /** Phoenix's SDK: one instruction per step, the routed ones through the builder when one is given. */
   build: (owner: string, symbol: string, steps: readonly PlanStep[], builder: string | null) => Promise<readonly KitInstruction[]>;
+  /** Phoenix's SDK: a deposit of the wallet's USDC into its own account (Ember, then Phoenix) — the margin an order brings. */
+  buildDeposit?: (owner: string, amountMicro: bigint) => Promise<readonly KitInstruction[]>;
   /** Phoenix's view program's instructions for this wallet on this market (SDK `buildHawkeyeView*`). */
   views: (owner: string, symbol: string) => Promise<HawkeyeViews>;
   /** The builder's registered fee in bps as the chain holds it; null when it is not active or not readable. */
@@ -129,6 +131,7 @@ export type OrderDeps = Readonly<{
 
 const UNIT_ROOM = 1.2;
 const MAX_UNITS = 1_400_000;
+const COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111";
 const LOADED_MAX = 64 * 1024 * 1024;
 const CALL_MS = 8_000;
 const RELAY_MS = 40_000;
@@ -196,9 +199,16 @@ const legacyWire = (owner: string, blockhash: string, lastValidBlockHeight: numb
   new Transaction({ feePayer: new PublicKey(owner), blockhash, lastValidBlockHeight }).add(...instructions).serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
 
 /** Hawkeye's answer to one view, run after `before` (the order's instructions, or none); null when it did not answer. */
-async function viewAfter(connection: Connection, owner: string, blockhash: string, before: readonly TransactionInstruction[], view: KitInstruction): Promise<ReturnType<typeof decodeHawkeyeReturnData> | null> {
-  const instructions = [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_UNITS }), ...before, web3Instruction(view)];
-  const simulated = await within(simulateWire(connection, legacyWire(owner, blockhash, 0, instructions), [], true), CALL_MS);
+async function viewAfter(connection: Connection, owner: string, blockhash: string, before: readonly KitInstruction[], view: KitInstruction): Promise<ReturnType<typeof decodeHawkeyeReturnData> | null> {
+  /* The view rides after the order: legacy bytes as before; where margin, an order and its TP/SL with the view outgrow
+     1,232 bytes, the same instructions as v1 bytes — only simulated here, never signed. */
+  let wire: string;
+  try {
+    wire = legacyWire(owner, blockhash, 0, [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_UNITS }), ...before.map(web3Instruction), web3Instruction(view)]);
+  } catch {
+    wire = buildV1Wire({ owner, instructions: [...before, view], blockhash, lastValidBlockHeight: 0, limits: { computeUnitLimit: MAX_UNITS, loadedAccountsDataSizeLimit: LOADED_MAX, priorityFeeLamports: 0n } });
+  }
+  const simulated = await within(simulateWire(connection, wire, [], true), CALL_MS);
   if (simulated.err || !simulated.returnData) return null;
   try {
     return decodeHawkeyeReturnData(Uint8Array.from(simulated.returnData));
@@ -265,15 +275,31 @@ type Built = Readonly<{
 /** One endpoint's build: the transaction with its limits, simulated twice, and Phoenix's views before and after it. */
 async function buildOn(connection: Connection, request: OrderRequest, kit: readonly KitInstruction[], views: HawkeyeViews | null, opensConditional: boolean): Promise<Built> {
   const owner = request.owner;
+  const depositMicro = request.kind === "open" ? request.depositMicro : 0n;
+  /* The margin the order brings: the wallet holds it, and its Phoenix dollar account is opened on its rent if it is not there. */
+  let depositRent = 0n;
+  if (depositMicro > 0n) {
+    const [usdc, phoenixUsd] = await within(connection.getMultipleAccountsInfo([new PublicKey(ownAta(owner, USDC_MINT)), new PublicKey(ownAta(owner, PHOENIX_USD_MINT))], "confirmed"), CALL_MS);
+    if (tokenAmountOf(usdc?.data) < depositMicro) throw new Refusal(422, "INSUFFICIENT_USDC", "The wallet holds less USDC than the margin the order brings.");
+    depositRent = phoenixUsd ? 0n : TOKEN_ACCOUNT_RENT_LAMPORTS;
+  }
   /* The TP/SL account this order opens, when it opens one: its lamports after the run are the rent the wallet pays. */
   const watched = opensConditional ? [conditionalOrdersOf(traderAccountOf(owner))] : [];
   const instructions = kit.map(web3Instruction);
   const latest = await within(connection.getLatestBlockhash("confirmed"), CALL_MS);
   const v1 = request.format === "v1";
   const v1Wire = (limits: V1Limits) => buildV1Wire({ owner, instructions: kit, blockhash: latest.blockhash, lastValidBlockHeight: latest.lastValidBlockHeight, limits });
-  const draftWire = v1
-    ? v1Wire({ computeUnitLimit: MAX_UNITS, loadedAccountsDataSizeLimit: LOADED_MAX, priorityFeeLamports: 0n })
-    : legacyWire(owner, latest.blockhash, latest.lastValidBlockHeight, [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_UNITS }), ...instructions]);
+  let draftWire: string;
+  try {
+    draftWire = v1
+      ? v1Wire({ computeUnitLimit: MAX_UNITS, loadedAccountsDataSizeLimit: LOADED_MAX, priorityFeeLamports: 0n })
+      : legacyWire(owner, latest.blockhash, latest.lastValidBlockHeight, [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_UNITS }), ...instructions]);
+  } catch (error) {
+    /* A legacy transaction holds 1,232 bytes: margin, an order and its TP/SL together may not fit — the margin goes first, apart. */
+    /* Over a format's size — legacy's 1,232 bytes or v1's 4,096: the margin goes first, apart. Anything else is not the size's. */
+    if (depositMicro > 0n && (!v1 || /too large|exceed|size/i.test(String((error as Error)?.message)))) throw new Refusal(422, "TOO_LARGE", "The margin and the order do not fit in one transaction this wallet signs.");
+    throw error;
+  }
   const simulated = await within(simulateWire(connection, draftWire), CALL_MS);
   /* A wallet with no SOL cannot pay the network: the chain names its account not found, or the fee unpaid. */
   if (simulated.err === "AccountNotFound" || simulated.err === "InsufficientFundsForFee") throw new Refusal(422, "NEEDS_SOL", "The wallet has no SOL for the network fee.");
@@ -286,26 +312,33 @@ async function buildOn(connection: Connection, request: OrderRequest, kit: reado
   const units = Math.min(MAX_UNITS, Math.ceil((simulated.unitsConsumed ?? 200_000) * UNIT_ROOM) + 10_000);
   const loaded = loadedDataLimit(simulated.loadedAccountsDataSize);
   const priorityLamports = (BigInt(units) * BigInt(PRIORITY_MICRO_LAMPORTS) + 999_999n) / 1_000_000n;
-  const wire = v1
-    ? v1Wire({ computeUnitLimit: units, loadedAccountsDataSizeLimit: loaded, priorityFeeLamports: priorityLamports })
-    : legacyWire(owner, latest.blockhash, latest.lastValidBlockHeight, [
-        ComputeBudgetProgram.setComputeUnitLimit({ units }),
-        ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY_MICRO_LAMPORTS }),
-        setLoadedAccountsDataSizeLimit(loaded),
-        ...instructions,
-      ]);
+  let wire: string;
+  try {
+    wire = v1
+      ? v1Wire({ computeUnitLimit: units, loadedAccountsDataSizeLimit: loaded, priorityFeeLamports: priorityLamports })
+      : legacyWire(owner, latest.blockhash, latest.lastValidBlockHeight, [
+          ComputeBudgetProgram.setComputeUnitLimit({ units }),
+          ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY_MICRO_LAMPORTS }),
+          setLoadedAccountsDataSizeLimit(loaded),
+          ...instructions,
+        ]);
+  } catch (error) {
+    /* Over a format's size — legacy's 1,232 bytes or v1's 4,096: the margin goes first, apart. Anything else is not the size's. */
+    if (depositMicro > 0n && (!v1 || /too large|exceed|size/i.test(String((error as Error)?.message)))) throw new Refusal(422, "TOO_LARGE", "The margin and the order do not fit in one transaction this wallet signs.");
+    throw error;
+  }
   const networkFeeLamports = v1 ? 5_000n + priorityLamports : networkFeeOf(wire);
   /* The bytes the wallet will see, with every limit set, run once more; Phoenix's views beside them. */
-  const at = (view: KitInstruction, before: readonly TransactionInstruction[]) => viewAfter(connection, owner, latest.blockhash, before, view).catch(() => null);
+  const at = (view: KitInstruction, before: readonly KitInstruction[]) => viewAfter(connection, owner, latest.blockhash, before, view).catch(() => null);
   const [finalRun, marginBefore, assetBefore, liquidationBefore, marginAfter, assetAfter, liquidationAfter, funding] = await Promise.all([
     within(simulateWire(connection, wire, watched), CALL_MS),
     views ? at(views.margin, []) : null,
     views ? at(views.asset, []) : null,
     views ? at(views.liquidation, []) : null,
-    views ? at(views.margin, instructions) : null,
-    views ? at(views.asset, instructions) : null,
-    views ? at(views.liquidation, instructions) : null,
-    views ? at(views.funding, instructions) : null,
+    views ? at(views.margin, kit) : null,
+    views ? at(views.asset, kit) : null,
+    views ? at(views.liquidation, kit) : null,
+    views ? at(views.funding, kit) : null,
   ]);
   if (finalRun.err) {
     console.warn(`phoenix orders: ${request.kind} final simulation refused — ${JSON.stringify(finalRun.err).slice(0, 160)}`);
@@ -318,11 +351,21 @@ async function buildOn(connection: Connection, request: OrderRequest, kit: reado
     wire,
     view: viewOfWire(wire),
     networkFeeLamports,
-    rentLamports: rent,
+    rentLamports: rent + depositRent,
     lastValidBlockHeight: latest.lastValidBlockHeight,
     before: views ? { margin: asMargin(marginBefore), asset: asAsset(assetBefore), liquidation: asLiquidation(liquidationBefore) } : null,
     after: views ? { margin: asMargin(marginAfter), asset: asAsset(assetAfter), liquidation: asLiquidation(liquidationAfter), funding: asFunding(funding) } : null,
   };
+}
+
+/**
+ * The built transaction in two halves: the first `count` instructions past the compute budget — the margin's deposit —
+ * and the rest with the budget — the order. Each half keeps the payer and lifetime, so each rule reads it whole.
+ */
+export function splitDeposit(view: TxView, count: number): Readonly<{ deposit: TxView; order: TxView }> {
+  const budget = view.instructions.filter((instruction) => instruction.programId === COMPUTE_BUDGET);
+  const rest = view.instructions.filter((instruction) => instruction.programId !== COMPUTE_BUDGET);
+  return { deposit: { ...view, instructions: rest.slice(0, count) }, order: { ...view, instructions: [...budget, ...rest.slice(count)] } };
 }
 
 /* ----------------------------------------------------------------- review */
@@ -356,6 +399,14 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   /* Phoenix opens a trader account by an invite, a referral or a builder's onboarding (B7a §6): without one there is nowhere to trade. */
   if (!trader.found) return failure(409, "ACCOUNT_NEEDED", "This wallet has no Phoenix account yet.");
   if (addsRisk(request.kind) ? !trader.canAddRisk : !trader.canReduceRisk) return failure(409, "TRADING_CLOSED", "Phoenix does not take this order on this account now.");
+  /* Margin from the wallet in the same signature: the collateral's own gate and ceiling hold for it, as for a deposit. */
+  const depositMicro = request.kind === "open" ? request.depositMicro : 0n;
+  if (depositMicro > 0n) {
+    const deposits = admitCollateral(request.owner, env);
+    if (!deposits.ok) return failure(403, "ACTIONS_CLOSED", "Deposits are not open for this wallet yet.");
+    if (deposits.maxMicro !== null && depositMicro > deposits.maxMicro) return failure(403, "CANARY_LIMIT", "The check takes a smaller amount.");
+    if (!deps.buildDeposit) return failure(503, "UNAVAILABLE", "The margin cannot be built here. Nothing was built.");
+  }
 
   const units = market.units;
   const held = trader.position && trader.position.lots !== 0n ? (trader.position.lots > 0n ? "long" : "short") : null;
@@ -419,6 +470,7 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   let planSide: PerpSide;
   let clearsLegs: boolean;
   let builderBps = 0;
+  let depositCount = 0;
   try {
     const answer = await onFirstAnswering(deps.connections, async (candidate) => {
       const [conditionalAccount, bps] = await Promise.all([
@@ -429,8 +481,13 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
       const plan = planOrder({ request, assetId: market.assetId, worstTicks, position: trader.position, order, resting: trader.resting ?? trader.orders, conditionals: trader.conditionals ?? [], conditionalAccount });
       if (!plan.ok) throw new Refusal(plan.code === "PRICE_UNKNOWN" ? 503 : 409, plan.code, plan.reason);
       let kit: readonly KitInstruction[];
+      let depositCount = 0;
       try {
-        kit = await deps.build(request.owner, request.symbol, plan.steps, builder);
+        const orderKit = await deps.build(request.owner, request.symbol, plan.steps, builder);
+        /* The margin lands first, so the order that follows stands on it — one transaction, one signature. */
+        const depositKit = depositMicro > 0n ? await deps.buildDeposit!(request.owner, depositMicro) : [];
+        depositCount = depositKit.length;
+        kit = [...depositKit, ...orderKit];
       } catch (error) {
         console.warn(`phoenix orders: ${request.kind} build — ${redacted(error)}`);
         throw new Refusal(503, "PHOENIX_UNAVAILABLE", "Phoenix did not answer. Nothing was built.");
@@ -438,7 +495,7 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
       const views = cancels ? null : await deps.views(request.owner, request.symbol).catch(() => null);
       if (!cancels && !views) throw new Refusal(503, "PHOENIX_UNAVAILABLE", "Phoenix did not answer. Nothing was built.");
       const built = await buildOn(candidate, request, kit, views, plan.steps.some((step) => step.ix === "createConditional"));
-      return { built, plan, bps };
+      return { built, plan, bps, depositCount };
     });
     connection = answer.connection;
     builtValue = answer.value.built;
@@ -446,13 +503,20 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
     planSide = answer.value.plan.side;
     clearsLegs = answer.value.plan.clearsLegs;
     builderBps = answer.value.bps;
+    depositCount = answer.value.depositCount;
   } catch (error) {
     if (error instanceof Refusal) return failure(error.status, error.code, error.message);
     console.warn(`phoenix orders: ${request.kind} — ${redacted(error)}`);
     return failure(503, "UNAVAILABLE", "Solana did not answer. Nothing was built.");
   }
 
-  const calls = orderCallsOnly(builtValue.view, { owner: request.owner, steps, orderbook: market.orderbook, spline: market.spline, builder });
+  /* Two halves, each held to its own rule: the margin as a deposit of exactly its amount, then the order as planned. */
+  const halves = splitDeposit(builtValue.view, depositCount);
+  if (depositMicro > 0n) {
+    const margin = collateralCallsOnly(halves.deposit, { action: "deposit", owner: request.owner, amountMicro: depositMicro });
+    if (!margin.ok) return failure(500, "BUILD_REFUSED", margin.reason);
+  }
+  const calls = orderCallsOnly(halves.order, { owner: request.owner, steps, orderbook: market.orderbook, spline: market.spline, builder });
   if (!calls.ok) return failure(500, "BUILD_REFUSED", calls.reason);
 
   /* What Phoenix's own view says the order does: a market order the book would not fill in full is refused here. */
@@ -474,7 +538,12 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   const ttlMs = Math.min(life.state === "LIVE" ? life.msLeft : BLOCKHASH_LIFE_BLOCKS * life.msPerSlot, BLOCKHASH_LIFE_MS);
   const signableMs = Math.min(signableWindowMs(life), Math.max(0, ttlMs - BLOCKHASH_SUBMIT_MARGIN_MS));
   const issuedAt = now();
-  const ticket = issueOrderTicket({ owner: request.owner, kind: request.kind, symbol: request.symbol, notionalMicro: (notionalMicro ?? 0n).toString(), messages: [collateralDigest(builtValue.view)] }, env, issuedAt, ttlMs);
+  const ticket = issueOrderTicket(
+    { owner: request.owner, kind: request.kind, symbol: request.symbol, notionalMicro: (notionalMicro ?? 0n).toString(), ...(depositMicro > 0n ? { depositMicro: depositMicro.toString() } : {}), messages: [collateralDigest(builtValue.view)] },
+    env,
+    issuedAt,
+    ttlMs,
+  );
   if (!ticket) return failure(503, "ORDERS_UNAVAILABLE", "The server cannot seal a Review now.");
 
   const taker = request.kind === "open" || request.kind === "reduce";
@@ -504,6 +573,7 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
       indexUsd: market.indexUsd,
       slippageBps,
       notionalUsd: taker ? notionalUsd : null,
+      depositUsd: depositMicro > 0n ? Number(depositMicro) / QUOTE : null,
       before: before?.margin
         ? {
             collateralUsd: Number(before.margin.collateralQuoteLots) / QUOTE,
@@ -608,6 +678,12 @@ export async function submitOrder(body: unknown, deps: OrderDeps): Promise<Reado
   const admitted = admitOrders(ticket.owner, env);
   if (!admitted.ok) return failure(403, "ORDERS_CLOSED", "Orders are not open for this wallet now.");
   if (addsRisk(ticket.kind) && admitted.maxNotionalUsd !== null && BigInt(ticket.notionalMicro) > BigInt(admitted.maxNotionalUsd) * 1_000_000n) return failure(403, "CANARY_LIMIT", "The check takes a smaller order.");
+  const depositMicro = BigInt(ticket.depositMicro ?? "0");
+  if (depositMicro > 0n) {
+    const deposits = admitCollateral(ticket.owner, env);
+    if (!deposits.ok) return failure(403, "ACTIONS_CLOSED", "Deposits are not open for this wallet now.");
+    if (deposits.maxMicro !== null && depositMicro > deposits.maxMicro) return failure(403, "CANARY_LIMIT", "The check takes a smaller amount.");
+  }
   const checked = checkSigned(ticket, signed);
   if (!checked.ok) return failure(422, checked.code, checked.code === "NOT_SIGNED" ? "A signature is missing or does not match." : "The signed bytes are not the ones Review showed.");
 

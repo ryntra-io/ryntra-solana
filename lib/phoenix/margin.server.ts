@@ -67,6 +67,6 @@ export async function readTicketMargin(wallet: string, draft: TicketDraft, now: 
   if (!state.ok && state.code !== "NOT_FOUND") return state;
   const params = marketParamsFrom(read.value[0], read.value[1]);
   const account = state.ok ? marginAccountFrom(state.value, spotParamsFrom(assetList, params)) : null;
-  const figures = ticketMargin({ markets: params, account, draft });
+  const figures = ticketMargin({ markets: params, account, draft, stateless: !state.ok });
   return figures ? { ok: true, value: { ...figures, observedAt: now() } } : { ok: false, code: "NOT_FOUND", status: 404 };
 }

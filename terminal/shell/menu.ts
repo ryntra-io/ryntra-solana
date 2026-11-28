@@ -3,6 +3,7 @@ import { PARTNERS_OPEN } from '../rewards/partners.ts';
 import { autopayOpen } from '../money/autopay/open.ts';
 import { contactsOpen } from '../money/contacts/open.ts';
 import { privateNetwork } from '../../lib/privacy/network.ts';
+import { FUTURES_OPEN } from '../futures/flag.ts';
 import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL_PATH, PRO_PATH, REWARDS_PATH, shelfAt, shelfHref, shelfOn, SHELVES, type ShelfId, type View } from './shelves.ts';
 
 /**
@@ -16,17 +17,17 @@ import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL
  *
  * An item inside the terminal is an address of a screen that already is: the screen itself, or one of its tabs
  * (`?tab=`), a panel (`?act=`) or a place on it (`#…`). An item outside (`out`) opens in a new tab with an arrow that
- * says so: Futures and Predictions lead to RXN for now, until shelves
- * of their own take their place.
+ * says so: Futures lead to RXN until their own shelf on Phoenix is open. Predictions lead nowhere else:
+ * their item is the Predictions shelf's and stands once that shelf is built — on World
+ * (`docs/research/prediction-providers-2026-11-28/WORLD-CONCEPT.md`).
  *
  * Pure data and pure functions: the tests read it as it is.
  */
 
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
-/** Futures and Predictions on RXN. RXN reads no mark of ours, so the links carry none. */
+/** Futures on RXN until their own shelf is open. RXN reads no mark of ours, so the link carries none. */
 export const RXN_FUTURES = 'https://rxn.gg/trade';
-export const RXN_PREDICTIONS = 'https://rxn.gg/trade?tab=predictions';
 
 /** The bridge: its own page in «Trade». */
 export const BRIDGE_HREF = BRIDGE_PATH;
@@ -105,8 +106,10 @@ export const MENU: readonly MenuGroup[] = [
     items: [
       inner('swap', 'swap', '/swap', true),
       inner('spot', 'market', `${COIN_PATH}/${SOL_MINT}`, true),
-      outer('futures', RXN_FUTURES, true),
-      outer('predict', RXN_PREDICTIONS, true),
+      // Futures on Phoenix stand on their own shelf once its switch is open; until then the link to RXN stays.
+      FUTURES_OPEN ? inner('futures', 'futures', SHELVES.futures.path, true) : outer('futures', RXN_FUTURES, true),
+      // Predictions stand on their own shelf once it is built (World); no link to another site in the meantime.
+      inner('predict', 'predict', SHELVES.predict.path, SHELVES.predict.ready),
       inner('bridge', 'swap', BRIDGE_HREF, true, { gate: 'bridge' }),
     ],
   },

@@ -19,14 +19,25 @@
  * production pair is a named founder input and enters through the environment,
  * never through code, never through a log, never through a commit.
  *
- * The default order is evidence rather than taste, and it was measured while
- * this module was being written: `solana-rpc.publicnode.com` answers
- * `getEpochInfo`, `getBalance` and `getAccountInfo` and refuses
- * `getTokenAccountsByOwner` outright with HTTP 403 `Request blocked`, which is
- * exactly the call a person's own balances depend on;
- * `public.rpc.solanavibestation.com` serves it and rate-limits a burst. Neither
+ * The default order is evidence rather than taste, and it was measured:
+ * `solana-rpc.publicnode.com` answers `getEpochInfo`, `getBalance` and
+ * `getAccountInfo` and refuses `getTokenAccountsByOwner` outright with HTTP 403
+ * `Request blocked`, which is exactly the call a person's own balances depend
+ * on; `api.mainnet-beta.solana.com` serves it and rate-limits a burst. Neither
  * one is sufficient alone, which is the argument for the pair rendered in a
- * single default.
+ * single default. (Until 2026-11-28 the second half was
+ * `public.rpc.solanavibestation.com`; it stopped accepting connections.)
+ *
+ * ## The account-scan reads
+ *
+ * Six methods walk an account index rather than read one account —
+ * {@link ACCOUNT_SCAN_METHODS}. Anza deprecated them in Agave 4.5
+ * (anza-xyz/agave#17045, 2026-11-24) and means to remove them from the
+ * validator in 5.0, after which only providers with an index of their own
+ * serve them. Public nodes refuse most of them already. So a refusal of one of
+ * them is the endpoint's, not the chain's: such a read goes on past the pair to
+ * one more endpoint that serves it ({@link resolveScanEndpoint}), and a node
+ * that answers "method not found" is passed by like one that answered HTTP 403.
  *
  * ## Why the transport is written here
  *
@@ -97,8 +108,12 @@ const PUBLIC_ENDPOINTS: Record<SolanaNetwork, EndpointPair> = {
     primary: "https://solana-rpc.publicnode.com",
     /* A different operator, not a second address of the same one. A fallback
        that shares infrastructure with the primary is a spare tyre bolted to
-       the same axle. */
-    fallback: "https://public.rpc.solanavibestation.com",
+       the same axle. The Solana Foundation's endpoint is rate-limited, which a
+       fallback can live with; it is the one keyless operator that still serves
+       a wallet's token accounts (measured 2026-11-28, Agave 4.4.2), where
+       `public.rpc.solanavibestation.com` — the fallback until then — refused
+       every connection. */
+    fallback: "https://api.mainnet-beta.solana.com",
   },
   devnet: {
     primary: "https://api.devnet.solana.com",
@@ -124,9 +139,51 @@ export const ENV_OVERRIDES: Record<SolanaNetwork, Readonly<Record<SolanaRpcRole,
   },
 };
 
+/**
+ * The reads that walk an account index: deprecated in Agave 4.5 and to leave
+ * the validator in 5.0 (anza-xyz/agave#17045). The wire names — web3.js's
+ * `getParsedTokenAccountsByOwner` and `getParsedProgramAccounts` send these.
+ */
+export const ACCOUNT_SCAN_METHODS: ReadonlySet<string> = new Set([
+  "getProgramAccounts",
+  "getLargestAccounts",
+  "getSupply",
+  "getTokenLargestAccounts",
+  "getTokenAccountsByOwner",
+  "getTokenAccountsByDelegate",
+]);
+
+/**
+ * JSON-RPC errors that are an endpoint declining a method, not the chain
+ * answering one: `-32601` method not found (an Agave 5.0 node asked for a scan,
+ * a node that predates a method) and `-32010` an account key excluded from the
+ * node's secondary index. Re-asking another host can change these, so they move
+ * to the next endpoint like a 403; every other error is an answer.
+ */
+export const ENDPOINT_DECLINED_CODES: ReadonlySet<number> = new Set([-32601, -32010]);
+
+/**
+ * The one endpoint a scan read tries after the pair has declined it, per
+ * network. Public and keyless by the same rule as the pair; a founder points
+ * it at an indexing provider through {@link SCAN_ENV_OVERRIDES} once Agave 5.0
+ * takes these methods off public validators.
+ */
+const PUBLIC_SCAN_ENDPOINTS: Record<SolanaNetwork, string | null> = {
+  mainnet: "https://api.mainnet-beta.solana.com",
+  devnet: null,
+};
+
+export const SCAN_ENV_OVERRIDES: Record<SolanaNetwork, string> = {
+  mainnet: "RYNTRA_SOLANA_RPC_MAINNET_SCAN",
+  devnet: "RYNTRA_SOLANA_RPC_DEVNET_SCAN",
+};
+
+/** What served a read: a half of the pair, or the scan endpoint after it. */
+export type SolanaEndpointRole = SolanaRpcRole | "scan";
+
 /** One resolved endpoint, with where it came from. */
 export type SolanaEndpoint = Readonly<{
-  role: SolanaRpcRole;
+  role: SolanaEndpointRole;
   url: string;
   /** The host alone. A provider URL can carry a key in its path or query. */
   host: string;
@@ -134,9 +191,18 @@ export type SolanaEndpoint = Readonly<{
   fromEnv: boolean;
 }>;
 
+/**
+ * A half of the pair. Evidence that names its provider — a send's review proof, a bridge plan's
+ * `rpc` — names one of these: the scan endpoint serves only {@link ACCOUNT_SCAN_METHODS}, never a
+ * simulation or a status read, and the proofs' formats know only `primary` and `fallback`.
+ */
+export type SolanaPairEndpoint = SolanaEndpoint & Readonly<{ role: SolanaRpcRole }>;
+
+const isPairEndpoint = (endpoint: SolanaEndpoint): endpoint is SolanaPairEndpoint => endpoint.role !== "scan";
+
 /** One attempt against one endpoint, in the order they happened. */
 export type SolanaRpcAttempt = Readonly<{
-  role: SolanaRpcRole;
+  role: SolanaEndpointRole;
   host: string;
   method: string;
   ok: boolean;
@@ -149,8 +215,10 @@ export type SolanaRpcConfig = Readonly<{
   network: SolanaNetwork;
   /** Explicit endpoint wins over env; env wins over the public default. */
   endpoint?: string;
-  /** Explicit fallback. `null` asks for no fallback at all. */
+  /** Explicit fallback. `null` asks for no fallback at all — and so no scan endpoint either. */
   fallbackEndpoint?: string | null;
+  /** Explicit scan endpoint ({@link resolveScanEndpoint}). `null` asks for none. */
+  scanEndpoint?: string | null;
   /** Per-endpoint, not per-request: the pair is tried inside one call. */
   timeoutMs?: number;
   /** Additional attempts after the first failure of the whole pair. */
@@ -163,7 +231,9 @@ export type SolanaRpcHandle = Readonly<{
   network: SolanaNetwork;
   /** The primary URL. Kept for callers that name the configured endpoint. */
   endpoint: string;
-  endpoints: readonly SolanaEndpoint[];
+  endpoints: readonly SolanaPairEndpoint[];
+  /** Asked only for {@link ACCOUNT_SCAN_METHODS}, only after the whole pair declined; never part of the pair. */
+  scanEndpoint: SolanaEndpoint | null;
   rpc: Rpc<SolanaRpcApi>;
   timeoutMs: number;
   retries: number;
@@ -172,6 +242,11 @@ export type SolanaRpcHandle = Readonly<{
   attempts: () => readonly SolanaRpcAttempt[];
   /** The endpoint that answered most recently, or `null` before any read. */
   answered: () => SolanaEndpoint | null;
+  /**
+   * The half of the pair that answered most recently, or `null` before any read of the pair — a scan
+   * endpoint's answer does not count. For evidence that names its provider (`SolanaPairEndpoint`).
+   */
+  answeredPair: () => SolanaPairEndpoint | null;
   /** The host to stamp on evidence: whoever answered, else the primary. */
   host: () => string;
   source: (path: string) => EvidenceSource;
@@ -207,10 +282,10 @@ export function resolveEndpoint(network: SolanaNetwork, explicit?: string): stri
  * the same host again after it refused is a retry wearing a fallback's name,
  * and it would report `DEGRADED` health for a pair that never existed.
  */
-export function resolveEndpoints(network: SolanaNetwork, config?: SolanaRpcConfig): readonly SolanaEndpoint[] {
+export function resolveEndpoints(network: SolanaNetwork, config?: SolanaRpcConfig): readonly SolanaPairEndpoint[] {
   const primaryEnv = fromEnv(ENV_OVERRIDES[network].primary);
   const primaryUrl = config?.endpoint ?? primaryEnv ?? (PUBLIC_ENDPOINTS[network].primary as string);
-  const resolved: SolanaEndpoint[] = [
+  const resolved: SolanaPairEndpoint[] = [
     {
       role: "primary",
       url: primaryUrl,
@@ -233,6 +308,35 @@ export function resolveEndpoints(network: SolanaNetwork, config?: SolanaRpcConfi
     });
   }
   return resolved;
+}
+
+/**
+ * The endpoint an account-scan read tries after the pair — explicit, then env,
+ * then the public default. None when the handle asked for no fallback (an
+ * independent read stays on its one host), and none when it is a host the pair
+ * already has: asking it again would be a retry, not another read path.
+ */
+export function resolveScanEndpoint(
+  network: SolanaNetwork,
+  config: SolanaRpcConfig | undefined,
+  pair: readonly SolanaEndpoint[],
+): SolanaEndpoint | null {
+  if (config?.fallbackEndpoint === null || config?.scanEndpoint === null) return null;
+  const env = fromEnv(SCAN_ENV_OVERRIDES[network]);
+  const url = config?.scanEndpoint ?? env ?? PUBLIC_SCAN_ENDPOINTS[network];
+  if (!url) return null;
+  const host = hostOf(url);
+  if (pair.some((endpoint) => endpoint.host === host)) return null;
+  return { role: "scan", url, host, fromEnv: config?.scanEndpoint === undefined && env !== null };
+}
+
+/** The JSON-RPC error code in a parsed reply, when it carries one. */
+function declinedCodeOf(parsed: unknown): number | null {
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const error = (parsed as { error?: unknown }).error;
+  if (typeof error !== "object" || error === null) return null;
+  const code = Number((error as { code?: unknown }).code);
+  return ENDPOINT_DECLINED_CODES.has(code) ? code : null;
 }
 
 function methodOf(payload: unknown): string {
@@ -284,6 +388,10 @@ export async function readBoundedRpcResponse(response: Response, maxBytes: numbe
  * as HTTP 403. A 2xx carrying a JSON-RPC `error` is an **answer** and is
  * returned; `@solana/kit` turns it into a typed error at the call site, where
  * the caller can tell "no such account" from "the endpoint would not talk".
+ * The one exception is an error in {@link ENDPOINT_DECLINED_CODES} — the
+ * endpoint declining the method rather than answering it — which moves on like
+ * a 403 and is returned as it came only when no endpoint after it answers.
+ * An account-scan read walks the pair and then the scan endpoint.
  */
 /**
  * A failure reason, with the endpoint reduced to its host.
@@ -300,6 +408,7 @@ function redact(failure: unknown, endpoint: SolanaEndpoint): string {
 
 function createPairTransport(args: {
   endpoints: readonly SolanaEndpoint[];
+  scanEndpoint: SolanaEndpoint | null;
   timeoutMs: number;
   maxResponseBytes: number;
   record: (attempt: SolanaRpcAttempt) => void;
@@ -311,8 +420,12 @@ function createPairTransport(args: {
   }): Promise<TResponse> {
     const method = methodOf(config.payload);
     let lastFailure: unknown;
+    /* The last reply that declined the method — returned as it came when nobody after it answers. */
+    let declined: { parsed: TResponse; endpoint: SolanaEndpoint } | null = null;
+    const walk =
+      args.scanEndpoint && ACCOUNT_SCAN_METHODS.has(method) ? [...args.endpoints, args.scanEndpoint] : args.endpoints;
 
-    for (const endpoint of args.endpoints) {
+    for (const endpoint of walk) {
       config.signal?.throwIfAborted();
       const startedAt = Date.now();
       const timeout = AbortSignal.timeout(args.timeoutMs);
@@ -335,6 +448,11 @@ function createPairTransport(args: {
         }
         const raw = await readBoundedRpcResponse(response, args.maxResponseBytes, endpoint.host);
         const parsed = parseJsonWithBigInts(raw) as TResponse;
+        const declinedCode = declinedCodeOf(parsed);
+        if (declinedCode !== null) {
+          declined = { parsed, endpoint };
+          throw new Error(`${endpoint.host} declined ${method} (JSON-RPC ${declinedCode})`);
+        }
         args.record({
           role: endpoint.role,
           host: endpoint.host,
@@ -358,7 +476,11 @@ function createPairTransport(args: {
       }
     }
 
-    const hosts = args.endpoints.map((endpoint) => endpoint.host).join(", ");
+    if (declined) {
+      args.onAnswer(declined.endpoint);
+      return declined.parsed;
+    }
+    const hosts = walk.map((endpoint) => endpoint.host).join(", ");
     throw new Error(
       `No Solana RPC endpoint answered ${method} (${hosts}): ${
         lastFailure instanceof Error ? lastFailure.message : String(lastFailure)
@@ -369,14 +491,17 @@ function createPairTransport(args: {
 
 export function createSolanaRpcHandle(config: SolanaRpcConfig): SolanaRpcHandle {
   const endpoints = resolveEndpoints(config.network, config);
+  const scanEndpoint = resolveScanEndpoint(config.network, config, endpoints);
   const timeoutMs = config.timeoutMs ?? 10_000;
   const maxResponseBytes = config.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   const attempts: SolanaRpcAttempt[] = [];
   let answered: SolanaEndpoint | null = null;
+  let answeredPair: SolanaPairEndpoint | null = null;
 
   const rpc = createSolanaRpcFromTransport(
     createPairTransport({
       endpoints,
+      scanEndpoint,
       timeoutMs,
       maxResponseBytes,
       record: (attempt) => {
@@ -384,6 +509,7 @@ export function createSolanaRpcHandle(config: SolanaRpcConfig): SolanaRpcHandle 
       },
       onAnswer: (endpoint) => {
         answered = endpoint;
+        if (isPairEndpoint(endpoint)) answeredPair = endpoint;
       },
     }),
   );
@@ -394,12 +520,14 @@ export function createSolanaRpcHandle(config: SolanaRpcConfig): SolanaRpcHandle 
     network: config.network,
     endpoint: endpoints[0].url,
     endpoints,
+    scanEndpoint,
     rpc,
     timeoutMs,
     retries: config.retries ?? 1,
     maxResponseBytes,
     attempts: () => attempts,
     answered: () => answered,
+    answeredPair: () => answeredPair,
     host,
     source: (path: string) => ({
       ref: `solana:${config.network}:rpc:${path}`,

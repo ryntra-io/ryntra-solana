@@ -85,7 +85,12 @@ export const PRIORITY_FEE_CEILING_LAMPORTS = 300_000n;
 /** Lamports per signature, Solana's base fee. */
 const SIGNATURE_FEE_LAMPORTS = 5_000;
 
-/** Rent of a plain 165-byte token account — the estimate a Review starts from; the effect firewall proves the exact figure. */
+/**
+ * Rent disclosed for each account the swap opens: a ceiling, not a price — the effect firewall proves the exact figure
+ * from the simulation and, without one, refuses anything above this. A classic account costs 1 488 440 today
+ * (`lib/solana/rent-figures.ts`); this stays at the rent before September 2026, which covers a Token-2022 account up to
+ * 273 bytes — the classic figure would refuse a tokenized stock's 179-byte account.
+ */
 const TOKEN_ACCOUNT_RENT_ESTIMATE = 2_039_280;
 
 /** Solana's packet ceiling for a serialized transaction. */

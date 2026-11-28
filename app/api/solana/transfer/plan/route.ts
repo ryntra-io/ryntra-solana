@@ -255,7 +255,7 @@ export async function POST(request: Request) {
     const simulation = await simulate(built.plan.unsignedWireBase64);
     const preflight = buildNativeSolPreflight({ input, plan: built.plan, simulation });
     const verdict = evaluateNativeSolPolicy({ policy, input, preflight });
-    const answered = handle.answered() ?? handle.endpoints[0];
+    const answered = handle.answeredPair() ?? handle.endpoints[0];
     const provider = { role: answered.role, host: answered.host };
     const canary = await canaryReview(built.plan);
     if (!canary.ok) return failure(503, "CANARY_EVIDENCE_UNAVAILABLE", canary.reason, rate);
@@ -331,7 +331,7 @@ export async function POST(request: Request) {
     passport: passport.passport,
     preflight: preflight.preflight,
   });
-  const answered = handle.answered() ?? handle.endpoints[0];
+  const answered = handle.answeredPair() ?? handle.endpoints[0];
   const provider = { role: answered.role, host: answered.host };
   const canary = await canaryReview(built.plan);
   if (!canary.ok) return failure(503, "CANARY_EVIDENCE_UNAVAILABLE", canary.reason, rate);

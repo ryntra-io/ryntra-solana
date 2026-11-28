@@ -157,3 +157,18 @@ test("a cancel names the order as the engine lists it: a plain one by its number
   assert.equal(cancelBody(OWNER, { symbol: "SOL", cancel: null }), null);
   assert.deepEqual(cancelAllBody(OWNER, "SOL"), { kind: "cancelAll", owner: OWNER, symbol: "SOL" });
 });
+
+/* Margin from the wallet in the order's own signature. */
+test("the question carries the wallet's USDC and keys on it; the open body carries the margin as digits, or none", () => {
+  const plain = ticketQuery(OWNER, SOL, draft({ side: "long", size: { kind: "usd", text: "30" } }), 200n, 5.5);
+  const withWallet = ticketQuery(OWNER, SOL, draft({ side: "long", size: { kind: "usd", text: "30" } }), 200n, 5.5, 25_000_000n);
+  assert.equal(plain.walletUsdc, undefined, "no wallet — the account's own only");
+  assert.equal(withWallet.walletUsdc, "25000000");
+  assert.notEqual(figuresKeyOf(plain), figuresKeyOf(withWallet), "a new wallet balance asks again");
+  assert.equal(ticketQuery(OWNER, SOL, draft({ side: "long", size: { kind: "usd", text: "30" } }), 200n, 5.5, 0n).walletUsdc, undefined);
+  const long = draft({ side: "long", leverage: 5, size: { kind: "usd", text: "30" } });
+  assert.equal(openBody(OWNER, SOL, long, 200n, true, "12340000").deposit, "12340000");
+  assert.equal(openBody(OWNER, SOL, long, 200n, true, null).deposit, undefined);
+  assert.equal(openBody(OWNER, SOL, long, 200n, true, "0").deposit, undefined);
+  assert.equal(openBody(OWNER, SOL, long, 200n, true, "12.3").deposit, undefined, "digits only");
+});

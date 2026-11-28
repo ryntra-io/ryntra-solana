@@ -8,16 +8,18 @@
  * as in SOL-S1), so the network's figure is the protocol's floor and the wallet shows the exact sum before it signs.
  */
 
+import { TOKEN_ACCOUNT_RENT_LAMPORTS as CLASSIC_ACCOUNT_RENT_LAMPORTS } from "../solana/rent-figures.ts";
+
 export type ReviewLang = "en" | "uk";
 
 /** The protocol's base fee for one signature. A wallet may add a priority fee on top; it shows the sum before signing. */
 export const BASE_FEE_LAMPORTS = 5_000n;
 /**
- * The rent of a classic SPL token account (165 bytes): paid once by whoever opens it, and it stays in the account. A
- * Token-2022 account is larger (170 bytes and more with the mint's extensions), so for a mint not known to be classic
- * this is a floor, never a ceiling.
+ * The rent of a classic SPL token account (165 bytes) at today's rent, 1 488 440 lamports: paid once by whoever opens
+ * it, and it stays in the account. A Token-2022 account is larger (170 bytes and more with the mint's extensions), so
+ * for a mint not known to be classic this is a floor, never a ceiling.
  */
-export const TOKEN_ACCOUNT_RENT_LAMPORTS = 2_039_280n;
+export const TOKEN_ACCOUNT_RENT_LAMPORTS = CLASSIC_ACCOUNT_RENT_LAMPORTS;
 
 /** Mints known to be classic SPL tokens with no transfer fee: their new account costs exactly the classic rent. */
 export const CLASSIC_MINTS: ReadonlySet<string> = new Set([

@@ -21,6 +21,7 @@ const PAGES: readonly (readonly [path: string, key: TabKey])[] = [
   ['/private/receipt', 'receipt'],
   ['/private/check', 'check'],
   ['/swap', 'swap'],
+  ['/futures', 'futures'],
   ['/bridge', 'bridge'],
   ['/launch', 'launch'],
   ['/earn', 'earn'],

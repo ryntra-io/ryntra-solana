@@ -8,7 +8,8 @@ import { LANGS } from "../../city/lib/i18n/langs.ts";
 import { partOf, withPart } from "./address.ts";
 import { botsWorking } from "./bots-count.ts";
 import { terminalDestination } from "./home.ts";
-import { BRIDGE_HREF, MARKET_ITEM, MENU, MENU_GROUP_IDS, RXN_FUTURES, RXN_PREDICTIONS, SOL_MINT, isOuter, itemAt, itemHref, menuShown } from "./menu.ts";
+import { BRIDGE_HREF, MARKET_ITEM, MENU, MENU_GROUP_IDS, RXN_FUTURES, SOL_MINT, isOuter, itemAt, itemHref, menuShown } from "./menu.ts";
+import * as MENU_MODULE from "./menu.ts";
 import { MENU_BOOT_SCRIPT, MENU_KEY, MENU_OPEN_ATTR, MENU_SHUT_ATTR, groupOpen, parseChoice, toggledChoice } from "./menu-fold.ts";
 import { KIT_PATH, ownAddresses, REWARDS_PATH, SHELVES, shelfAt } from "./shelves.ts";
 import { PARTNERS_OPEN } from "../rewards/partners.ts";
@@ -16,7 +17,8 @@ import { BOTS } from "../bots/words.ts";
 import { LAUNCH_SCREEN } from "../launch/words.ts";
 import { MENU_WORDS } from "./words.ts";
 
-/* The menu by groups and Futures and Predictions on RXN. */
+/* The menu by groups, Futures on RXN until their shelf
+   and Predictions on their own shelf only — no other site. */
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const read = (path) => readFileSync(join(REPO, path), "utf8");
@@ -43,7 +45,7 @@ test("the groups and their items", () => {
 
 test("an item stands only once its screen is ready: today's menu, and no group without an item", () => {
   assert.deepEqual(ids(menuShown("live", DOORS_OPEN, "stand")), [
-    ["trade", ["swap", "spot", "futures", "predict", "bridge"]],
+    ["trade", SHELVES.predict.ready ? ["swap", "spot", "futures", "predict", "bridge"] : ["swap", "spot", "futures", "bridge"]],
     ["launch", ["launchNew", "launchMine", "launchFresh"]],
     ["bots", ["allBots", "recurring", "grid", "ladder", "copy", "signals", "autopilot"]],
     ["agents", ["aiTrader", "scout", "analyst"]],
@@ -53,7 +55,7 @@ test("an item stands only once its screen is ready: today's menu, and no group w
     ["rewards", PARTNERS_OPEN ? ["points", "invite", "partners"] : ["points", "invite"]],
   ]);
   const shown = new Set(menuShown("live", DOORS_OPEN, "stand").flatMap((group) => group.items.map((item) => item.id)));
-  for (const id of ["keeper", "ownAi", "payouts", "private", "contacts", "autopay", ...(PARTNERS_OPEN ? [] : ["partners"])]) {
+  for (const id of ["keeper", "ownAi", "payouts", "private", "contacts", "autopay", ...(SHELVES.predict.ready ? [] : ["predict"]), ...(PARTNERS_OPEN ? [] : ["partners"])]) {
     assert.equal(shown.has(id), false, `${id} has no screen yet`);
   }
   assert.deepEqual(menuShown("live", DOORS_OPEN, "closed"), [], "with the switch closed nothing of the menu stands");
@@ -74,22 +76,31 @@ test("an engine door that is shut takes its item away, and an empty group with i
   assert.deepEqual(bots(() => false), ["allBots", "grid", "copy", "signals"], "on paper everywhere; the catalogue always");
 });
 
-test("Futures and Predictions lead to RXN, in a new tab, with no mark RXN does not read", () => {
+test("Futures lead to RXN until their own shelf is open, in a new tab, with no mark RXN does not read", () => {
   const trade = MENU.find((group) => group.id === "trade");
   const out = trade.items.filter(isOuter);
-  assert.deepEqual(out.map((item) => [item.id, item.out]), [
-    ["futures", "https://rxn.gg/trade"],
-    ["predict", "https://rxn.gg/trade?tab=predictions"],
-  ]);
+  assert.deepEqual(out.map((item) => [item.id, item.out]), SHELVES.futures.ready ? [] : [["futures", "https://rxn.gg/trade"]]);
+  const futures = trade.items.find((item) => item.id === "futures");
+  if (SHELVES.futures.ready) assert.deepEqual([isOuter(futures), futures.shelf, futures.href], [false, "futures", "/futures"]);
   assert.equal(RXN_FUTURES, "https://rxn.gg/trade");
-  assert.equal(RXN_PREDICTIONS, "https://rxn.gg/trade?tab=predictions");
   for (const item of out) assert.equal(itemHref(item, "live"), item.out);
   const rail = read("terminal/shell/Rail.tsx");
   assert.match(rail, /href=\{item\.out\} target="_blank" rel="noopener noreferrer"/);
   const sheet = read("terminal/shell/SectionsSheet.tsx");
   assert.match(sheet, /href=\{item\.out\} target="_blank" rel="noopener noreferrer"/);
-  assert.equal(SHELVES.futures.ready, false, "the old shelves stay off");
-  assert.equal(SHELVES.predict.ready, false);
+});
+
+test("Predictions are their own shelf's item and never another site's: hidden until the shelf is built", () => {
+  const predict = MENU.find((group) => group.id === "trade").items.find((item) => item.id === "predict");
+  assert.deepEqual([isOuter(predict), predict.shelf, predict.href, predict.ready], [false, "predict", SHELVES.predict.path, SHELVES.predict.ready]);
+  assert.equal(SHELVES.predict.path, "/predictions");
+  assert.equal("RXN_PREDICTIONS" in MENU_MODULE, false, "no link to RXN's predictions is left");
+  for (const group of MENU) for (const item of group.items) if (isOuter(item)) assert.doesNotMatch(item.out, /predictions/, `${item.id} leads to no predictions elsewhere`);
+  const shown = menuShown("live", DOORS_OPEN, "stand").flatMap((group) => group.items.map((item) => item.id));
+  assert.equal(shown.includes("predict"), SHELVES.predict.ready, "the item stands exactly when its shelf does");
+  // The kit's preview draws every ready item whatever its shelf: a built Predictions item comes back in its own place.
+  const built = menuShown("preview", DOORS_OPEN, "stand", MENU.map((group) => ({ ...group, items: group.items.map((item) => (item.id === "predict" ? { ...item, ready: true } : item)) })));
+  assert.deepEqual(built.find((group) => group.id === "trade").items.map((item) => item.id).slice(0, 4), ["swap", "spot", "futures", "predict"], "turning it on brings the item back after Futures");
 });
 
 test("every item inside the terminal leads to a page that is", () => {

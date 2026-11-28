@@ -40,6 +40,22 @@ const isObject = (value: unknown): value is Json => typeof value === "object" &&
 const QUOTE_LOTS_PER_USD = 1_000_000;
 /** The share of the free margin the most leaves untouched: a price that moves between the ticket and the chain. */
 export const MARGIN_ROOM_BPS = 100n;
+/** Room on the margin an order brings from the wallet: the price may move and the size be counted again before the signature. */
+export const DEPOSIT_ROOM_BPS = 600n;
+/** And ten cents more, so a few lots or a fee rounded up do not leave it a cent short. */
+export const DEPOSIT_PAD_MICRO = 100_000n;
+/** A deposit's least, as every collateral move: a dollar. */
+const DEPOSIT_MIN_MICRO = 1_000_000n;
+/** The empty cross account of a wallet Phoenix has no state for yet: what a first deposit stands on. */
+const EMPTY_SUBACCOUNT: SubaccountMarginInputs = { subaccountIndex: 0, collateralBalanceQuoteLots: "0", markets: [] };
+
+/** The margin to bring for `need` (quote lots, micro-dollars): with its room, a dollar at least, whole cents. */
+export function depositFor(need: bigint): bigint {
+  if (need <= 0n) return 0n;
+  const roomed = (need * (10_000n + DEPOSIT_ROOM_BPS) + 9_999n) / 10_000n + DEPOSIT_PAD_MICRO;
+  const cents = ((roomed + 9_999n) / 10_000n) * 10_000n;
+  return cents < DEPOSIT_MIN_MICRO ? DEPOSIT_MIN_MICRO : cents;
+}
 
 const usd = (quoteLots: bigint | string): number => Number(BigInt(quoteLots)) / QUOTE_LOTS_PER_USD;
 
@@ -182,6 +198,11 @@ export type TicketDraft = Readonly<{
   feeRate: number;
   /** Where the page's book fills a market order now, ticks; the mark without it. */
   fillTicks?: bigint | null;
+  /**
+   * USDC the wallet holds (micro) and may bring as margin in the order's own signature: the most counts it, and
+   * an order the account alone does not carry is carried by a deposit from it. Null or absent — the account's own only.
+   */
+  walletMicro?: bigint | null;
 }>;
 
 export type TicketLiquidation = Readonly<{ kind: "price"; priceUsd: number }> | Readonly<{ kind: "none" }> | Readonly<{ kind: "unknown" }>;
@@ -210,8 +231,14 @@ export type TicketMargin = Readonly<{
     marginUsd: number;
     marginAtLeverageUsd: number;
     feesUsd: number;
-    /** Whether the free collateral carries the order with its fees (a cut always is). */
+    /** Whether the free collateral carries the order with its fees (a cut always is) — with `depositMicro` from the wallet when one is named. */
     carried: boolean;
+    /**
+     * The margin the order brings from the wallet, micro-dollars as digits: what the free collateral lacks for
+     * it and its fees, with room for the price to move, a dollar at least, never more than the wallet holds. Null — the
+     * account carries it alone, or the wallet cannot.
+     */
+    depositMicro: string | null;
     liquidation: TicketLiquidation;
     /** The account after the order fills, by the calculator. */
     after: MarginHealth | null;
@@ -244,7 +271,8 @@ const worstTicks = (ticks: bigint, side: "long" | "short", bps: number): bigint 
  * it takes, its fees, whether the collateral carries it, the account after and the estimated liquidation price.
  * Null when the market is not one the calculator can count (no mark, no tiers).
  */
-export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[]; account: MarginAccount | null; draft: TicketDraft }>): TicketMargin | null {
+/** `stateless` — Phoenix has no state for the wallet at all (not an unreadable one): its first order stands on an empty account. */
+export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[]; account: MarginAccount | null; draft: TicketDraft; stateless?: boolean }>): TicketMargin | null {
   const { draft } = input;
   const target = input.markets.find((market) => symbolKey(market.symbol) === symbolKey(draft.symbol));
   if (!target || target.isolatedOnly) return null;
@@ -261,8 +289,10 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
   const quotePerLot = priceTicks * params.tickSize;
   const feeOf = (lots: bigint): bigint => BigInt(Math.ceil(Number(lots * quotePerLot) * Math.max(0, draft.feeRate)));
 
-  if (!input.account) return { symbol, account: null, maxLots: null, order: null, markUsd };
-  const { subaccount, spotUnvalued } = input.account;
+  const wallet = draft.walletMicro && draft.walletMicro > 0n ? draft.walletMicro : 0n;
+  /* No state yet: the wallet's USDC may still carry a first order, on an empty account. */
+  if (!input.account && (wallet === 0n || input.stateless !== true)) return { symbol, account: null, maxLots: null, order: null, markUsd };
+  const { subaccount, spotUnvalued } = input.account ?? { subaccount: EMPTY_SUBACCOUNT, spotUnvalued: false };
   let before: ReturnType<typeof computeSubaccountMarginFromInputs>;
   try {
     before = computeSubaccountMarginFromInputs(subaccount, markets);
@@ -277,7 +307,9 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
   /* The most: the calculator's largest size whose margin at the picked leverage fits the free margin less a per cent of
      room and the order's own fees — sized once, then again with those fees out (smaller, so its fees are smaller still). */
   let maxLots: bigint | null = null;
-  const room = available > 0n ? (available * (10_000n - MARGIN_ROOM_BPS)) / 10_000n : 0n;
+  /* The most counts what the wallet may bring as well: one signature carries both. */
+  const free = (available > 0n ? available : 0n) + wallet;
+  const room = free > 0n ? (free * (10_000n - MARGIN_ROOM_BPS)) / 10_000n : 0n;
   const topLeverage = params.leverageTiers.reduce((most, tier) => (tier.maxLeverage > most ? tier.maxLeverage : most), 1n);
   const ceiling = quotePerLot > 0n ? (room * topLeverage) / quotePerLot + 1n : 0n;
   const most = (free: bigint): bigint =>
@@ -309,9 +341,18 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
       const fees = draft.type === "market" ? feeOf(draft.sizeLots) : 0n;
       const signed = draft.side === "long" ? draft.sizeLots : -draft.sizeLots;
       const reduces = held !== 0n && (held > 0n) !== (signed > 0n) && (signed < 0n ? -signed : signed) <= (held < 0n ? -held : held);
+      /* What the free collateral lacks for the order at the leverage picked, with its fees — the margin the ticket shows —
+         brought from the wallet when it holds enough, and a dollar at least (every deposit's least). */
+      const atLeverage = BigInt(requirement.marginRequirementQuoteLots);
+      const need = draft.reduceOnly || reduces ? 0n : atLeverage + fees - available;
+      const wanted = depositFor(need);
+      const brought = wanted <= wallet ? wanted : wallet;
+      const deposit = need > 0n && wallet >= need && brought >= DEPOSIT_MIN_MICRO ? brought : 0n;
+      const standing: SubaccountMarginInputs = deposit > 0n ? { ...subaccount, collateralBalanceQuoteLots: (BigInt(subaccount.collateralBalanceQuoteLots) + deposit).toString() } : subaccount;
       /* A limit rests: its position is counted as filled at its price; a market order at the book's fill, else the mark. */
       const fillTicks = draft.type === "limit" && draft.limitTicks !== null ? draft.limitTicks : draft.fillTicks && draft.fillTicks > 0n ? draft.fillTicks : markTicks;
-      const fill = simulatePositionFillFromInputs({ subaccount, symbol, side: sdkSide, baseLots: draft.sizeLots.toString(), priceTicks: fillTicks.toString(), feeQuoteLots: fees.toString(), marginMode: "cross" }, markets);
+      /* The account after the fill stands on the margin brought along: its liquidation is the one the person will have. */
+      const fill = simulatePositionFillFromInputs({ subaccount: standing, symbol, side: sdkSide, baseLots: draft.sizeLots.toString(), priceTicks: fillTicks.toString(), feeQuoteLots: fees.toString(), marginMode: "cross" }, markets);
       const after = held + signed;
       const liquidationUsd = fill.liquidationPrice?.liquidationPriceUsd ?? null;
       const liquidation: TicketLiquidation =
@@ -329,7 +370,9 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
         marginUsd: usd(protocol),
         marginAtLeverageUsd: usd(requirement.marginRequirementQuoteLots),
         feesUsd: usd(fees),
-        carried: draft.reduceOnly || reduces || protocol + fees <= (available > 0n ? available : 0n),
+        /* Phoenix takes the order where the free collateral, with what the wallet brings, holds its own margin and fees. */
+        carried: draft.reduceOnly || reduces || protocol + fees <= (available > 0n ? available : 0n) + deposit,
+        depositMicro: deposit > 0n ? deposit.toString() : null,
         liquidation,
         after: healthOf(fill.margin.margin),
       };

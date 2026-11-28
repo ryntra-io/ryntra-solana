@@ -27,7 +27,7 @@ export type History =
 
 /** An order as the review route takes it: lots and ticks as digits, never a float. */
 export type OrderBody =
-  | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; format?: 'v1' }>
+  | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; deposit?: string; format?: 'v1' }>
   | Readonly<{ kind: 'reduce'; owner: string; symbol: string; size: string; close?: boolean; slippageBps?: number; format?: 'v1' }>
   | Readonly<{ kind: 'protect'; owner: string; symbol: string; tp: string | null; sl: string | null; format?: 'v1' }>
   | Readonly<{ kind: 'cancel'; owner: string; symbol: string; order: string; format?: 'v1' }>
@@ -50,6 +50,8 @@ export type TicketQuery = Readonly<{
   sizeLots: string | null;
   limitTicks: string | null;
   reduceOnly: boolean;
+  /** The wallet's USDC (micro) the order may bring as margin in its own signature; absent — the account's own only. */
+  walletUsdc?: string | null;
 }>;
 
 export type OrderSignatureState = Readonly<{ signature: string; state: OrderRelayState; reason: string | null; fills?: readonly PerpFill[] | null }>;
@@ -120,6 +122,7 @@ export function ticketUrl(query: TicketQuery): string {
   if (query.sizeLots) params.set('size', query.sizeLots);
   if (query.limitTicks) params.set('price', query.limitTicks);
   if (query.reduceOnly) params.set('reduceOnly', '1');
+  if (query.walletUsdc) params.set('walletUsdc', query.walletUsdc);
   return `${BASE}/ticket?${params.toString()}`;
 }
 

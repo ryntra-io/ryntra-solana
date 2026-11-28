@@ -278,7 +278,7 @@ export async function POST(request: Request) {
         unitsConsumed: null,
       };
     }
-    const answered = solanaHandle.answered() ?? solanaHandle.endpoints[0];
+    const answered = solanaHandle.answeredPair() ?? solanaHandle.endpoints[0];
     rpc = { role: answered.role, host: answered.host };
     canaryDestination = `${lane.destination.chainRef}:${input.destinationRecipient}`;
   }

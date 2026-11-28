@@ -69,10 +69,11 @@ test("the status the window says: the engine's, and «on its way» for a payment
 
 test("the costs before the wallet: the network's floor, no Ryntra fee, a coin's account — exact for USDC, a floor for others", () => {
   assert.equal(sol(5_000n), "0.000005");
-  assert.equal(sol(2_039_280n), "0.00203928");
+  assert.equal(sol(1_488_440n), "0.00148844");
   assert.equal(sol(1_000_000_000n), "1");
-  assert.deepEqual(costsOf({ mint: null }), { networkSol: "0.000005", opensAccount: false, classic: false, accountSol: "0.00203928" });
-  assert.deepEqual(costsOf({ mint: USDC }), { networkSol: "0.000005", opensAccount: true, classic: true, accountSol: "0.00203928" });
+  /* A classic account's rent at today's rent (5,080 lamports per byte-year): 0.00148844 SOL, not the 0.00203928 of the rent before September 2026. */
+  assert.deepEqual(costsOf({ mint: null }), { networkSol: "0.000005", opensAccount: false, classic: false, accountSol: "0.00148844" });
+  assert.deepEqual(costsOf({ mint: USDC }), { networkSol: "0.000005", opensAccount: true, classic: true, accountSol: "0.00148844" });
   assert.equal(costsOf({ mint: PYUSD }).classic, false, "a Token-2022 coin's account is larger and it may keep a fee");
 });
 

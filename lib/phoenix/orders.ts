@@ -41,7 +41,7 @@ import { PublicKey, Transaction } from "@solana/web3.js";
 import { LIGHTHOUSE_PROGRAM } from "../solana/limits/model.ts";
 import { legacyView, type TxView } from "../solana/v1-tx.ts";
 
-import { PHOENIX_PROGRAM, traderAccountOf } from "./collateral.ts";
+import { MAX_COLLATERAL_MICRO, MIN_COLLATERAL_MICRO, PHOENIX_PROGRAM, traderAccountOf } from "./collateral.ts";
 import { DEFAULT_PERP_SLIPPAGE_BPS, MAX_PERP_SLIPPAGE_BPS, MIN_PERP_SLIPPAGE_BPS, STOP_SLIPPAGE_BPS, tifAllowed, tifOf, tifMakerOnly, tifTakesPart, type PerpOrderKind, type PerpOrderType, type PerpSide, type PerpTif } from "./orders-model.ts";
 
 export * from "./orders-model.ts";
@@ -124,7 +124,20 @@ const MAX_U64 = 18_446_744_073_709_551_615n;
 
 type Base = Readonly<{ owner: string; symbol: string; format?: "v1" }>;
 export type OrderRequest =
-  | (Base & Readonly<{ kind: "open"; side: PerpSide; type: PerpOrderType; tif: PerpTif; sizeLots: bigint; priceTicks: bigint | null; slippageBps: number; tpTicks: bigint | null; slTicks: bigint | null }>)
+  | (Base &
+      Readonly<{
+        kind: "open";
+        side: PerpSide;
+        type: PerpOrderType;
+        tif: PerpTif;
+        sizeLots: bigint;
+        priceTicks: bigint | null;
+        slippageBps: number;
+        tpTicks: bigint | null;
+        slTicks: bigint | null;
+        /** USDC (micro) brought from the wallet as margin in the same transaction; 0 — none. */
+        depositMicro: bigint;
+      }>)
   | (Base & Readonly<{ kind: "reduce"; sizeLots: bigint; close: boolean; slippageBps: number }>)
   | (Base & Readonly<{ kind: "protect"; tpTicks: bigint | null; slTicks: bigint | null }>)
   | (Base & Readonly<{ kind: "cancel"; orderSequenceNumber: bigint }>)
@@ -169,7 +182,10 @@ export function parseOrderRequest(body: unknown): OrderRequest | null {
     if (tpTicks === undefined || slTicks === undefined) return null;
     /* A limit rests: its TP/SL waits for the fill and is set on the position after it, never sent with it. */
     if (type === "limit" && (tpTicks !== null || slTicks !== null)) return null;
-    return { ...base, kind, side, type, tif, sizeLots, priceTicks, slippageBps: slippageBps ?? 0, tpTicks, slTicks };
+    /* Margin from the wallet in the same signature: a dollar at least, as every deposit. */
+    const depositMicro = raw.deposit === undefined || raw.deposit === null ? 0n : digits(raw.deposit);
+    if (depositMicro === null || (depositMicro > 0n && (depositMicro < MIN_COLLATERAL_MICRO || depositMicro > MAX_COLLATERAL_MICRO))) return null;
+    return { ...base, kind, side, type, tif, sizeLots, priceTicks, slippageBps: slippageBps ?? 0, tpTicks, slTicks, depositMicro };
   }
   if (kind === "reduce") {
     const close = raw.close === true;
@@ -521,7 +537,8 @@ export { LIGHTHOUSE_PROGRAM };
 export const TICKET_KEY_ENV = "BETA_TOKEN_SECRET";
 const PURPOSE = "phoenix.orders.v1";
 
-export type OrderTicket = Readonly<{ v: 1; owner: string; kind: PerpOrderKind; symbol: string; notionalMicro: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
+/** `depositMicro` — the margin the same transaction brings from the wallet: the collateral's gate is asked for it at the relay too. */
+export type OrderTicket = Readonly<{ v: 1; owner: string; kind: PerpOrderKind; symbol: string; notionalMicro: string; depositMicro?: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
 
 function secretOf(env: Env): string | null {
   const value = env[TICKET_KEY_ENV];
@@ -569,6 +586,7 @@ export function readOrderTicket(value: unknown, env: Env, now = Date.now()): Ord
     !SYMBOL.test(parsed.symbol) ||
     typeof parsed.notionalMicro !== "string" ||
     !/^\d{1,24}$/.test(parsed.notionalMicro) ||
+    (parsed.depositMicro !== undefined && (typeof parsed.depositMicro !== "string" || !/^\d{1,24}$/.test(parsed.depositMicro))) ||
     !Array.isArray(parsed.messages) ||
     parsed.messages.length !== 1 ||
     !parsed.messages.every((digest) => typeof digest === "string" && /^[0-9a-f]{64}$/.test(digest)) ||

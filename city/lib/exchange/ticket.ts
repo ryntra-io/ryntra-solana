@@ -191,7 +191,7 @@ export function draftIssue(draft: Draft, market: FuturesMarket, sizeLots: bigint
 }
 
 /** The ticket's question to the engine's margin calculator; null without a wallet, a side or the market's units. */
-export function ticketQuery(owner: string | null, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, feeBps: number): TicketQuery | null {
+export function ticketQuery(owner: string | null, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, feeBps: number, walletMicro: bigint | null = null): TicketQuery | null {
   const units = unitsOf(market);
   if (!owner || !units || draft.side === null) return null;
   const limit = limitTicksOf(draft, units);
@@ -207,11 +207,12 @@ export function ticketQuery(owner: string | null, market: FuturesMarket, draft: 
     sizeLots: sizeLots === null ? null : sizeLots.toString(),
     limitTicks: limit === null ? null : limit.toString(),
     reduceOnly: false,
+    ...(walletMicro !== null && walletMicro > 0n ? { walletUsdc: walletMicro.toString() } : {}),
   };
 }
 
 /** The same question without its size: what the engine's most is keyed by. */
-export const maxKeyOf = (query: TicketQuery): string => [query.wallet, query.symbol, query.side, query.type, query.leverage, query.limitTicks ?? '', query.feeBps].join('|');
+export const maxKeyOf = (query: TicketQuery): string => [query.wallet, query.symbol, query.side, query.type, query.leverage, query.limitTicks ?? '', query.feeBps, query.walletUsdc ?? ''].join('|');
 export const figuresKeyOf = (query: TicketQuery): string => `${maxKeyOf(query)}|${query.sizeLots ?? ''}`;
 
 /** The fee rate the engine's estimate takes out of the collateral: Phoenix's taker rate and Ryntra's builder bps. */
@@ -224,7 +225,8 @@ export function feeBpsOf(market: Pick<FuturesMarket, 'takerRate'>, builderBps: n
 export const formatOf = (v1: boolean): Readonly<{ format?: 'v1' }> => (v1 ? { format: 'v1' } : {});
 
 /** The open order as the review route takes it; null while the draft has an issue. */
-export function openBody(owner: string, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, v1 = false): OrderBody | null {
+/** `depositMicro` — margin brought from the wallet in the same signature, digits; null — none. */
+export function openBody(owner: string, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, v1 = false, depositMicro: string | null = null): OrderBody | null {
   const units = unitsOf(market);
   if (!units || draftIssue(draft, market, sizeLots) !== null || draft.side === null || sizeLots === null) return null;
   const legs = draft.type === 'market' && draft.tpsl ? legTicksOf(draft.side, draft.tp, draft.sl, units) : { tp: null, sl: null };
@@ -240,6 +242,7 @@ export function openBody(owner: string, market: FuturesMarket, draft: Draft, siz
     ...(draft.type === 'limit' && limit !== null ? { price: limit.toString() } : { slippageBps: draft.slippageBps }),
     ...(legs.tp !== null ? { tp: legs.tp.toString() } : {}),
     ...(legs.sl !== null ? { sl: legs.sl.toString() } : {}),
+    ...(depositMicro !== null && /^\d+$/.test(depositMicro) && BigInt(depositMicro) > 0n ? { deposit: depositMicro } : {}),
     ...formatOf(v1),
   };
 }

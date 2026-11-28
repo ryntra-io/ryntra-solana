@@ -48,6 +48,7 @@ const SCREENS = {
   "terminal/money/private/ReceiptScreen.tsx": "form",
   "terminal/market/MarketScreen.tsx": "list",
   "terminal/coin/CoinScreen.tsx": "chart",
+  "terminal/futures/FuturesScreen.tsx": "chart",
   "terminal/pool/ProScreen.tsx": "list",
   "terminal/pool/PoolScreen.tsx": "chart",
   "terminal/watch/WatchScreen.tsx": "cabinet",
@@ -165,7 +166,7 @@ function drawn(path, seen = new Set()) {
 test("a screen that draws the price chart is a terminal with a chart — a desk; a form never draws it", () => {
   const wrong = [];
   for (const [path, category] of Object.entries(SCREENS)) {
-    const charts = [...drawn(path)].some((file) => file === "terminal/coin/CoinChart.tsx");
+    const charts = [...drawn(path)].some((file) => file === "terminal/coin/CoinChart.tsx" || file === "terminal/futures/FuturesChart.tsx");
     if (charts && category !== "chart") wrong.push(`${path}: draws the price chart in a «${category}» — a chart's screen is a desk`);
     if (!charts && category === "chart") wrong.push(`${path}: a «chart» screen with no chart`);
   }

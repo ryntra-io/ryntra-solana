@@ -2,7 +2,7 @@ import { liquidationDistancePercent, readSubaccounts, type PhoenixMarginWire } f
 import { symbolKey, unrealisedPnl, type FuturesAccount, type FuturesMarket, type FuturesOrder, type FuturesSide } from '../../../lib/phoenix/market-data.ts';
 import { guardianView, type GuardianView } from '../../../lib/phoenix/risk-guardian.ts';
 import { wordsNow } from '../i18n/dict.ts';
-import { EXCHANGE_EXIT } from './flag.ts';
+import { closingOnlyNow } from './flag.ts';
 import { liveTable } from './live.ts';
 import { EX_ACCOUNT, EX_HEALTH } from './words.ts';
 
@@ -43,7 +43,7 @@ export type AccountRead = Readonly<{ status: 'idle' | 'loading' | 'ready' | 'fai
  * The account's kind. With the Exchange in `exit` (decision 86: futures have gone to RXN) an account that could open is
  * read as closing only: from the city it cuts, closes, cancels and withdraws, and opens nothing.
  */
-export function accountKind(connected: boolean, read: AccountRead, exit: boolean = EXCHANGE_EXIT): AccountKind {
+export function accountKind(connected: boolean, read: AccountRead, exit: boolean = closingOnlyNow()): AccountKind {
   const kind = phoenixKind(connected, read);
   return exit && opensFrom(kind) ? 'reduceOnly' : kind;
 }

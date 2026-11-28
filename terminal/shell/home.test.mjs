@@ -70,8 +70,10 @@ test("open: every old address leads to a section in one hop, never back to the c
   assert.ok(open.r.some((row) => row.source === CITY_PATH && row.has && row.destination === `https://ryntra.io${CITY_PATH}`), "the app host's /city opens the city");
   // A coin named in the query of an old address: its screen.
   assert.ok(open.r.some((row) => row.source === "/app/spot" && row.destination === "/coin/:mint"));
-  // Futures and Predictions have no shelf yet: their addresses keep opening the city's windows, never a 404.
-  for (const source of ["/futures", "/perps", "/exchange", "/app/perps/:path*"]) assert.equal(at(source), SHELVES.futures.ready ? "/futures" : "/city?open=exchange", source);
+  // Futures stand on their own shelf behind its switch: the old addresses lead there, `/futures` is the shelf's
+  // own. Predictions have no shelf yet. Closed, the addresses keep opening the city's windows, never a 404.
+  for (const source of ["/perps", "/exchange", "/app/perps/:path*"]) assert.equal(at(source), SHELVES.futures.ready ? "/futures" : "/city?open=exchange", source);
+  assert.equal(at("/futures"), SHELVES.futures.ready ? undefined : "/city?open=exchange", "the shelf answers at its own address");
   for (const source of ["/predictions", "/oracle", "/predict/:path*"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle", source);
   assert.equal(at("/predict/:eventId"), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle&market=:eventId");
   assert.ok(!rows.some((row) => row.source === "/rewards"), "«Rewards» answers at its own address: the city's row gives way");

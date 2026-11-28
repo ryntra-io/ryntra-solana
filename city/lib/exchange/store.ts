@@ -8,7 +8,7 @@ import { walletSignsV1 } from '../../../lib/solana/wallet.client.ts';
 import { citySigner } from '../app-bridge/route.ts';
 import { wordsNow } from '../i18n/dict.ts';
 import type { AccountRead } from './account.ts';
-import { EXCHANGE_EXIT } from './flag.ts';
+import { closingOnlyNow, walletMarginNow } from './flag.ts';
 import {
   createExchangeEngine,
   type CollateralBody,
@@ -229,14 +229,21 @@ export type TicketView = Readonly<{
 }>;
 
 /** The ticket as it stands now, and the engine's figures only when they answer this very question. */
-export function ticketView(st: Pick<Store, 'symbol' | 'markets' | 'owner' | 'draft' | 'figures' | 'maxFor' | 'orderStates'>): TicketView {
+/** The wallet's USDC the order may bring as margin: where the screen asks for it and the deposit gate is open. */
+export function walletMicroOf(states: CollateralStates | null | undefined): bigint | null {
+  if (!walletMarginNow() || !states?.deposit || !states.walletUsdc || !/^\d+$/.test(states.walletUsdc)) return null;
+  return BigInt(states.walletUsdc);
+}
+
+export function ticketView(st: Pick<Store, 'symbol' | 'markets' | 'owner' | 'draft' | 'figures' | 'maxFor' | 'orderStates'> & Partial<Pick<Store, 'collateralStates'>>): TicketView {
   const market = currentMarket(st);
   if (!market) return { market: null, lots: null, query: null, figures: null, maxLots: null, issue: null };
   const fee = feeBpsOf(market, st.orderStates?.builderBps);
-  const base = ticketQuery(st.owner, market, st.draft, null, fee);
+  const wallet = walletMicroOf(st.collateralStates);
+  const base = ticketQuery(st.owner, market, st.draft, null, fee, wallet);
   const maxLots = base && st.maxFor?.key === maxKeyOf(base) ? st.maxFor.maxLots : null;
   const lots = sizeLotsOf(st.draft, market, maxLots);
-  const query = ticketQuery(st.owner, market, st.draft, lots, fee);
+  const query = ticketQuery(st.owner, market, st.draft, lots, fee, wallet);
   const figures = query && st.figures?.key === figuresKeyOf(query) ? st.figures.value : null;
   return { market, lots, query, figures, maxLots, issue: draftIssue(st.draft, market, lots) };
 }
@@ -511,7 +518,7 @@ export const useExchange = create<Store>((set, get) => ({
     const st = get();
     if (BUSY.has(st.phase)) return;
     // Closing out (decision 86): nothing new opens from the city, whatever asks.
-    if (EXCHANGE_EXIT && intent.kind === 'open') return;
+    if (closingOnlyNow() && intent.kind === 'open') return;
     let body: OrderBody | null = given ?? null;
     if (!body && intent.kind === 'open') {
       const view = ticketView(st);
@@ -530,7 +537,7 @@ export const useExchange = create<Store>((set, get) => ({
   reviewCollateral: async (connection) => {
     const st = get();
     const form = st.collateralForm;
-    if (!form || BUSY.has(st.phase) || (EXCHANGE_EXIT && form.action === 'deposit')) return;
+    if (!form || BUSY.has(st.phase) || (closingOnlyNow() && form.action === 'deposit')) return;
     const withdrawable = st.account.value?.margin?.withdrawableMicro;
     const check = collateralCheck(form, st.collateralStates, typeof withdrawable === 'string' && /^\d+$/.test(withdrawable) ? BigInt(withdrawable) : null);
     if (check.amount === null || check.issue) return;
@@ -639,7 +646,7 @@ export const useExchange = create<Store>((set, get) => ({
   },
 
   openCollateral: (action) => {
-    if (BUSY.has(get().phase) || (EXCHANGE_EXIT && action === 'deposit')) return;
+    if (BUSY.has(get().phase) || (closingOnlyNow() && action === 'deposit')) return;
     set({ collateralForm: action ? { action, text: '' } : null, pending: get().pending?.kind === 'collateral' ? null : get().pending, notice: null });
   },
   setCollateralText: (text) => {

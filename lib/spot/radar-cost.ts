@@ -32,7 +32,12 @@ import { additionalJupiterFeeBps, type RyntraServiceFee } from "../swap/service-
 export const LAMPORTS_PER_SOL = 1_000_000_000;
 /** The highest priority fee a `/build` swap is assembled with (`PRIORITY_FEE_CEILING_LAMPORTS`, `lib/solana/jupiter-build.ts`). */
 export const PRIORITY_CEILING_LAMPORTS = 300_000;
-/** The rent of a plain 165-byte token account, the estimate a Review starts from (`lib/solana/jupiter-build.ts`). */
+/**
+ * The deposit a Review starts from when the quote has not sized it (`lib/solana/jupiter-build.ts`), and the rent a
+ * «max» keeps back: a ceiling, not a price. A classic account costs 1 488 440 today (`lib/solana/rent-figures.ts`);
+ * this stays at the rent before September 2026 because it covers a Token-2022 account up to 273 bytes, where the
+ * classic figure would come up short of a tokenized stock's 179-byte account.
+ */
 export const TOKEN_ACCOUNT_RENT_LAMPORTS = 2_039_280;
 /** Solana's base fee per signature. */
 export const SIGNATURE_LAMPORTS = 5_000;

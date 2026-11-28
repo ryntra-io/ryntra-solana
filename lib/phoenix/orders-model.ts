@@ -298,6 +298,8 @@ export type OrderReview = Readonly<{
   indexUsd: number | null;
   slippageBps: number | null;
   notionalUsd: number | null;
+  /** USDC the same transaction brings from the wallet as margin, dollars; null — none. */
+  depositUsd?: number | null;
   /** The account's margin before the order, Phoenix's view; null for a cancel. */
   before: Readonly<{ collateralUsd: number | null; accountValueUsd: number | null; liquidationUsd: number | null; positionUnits: string; initialMarginUsd: number | null }> | null;
   after: PerpAfter | null;

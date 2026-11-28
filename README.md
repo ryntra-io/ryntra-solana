@@ -209,7 +209,7 @@ yours stops it.
 | [`supabase/`](supabase) | The database schema, migration by migration |
 | [`public/`](public) | Static assets and these pictures |
 
-8,718 files, each test beside the code it tests. Every update of this repository is one commit named for what
+8,751 files, each test beside the code it tests. Every update of this repository is one commit named for what
 shipped; the latest is from 2026-11-28.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · Jupiter · Meteora DLMM Pro, DLMM, DBC and

@@ -1,5 +1,6 @@
 import { MONEY_OPEN } from '../../city/lib/money/flag.ts';
 import { TERMINAL_MODE, terminalOpen, type TerminalMode } from './flag.ts';
+import { FUTURES_OPEN } from '../futures/flag.ts';
 
 /**
  * The terminal's shelves — its sections — with their addresses, in the rail's order.
@@ -13,7 +14,7 @@ import { TERMINAL_MODE, terminalOpen, type TerminalMode } from './flag.ts';
  * (`app/(terminal)/layout.tsx`), so moving between shelves is a navigation inside the page, and the browser's Back walks
  * the same history.
  *
- * Pure data and pure functions, no imports but the switches (the terminal's, and money's for the bridge): the build's config reads this file before anything is
+ * Pure data and pure functions, no imports but the switches (the terminal's, money's for the bridge, the futures'): the build's config reads this file before anything is
  * compiled (`next.config.ts`: a shelf that is on takes its own short address back from the city).
  */
 
@@ -72,7 +73,8 @@ export const SHELVES: Shelves = {
   },
   futures: {
     path: '/futures',
-    ready: false,
+    // Phoenix's perpetuals on the city Exchange's working logic, behind their own switch.
+    ready: FUTURES_OPEN,
   },
   predict: {
     path: '/predictions',

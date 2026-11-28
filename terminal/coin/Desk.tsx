@@ -15,7 +15,7 @@ import k from './desk.module.css';
  * bottom panel to a strip, and the browser keeps it all. A desk too narrow for the column keeps the chart and the
  * ticket: the column's tabs then stand in the bottom panel (`wide` tells the screen).
  */
-export function Desk({ chart, tape, ticket, bottom, tapeLabel, bottomLabel, onWide }: { chart: ReactNode; tape: ReactNode; ticket: ReactNode; bottom: ReactNode; tapeLabel: string; bottomLabel: string; onWide?: (wide: boolean) => void }) {
+export function Desk({ chart, tape, ticket, bottom, tapeLabel, bottomLabel, onWide, head = 'two' }: { chart: ReactNode; tape: ReactNode; ticket: ReactNode; bottom: ReactNode; tapeLabel: string; bottomLabel: string; onWide?: (wide: boolean) => void; head?: 'one' | 'two' }) {
   const d = useWords(DESK);
   const memory = useDesk((st) => st.memory);
   const box = useRef<HTMLDivElement>(null);
@@ -110,7 +110,7 @@ export function Desk({ chart, tape, ticket, bottom, tapeLabel, bottomLabel, onWi
   const bottomFolded = memory.folded.bottom;
 
   return (
-    <div ref={box} className={k.desk} style={style} data-wide={wide ? '' : undefined} data-dragging={live ? live.part : undefined}>
+    <div ref={box} className={k.desk} style={style} data-head={head === 'one' ? 'one' : undefined} data-wide={wide ? '' : undefined} data-dragging={live ? live.part : undefined}>
       <section className={k.chart}>{chart}</section>
       {wide ? (
         <>

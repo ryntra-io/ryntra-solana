@@ -19,6 +19,11 @@
   min-width: 0;
 }
 
+/* A head of one row (Futures: the market, its price and figures) leaves its second row's 56 px to the desk. */
+.desk[data-head='one'] {
+  --desk-h: max(600px, calc(100dvh - var(--top) - 158px));
+}
+
 .desk[data-wide] {
   grid-template-columns: minmax(0, 1fr) 8px var(--tape, 252px) 8px var(--ticket, 340px);
   grid-template-areas:

@@ -29,3 +29,24 @@ export const EXCHANGE_OPEN = EXCHANGE_MODE === 'open';
 export const EXCHANGE_EXIT = EXCHANGE_MODE === 'exit';
 /** The window can stand at all: to trade, or to close out. */
 export const EXCHANGE_SHOWN = EXCHANGE_MODE !== 'closed';
+
+/**
+ * Whether the Exchange's logic closes out only, now: the city's `exit` by default. The terminal's own Futures screen
+ * (its switch `NEXT_PUBLIC_RYNTRA_FUTURES`) trades in full on the same logic — it turns this off while it stands and
+ * gives the city's mode back when it goes, so the city's window keeps closing out only.
+ */
+/**
+ * Margin from the wallet in the order's own signature: the terminal's «Ф'ючерси» turns it on while it
+ * stands; every other window of the Exchange counts the account's own collateral only, as before.
+ */
+let walletMargin = false;
+export const walletMarginNow = (): boolean => walletMargin;
+export function setWalletMargin(on: boolean): void {
+  walletMargin = on;
+}
+
+let closingOnly = EXCHANGE_EXIT;
+export const closingOnlyNow = (): boolean => closingOnly;
+export function setClosingOnly(on: boolean): void {
+  closingOnly = on;
+}

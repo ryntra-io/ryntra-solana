@@ -86,7 +86,8 @@ test("a shelf stands only once its screen is ready and the switch is open: no em
   assert.deepEqual(shelvesShown("preview", "stand", READY([])), [...SHELF_IDS], "the kit page shows every shelf");
   // Each shelf keeps its lines apart, so two screens turning theirs on at once never edit the same line.
   const source = read("terminal/shell/shelves.ts");
-  for (const id of SHELF_IDS) assert.match(source, new RegExp(`\\n  ${id}: \\{\\n    path: '[^']+',\\n    ready: (true|false),\\n(    also: [^\\n]*,\\n)?  \\},`), id);
+  // A shelf behind a switch of its own (the Futures': `FUTURES_OPEN`) names it on the same line, a word above it.
+  for (const id of SHELF_IDS) assert.match(source, new RegExp(`\\n  ${id}: \\{\\n    path: '[^']+',\\n(    // [^\\n]*\\n)?    ready: (true|false|[A-Z_]+_OPEN),\\n(    also: [^\\n]*,\\n)?  \\},`), id);
 });
 
 test("addresses: a shelf's own and the ones under it, a coin's screen in the Market, the kit's previews inside the kit", () => {

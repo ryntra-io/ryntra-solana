@@ -90,7 +90,7 @@ test('malformed token program response is unavailable, never coerced or partly a
 test('a slow primary yields to the fallback within the balance budget',async t=>{
  const calls=stub(t,{fetch:async(p,init,call)=>{if(call.host==='solana-rpc.publicnode.com')await delay(10000,undefined,{signal:init.signal});}});
  const start=performance.now();const response=await POST(request());const {data}=await response.json();assert.equal(data.tokenRead,'COMPLETE');assert.ok(performance.now()-start<4500);
- assert.ok(calls.some(c=>c.host==='public.rpc.solanavibestation.com'));assert.ok(calls.length<=8,'unexpected retries amplify RPC reads');
+ assert.ok(calls.some(c=>c.host==='api.mainnet-beta.solana.com'));assert.ok(calls.length<=8,'unexpected retries amplify RPC reads');
 });
 test('a stalled request body reaches a terminal deadline and cancels the reader',async t=>{
  const calls=stub(t);let canceled=false;

@@ -135,8 +135,14 @@ async function readFills(owner: string, signature: string) {
   return fillsFrom(history.value, signature, market.units, market.markUsd, market.takerRate);
 }
 
+/** The margin an order brings from the wallet: Phoenix's own deposit — Ember, then Phoenix — for exactly the amount. */
+async function buildDeposit(owner: string, amountMicro: bigint): Promise<readonly KitInstruction[]> {
+  const built = await phoenix(null).ixs.buildDepositIxs({ authority: owner as never, amount: amountMicro, traderPdaIndex: 0, traderSubaccountIndex: 0 });
+  return built.instructions as unknown as readonly KitInstruction[];
+}
+
 function deps(): OrderDeps {
-  return { env: process.env, connections: collateralConnections(), readMarket, readTrader, readBook, build, views, builderBps, readFills };
+  return { env: process.env, connections: collateralConnections(), readMarket, readTrader, readBook, build, buildDeposit, views, builderBps, readFills };
 }
 
 export function reviewOrder(body: unknown) {

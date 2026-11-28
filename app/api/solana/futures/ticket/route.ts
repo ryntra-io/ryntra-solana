@@ -32,6 +32,7 @@ export async function GET(request: Request) {
   const leverage = Number(query.get("leverage"));
   const slippage = Number(query.get("slippageBps") ?? MIN_PERP_SLIPPAGE_BPS);
   const fee = Number(query.get("feeBps") ?? "0");
+  const walletUsdc = query.get("walletUsdc") ?? "";
   const valid =
     WALLET.test(wallet) &&
     SYMBOL.test(symbol) &&
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
     (size === "" || DIGITS.test(size)) &&
     (type === "market" ? price === "" : DIGITS.test(price) && BigInt(price) > 0n) &&
     (fill === "" || DIGITS.test(fill)) &&
+    (walletUsdc === "" || DIGITS.test(walletUsdc)) &&
     Number.isInteger(leverage) &&
     leverage >= 1 &&
     leverage <= 1_000 &&
@@ -61,6 +63,7 @@ export async function GET(request: Request) {
     slippageBps: slippage,
     feeRate: fee / 10_000,
     fillTicks: fill === "" ? null : BigInt(fill),
+    walletMicro: walletUsdc === "" ? null : BigInt(walletUsdc),
   });
   return answer(read, rate, "private");
 }
