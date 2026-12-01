@@ -89,7 +89,9 @@ export function askLabel(command: Command, lang: Lang, now: Date = new Date()): 
 /** What a perpetual's row says: «Long SOL · ×5 · $50» — the money put in, as the ticket's Margin shows it. */
 export function perpLabel(perp: PerpSay, lang: Lang): string {
   const w: AskWords = ASK[lang];
-  return digits(w.perp(perp.side === 'long', perp.symbol, perp.leverage ? `×${perp.leverage}` : '', perp.usd ? `$${perp.usd}` : ''), lang);
+  // A stop and a take said as a move from the price: «SL −5 %», «TP +10 %» after the money.
+  const legs = [perp.stopPercent ? `SL −${perp.stopPercent}%` : '', perp.takePercent ? `TP +${perp.takePercent}%` : ''].filter(Boolean).join(' · ');
+  return digits(w.perp(perp.side === 'long', perp.symbol, perp.leverage ? `×${perp.leverage}` : '', [perp.usd ? `$${perp.usd}` : '', legs].filter(Boolean).join(' · ')), lang);
 }
 
 /**

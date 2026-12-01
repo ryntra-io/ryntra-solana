@@ -64,7 +64,6 @@ export const PAYOUT_HASH_DOMAINS = {
   approvalSet: "ryntra:payout-approval-set:1.0.0",
   fingerprint: "ryntra:payout-fingerprint:1.0.0",
   receipt: "ryntra:payout-receipt:1.2.0",
-  arcVerification: "ryntra:payout-arc-verification:1.0.0",
   /* A swap receipt is not a payout, and its hash says so. Sharing the payout
      domain would mean two different records could, in principle, be presented
      as each other; a separate label costs one string and makes that

@@ -111,8 +111,8 @@ export async function POST(request: Request) {
   const resolved = await resolveCrossSwapRoute({ network: input.from.network as SwapNetwork, asset: input.from.asset }, { network: input.to.network as SwapNetwork, asset: input.to.asset });
   if (!resolved.ok) return failure(409, resolved.code, resolved.reason, rate, resolved.detail);
   const route = resolved.route;
-  /* The switch the snapshot names: the pair's own network switch where it has one (Arc), the one it always named otherwise. */
-  const gateVariable = route.to.network === "arc" ? SOLANA_CROSS_SWAP_NETWORK_STATE_ENV.arc : SOLANA_CROSS_SWAP_NETWORK_STATE_ENV.robinhood;
+  /* The switch the snapshot names: the one network switch beneath the lane's. */
+  const gateVariable = SOLANA_CROSS_SWAP_NETWORK_STATE_ENV.robinhood;
   /* The gate is read for this pair, not for the lane in general: Robinhood
      Chain carries a switch of its own beneath the lane's, and a pair is open
      only when every network in it is. Read once the route is known, so the
@@ -402,10 +402,8 @@ export async function POST(request: Request) {
     );
   }
 
-  /* Narrowed by the Solana branch above, which returns. Arc never reaches here:
-     the classifier refuses it as an origin (`ARRIVAL_ONLY_NETWORKS`); the check
-     stays so the compiler and a reader both see it. */
-  if (route.from.network === "arc") return failure(409, "ARRIVAL_ONLY_NETWORK", "Arc is a network money arrives on here.", rate);
+  /* Narrowed by the Solana branch above, which returns; an arrival-only network never reaches here — the classifier
+     refuses it as an origin (`ARRIVAL_ONLY_NETWORKS`). */
   const chain = route.from.network;
   const evmHandle = createEvmRpcHandle(chain);
   /* The chain id is the handle's own, rather than a ternary that had to be

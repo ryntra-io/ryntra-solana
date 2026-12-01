@@ -13,7 +13,7 @@
  */
 
 export const BOTS_TOOLS_CREDITS = {
-  question: "AI-04",
+  question: "assistant-credits",
   decided: false,
   /** As built: no model call, no reservation, no charge. */
   charged: false,

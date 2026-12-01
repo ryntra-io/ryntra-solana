@@ -30,9 +30,9 @@ export type History =
  * device's key) signs and pays instead of the wallet.
  */
 export type OrderBody =
-  | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; deposit?: string; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; tpPercent?: number; slPercent?: number; deposit?: string; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'reduce'; owner: string; symbol: string; size: string; close?: boolean; slippageBps?: number; format?: 'v1'; signer?: string }>
-  | Readonly<{ kind: 'protect'; owner: string; symbol: string; tp: string | null; sl: string | null; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'protect'; owner: string; symbol: string; tp: string | null; sl: string | null; tpPercent?: number; slPercent?: number; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'cancel'; owner: string; symbol: string; order: string; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'cancelAll'; owner: string; symbol: string; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'cancelConditional'; owner: string; symbol: string; index: number; format?: 'v1'; signer?: string }>;

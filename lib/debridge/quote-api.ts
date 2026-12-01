@@ -6,14 +6,10 @@
  * is seen. Every network call takes an injected `fetchImpl`, so tests run on a
  * recorded answer rather than the internet.
  *
- * ## Three facts read live on 2026-10-15 that shape it
+ * ## Two facts read live on 2026-10-15 that shape it
  *
- * - **Arc is chain 5042, Solana is 7565164** — deBridge's own internal id for
- *   Solana, not an EIP-155 number (`/v1.0/supported-chains-info`).
- * - **On Arc deBridge delivers USDC only as the native coin** (`0x0…`, eighteen
- *   decimals): asked for the ERC-20 face `0x3600…` it answers "token not
- *   supported". The two are one balance (`lib/swap/catalog.ts`), so the caller
- *   asks for the native face and reads the answer back in six decimals.
+ * - **Solana is 7565164** — deBridge's own internal id for Solana, not an
+ *   EIP-155 number (`/v1.0/supported-chains-info`).
  * - **`prependOperatingExpenses` is never set.** With it, deBridge *raises the
  *   amount in* by its operating expense (0.1 SOL became 0.1068 SOL), and an
  *   amount a person typed must be the amount that leaves the wallet. Without it
@@ -43,7 +39,6 @@ export const DEBRIDGE_CHAIN_IDS: Readonly<Record<string, number>> = {
   bnb: 56,
   polygon: 137,
   robinhood: 4_663,
-  arc: 5_042,
   base: 8_453,
   arbitrum: 42_161,
 };

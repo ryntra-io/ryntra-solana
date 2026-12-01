@@ -2120,9 +2120,7 @@ html.rxm .rx [data-rx-reveal]:not([data-rx-in="true"]) .rx-glyph .rx-pop { opaci
 /* Footer navigation is a row of destinations, not text inside a sentence, so
    the phone tap-target rule applies to it. Measured at 375: 21px.
 
-   The page-hero action row joined the list on 2026-08-14: `/stellar` puts a
-   quiet third link beside its two buttons and it measured 25px, because the
-   rule named `.rx-linkrow` rather than "a destination in a row of them". Same
+   Same
    defect, one selector away. */
 @media (max-width: 640px) {
   .rx-footer-col a,

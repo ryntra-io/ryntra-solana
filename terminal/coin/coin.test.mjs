@@ -71,7 +71,8 @@ test("the trade card goes to another coin only while it rests: a trade under way
   assert.equal((hook.match(/\.close\(\)/g) ?? []).length, 1, "the card is closed in one place");
   assert.match(hook, /useEffect\(\(\) => \(\) => useTrade\.getState\(\)\.close\(\), \[\]\);/);
   // A newly named coin opens on the screen's side — buying unless it says otherwise — and only while the card rests.
-  assert.match(hook, /if \(ticketFree\(card\)\) card\.openFor\(wanted, sideNow\.current, \{ view \}\);/);
+  // The coin's ticket (spot) also asks for a stock at the exchange's price where Sunrise pays more.
+  assert.match(hook, /if \(ticketFree\(card\)\) card\.openFor\(wanted, sideNow\.current, \{ view, exchange: view === 'spot' \}\);/);
   assert.match(hook, /side: Side = 'buy'/);
   // Connecting from an empty Sell side asks the wallet for its address only, never through the trade's press.
   assert.match(read("./Ticket.tsx"), /const tap = \(\) => connectOrPick\(\(\) => setPicking\(true\)\);/);

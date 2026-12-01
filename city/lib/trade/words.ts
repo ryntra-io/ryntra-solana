@@ -184,6 +184,35 @@ export const FLOW = words(
 );
 
 /**
+ * A stock bought or sold at the exchange's price (`sunrise.ts`): what its steps and its end say. The order
+ * opens on the chain and fills a few seconds later; an order not filled gives the money back.
+ */
+export const EXCHANGE = words(
+  {
+    late: 'The price stopped holding before your wallet answered. Nothing was sent. Check the new figures.',
+    moved: 'The price moved. Nothing was sent. Check the new figures.',
+    noSign: 'The wallet did not sign. Nothing was sent.',
+    walletChanged: 'Your wallet changed this order, so it was not sent.',
+    checkFailed: 'The signed order did not pass its check, so it was not sent.',
+    stillOpen: 'Your order is still open. It fills, or your money comes back. Check again.',
+    notKnown: 'The outcome is not known yet. Do not send another; check again.',
+    cantRead: 'Ryntra could not read your order just now. Do not send another; check again.',
+    notTraded: 'Nothing was traded. Your money stayed in your wallet.',
+  },
+  {
+    late: 'Ціна перестала триматись, поки гаманець відповідав. Нічого не надіслано. Перевір нові цифри.',
+    moved: 'Ціна змінилась. Нічого не надіслано. Перевір нові цифри.',
+    noSign: 'Гаманець не підписав. Нічого не надіслано.',
+    walletChanged: 'Гаманець змінив цей ордер, тож його не надіслано.',
+    checkFailed: 'Підписаний ордер не пройшов перевірку, тож його не надіслано.',
+    stillOpen: 'Ордер ще відкритий. Його виконають — або кошти повернуться. Перевір знову.',
+    notKnown: 'Результат ще невідомий. Не надсилай ще раз — перевір знову.',
+    cantRead: 'Ryntra не змогла прочитати ордер. Не надсилай ще раз — перевір знову.',
+    notTraded: 'Угоди не було. Кошти лишились у гаманці.',
+  },
+);
+
+/**
  * Why the engine's exact order may not go to the wallet, by the check's code. English keeps the check's own sentence
  * (`lib/solana/swap-client-safety.ts`); these are the other languages' words for it.
  */

@@ -91,8 +91,7 @@ const LEND_ASSET: ReadonlyMap<string, 'USDC' | 'SOL'> = new Map([
 /**
  * The Earn screen: five tabs on one desk — Pools, DLMM Pro,
  * Staking, Lending and My positions. «Тут одне на всю ширину, то і вузьке, то і таке… щось
- * не то» — every tab is a list on the whole working width with its own ticket on the right, as Meteora's, DexScreener's
- * and Hyperliquid's desks stand: the head and its tabs, the ways to earn across the top, the tab's bar, its table on the
+ * не то»: the head and its tabs, the ways to earn across the top, the tab's bar, its table on the
  * left as wide as the desk allows, and the ticket of what the tab is about in one column on the right, the whole height.
  * A turn of the tabs moves nothing but the contents. A phone has the same tabs, its rows, and the ticket as a sheet.
  */

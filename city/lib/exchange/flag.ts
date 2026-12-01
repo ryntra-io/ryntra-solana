@@ -2,7 +2,7 @@
  * The Exchange on Phoenix, by the deployment's switch (`NEXT_PUBLIC_RYNTRA_CITY_EXCHANGE`):
  *
  * - `open` — the whole Exchange: the window, «Trade futures» on a tower card, the address `?open=exchange`.
- * - `exit` — futures have gone to RXN: nothing of the Exchange is shown, except to a wallet
+ * - `exit`: nothing of the Exchange is shown, except to a wallet
  *   that still holds something on Phoenix — a position, an order or collateral. Its window then only takes risk away and
  *   brings the money home: cut, close, cancel, withdraw. Nothing opens or adds, no collateral goes in.
  * - anything else — closed: no window, no button, and nothing of Phoenix is read or built from the city.

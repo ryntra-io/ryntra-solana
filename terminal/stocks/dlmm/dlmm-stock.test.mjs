@@ -122,11 +122,15 @@ test("the Review's figures: each coin that goes in, the range in the other coin 
   assert.equal(quoteSymbol(read({ quote: { kind: "sol", mint: SOL, decimals: 9 } })), "SOL");
 });
 
-test("the screen's switch: off unless open or canary exactly; canary stands the ticket only where this wallet may add", () => {
-  assert.equal(dlmmStocksScreen(undefined), "off");
-  assert.equal(dlmmStocksScreen("OPEN"), "off");
+test("the screen's switch: open unless `closed`; a canary left in a build reads as open", () => {
+  assert.equal(dlmmStocksScreen(undefined), "open", "a missing variable is open");
+  assert.equal(dlmmStocksScreen(""), "open");
+  assert.equal(dlmmStocksScreen("OPEN"), "open");
   assert.equal(dlmmStocksScreen("open"), "open");
-  assert.equal(dlmmStocksScreen("canary"), "canary");
+  assert.equal(dlmmStocksScreen("closed"), "off");
+  assert.equal(dlmmStocksScreen(" CLOSED "), "off", "the emergency switch, any case");
+  assert.equal(dlmmStocksScreen("canary"), "open");
+  assert.equal(dlmmStocksScreen(" Canary "), "open");
   assert.equal(stockTicketShown("off", read()), false);
   assert.equal(stockTicketShown("open", read({ add: "off" })), true, "open: the form stands and says it is closed to this wallet");
   assert.equal(stockTicketShown("canary", read({ add: "off" })), false, "canary: a stranger sees the page as it was");

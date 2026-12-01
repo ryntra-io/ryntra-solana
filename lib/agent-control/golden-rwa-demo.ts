@@ -1,5 +1,5 @@
 import { hashCanonical } from "../guard/canonical.ts";
-import { EvidenceItemSchema } from "../guard/contracts.ts";
+import { EvidenceItemSchema } from "../guard/evidence-schemas.ts";
 import { createActionPassportPreview, evaluateAgentIntent } from "./core.ts";
 import {
   AgentActionIntentSchema,

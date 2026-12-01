@@ -42,16 +42,25 @@ export function launchDecodedIndex(store: GuardStore, cluster: string, feeWallet
 }
 
 /**
- * The market reader of a Launch read: this network's fee wallet and referral owner, its endpoints for indexed reads, for
+ * The name Launch's decoded trades are kept under: the network's oldest fee wallet (the fee wallet of 2026-12-01). A
+ * decode counts every fee wallet the network has had; one kept before a later wallet came is the same — no trade before
+ * the switch paid the later one — so the index stays whole and nothing is read from the node again.
+ */
+export const launchIndexWallet = (network: Pick<LaunchNetwork, "feeWallet" | "pastFeeWallets">): string | null => network.pastFeeWallets?.[0] ?? network.feeWallet;
+
+/**
+ * The market reader of a Launch read: this network's fee wallets and referral owner, its endpoints for indexed reads, for
  * whole signature lists and for older transactions, and the shared index. Where the history endpoint is Helius on
  * mainnet, its Parsed Events Scan finds the signatures first; elsewhere there is none and the node is paged.
  */
 export function launchMarketReader(deps: Readonly<{ network: LaunchNetwork; connection: Connection; store: GuardStore }>): LaunchMarketReader {
   return createLaunchMarketReader(deps.connection, {
     feeWallet: deps.network.feeWallet,
+    pastFeeWallets: deps.network.pastFeeWallets ?? [],
+    keyWallet: launchIndexWallet(deps.network),
     referralOwner: deps.network.referralOwner,
     indexed: launchIndexedEndpoint(deps.network),
-    index: launchDecodedIndex(deps.store, deps.network.cluster, deps.network.feeWallet),
+    index: launchDecodedIndex(deps.store, deps.network.cluster, launchIndexWallet(deps.network)),
     history: launchHistoryEndpoint(deps.network),
     archive: launchArchiveEndpoint(deps.network),
     scan: deps.network.cluster === "mainnet" ? addressHistoryOf(launchHistoryEndpoint(deps.network)) : null,

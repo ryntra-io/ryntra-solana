@@ -97,7 +97,7 @@ function bounded<T>(promise: Promise<T>, ms: number): Promise<T> {
 export type CollateralStates = Readonly<{
   deposit: boolean;
   withdraw: boolean;
-  /** The most one canary move takes, a deposit or a withdrawal, micro-dollars; null without a ceiling. */
+  /** A ceiling of Ryntra's on one move, micro-dollars: there is none, so always null. Kept for open tabs. */
   maxMicro: string | null;
   /** The same ceiling under its first name, for a tab still open on the release before: drop it a release later. */
   maxDeposit: string | null;
@@ -108,7 +108,6 @@ export type CollateralStates = Readonly<{
 /** What this wallet may do now, and the USDC it holds for a deposit. A wallet the gate does not admit reads as closed. */
 export async function readCollateralStates(owner: string | null): Promise<CollateralStates> {
   const env = ticketKeyConfigured(process.env) ? process.env : {};
-  const admitted = admitCollateral(owner, env);
   let walletUsdc: string | null = null;
   if (owner) {
     for (const connection of collateralConnections()) {
@@ -121,9 +120,8 @@ export async function readCollateralStates(owner: string | null): Promise<Collat
       }
     }
   }
-  const open = admitted.ok;
-  const maxMicro = admitted.ok && admitted.maxMicro !== null ? admitted.maxMicro.toString() : null;
-  return { deposit: open, withdraw: open, maxMicro, maxDeposit: maxMicro, walletUsdc };
+  /* A withdrawal stands always: only a deposit answers to the emergency stop. No ceiling of Ryntra's. */
+  return { deposit: admitCollateral(owner, env, "deposit").ok, withdraw: true, maxMicro: null, maxDeposit: null, walletUsdc };
 }
 
 export type { CollateralAction };

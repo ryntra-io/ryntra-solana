@@ -1,6 +1,6 @@
 'use client';
 
-/* The core chart (`@ryntra/core` 0.14.0, the one rxn.gg draws) is the coin's chart: its tokens, base styles and chart
+/* The core chart is the coin's chart: its tokens, base styles and chart
    styles so the canvas lays out. Its own bar stands as it is — the drawing tools down the left, «Indicators», the
    open, high, low, close and volume of the bar under the pointer, «Live» — with the terminal's intervals and the price
    or market cap switch in its slot. */
@@ -109,7 +109,7 @@ const HEAL_MS = 1_200;
 /**
  * A coin's chart: the core chart on the engine's candles of the coin's deepest pool (`/api/spot/candles`), exactly as
  * the city's Spot window draws them (`city/lib/chart/**`) — every interval the engine reads, the last bar closed at the
- * market's live price, in dollars of the price or of the market cap. The core's own tools stand as they are on rxn.gg:
+ * market's live price, in dollars of the price or of the market cap. The core's own tools stand as they are.gg:
  * drawings down the left, indicators counted in a worker, the bar's open, high, low, close and volume under the
  * pointer. The market's largest trades of the trades read stand on their candles as marks; the screen's lines (the
  * ticket's ladder, the pool's liquidity, the person's own pool edges) stand across them.

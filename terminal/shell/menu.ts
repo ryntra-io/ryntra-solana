@@ -4,7 +4,7 @@ import { autopayOpen } from '../money/autopay/open.ts';
 import { contactsOpen } from '../money/contacts/open.ts';
 import { privateNetwork } from '../../lib/privacy/network.ts';
 import { FUTURES_OPEN } from '../futures/flag.ts';
-import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL_PATH, PRO_PATH, REWARDS_PATH, shelfAt, shelfHref, shelfOn, SHELVES, type ShelfId, type View } from './shelves.ts';
+import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL_PATH, PRO_PATH, REWARDS_PATH, shelfAt, shelfHref, shelfOn, SHELVES, STOCKS_PATH, type ShelfId, type View } from './shelves.ts';
 
 /**
  * The menu: the Market on top, then the groups — Trade · Launch · Bots · Agents · Earn
@@ -16,17 +16,14 @@ import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL
  * drawn at all — no empty group, no «soon».
  *
  * An item inside the terminal is an address of a screen that already is: the screen itself, or one of its tabs
- * (`?tab=`), a panel (`?act=`) or a place on it (`#…`). An item outside (`out`) opens in a new tab with an arrow that
- * says so: Futures lead to RXN until their own shelf on Phoenix is open. Predictions lead nowhere else:
- * their item is the Predictions shelf's and stands once that shelf is built — on World.
+ * (`?tab=`), a panel (`?act=`) or a place on it (`#…`). An item outside (`out`) would open in a new tab with an arrow
+ * that says so; the menu has none: Futures stand on their own shelf on Phoenix, and Predictions lead nowhere else — their item is the Predictions shelf's and stands once
+ * that shelf is built, on World.
  *
  * Pure data and pure functions: the tests read it as it is.
  */
 
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
-
-/** Futures on RXN until their own shelf is open. RXN reads no mark of ours, so the link carries none. */
-export const RXN_FUTURES = 'https://rxn.gg/trade';
 
 /** The bridge: its own page in «Trade». */
 export const BRIDGE_HREF = BRIDGE_PATH;
@@ -37,6 +34,7 @@ export type MenuItemId =
   | 'market'
   | 'swap'
   | 'spot'
+  | 'stocks'
   | 'futures'
   | 'predict'
   | 'bridge'
@@ -91,7 +89,6 @@ export type MenuItem = InnerItem | OuterItem;
 export type MenuGroup = Readonly<{ id: MenuGroupId; items: readonly MenuItem[]; count?: 'bots' }>;
 
 const inner = (id: MenuItemId, shelf: ShelfId, href: string, ready: boolean, extra: Readonly<{ gate?: MenuGate }> = {}): InnerItem => ({ id, shelf, href, ready, ...extra });
-const outer = (id: MenuItemId, out: string, ready: boolean): OuterItem => ({ id, out, ready });
 
 /** The Market — the home page, above the groups. */
 export const MARKET_ITEM: InnerItem = inner('market', 'market', HOME_PATH, true);
@@ -106,8 +103,10 @@ export const MENU: readonly MenuGroup[] = [
     items: [
       inner('swap', 'swap', '/swap', true),
       inner('spot', 'market', `${COIN_PATH}/${SOL_MINT}`, true),
-      // Futures on Phoenix stand on their own shelf once its switch is open; until then the link to RXN stays.
-      FUTURES_OPEN ? inner('futures', 'futures', SHELVES.futures.path, true) : outer('futures', RXN_FUTURES, true),
+      // Stocks: every tokenized stock on Solana, by issuer, the exchange open or closed, before the IPO.
+      inner('stocks', 'market', STOCKS_PATH, true),
+      // Futures on Phoenix stand on their own shelf: drawn unless its emergency stop is set, and leads nowhere else.
+      inner('futures', 'futures', SHELVES.futures.path, FUTURES_OPEN),
       // Predictions stand on their own shelf once it is built (World); no link to another site in the meantime.
       inner('predict', 'predict', SHELVES.predict.path, SHELVES.predict.ready),
       inner('bridge', 'swap', BRIDGE_HREF, true, { gate: 'bridge' }),

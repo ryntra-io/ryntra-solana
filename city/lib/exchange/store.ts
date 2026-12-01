@@ -481,7 +481,8 @@ export const useExchange = create<Store>((set, get) => ({
     // A new choice drops a Review of the old one: what is signed is always what the ticket shows.
     if (st.pending?.kind === 'order' && st.pending.intent.kind === 'open') reviewTicket += 1;
     set({
-      draft: { ...draft, leverage, tpsl: draft.type === 'limit' ? false : draft.tpsl },
+      /* Another order type starts from its own time in force; TP/SL go with either. */
+      draft: { ...draft, leverage, tif: patch.type !== undefined && patch.type !== st.draft.type ? null : draft.tif },
       ...(st.pending?.kind === 'order' && st.pending.intent.kind === 'open' ? { pending: null } : {}),
       notice: null,
     });

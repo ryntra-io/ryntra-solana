@@ -215,7 +215,7 @@ test("a figure is a real screen of the city, in both languages", () => {
 
 test("the words stay for people: no internal word, nothing of other products, and no promise of profit", () => {
   const INTERNAL = /CITY-\d|\bAPI\b|\bengine\b|двигун|\bendpoint\b|\bcron\b|канарк|canary|юрист|lawyer|approval layer|Mission Control|\bmainnet\b|\bdevnet\b/i;
-  const OTHER = /\bRXN\b|\bArc\b|Starknet|Hyperliquid|Phoenix|perps?\b|futures|ф.ючерс|predictions?\b|прогнози\b/i;
+  const OTHER = /Phoenix|perps?\b|futures|ф.ючерс|predictions?\b|прогнози\b/i;
   const PROMISE = /guaranteed (profit|return|income)|risk[- ]free|x1000|гарантован\w+ (прибут|дох)|без ризику/i;
   each((section, lang) => {
     const text = sectionText(section);

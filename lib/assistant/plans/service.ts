@@ -21,7 +21,7 @@
  * Ryntra never trades. Nothing here quotes, builds, signs, sends or approves
  * a spend: the person's Trading Plan is the furthest a press goes, and the
  * Review before any signature stays where it is (tested in
- * `plans-ai11.test.mjs`).
+ * `plans-no-signer.test.mjs`).
  */
 
 import { randomBytes } from "node:crypto";

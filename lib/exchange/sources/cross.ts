@@ -21,7 +21,7 @@ import { RELAY_QUOTE_VALIDITY_SECONDS, type RelayRawQuote } from "../../relay/qu
 import { RELAY_SOLANA_CHAIN_ID, RELAY_SOLANA_NATIVE_ADDRESS } from "../../relay/chains.ts";
 import type { SwapTokenRow } from "../../relay/currencies.ts";
 import type { MayanQuoteDependencies, MayanRawQuote } from "../../mayan/price-api.ts";
-import { ARC_USDC_CONTRACT, ARC_USDC_DECIMALS, SOLANA_NATIVE_SOL_MINT, SWAP_CATALOG, SWAP_NETWORK_META, isSwapNetwork, type SwapNetwork } from "../../swap/catalog.ts";
+import { SOLANA_NATIVE_SOL_MINT, SWAP_CATALOG, SWAP_NETWORK_META, isSwapNetwork, type SwapNetwork } from "../../swap/catalog.ts";
 import { quoteCrossSwap, quoteViaMayan, resolveCrossSwapRoute, type CrossSwapRoute } from "../../swap/cross-swap-service.ts";
 import { normalizeServiceFeeConfig } from "../../swap/service-fee.ts";
 import { amountOf, feesOf, quoteId, rescale, type ExchangeFeeRoute, type ExchangeQuoteRequest, type ExchangeQuoteSource, type ExchangeRefusal, type ExchangeSide, type ExchangeSourceAnswer } from "../contract.ts";
@@ -146,13 +146,8 @@ export function relaySource(deps: CrossSourceDeps): ExchangeQuoteSource {
 
 /* ---------------------------------------------------------------- deBridge */
 
-/**
- * How deBridge is asked for a side. Arc's USDC only as the native face (eighteen
- * decimals) — the same balance as the ERC-20 the Exchange names — so the answer
- * is read back at six.
- */
+/** How deBridge is asked for a side: a chain's own coin by deBridge's native address, a token by its own. */
 export function debridgeTokenFor(side: ExchangeSide): Readonly<{ token: string; decimals: number }> {
-  if (side.network === "arc" && side.asset.toLowerCase() === ARC_USDC_CONTRACT.toLowerCase()) return { token: DEBRIDGE_EVM_NATIVE, decimals: 18 };
   if (side.native) return { token: side.network === "solana" ? DEBRIDGE_SOLANA_NATIVE : DEBRIDGE_EVM_NATIVE, decimals: side.decimals };
   return { token: side.asset, decimals: side.decimals };
 }
@@ -341,6 +336,3 @@ export function buildQuote(executor: string, request: ExchangeQuoteRequest, part
     },
   };
 }
-
-/** The Arc USDC face the Exchange names, for callers that build a side by hand. */
-export const ARC_USDC_SIDE: ExchangeSide = { network: "arc", asset: ARC_USDC_CONTRACT, symbol: "USDC", decimals: ARC_USDC_DECIMALS, native: false };

@@ -221,6 +221,7 @@ function PopTrade({ coin, quick, press }: { coin: QuickCoin; quick: string; pres
     wallet: connection?.wallet ? t.confirmIn(connection.wallet) : t.confirmInWallet,
     sending: t.sending,
     checking: t.readingNetwork,
+    open: t.readingNetwork,
     short: t.notEnough('SOL'),
     nothing: t.nothingToSell,
     topUp: t.addOf('SOL'),

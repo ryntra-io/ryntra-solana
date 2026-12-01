@@ -291,11 +291,9 @@ export async function reviewCollateral(body: unknown, deps: CollateralDeps): Pro
   const now = deps.now ?? Date.now;
   const request = parseCollateralRequest(body);
   if (!request) return failure(400, "BAD_REQUEST", "The action is not one this route builds.");
-  const admitted = admitCollateral(request.owner, env);
-  if (!admitted.ok) return failure(403, "ACTIONS_CLOSED", "Collateral actions are not open for this wallet yet.");
+  /* The emergency stop holds back a deposit only: a withdrawal brings the person's money home whatever it says. */
+  if (!admitCollateral(request.owner, env, request.action).ok) return failure(403, "ACTIONS_CLOSED", "Deposits are stopped for now. Withdrawals stay open.");
   if (!ticketKeyConfigured(env)) return failure(503, "ACTIONS_UNAVAILABLE", "The server cannot seal a Review now.");
-  /* The canary's ceiling holds for both ways: a withdrawal is money moving as much as a deposit. */
-  if (admitted.maxMicro !== null && request.amountMicro > admitted.maxMicro) return failure(403, "CANARY_LIMIT", "The check takes a smaller amount.");
 
   const trader = await deps.readTrader(request.owner).catch(() => null);
   if (trader === null) return failure(503, "PHOENIX_UNAVAILABLE", "Phoenix did not answer. Nothing was built.");
@@ -413,10 +411,8 @@ export async function submitCollateral(body: unknown, deps: CollateralDeps): Pro
   const read = readTicket(sealed, env, now());
   if (!read.ok) return read.code === "TICKET_EXPIRED" ? failure(410, "TICKET_EXPIRED", "The Review is older than its transaction; review again.") : failure(400, "TICKET_INVALID", "The Review's ticket is not one this server sealed.");
   const { ticket } = read;
-  /* The gate as it stands now, not as it stood at the Review: closed, or a canary's ceiling below the sealed amount, sends nothing. */
-  const admitted = admitCollateral(ticket.owner, env);
-  if (!admitted.ok) return failure(403, "ACTIONS_CLOSED", "Collateral actions are not open for this wallet now.");
-  if (admitted.maxMicro !== null && BigInt(ticket.amount) > admitted.maxMicro) return failure(403, "CANARY_LIMIT", "The check takes a smaller amount.");
+  /* The stop as it stands now, not as it stood at the Review: a deposit it stopped meanwhile sends nothing; a withdrawal goes. */
+  if (!admitCollateral(ticket.owner, env, ticket.action).ok) return failure(403, "ACTIONS_CLOSED", "Deposits are stopped for now. Withdrawals stay open.");
   const checked = checkSigned(ticket, signed);
   if (!checked.ok) return failure(422, checked.code, checked.code === "NOT_SIGNED" ? "A signature is missing or does not match." : "The signed bytes are not the ones Review showed.");
 

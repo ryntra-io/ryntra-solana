@@ -101,14 +101,14 @@ export const AUTHORITY_SURFACES = ["trade", "perps", "pools", "bots", "launch", 
 export type AuthoritySurface = (typeof AUTHORITY_SURFACES)[number];
 
 /** The three-state gates: `CLOSED` (the default, and any other value) · `CANARY` (one wallet) · `OPEN`. */
-export const TRIAD_GATE_KEYS = ["RYNTRA_LIQUIDITY_ACTIONS", "RYNTRA_PHOENIX_COLLATERAL", "RYNTRA_PHOENIX_ORDERS"] as const;
+export const TRIAD_GATE_KEYS = ["RYNTRA_LIQUIDITY_ACTIONS"] as const;
 export type TriadGateKey = (typeof TRIAD_GATE_KEYS)[number];
 
 /**
  * The emergency stops: open is the state the row is built in — unset, empty and any other value —, and
  * only the one word `closed` shuts it. Team Launch reads its switch this way (`teamLaunchGate`).
  */
-export const STOP_GATE_KEYS = ["RYNTRA_TEAM_LAUNCH"] as const;
+export const STOP_GATE_KEYS = ["RYNTRA_TEAM_LAUNCH", "RYNTRA_PHOENIX_COLLATERAL", "RYNTRA_PHOENIX_ORDERS"] as const;
 export type StopGateKey = (typeof STOP_GATE_KEYS)[number];
 
 /** The network a surface is served on: `mainnet` · `devnet` · unset (not served). */
@@ -314,7 +314,8 @@ export const AUTHORITY_MATRIX: readonly AuthorityRow[] = Object.freeze([
     signer: "PERSON_EACH",
     runsAlone: "NOTHING",
     network: "mainnet",
-    gate: triad("RYNTRA_PHOENIX_COLLATERAL"),
+    /* Open; `closed` stops deposits only — a withdrawal stands always. */
+    gate: stop("RYNTRA_PHOENIX_COLLATERAL"),
     automation: NONE_OF_SEVEN,
     evidence: "A deposit reconciled with the chain, then collateral opened to everyone, 2026-10-21",
     notCovered: null,
@@ -335,7 +336,8 @@ export const AUTHORITY_MATRIX: readonly AuthorityRow[] = Object.freeze([
     signer: "PERSON_EACH",
     runsAlone: "VENUE",
     network: "mainnet",
-    gate: triad("RYNTRA_PHOENIX_ORDERS"),
+    /* Open; `closed` stops new positions only — a cut, a close, TP/SL and a cancel stand always. */
+    gate: stop("RYNTRA_PHOENIX_ORDERS"),
     automation: NONE_OF_SEVEN,
     evidence: "An open, a TP/SL and a close on mainnet reconciled with the chain, 2026-10-22",
     notCovered: null,

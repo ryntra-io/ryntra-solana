@@ -120,7 +120,8 @@ function ownOf(mandate: Mandate, bought?: PublicKey): ReadonlySet<string> {
   const mints = [NATIVE_MINT, mandate.terms.budgetMint, feeMint, ...(mandate.terms.fixedBuy ? [mandate.terms.fixedBuy.outputMint] : []), ...(mandate.terms.heldCoin ? [mandate.terms.heldCoin.mint] : []), ...(bought ? [bought] : [])];
   const accounts = [mandate.vault, mandate.terms.human].flatMap((owner) => mints.flatMap((mint) => [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].map((program) => tokenAccountOf(owner, mint, program))));
   const own = [mandate.terms.agent, mandate.terms.human, mandate.settings, mandate.vault, mandate.budgetAccount, ...accounts].map((key) => key.toBase58());
-  return new Set([...own, agentFeeWallet().toBase58(), agentFeeAccount(feeMint).toBase58()]);
+  /* The fee wallet the mandate was signed with (the fee wallet of 2026-12-01), and its account of the fee's mint. */
+  return new Set([...own, agentFeeWallet(mandate.terms.feeWallet).toBase58(), agentFeeAccount(feeMint, mandate.terms.feeWallet).toBase58()]);
 }
 
 /** Why the agent does not buy this coin for this mandate; null when it may. */

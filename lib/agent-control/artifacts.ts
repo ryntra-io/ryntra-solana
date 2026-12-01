@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isoDateTime } from "../zod/iso-datetime.ts";
 
-import { EvidenceItemSchema, PolicyResultSchema } from "../guard/contracts.ts";
+import { EvidenceItemSchema, PolicyResultSchema } from "../guard/evidence-schemas.ts";
 import { AGENT_HASH_DOMAINS_V2, hashAgentPayloadV2 } from "./canonical.ts";
 import { AgentControlPolicySchema } from "./contracts.ts";
 import {

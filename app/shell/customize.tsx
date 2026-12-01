@@ -81,11 +81,7 @@ const densityCopy = (copy: ShellChromeCopy["layout"]) =>
   }) satisfies Record<Density, { name: string; body: string }>;
 
 /**
- * `showMode` exists because a workspace may put the depth control in the top bar
- * where it can be seen, and two controls writing one preference is worse than
- * either alone: the Stellar Hub shipped a visible `Guided | Pro` switch beside
- * this menu's three-value `Guided | Standard | Pro`, both calling `setMode`, and
- * choosing Standard here left the visible switch reading Guided. A person cannot
+ * A person cannot
  * be expected to know which of two controls is telling the truth.
  */
 export function CustomizeMenu({ showMode = true }: { showMode?: boolean } = {}) {

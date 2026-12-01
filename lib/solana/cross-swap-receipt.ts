@@ -43,7 +43,7 @@ import { BASE_EVM_ADAPTER_REF } from "../agent-control/adapters/base-evm.ts";
 import { createOutcomeReceipt, type OutcomeReceiptArtifact } from "../agent-control/artifacts.ts";
 import { attestArtifact, loadIssuerKey } from "../agent-control/issuer.ts";
 import { AGENT_CONTROL_REGISTRY, registryPin } from "../agent-control/registry.ts";
-import { SWAP_NETWORKS, SWAP_NETWORK_META, type SwapNetwork } from "../swap/catalog.ts";
+import { SWAP_NETWORK_META, isSwapNetwork, type SwapNetwork } from "../swap/catalog.ts";
 
 /** One observed effect, as the artifact schema shapes it. */
 type ReceiptEffect = Readonly<{ description: string; sourceRef: string; observedAt: string }>;
@@ -70,9 +70,13 @@ export function crossSwapChainRef(network: SwapNetwork): string {
   return network === "solana" ? SOLANA_CAIP2.mainnet : SWAP_NETWORK_META[network].chainRef;
 }
 
+/** A network's label for a sentence: the catalogue's, or the recorded id of one it no longer carries. */
+const networkLabel = (network: string): string => (isSwapNetwork(network) ? SWAP_NETWORK_META[network].label : network);
+
 const SideSchema = z
   .object({
-    network: z.enum(SWAP_NETWORKS),
+    /* The id the document was written with: a receipt already issued keeps reading after its network leaves the catalogue. */
+    network: z.string().regex(/^[a-z][a-z0-9]{1,23}$/),
     chainRef: z.string().min(3).max(128),
     wallet: z.string().min(3).max(64),
     symbol: z.string().min(1).max(24),
@@ -251,7 +255,7 @@ export function reconcileCrossSwapFacts(facts: CrossSwapReceiptFacts): Readonly<
       status: "DEVIATION_RECORDED",
       deviations: [
         facts.refund?.txHash
-          ? `The operation was refunded on ${SWAP_NETWORK_META[facts.source.network].label} by transaction ${facts.refund.txHash}; the refund may be a different asset from the one that was sent.`
+          ? `The operation was refunded on ${networkLabel(facts.source.network)} by transaction ${facts.refund.txHash}; the refund may be a different asset from the one that was sent.`
           : "The operation was refunded and the refunding transaction was not reported.",
       ],
     };
@@ -259,7 +263,7 @@ export function reconcileCrossSwapFacts(facts: CrossSwapReceiptFacts): Readonly<
 
   if (facts.destination.txHash === null) {
     deviations.push(
-      `No transaction was observed on ${SWAP_NETWORK_META[facts.destination.network].label}, so nothing here states that the funds arrived.`,
+      `No transaction was observed on ${networkLabel(facts.destination.network)}, so nothing here states that the funds arrived.`,
     );
   }
   if (facts.amounts.receivedRaw === null) {
@@ -329,8 +333,8 @@ export function mintCrossSwapOutcomeReceipt(args: {
 
   try {
     const sourceRef = `${facts.settlement.observedBy}:${facts.intentDigest}`;
-    const sourceLabel = SWAP_NETWORK_META[facts.source.network].label;
-    const destinationLabel = SWAP_NETWORK_META[facts.destination.network].label;
+    const sourceLabel = networkLabel(facts.source.network);
+    const destinationLabel = networkLabel(facts.destination.network);
     const headline: ReceiptEffect[] = [
       {
         description: `Sent ${facts.amounts.sentRaw} base units of ${facts.source.symbol} on ${sourceLabel} towards ${facts.destination.symbol} on ${destinationLabel}, minimum ${facts.amounts.minimumOutRaw}.`,

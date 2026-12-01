@@ -25,7 +25,8 @@ const SYSTEM = '11111111111111111111111111111111';
 /**
  * The Phoenix instructions a delegate's order is made of, by their tags (`sha256("global:<name>")`, first eight bytes;
  * `delegate.test.mjs` holds them to the SDK's own): market and limit orders (a post-only order is a limit's tag), cancels,
- * the TP/SL account and a position's TP/SL and its cancel. Never a withdrawal, a swap, a transfer or `DelegateTrader`.
+ * the TP/SL account and a position's TP/SL and its cancel, and a limit with its TP/SL attached. Never a
+ * withdrawal, a swap, a transfer, a preference bit or `DelegateTrader`.
  */
 export const ORDER_TAGS: readonly string[] = [
   '5a76c0fcc0632791', // place_market_order
@@ -35,6 +36,7 @@ export const ORDER_TAGS: readonly string[] = [
   'c906703de70f39f8', // create_conditional_orders_account
   '416c53814cc15c8f', // place_position_conditional_order
   '52681933f83642b8', // cancel_conditional_order
+  '5f2d44a8e8dad25c', // place_limit_order_with_conditionals
 ];
 /** Flight's plain proxy (no fee override): its tag, then the Phoenix instruction it carries. */
 export const PROXY_TAG = '189a38686a082307';
@@ -79,6 +81,23 @@ export function keyMaySign(instructions: readonly ViewInstruction[], key: Pick<D
     return false;
   });
 }
+
+/**
+ * What the chain says of «one tap» for this wallet, as the engine's status reads it (`lib/phoenix/delegate-flow.ts`).
+ * `swapLocked` — the account's `disablePositionAuthoritySwap` bit; null — not read.
+ */
+export type OneTapFacts = Readonly<{ open: boolean; active: boolean; swapLocked: boolean | null }>;
+
+/**
+ * Whether the Exchange's orders go signed by this device's key now: the chain names the key, one tap is not stopped, and
+ * the account's swap lock does not read as off. A key named on an account without the lock — one tap turned
+ * on before the lock existed — signs nothing: the engine would refuse it (`DELEGATE_UNLOCKED`), so the wallet signs
+ * instead until the person turns one tap on again, which sets the lock with one signature.
+ */
+export const keyTrades = (status: OneTapFacts | null): boolean => Boolean(status?.active && status.open && status.swapLocked !== false);
+
+/** One tap is on but its account has no swap lock: «Renew» sets it with one signature. */
+export const needsLock = (status: OneTapFacts | null): boolean => Boolean(status?.active && status.swapLocked === false);
 
 export type DeviceKey = Readonly<{ owner: string; address: string; privateKey: CryptoKey }>;
 

@@ -14,7 +14,7 @@ export type Entitlements = {
   routeComparison: boolean;
   telegramAlerts: boolean;
   dailyRecap: boolean;
-  /** Multi-venue read-only dashboards (Hyperliquid etc.) once surfaces ship. */
+  /** Multi-venue read-only dashboards once surfaces ship. */
   multiVenueReadOnly: boolean;
   /** API access for Team/API tier — planned, never live before its own security review. */
   apiAccess: boolean;

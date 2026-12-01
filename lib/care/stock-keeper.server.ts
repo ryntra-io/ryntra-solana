@@ -10,10 +10,10 @@
  * `lib/earn-pro/venue.server.ts`).
  *
  * **Where it works** (`keeperGate`): DLMM Pro earning served (`RYNTRA_EARN_PRO`), the care open (`RYNTRA_AGENT_CARE`) and
- * the keeper's own switch (`RYNTRA_STOCK_KEEPER`, `./stock-keeper-gate.ts`) — all three on one network, and the agent's
- * key here.
- * Closed, nothing here builds, signs
- * or reads, and what a keeper laid stays the person's in her pool.
+ * the keeper's own switch (`RYNTRA_STOCK_KEEPER`, `./stock-keeper-gate.ts`: open unless `closed`, following the care's
+ * network when it names none) — all three on one network, and the agent's key here. On mainnet both keepers open: one that takes out (`pull`) and one that lays the person's money back (`shift`), the latter with its own
+ * emergency switch (`RYNTRA_STOCK_KEEPER_SHIFT=closed`). Closed, nothing here builds, signs or reads, and what a keeper
+ * laid stays the person's in her pool.
  *
  * **What a person signs** (`reviewKeeper` → her wallet → `submitKeeper`): one transaction, built by the venue
  * (`range.approve`): the agent approved on the position's NFT with a care's three rights (collect the fees, collect the
@@ -514,7 +514,7 @@ export async function keeperStep(entry: KeeperEntry, context: KeeperStepContext)
   /* A keeper that only takes out: once the pool holds a range again, the person put it back — nothing of it waits now. */
   const waiting = mode === "pull" && range !== null ? null : entry.waiting;
   const action = stockKeeperAction(
-    { session: facts.session, openSeenAt, step: facts.step, poolPrice: pier.price, reference: facts.reference, range, waitingInWallet: waiting !== null, expectedGapBps: facts.expectedGapBps },
+    { session: facts.session, openSeenAt, step: facts.step, earningsHold: facts.earningsHold === true, poolPrice: pier.price, reference: facts.reference, range, waitingInWallet: waiting !== null, expectedGapBps: facts.expectedGapBps },
     entry.limits,
     entry.plan,
     entry.history,

@@ -98,13 +98,6 @@ export const HackGlyph = () => (
   </svg>
 );
 
-/** Out to another place: an arrow leaving its box. */
-export const OutGlyph = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="square" aria-hidden="true">
-    <path d="M9 5H4v15h15v-5M13 4h7v7M20 4l-9 9" />
-  </svg>
-);
-
 export const ChevronGlyph = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="square" aria-hidden="true">
     <path d="M6 9l6 6 6-6" />

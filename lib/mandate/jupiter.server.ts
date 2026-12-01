@@ -246,8 +246,8 @@ export function jupiterVenue(connection: Connection, selection: JupiterSwapEndpo
       if (feeBps === null) throw new Error("the agent does not trade this pair: Ryntra's table names no router fee for it");
       /* A sale takes the fee in what she receives, as a person's own swap does when the input is no fee mint (`buildFeeSide`). */
       const feeMint = feeMintOf(mandate.terms);
-      const fee = { bps: feeBps, account: agentFeeAccount(feeMint) };
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), feeMint);
+      const fee = { bps: feeBps, account: agentFeeAccount(feeMint, mandate.terms.feeWallet) };
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), feeMint, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       /* A coin the agent keeps lands in the vault's own account of it — as every coin of her copy. */
       const receiverOwner = mandate.terms.heldCoin || mandate.terms.copyCoins ? mandate.vault : payeeOf(mandate.terms);
@@ -273,8 +273,8 @@ export function jupiterVenue(connection: Connection, selection: JupiterSwapEndpo
       const feeSides: FeeSides = { input, output, nowMs: Date.now() };
       const feeBps = pairFeeBps(coin.toBase58(), mandate.terms.budgetMint.toBase58(), feeSides);
       if (feeBps === null) throw new Error("the agent does not trade this pair: Ryntra's table names no router fee for it");
-      const fee = { bps: feeBps, account: agentFeeAccount(mandate.terms.budgetMint) };
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), mandate.terms.budgetMint);
+      const fee = { bps: feeBps, account: agentFeeAccount(mandate.terms.budgetMint, mandate.terms.feeWallet) };
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), mandate.terms.budgetMint, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       const receiver = proceedsAccountOf(mandate.terms);
       const { route, setup, lookupTables } = await routeUnderMandate(connection, selection, dependencies, { mandate, inputMint: coin, outputMint: mandate.terms.budgetMint, outputProgram: TOKEN_PROGRAM_ID, amount, receiver, fee });
@@ -329,8 +329,8 @@ export function jupiterSaleVenue(connection: Connection, selection: JupiterSwapE
       const epoch = coinMint?.owner.equals(TOKEN_2022_PROGRAM_ID) ? BigInt((await connection.getEpochInfo("confirmed")).epoch) : undefined;
       const coin = await readShelfCoin(mandate.terms.budgetMint, coinMint, epoch, dependencies.stocks ?? stocksOf("mainnet"));
       if (!coin.ok) throw new Error(coin.reason);
-      const fee = { bps: feeBps, account: agentFeeAccount(NATIVE_MINT) };
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), NATIVE_MINT);
+      const fee = { bps: feeBps, account: agentFeeAccount(NATIVE_MINT, mandate.terms.feeWallet) };
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), NATIVE_MINT, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       const { route, setup, lookupTables } = await routeUnderMandate(connection, selection, dependencies, { mandate, outputMint: NATIVE_MINT, outputProgram: TOKEN_PROGRAM_ID, amount: fixed.amountIn, receiver, fee });
       return { instruction: route.swap, setup, lookupTables, quoteOut: route.outAmount, feeSides, ...(epoch === undefined ? {} : { epoch }) };

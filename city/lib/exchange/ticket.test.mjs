@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { notionalMicroOf } from "../../../lib/phoenix/orders-model.ts";
 import { ticketUrl } from "./engine.ts";
-import { cancelAllBody, cancelBody, closeBody, decimalText, draftFor, draftIssue, feeBpsOf, figuresKeyOf, legTicksOf, maxKeyOf, microOf, newDraft, openBody, protectBody, protectIssue, sizeLotsOf, ticketQuery } from "./ticket.ts";
+import { cancelAllBody, cancelBody, closeBody, decimalText, draftFor, draftIssue, feeBpsOf, figuresKeyOf, legPercentOfText, legTicksOf, maxKeyOf, microOf, newDraft, openBody, protectBody, protectIssue, sizeLotsOf, slippageOfText, ticketQuery } from "./ticket.ts";
 import { orderRows } from "./account.ts";
 import { account, BTC, OWNER, PUMP, SOL } from "./test-fixtures.mjs";
 
@@ -107,10 +107,17 @@ test("a market order goes all at once within its tolerance, with its TP/SL in ti
   assert.equal(openBody(OWNER, SOL, draft({ side: "long", size: { kind: "usd", text: "30" } }), 200n, true).format, "v1");
 });
 
-test("a limit rests at its price, never with a tolerance or TP/SL; a draft with an issue builds nothing", () => {
+test("a limit rests at its price, never with a tolerance; its TP/SL ride on it; a draft with an issue builds nothing", () => {
   const body = openBody(OWNER, SOL, draft({ side: "short", type: "limit", price: "160.004", size: { kind: "usd", text: "32" }, tpsl: true, tp: "150" }), 200n);
-  // A short's limit rounds up: never sold under the typed price.
-  assert.deepEqual(body, { kind: "open", owner: OWNER, symbol: "SOL", side: "short", type: "limit", tif: "gtc", size: "200", price: "16001" });
+  // A short's limit rounds up: never sold under the typed price. Its take profit goes with it — for what it fills.
+  assert.deepEqual(body, { kind: "open", owner: OWNER, symbol: "SOL", side: "short", type: "limit", tif: "gtc", size: "200", price: "16001", tp: "15000" });
+  // A limit's legs sit on either side of its own price: a long limit at 120 may stop at 115 though the mark is 150.
+  assert.equal(openBody(OWNER, SOL, draft({ side: "long", type: "limit", price: "120", size: { kind: "usd", text: "30" }, tpsl: true, sl: "115" }), 200n).sl, "11500");
+  assert.equal(openBody(OWNER, SOL, draft({ side: "long", type: "limit", price: "120", size: { kind: "usd", text: "30" }, tpsl: true, sl: "125" }), 200n), null, "a stop above a long limit's own price");
+  // Post-only stands as the person chose it; a share of the position never travels with a limit's legs.
+  const maker = openBody(OWNER, SOL, draft({ side: "long", type: "limit", price: "120", size: { kind: "usd", text: "30" }, tif: "post_only", tpsl: true, tp: "130", tpPercent: 50 }), 200n);
+  assert.equal(maker.tif, "post_only");
+  assert.equal(maker.tpPercent, undefined);
   assert.equal(openBody(OWNER, SOL, draft({ side: "long", type: "limit", price: "150.009", size: { kind: "usd", text: "30" } }), 200n).price, "15000");
   assert.equal(openBody(OWNER, SOL, draft(), 200n), null);
   assert.equal(openBody(OWNER, SOL, draft({ side: "long" }), null), null);
@@ -118,6 +125,24 @@ test("a limit rests at its price, never with a tolerance or TP/SL; a draft with 
 
 test("a close names no size of the page's: the engine closes what Phoenix holds", () => {
   assert.deepEqual(closeBody(OWNER, "SOL"), { kind: "reduce", owner: OWNER, symbol: "SOL", size: "1", close: true, slippageBps: 50 });
+  assert.equal(closeBody(OWNER, "SOL", 300).slippageBps, 300, "the person's own tolerance");
+});
+
+test("the person's tolerance, time in force and TP/SL shares reach the order exactly", () => {
+  const market = openBody(OWNER, SOL, draft({ side: "long", size: { kind: "usd", text: "30" }, slippageBps: 250, tif: "ioc", tpsl: true, tp: "170", sl: "140", tpPercent: 50, slPercent: 100 }), 200n);
+  assert.equal(market.slippageBps, 250);
+  assert.equal(market.tif, "ioc");
+  assert.equal(market.tpPercent, 50);
+  assert.equal(market.slPercent, undefined, "the whole position is the default, never sent");
+  assert.equal(openBody(OWNER, SOL, draft({ side: "long", size: { kind: "usd", text: "30" }, tif: "post_only" }), 200n).tif, "fok", "a limit's time in force on a market order falls back to the market's own");
+  assert.equal(slippageOfText("0,5"), 50);
+  assert.equal(slippageOfText("12"), 1200, "any tolerance the person chooses");
+  assert.equal(slippageOfText("0"), null);
+  assert.equal(slippageOfText("100"), null, "a worst price at zero is no price");
+  assert.equal(legPercentOfText("30"), 30);
+  assert.equal(legPercentOfText("0"), null);
+  assert.equal(legPercentOfText("101"), null);
+  assert.deepEqual(protectBody(OWNER, SOL, "long", "170", "135", false, { tp: 25 }), { kind: "protect", owner: OWNER, symbol: "SOL", tp: "17000", sl: "13500", tpPercent: 25 });
 });
 
 test("a position's TP/SL are set anew, both empty lifts them, and their sides are checked at the mark", () => {

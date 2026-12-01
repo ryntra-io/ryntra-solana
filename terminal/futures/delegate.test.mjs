@@ -82,8 +82,24 @@ const paidBy = (payer, ...instructions) =>
 const phoenixIx = (signer, tag, rest = []) => new TransactionInstruction({ programId: PHOENIX, keys: [{ pubkey: new PublicKey(signer), isSigner: true, isWritable: false }], data: Buffer.concat([Buffer.from(tag), Buffer.from(rest)]) });
 
 test("the key's own list: Phoenix's order, cancel and TP/SL tags as the SDK has them, and Flight's plain proxy", () => {
-  assert.deepEqual(ORDER_TAGS, ["PLACE_MARKET_ORDER", "PLACE_LIMIT_ORDER", "CANCEL_ALL", "CANCEL_ORDERS_BY_ID", "CREATE_CONDITIONAL_ORDERS_ACCOUNT", "PLACE_POSITION_CONDITIONAL_ORDER", "CANCEL_CONDITIONAL_ORDER"].map((name) => hex(DISCRIMINANTS[name])));
+  assert.deepEqual(ORDER_TAGS, ["PLACE_MARKET_ORDER", "PLACE_LIMIT_ORDER", "CANCEL_ALL", "CANCEL_ORDERS_BY_ID", "CREATE_CONDITIONAL_ORDERS_ACCOUNT", "PLACE_POSITION_CONDITIONAL_ORDER", "CANCEL_CONDITIONAL_ORDER", "PLACE_LIMIT_ORDER_WITH_CONDITIONALS"].map((name) => hex(DISCRIMINANTS[name])));
   assert.equal(PROXY_TAG, hex(flight.FLIGHT_DISCRIMINANTS.PROXY_INSTRUCTION));
+});
+
+test("the key signs every step the engine plans for a delegate — a limit with its TP/SL attached included — and never the swap lock", async () => {
+  /* The engine's own map of a step to Phoenix's instruction (`lib/phoenix/orders.ts` `discriminant`): each one the key signs. */
+  for (const name of ["PLACE_MARKET_ORDER", "PLACE_LIMIT_ORDER", "CANCEL_ORDERS_BY_ID", "CANCEL_ALL", "CREATE_CONDITIONAL_ORDERS_ACCOUNT", "CANCEL_CONDITIONAL_ORDER", "PLACE_POSITION_CONDITIONAL_ORDER", "PLACE_LIMIT_ORDER_WITH_CONDITIONALS"]) {
+    assert.ok(ORDER_TAGS.includes(hex(DISCRIMINANTS[name])), name);
+  }
+  const key = await makeDeviceKey(OWNER, memoryStore());
+  const legs = phoenixIx(key.address, DISCRIMINANTS.PLACE_LIMIT_ORDER_WITH_CONDITIONALS, [1, 2, 3]);
+  assert.notEqual(await signWire(paidBy(key.address, legs), key), null, "a limit with its TP/SL, directly");
+  const flightKeys = [0, 1].map((at) => ({ pubkey: at === 1 ? PHOENIX : Keypair.generate().publicKey, isSigner: false, isWritable: false }));
+  const proxied = new TransactionInstruction({ programId: FLIGHT, keys: [...flightKeys, ...legs.keys], data: Buffer.concat([Buffer.from(flight.FLIGHT_DISCRIMINANTS.PROXY_INSTRUCTION), legs.data]) });
+  assert.notEqual(await signWire(paidBy(key.address, proxied), key), null, "a limit with its TP/SL, through Ryntra's builder");
+  /* The trader's preference bits are the wallet's alone: the key never signs them (the swap lock, or its clearing). */
+  const { UPDATE_TRADER_PREFERENCE_BITS_TAG } = await import("../../lib/phoenix/delegate.ts");
+  assert.equal(await signWire(paidBy(key.address, phoenixIx(key.address, UPDATE_TRADER_PREFERENCE_BITS_TAG, [1, 0, 0, 0, 1, 1])), key), null);
 });
 
 test("it signs a delegate's order — directly or through Flight — and refuses a withdrawal, a swap, a new delegate, a fee override or SOL to anyone but the wallet", async () => {
@@ -115,4 +131,17 @@ test("a kept key is never overwritten: a second «make» on the same wallet give
   const first = await makeDeviceKey(OWNER, store);
   const second = await makeDeviceKey(OWNER, store);
   assert.equal(second.address, first.address);
+});
+
+test("a key named before the account's swap lock signs nothing — the wallet signs, and «Renew» sets the lock", async () => {
+  const { keyTrades, needsLock } = await import("./delegate-key.ts");
+  assert.equal(keyTrades({ open: true, active: true, swapLocked: true }), true);
+  assert.equal(keyTrades({ open: true, active: true, swapLocked: false }), false, "the engine would refuse it: DELEGATE_UNLOCKED");
+  assert.equal(keyTrades({ open: true, active: true, swapLocked: null }), true, "an engine before the lock says nothing of it; the engine still checks");
+  assert.equal(keyTrades({ open: false, active: true, swapLocked: true }), false, "one tap stopped");
+  assert.equal(keyTrades({ open: true, active: false, swapLocked: true }), false, "another key named");
+  assert.equal(keyTrades(null), false);
+  assert.equal(needsLock({ open: true, active: true, swapLocked: false }), true);
+  assert.equal(needsLock({ open: true, active: true, swapLocked: true }), false);
+  assert.equal(needsLock({ open: true, active: false, swapLocked: false }), false, "not ours: the switch turns it on, lock first");
 });

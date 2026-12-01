@@ -503,7 +503,7 @@ async function workFor(given: BookEntry, deps: TickDeps, now: () => number, trad
   const policy = await deps.connection.getAccountInfo(mandate.policy, "confirmed");
   if (!policy) return settle(deps.store, given, "stopped", at);
   /* Signed before Ryntra's fee rule: every agent trade pays the fee, so the agent no longer trades for it. */
-  if (!policyCarriesFee(policy.data, feeMintOf(mandate.terms))) return settle(deps.store, given, "ended", at);
+  if (!policyCarriesFee(policy.data, feeMintOf(mandate.terms), mandate.terms.feeWallet)) return settle(deps.store, given, "ended", at);
   /* Signed for another agent's key (the agent moved to KMS): no trade of this one could pass it. The person's stop needs no agent. */
   if (!namesAgent(policy.data, mandate.terms.agent)) return settle(deps.store, given, "ended", at);
   const coin = new PublicKey(given.receiveMint);

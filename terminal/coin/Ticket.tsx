@@ -14,7 +14,9 @@ import type { Market as LadderMarket } from '@/city/lib/trade/pro-ladder';
 import { LADDER_BUSY, useLadder } from '@/city/lib/trade/pro-store';
 import { engineAmount, reviewKey, SPOT_BUSY, SPOT_IDLE, useSpot } from '@/city/lib/trade/spot-store';
 import { typedPrice } from '@/lib/solana/limits/model';
-import { balanceOf, choiceOf, reviewNotes, useTrade, type Choice, type CoinRef, type Done as DoneTrade, type Mode, type Review, type TowerRef } from '@/city/lib/trade/store';
+import { balanceOf, choiceOf, exchangeFor, reviewNotes, useTrade, type Choice, type CoinRef, type Done as DoneTrade, type ExchangeReview, type Mode, type Review, type TowerRef } from '@/city/lib/trade/store';
+import type { SunriseCandidateBody } from '@/city/lib/trade/sunrise';
+import { knownDecimals } from '@/city/lib/trade/decimals';
 import { isBase, payAssetFor, unitOf, USDC, type PayAsset, type Side } from '@/city/lib/trade/tiles';
 import { sellLine, sellWords } from '@/city/lib/trade/tower-window';
 import { useWallet, type Holdings } from '@/city/lib/trade/wallet';
@@ -32,7 +34,7 @@ import { BUY_TICKET } from './ticket-words';
 import { hydrateTicketExtras, quickPayOf, useCoinStand, useTicket, useTicketExtras } from './useTicket';
 import { zerosText } from './tiny';
 import { WalletPick } from './WalletPick';
-import { TICKET } from './words';
+import { EXCHANGE_TICKET, TICKET } from './words';
 import s from './ticket.module.css';
 
 /** Whether this deployment trades at all: shut, a screen draws no ticket. */
@@ -643,6 +645,7 @@ function MarketPart({
   const t = useWords(TRADE);
   const w = useWords(TICKET);
   const x = useWords(BUY_TICKET);
+  const xw = useWords(EXCHANGE_TICKET);
   const lang = useLang();
   const fw = useWords(FEE);
   const stand = useCoinStand(tower.mint, usd, desk);
@@ -656,6 +659,12 @@ function MarketPart({
   const connecting = useWallet((st) => Boolean(st.connecting));
   // A stock from the private balance: the same ticket and button; the part is `terminal/stocks/private`'s.
   const priv = usePrivateStock(tower.mint, side === 'buy');
+  // A stock at the exchange's price where Sunrise pays more — the same ticket, one quiet line under the price.
+  // A buy into the private balance takes the engine's order, so the exchange steps aside while «Private» is on.
+  const exchange = useTrade((st) => exchangeFor(st, choice.key));
+  const exchangeOrder = useTrade((st) => st.sunriseOrder);
+  const orderOpen = useTrade((st) => st.sunriseOpen);
+  useEffect(() => useTrade.getState().setExchange(!priv.on), [priv.on]);
   const privButton = usePrivateStockButton();
   const [picking, setPicking] = useState(false);
   const [paidMenu, setPaidMenu] = useState(false);
@@ -667,7 +676,8 @@ function MarketPart({
     if (!idle) setPaidMenu(false);
   }, [idle]);
 
-  const shown = review && review.key === choice.key ? review : null;
+  const shown = !exchange && review && review.key === choice.key ? review : null;
+  const exact = exchange && exchangeOrder && exchangeOrder.key === choice.key ? exchangeOrder : null;
   const priced = quote.status === 'ready' && quote.key === choice.key ? quote.body : null;
   const failed = quote.status === 'error' && quote.key === choice.key ? quote.refusal : null;
   const coin = bare(tower.symbol);
@@ -677,10 +687,11 @@ function MarketPart({
   const figuresLang = useLang();
   const figures = useMemo<Figures | null>(() => {
     if (outputDecimals === null) return null;
+    if (exchange) return exchangeFigures(exchange, exact, outputDecimals);
     if (shown) return figuresOf(shown.order.order, outputDecimals, 'order');
     return priced ? figuresOf(priced.order, outputDecimals, 'quote') : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the dictionary reads the language `figuresOf` writes in
-  }, [shown, priced, outputDecimals, figuresLang]);
+  }, [exchange, exact, shown, priced, outputDecimals, figuresLang]);
   // A partner's friend: the order the wallet signs states the discounted fee of the one the ticket quoted.
   const off = shown ? friendDiscountOf(priced?.order ?? null, shown.order.order) : null;
 
@@ -700,10 +711,11 @@ function MarketPart({
     hasAmount: Boolean(choice.amountRaw),
     empty,
     priced: Boolean(priced),
-    exact: Boolean(shown),
+    exact: Boolean(shown || exact),
     canTopUp: Boolean(onTopUp),
+    open: orderOpen,
   });
-  const retry = retryShown({ quoteFailed: Boolean(failed), retryable: failed?.retryable === true, exact: Boolean(shown), phase });
+  const retry = retryShown({ quoteFailed: Boolean(failed), retryable: failed?.retryable === true, exact: Boolean(shown || exact), phase });
   const tap = async () => {
     if (action.does === 'topUp') return onTopUp?.();
     if (action.does !== 'press') return;
@@ -726,6 +738,7 @@ function MarketPart({
     wallet: connection?.wallet ? t.confirmIn(connection.wallet) : t.confirmInWallet,
     sending: t.sending,
     checking: t.readingNetwork,
+    open: xw.open,
     short: t.notEnough(bare(choice.spendUnit)),
     nothing: t.nothingToSell,
     topUp: t.addOf(bare(choice.spendUnit)),
@@ -773,9 +786,9 @@ function MarketPart({
           <>
             <span className={s.fee}>
               {figures.fee ? fw.ryntra(figures.fee) : fw.none}
-              {off ? <span className={s.off}>{off}</span> : null}
+              {off && !exchange ? <span className={s.off}>{off}</span> : null}
               <span aria-hidden="true">·</span>
-              {figures.slippage ? x.slippageLine(digits(figures.slippage, lang)) : x.slippageAuto}
+              {exchange ? <span data-ticket="exchange">{xw.price}</span> : figures.slippage ? x.slippageLine(digits(figures.slippage, lang)) : x.slippageAuto}
             </span>
             <ExplainButton label={t.tradeDetails} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />
           </>
@@ -790,10 +803,16 @@ function MarketPart({
               <span>{w.atLeast(digits(figures.minimum, lang), getUnit)}</span>
               <span data-level={figures.impactLevel}>{w.impact(digits(figures.impact, lang))}</span>
             </>
+          ) : figures && exact ? (
+            <span>{w.atLeast(digits(figures.minimum, lang), getUnit)}</span>
           ) : null}
         </p>
       ) : null}
-      {details && figures && !choice.problem ? (
+      {details && figures && !choice.problem && exchange ? (
+        <ExplainBox id={detailsId}>
+          <ExchangeDetails figures={figures} candidate={exchange} exact={exact} side={side} getUnit={getUnit} payUnit={bare(unitOf(choice.pay))} inputDecimals={priced ? decimalsOf(priced, choice.inputMint) : null} sellUnit={coin} />
+        </ExplainBox>
+      ) : details && figures && !choice.problem ? (
         <ExplainBox id={detailsId}>
           <Details figures={figures} off={off} review={shown} quoteAt={quote.status === 'ready' ? quote.at : null} getUnit={getUnit} checking={phase === 'preparing' && !shown} />
           <span className={s.rule} aria-hidden="true" />
@@ -884,12 +903,68 @@ export function Details({ figures, off, review, quoteAt, getUnit, checking = fal
 }
 
 /**
+ * The figures of a stock at the exchange's price, in the shape the ticket draws: what you get is Sunrise's own
+ * amount — the order's once built, its price's before — and it is the least too: the fill is held to it.
+ */
+function exchangeFigures(candidate: SunriseCandidateBody, exact: ExchangeReview | null, outputDecimals: number): Figures {
+  const got = exact?.order.youGetRaw ?? candidate.candidate.outRaw;
+  const fee = exact?.order.feeBps ?? candidate.feeBps;
+  return {
+    get: formatUnits(got, outputDecimals),
+    minimum: formatUnits(got, outputDecimals, 'down'),
+    fee: fee > 0 ? formatBps(fee) : null,
+    route: 'Sunrise',
+    impact: '—',
+    impactLevel: 'low',
+    slippage: '',
+    networkSol: null,
+    depositSol: null,
+  };
+}
+
+/** The breakdown behind «i» at the exchange's price: the fee, the route, what you pay and get, how the order fills. */
+function ExchangeDetails({
+  figures,
+  candidate,
+  exact,
+  side,
+  getUnit,
+  payUnit,
+  sellUnit,
+  inputDecimals,
+}: {
+  figures: Figures;
+  candidate: SunriseCandidateBody;
+  exact: ExchangeReview | null;
+  side: Side;
+  getUnit: string;
+  payUnit: string;
+  sellUnit: string;
+  inputDecimals: number | null;
+}) {
+  const t = useWords(TRADE);
+  const xw = useWords(EXCHANGE_TICKET);
+  const paid = exact?.order.youPayRaw ?? candidate.candidate.inRaw;
+  const mid = candidate.midPriceUsd !== null && Number.isFinite(Number(candidate.midPriceUsd)) ? plainFigure(Number(candidate.midPriceUsd), { places: 2, significant: 4 }) : null;
+  const rows: [string, string][] = [
+    [t.ryntraFee, figures.fee ?? t.none],
+    [t.route, xw.route],
+    ...(inputDecimals !== null ? [[side === 'buy' ? t.youPay : t.youSell, `${digits(formatUnits(paid, inputDecimals))} ${side === 'buy' ? payUnit : sellUnit}`] as [string, string]] : []),
+    [t.youGetAtLeast, `${digits(figures.minimum)} ${getUnit}`],
+    [xw.fills, exact?.order.filledInTransaction || side === 'sell' ? xw.fillsSell : xw.fillsBuy],
+    ...(mid ? [[xw.mid, xw.midIs(digits(mid))] as [string, string]] : []),
+  ];
+  return <Rows rows={rows} />;
+}
+
+/**
  * After a trade: what arrived and what it cost, read back from the chain, and the way to the next one. `protect`: the
  * desk's ticket — a buy made with take-profit and stop on is protected here, one press each (`Protect`).
  */
 export function Done({ protect = false, onEarn }: { protect?: boolean; onEarn?: () => void }) {
   const t = useWords(TRADE);
   const w = useWords(TICKET);
+  const xw = useWords(EXCHANGE_TICKET);
   const done = useTrade((st) => st.done);
   const again = useTrade((st) => st.again);
   const protectOn = useTicketExtras((st) => st.protectOn);
@@ -912,6 +987,7 @@ export function Done({ protect = false, onEarn }: { protect?: boolean; onEarn?: 
         <Kick className={s.kickUp}>{bought ? t.youreIn : t.sold}</Kick>
         {got ? <Figure value={digits(got)} unit={bought ? coin : paid} /> : <Figure value={bought ? t.isYours(coin) : t.done} size="m" />}
         {gave ? <span className={s.line}>{w.forPaid(digits(gave), bought ? paid : coin)}</span> : null}
+        {done.back ? <span className={s.line}>{backLine(done.back, decimals, bought ? paid : coin, xw)}</span> : null}
         <TxLink signature={trade.signature} />
       </div>
       {guarded ? <Protect done={done} onNext={next} /> : <Action onClick={next}>{w.newTrade}</Action>}
@@ -1086,11 +1162,38 @@ function Protect({ done, onNext }: { done: DoneTrade; onNext: () => void }) {
   );
 }
 
-/** The trade reached the chain and failed: only the network fee moved. */
+/** What a partial fill gave back, in its coin's decimals once known: «Partly filled · 3.2 USDC came back». */
+function backLine(back: NonNullable<DoneTrade['back']>, decimals: Readonly<Record<string, number>>, unit: string, xw: (typeof EXCHANGE_TICKET)['en']): string {
+  const places = decimals[back.mint] ?? knownDecimals(back.mint);
+  return back.raw && places !== null ? xw.cameBack(digits(formatUnits(back.raw, places)), unit) : xw.cameBackSome;
+}
+
+/**
+ * The trade reached the chain and failed: only the network fee moved. An order at the exchange's price that
+ * did not fill (cancelled, refunded, never opened): nothing traded, and what was paid is back in the wallet.
+ */
 export function Failed() {
   const t = useWords(TRADE);
+  const xw = useWords(EXCHANGE_TICKET);
   const signature = useTrade((st) => st.failed);
   const again = useTrade((st) => st.again);
+  const returned = useTrade((st) => st.returned);
+  const tower = useTrade((st) => st.tower);
+  const quote = useTrade((st) => st.quote);
+  if (returned) {
+    const places = (quote.status === 'ready' ? decimalsOf(quote.body, returned.mint) : null) ?? knownDecimals(returned.mint);
+    const unit = returned.mint === USDC.mint ? USDC.symbol : bare(tower?.symbol ?? '');
+    return (
+      <>
+        <div className={s.result} role="status">
+          <Kick className={s.kickWarn}>{xw.notFilled}</Kick>
+          <span className={s.line}>{returned.raw && places !== null ? xw.moneyBack(digits(formatUnits(returned.raw, places)), unit) : xw.moneyBackAll}</span>
+          {signature ? <TxLink signature={signature} /> : null}
+        </div>
+        <Action onClick={again}>{t.tryAgain}</Action>
+      </>
+    );
+  }
   return (
     <>
       <div className={s.result} role="alert">

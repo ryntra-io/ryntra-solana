@@ -10,6 +10,7 @@ import { coinHref } from '@/terminal/shell/shelves';
 import { Chip, Icon, Info, QuietLink } from '@/terminal/ui';
 import { chipKey, chipOf, guardKey, guardOf, timeText } from './facts-view';
 import { useStockPoolFacts } from './useStockPoolFacts';
+import { StockCompany } from './sunrise/StockCompany';
 import { STOCK_COIN, STOCK_FACTS } from './words';
 import s from './stocks.module.css';
 
@@ -99,6 +100,8 @@ export function StockCoinFacts({ mint, facts: given, headSays = false }: { mint:
           <span>{d[guardKey(guard)](when(guard.at))}</span>
         </span>
       ) : null}
+      {/* The company's data where Sunrise gives it; nothing otherwise. */}
+      <StockCompany mint={mint} />
     </section>
   );
 }

@@ -24,6 +24,7 @@ import {
   getCancelOrdersByIdEncoder,
   getCreateConditionalOrdersAccountEncoder,
   getPlaceLimitOrderEncoder,
+  getPlaceLimitOrderWithConditionalsEncoder,
   getPlaceMarketOrderEncoder,
   getPlacePositionConditionalOrderEncoder,
   getPlacePostOnlyOrderEncoder,
@@ -32,6 +33,7 @@ import {
   Side,
   type ImmediateOrCancelOrderPacket,
   type LimitOrderPacket,
+  type OrderPacket,
   type PostOnlyOrderPacket,
   type TriggerOrderParams,
 } from "@ellipsis-labs/rise";
@@ -41,7 +43,7 @@ import { LIGHTHOUSE_PROGRAM } from "../solana/limits/model.ts";
 import { legacyView, type TxView } from "../solana/v1-tx.ts";
 
 import { MAX_COLLATERAL_MICRO, MIN_COLLATERAL_MICRO, PHOENIX_PROGRAM, traderAccountOf } from "./collateral.ts";
-import { DEFAULT_PERP_SLIPPAGE_BPS, MAX_PERP_SLIPPAGE_BPS, MIN_PERP_SLIPPAGE_BPS, STOP_SLIPPAGE_BPS, tifAllowed, tifOf, tifMakerOnly, tifTakesPart, type PerpOrderKind, type PerpOrderType, type PerpSide, type PerpTif } from "./orders-model.ts";
+import { DEFAULT_LEG_PERCENT, DEFAULT_PERP_SLIPPAGE_BPS, legPercentOk, MAX_PERP_SLIPPAGE_BPS, MIN_PERP_SLIPPAGE_BPS, STOP_SLIPPAGE_BPS, tifAllowed, tifOf, tifMakerOnly, tifTakesPart, type PerpOrderKind, type PerpOrderType, type PerpSide, type PerpTif } from "./orders-model.ts";
 
 export * from "./orders-model.ts";
 
@@ -91,13 +93,14 @@ export function flightCollateralPermission(rootAuthority: string): string {
 /* ------------------------------------------------------------------ gate */
 
 /**
- * Who may place orders today, set at runtime like the collateral's gate: `CLOSED` (the default, and any other value)
- * — no screen offers an order and no route builds one; `CANARY` — the one wallet named in `RYNTRA_PHOENIX_CANARY_WALLET`,
- * with no sum of Ryntra's on a position: the operator's first live trade;
- * `OPEN` — everyone. A cut, a close, TP/SL and a cancel take risk away and carry no ceiling. The gate is asked at the
- * Review and again at the relay.
+ * Orders are open: unset, empty and any value
+ * but one stand open to every wallet, with no sum of Ryntra's on a position. The one word `closed` is the emergency stop,
+ * and it stops only what adds risk — a new position or more of one. A cut, a close, TP/SL, a cancel and a withdrawal take
+ * risk away and stand whatever the switch says: a stop never holds a person's way out. The gate is asked at the Review
+ * and again at the relay.
  */
 export const PHOENIX_ORDERS_ENV = "RYNTRA_PHOENIX_ORDERS";
+/** The canary's wallet of the first live trade. Read no more: every wallet is admitted alike. Kept as a name for the records. */
 export const PHOENIX_CANARY_WALLET_ENV = "RYNTRA_PHOENIX_CANARY_WALLET";
 /**
  * Ryntra's builder on Phoenix's Flight — its public address, never a key. Unset (the default): orders go to Phoenix
@@ -106,36 +109,29 @@ export const PHOENIX_CANARY_WALLET_ENV = "RYNTRA_PHOENIX_CANARY_WALLET";
 export const PHOENIX_BUILDER_ENV = "RYNTRA_PHOENIX_BUILDER";
 
 export type Env = Readonly<Record<string, string | undefined>>;
-export type OrdersAdmission = Readonly<{ ok: true; mode: "CANARY" | "OPEN"; maxNotionalUsd: number | null }> | Readonly<{ ok: false; code: "ORDERS_CLOSED" }>;
+export type OrdersAdmission = Readonly<{ ok: true; mode: "OPEN"; maxNotionalUsd: null }> | Readonly<{ ok: false; code: "ORDERS_CLOSED" }>;
 
-export function admitOrders(owner: string | null, env: Env): OrdersAdmission {
-  const mode = env[PHOENIX_ORDERS_ENV]?.trim().toUpperCase();
-  if (mode === "OPEN") return { ok: true, mode, maxNotionalUsd: null };
-  if (mode === "CANARY") {
-    const wallet = env[PHOENIX_CANARY_WALLET_ENV]?.trim();
-    if (wallet && owner !== null && owner === wallet) return { ok: true, mode, maxNotionalUsd: null };
-  }
-  return { ok: false, code: "ORDERS_CLOSED" };
+/** Whether a switch stands at its emergency stop: the one word `closed`, in any case. Anything else is open. */
+export const stopped = (value: string | undefined): boolean => value?.trim().toUpperCase() === "CLOSED";
+
+/** Whether this wallet may add risk now — open a position or add to one. Taking risk away is never asked here. */
+export function admitOrders(_owner: string | null, env: Env): OrdersAdmission {
+  return stopped(env[PHOENIX_ORDERS_ENV]) ? { ok: false, code: "ORDERS_CLOSED" } : { ok: true, mode: "OPEN", maxNotionalUsd: null };
 }
 
 /**
- * Trades in one tap through the trader's delegate (Phoenix's position authority): who may have them, set at
- * runtime as the orders' gate — `CLOSED` (the default, and any other value), `CANARY` (the orders' canary wallet only)
- * or `OPEN`. Only ever within the orders' own gate: a wallet that may not trade has no delegate either. The operator opens
- * it to people (the research's §2: a delegate's key can trade the collateral away, it never reaches the wallet).
+ * Trades in one tap through the trader's delegate: open to every wallet, as the orders are —
+ * `RYNTRA_PHOENIX_DELEGATE=closed` is its own emergency stop, and the orders' stop stops it too. What keeps the money is
+ * the trader's own bit (`disablePositionAuthoritySwap`): the enable sets it with the same signature that names the
+ * delegate, and no delegate is named on an account the chain does not show with it (`delegate.ts`). «Stop» and the
+ * sweep stand always.
  */
 export const PHOENIX_DELEGATE_ENV = "RYNTRA_PHOENIX_DELEGATE";
-export type DelegateAdmission = Readonly<{ ok: true; mode: "CANARY" | "OPEN" }> | Readonly<{ ok: false; code: "DELEGATE_CLOSED" }>;
+export type DelegateAdmission = Readonly<{ ok: true; mode: "OPEN" }> | Readonly<{ ok: false; code: "DELEGATE_CLOSED" }>;
 
 export function admitDelegate(owner: string | null, env: Env): DelegateAdmission {
-  if (!admitOrders(owner, env).ok) return { ok: false, code: "DELEGATE_CLOSED" };
-  const mode = env[PHOENIX_DELEGATE_ENV]?.trim().toUpperCase();
-  if (mode === "OPEN") return { ok: true, mode };
-  if (mode === "CANARY") {
-    const wallet = env[PHOENIX_CANARY_WALLET_ENV]?.trim();
-    if (wallet && owner !== null && owner === wallet) return { ok: true, mode };
-  }
-  return { ok: false, code: "DELEGATE_CLOSED" };
+  if (!admitOrders(owner, env).ok || stopped(env[PHOENIX_DELEGATE_ENV])) return { ok: false, code: "DELEGATE_CLOSED" };
+  return { ok: true, mode: "OPEN" };
 }
 
 /** A key that can sign: on the curve (a program's address has no one to sign for it), and not the owner itself. */
@@ -184,17 +180,22 @@ export type OrderRequest =
         slippageBps: number;
         tpTicks: bigint | null;
         slTicks: bigint | null;
+        /** The share of the position each leg closes when it fires, 1 … 100; 100 — all of it. */
+        tpPercent: number;
+        slPercent: number;
         /** USDC (micro) brought from the wallet as margin in the same transaction; 0 — none. */
         depositMicro: bigint;
       }>)
   | (Base & Readonly<{ kind: "reduce"; sizeLots: bigint; close: boolean; slippageBps: number }>)
-  | (Base & Readonly<{ kind: "protect"; tpTicks: bigint | null; slTicks: bigint | null }>)
+  | (Base & Readonly<{ kind: "protect"; tpTicks: bigint | null; slTicks: bigint | null; tpPercent: number; slPercent: number }>)
   | (Base & Readonly<{ kind: "cancel"; orderSequenceNumber: bigint }>)
   | (Base & Readonly<{ kind: "cancelAll" }>)
   | (Base & Readonly<{ kind: "cancelConditional"; index: number }>);
 
 const digits = (value: unknown): bigint | null => (typeof value === "string" && DIGITS.test(value) && BigInt(value) > 0n && BigInt(value) <= MAX_U64 ? BigInt(value) : null);
 const optionalTicks = (value: unknown): bigint | null | undefined => (value === undefined || value === null || value === "" ? null : (digits(value) ?? undefined));
+/* A leg's share of the position: absent is all of it; a share that is not a whole 1 … 100 is no request. */
+const legPercent = (value: unknown): number | null => (value === undefined || value === null ? DEFAULT_LEG_PERCENT : legPercentOk(value) ? value : null);
 const slippage = (value: unknown): number | null => (value === undefined ? DEFAULT_PERP_SLIPPAGE_BPS : typeof value === "number" && Number.isInteger(value) && value >= MIN_PERP_SLIPPAGE_BPS && value <= MAX_PERP_SLIPPAGE_BPS ? value : null);
 
 /** The browser's body, field by field; anything else is refused before Phoenix or the chain is asked. */
@@ -230,12 +231,15 @@ export function parseOrderRequest(body: unknown): OrderRequest | null {
     const tpTicks = optionalTicks(raw.tp);
     const slTicks = optionalTicks(raw.sl);
     if (tpTicks === undefined || slTicks === undefined) return null;
-    /* A limit rests: its TP/SL waits for the fill and is set on the position after it, never sent with it. */
-    if (type === "limit" && (tpTicks !== null || slTicks !== null)) return null;
+    const tpPercent = legPercent(raw.tpPercent);
+    const slPercent = legPercent(raw.slPercent);
+    if (tpPercent === null || slPercent === null) return null;
+    /* A limit's TP/SL rides on the order itself (Phoenix's `PlaceLimitOrderWithConditionals`): it covers what fills, all of it. */
+    if (type === "limit" && (tpPercent !== DEFAULT_LEG_PERCENT || slPercent !== DEFAULT_LEG_PERCENT)) return null;
     /* Margin from the wallet in the same signature: a dollar at least, as every deposit. */
     const depositMicro = raw.deposit === undefined || raw.deposit === null ? 0n : digits(raw.deposit);
     if (depositMicro === null || (depositMicro > 0n && (depositMicro < MIN_COLLATERAL_MICRO || depositMicro > MAX_COLLATERAL_MICRO))) return null;
-    return { ...base, kind, side, type, tif, sizeLots, priceTicks, slippageBps: slippageBps ?? 0, tpTicks, slTicks, depositMicro };
+    return { ...base, kind, side, type, tif, sizeLots, priceTicks, slippageBps: slippageBps ?? 0, tpTicks, slTicks, tpPercent, slPercent, depositMicro };
   }
   if (kind === "reduce") {
     const close = raw.close === true;
@@ -249,7 +253,10 @@ export function parseOrderRequest(body: unknown): OrderRequest | null {
     const tpTicks = optionalTicks(raw.tp);
     const slTicks = optionalTicks(raw.sl);
     if (tpTicks === undefined || slTicks === undefined) return null;
-    return { ...base, kind, tpTicks, slTicks };
+    const tpPercent = legPercent(raw.tpPercent);
+    const slPercent = legPercent(raw.slPercent);
+    if (tpPercent === null || slPercent === null) return null;
+    return { ...base, kind, tpTicks, slTicks, tpPercent, slPercent };
   }
   if (kind === "cancel") {
     const order = digits(raw.order);
@@ -277,7 +284,9 @@ export type PlanStep =
   | Readonly<{ ix: "cancelAll" }>
   | Readonly<{ ix: "createConditional"; capacity: number }>
   | Readonly<{ ix: "cancelConditional"; index: number }>
-  | Readonly<{ ix: "positionConditional"; assetId: number; greater: TriggerOrderParams | null; less: TriggerOrderParams | null }>;
+  | Readonly<{ ix: "positionConditional"; assetId: number; greater: TriggerOrderParams | null; less: TriggerOrderParams | null; sizePercent: number }>
+  /** A limit (resting or post-only) with its TP/SL attached: they stand for what the order fills. */
+  | Readonly<{ ix: "limitLegs"; packet: OrderPacket; greater: TriggerOrderParams | null; less: TriggerOrderParams | null }>;
 
 /** The TP/SL account's room when Ryntra opens it: the SDK's own default. */
 export const CONDITIONAL_CAPACITY = 32;
@@ -378,14 +387,26 @@ export type PlanResult = Readonly<{ ok: true; steps: readonly PlanStep[]; side: 
 
 const refuse = (code: string, reason: string): PlanResult => ({ ok: false, code, reason });
 
-/** The steps of TP/SL: lift the position's own first, open the account that holds them if it is not there, then set them. */
-function legSteps(input: PlanInput, side: PerpSide, tpTicks: bigint | null, slTicks: bigint | null): PlanStep[] {
+/**
+ * The steps of TP/SL: lift the position's own first, open the account that holds them if it is not there, then set them.
+ * A take profit and a stop loss on the same share of the position are one conditional order with two triggers; on
+ * different shares they are two, each with its own share.
+ */
+function legSteps(input: PlanInput, side: PerpSide, tpTicks: bigint | null, slTicks: bigint | null, tpPercent = DEFAULT_LEG_PERCENT, slPercent = DEFAULT_LEG_PERCENT): PlanStep[] {
   const steps: PlanStep[] = [];
   for (const index of input.position?.conditionalIndexes ?? []) steps.push({ ix: "cancelConditional", index });
   if (tpTicks === null && slTicks === null) return steps;
   if (!input.conditionalAccount) steps.push({ ix: "createConditional", capacity: CONDITIONAL_CAPACITY });
-  const legs = legsOf(side, tpTicks, slTicks);
-  steps.push({ ix: "positionConditional", assetId: input.assetId, greater: legs.greater, less: legs.less });
+  const both = tpTicks !== null && slTicks !== null;
+  if (!both || tpPercent === slPercent) {
+    const legs = legsOf(side, tpTicks, slTicks);
+    steps.push({ ix: "positionConditional", assetId: input.assetId, greater: legs.greater, less: legs.less, sizePercent: tpTicks !== null ? tpPercent : slPercent });
+    return steps;
+  }
+  const tp = legsOf(side, tpTicks, null);
+  const sl = legsOf(side, null, slTicks);
+  steps.push({ ix: "positionConditional", assetId: input.assetId, greater: tp.greater, less: tp.less, sizePercent: tpPercent });
+  steps.push({ ix: "positionConditional", assetId: input.assetId, greater: sl.greater, less: sl.less, sizePercent: slPercent });
   return steps;
 }
 
@@ -406,12 +427,19 @@ export function planOrder(input: PlanInput): PlanResult {
       /* TP/SL with a market order covers the whole position after it: the position's side must be the order's. */
       const legs = request.tpTicks !== null || request.slTicks !== null;
       if (legs && heldSide !== null && heldSide !== side && heldLots >= request.sizeLots) return refuse("LEGS_SIDE", "This order cuts the position: set TP/SL on the position itself.");
-      return { ok: true, steps: legs ? [...steps, ...legSteps(input, side, request.tpTicks, request.slTicks)] : steps, side, sizeLots: request.sizeLots, clearsLegs: legs && (position?.conditionalIndexes.length ?? 0) > 0 };
+      return { ok: true, steps: legs ? [...steps, ...legSteps(input, side, request.tpTicks, request.slTicks, request.tpPercent, request.slPercent)] : steps, side, sizeLots: request.sizeLots, clearsLegs: legs && (position?.conditionalIndexes.length ?? 0) > 0 };
     }
     const packetSide = sideOf(side, false);
-    const step: PlanStep = tifMakerOnly(request.tif)
-      ? { ix: "postOnly", packet: postOnlyPacket(packetSide, request.sizeLots, request.priceTicks!) }
-      : { ix: "limit", packet: limitPacket(packetSide, request.sizeLots, request.priceTicks!) };
+    const makerOnly = tifMakerOnly(request.tif);
+    /* A limit with TP/SL: the order carries them, so they stand for what it fills — the position's own stay. */
+    if (request.tpTicks !== null || request.slTicks !== null) {
+      const legs = legsOf(side, request.tpTicks, request.slTicks);
+      const packet: OrderPacket = makerOnly ? { __kind: "PostOnly", ...postOnlyPacket(packetSide, request.sizeLots, request.priceTicks!) } : { __kind: "Limit", ...limitPacket(packetSide, request.sizeLots, request.priceTicks!) };
+      const steps: PlanStep[] = input.conditionalAccount ? [] : [{ ix: "createConditional", capacity: CONDITIONAL_CAPACITY }];
+      steps.push({ ix: "limitLegs", packet, greater: legs.greater, less: legs.less });
+      return { ok: true, steps, side, sizeLots: request.sizeLots, clearsLegs: false };
+    }
+    const step: PlanStep = makerOnly ? { ix: "postOnly", packet: postOnlyPacket(packetSide, request.sizeLots, request.priceTicks!) } : { ix: "limit", packet: limitPacket(packetSide, request.sizeLots, request.priceTicks!) };
     return { ok: true, steps: [step], side, sizeLots: request.sizeLots, clearsLegs: false };
   }
   if (request.kind === "reduce") {
@@ -428,7 +456,7 @@ export function planOrder(input: PlanInput): PlanResult {
   }
   if (request.kind === "protect") {
     if (heldSide === null) return refuse("NO_POSITION", "There is no position on this market to protect.");
-    const steps = legSteps(input, heldSide, request.tpTicks, request.slTicks);
+    const steps = legSteps(input, heldSide, request.tpTicks, request.slTicks, request.tpPercent, request.slPercent);
     if (steps.length === 0) return refuse("NOTHING_TO_CHANGE", "The position has no TP/SL to lift and none was set.");
     return { ok: true, steps, side: heldSide, sizeLots: 0n, clearsLegs: (position?.conditionalIndexes.length ?? 0) > 0 };
   }
@@ -465,12 +493,15 @@ export function stepData(step: PlanStep): Uint8Array {
     case "cancelConditional":
       return Uint8Array.from(getCancelConditionalOrderEncoder().encode({ conditionalOrderIndex: step.index, disableFirst: true, disableSecond: true }));
     case "positionConditional":
-      return Uint8Array.from(getPlacePositionConditionalOrderEncoder().encode({ assetId: step.assetId, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less, sizeBaseLots: null, sizePercent: 100 }));
+      return Uint8Array.from(getPlacePositionConditionalOrderEncoder().encode({ assetId: step.assetId, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less, sizeBaseLots: null, sizePercent: step.sizePercent }));
+    case "limitLegs":
+      /* The SDK's own default slot: 0 (`buildPlaceLimitOrderWithConditionalsIx`). */
+      return Uint8Array.from(getPlaceLimitOrderWithConditionalsEncoder().encode({ orderPacket: step.packet, slot: 0n, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less }));
   }
 }
 
 /** Steps Flight routes when a builder is set (SDK `isFlightRoutableInstruction`); the rest stay Phoenix's own. */
-export const routedThroughBuilder = (step: PlanStep): boolean => step.ix === "market" || step.ix === "limit" || step.ix === "postOnly" || step.ix === "positionConditional";
+export const routedThroughBuilder = (step: PlanStep): boolean => step.ix === "market" || step.ix === "limit" || step.ix === "postOnly" || step.ix === "positionConditional" || step.ix === "limitLegs";
 
 /* ------------------------------------------------- what a build may call */
 
@@ -478,7 +509,7 @@ const PROXY_TAG = Buffer.from(flight.FLIGHT_DISCRIMINANTS.PROXY_INSTRUCTION!);
 const discriminant = (step: PlanStep): Uint8Array => {
   /* A post-only order is Phoenix's `PlaceLimitOrder` with the packet kind `PostOnly`: the same tag, another first byte
      of the packet — which the byte-for-byte check against `stepData` covers. */
-  const key = { market: "PLACE_MARKET_ORDER", limit: "PLACE_LIMIT_ORDER", postOnly: "PLACE_LIMIT_ORDER", cancelOrders: "CANCEL_ORDERS_BY_ID", cancelAll: "CANCEL_ALL", createConditional: "CREATE_CONDITIONAL_ORDERS_ACCOUNT", cancelConditional: "CANCEL_CONDITIONAL_ORDER", positionConditional: "PLACE_POSITION_CONDITIONAL_ORDER" }[step.ix];
+  const key = { market: "PLACE_MARKET_ORDER", limit: "PLACE_LIMIT_ORDER", postOnly: "PLACE_LIMIT_ORDER", cancelOrders: "CANCEL_ORDERS_BY_ID", cancelAll: "CANCEL_ALL", createConditional: "CREATE_CONDITIONAL_ORDERS_ACCOUNT", cancelConditional: "CANCEL_CONDITIONAL_ORDER", positionConditional: "PLACE_POSITION_CONDITIONAL_ORDER", limitLegs: "PLACE_LIMIT_ORDER_WITH_CONDITIONALS" }[step.ix];
   return DISCRIMINANTS[key]!;
 };
 
@@ -541,6 +572,14 @@ function phoenixMatches(keys: readonly Key[], data: Uint8Array, step: PlanStep, 
       if (at(3) !== owner || at(4) !== trader || !market() || !pubkeys.includes(conditional) || at(keys.length - 1) !== SYSTEM_PROGRAM) return "A TP/SL is not the wallet's own on the reviewed market.";
       if (!keys.some((key) => key.pubkey === owner && key.isSigner)) return "A TP/SL is not signed by the wallet.";
       return null;
+    case "limitLegs": {
+      /* SDK layout: [3] the wallet signs, [4] its trader account, the market's book and spline, then the payer (the
+         wallet, signing), the trader's own TP/SL account and the system program — nothing else after the book. */
+      const n = keys.length;
+      if (at(3) !== owner || !keys[3]!.isSigner || at(4) !== trader || !keys[4]!.isWritable) return "A limit with TP/SL is not the wallet's own.";
+      if (at(n - 5) !== expected.orderbook || at(n - 4) !== expected.spline || at(n - 3) !== owner || !keys[n - 3]!.isSigner || at(n - 2) !== conditional || at(n - 1) !== SYSTEM_PROGRAM) return "A limit with TP/SL does not close on the market's own book, the wallet and its TP/SL account.";
+      return null;
+    }
   }
 }
 

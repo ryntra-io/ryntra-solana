@@ -767,6 +767,7 @@ function MarketPart({ tower, choice, press, onTopUp }: { tower: TowerRef; choice
     wallet: connection?.wallet ? tr.confirmIn(connection.wallet) : tr.confirmInWallet,
     sending: tr.sending,
     checking: tr.readingNetwork,
+    open: tr.readingNetwork,
     short: tr.notEnough(bare(choice.spendUnit)),
     nothing: tr.nothingToSell,
     topUp: w.topUp,

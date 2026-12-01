@@ -3,7 +3,7 @@ import { compareDecimalStrings } from "../guard/kernel.ts";
 import {
   EvidenceItemSchema,
   PolicyResultSchema,
-} from "../guard/contracts.ts";
+} from "../guard/evidence-schemas.ts";
 import { AGENT_HASH_DOMAINS, hashAgentPayload } from "./canonical.ts";
 import {
   ACTION_PASSPORT_PREVIEW_LIMITATIONS,

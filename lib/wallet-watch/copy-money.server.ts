@@ -48,14 +48,14 @@ import type { GuardStore, GuardVersionedRecord } from "../guard/store.ts";
 import type { KeySigner } from "../launch/signer/signer.server.ts";
 import { AGENT_BOOK } from "../mandate/book.server.ts";
 import { budgetFund, type AgentBudget } from "../mandate/budget.ts";
-import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction, pairFeeBps, uncataloguedFacts, type FeeSides } from "../mandate/fee.ts";
+import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction, isAgentFeeWallet, pairFeeBps, uncataloguedFacts, type FeeSides } from "../mandate/fee.ts";
 import { EXIT_BOUNDS } from "../mandate/exit.ts";
 import { freezeKey, isFrozen, type FreezeRow } from "../mandate/freeze.server.ts";
 import { fits, planStop, planWithdraw, planWithdrawPart, planEnable, tokenAccountOf, unsignedTransaction, type Mandate } from "../mandate/human.ts";
 import { heldIn } from "../mandate/result.ts";
 import { agentTrade, fateOf, policyOf, type TradeOutcome } from "../mandate/run.server.ts";
 import { storeScreen, type AgentScreen, type CoinOrigin } from "../mandate/ryntra-coins.server.ts";
-import { chainSeconds, coinForBudget, incomeOpen, incomeStopOf, onNetwork, type DayCoins, type MandateGate } from "../mandate/service.server.ts";
+import { chainSeconds, coinForBudget, feeWalletReady, incomeOpen, incomeStopOf, onNetwork, type DayCoins, type MandateGate } from "../mandate/service.server.ts";
 import { incomeTermsOf, ownerHashOf, readUserRecord, userRecordOf, type IncomeTerms } from "../mandate/income.ts";
 import { mandateSigner, type AgentJournal } from "../mandate/signer.server.ts";
 import { NO_NEIGHBOURS, names, sharedAccountAtStop, vaultNeighbours, type Neighbours, type SharedAtStop } from "../mandate/shared-vault.server.ts";
@@ -220,14 +220,14 @@ export function dlmmCopyVenue(connection: Connection, dependencies: Readonly<{ D
       const feeSides: FeeSides = { input: uncataloguedFacts(budget), output: uncataloguedFacts(coin.toBase58()), nowMs: Date.now() };
       const feeBps = pairFeeBps(budget, coin.toBase58(), feeSides);
       if (feeBps === null) throw new Error("the agent does not trade this pair: Ryntra's table names no router fee for it");
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(mandate.terms.budgetMint), "confirmed"), mandate.terms.budgetMint);
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(mandate.terms.budgetMint, mandate.terms.feeWallet), "confirmed"), mandate.terms.budgetMint, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       const fee = agentFeeRaw(amount, feeBps);
       const swap = await (await dlmm()).dlmmBuy(connection, { pool: poolOf(mandate, coin), budgetMint: mandate.terms.budgetMint, vault: mandate.vault, budgetAccount: mandate.budgetAccount, receiver, amount: amount - fee, slippageBps: mandate.terms.slippageBps }, deps);
       const opened = (await connection.getAccountInfo(receiver, "confirmed")) !== null;
       return {
         instruction: swap.instruction,
-        fee: feeTransferInstruction({ budgetMint: mandate.terms.budgetMint, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: 9 }),
+        fee: feeTransferInstruction({ budgetMint: mandate.terms.budgetMint, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: 9, feeWallet: mandate.terms.feeWallet }),
         feeSides,
         setup: opened ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, mandate.vault, coin, TOKEN_PROGRAM_ID)],
         promisedOut: swap.quoteOut,
@@ -238,7 +238,7 @@ export function dlmmCopyVenue(connection: Connection, dependencies: Readonly<{ D
       const feeSides: FeeSides = { input: uncataloguedFacts(coin.toBase58()), output: uncataloguedFacts(mandate.terms.budgetMint.toBase58()), nowMs: Date.now() };
       const feeBps = pairFeeBps(coin.toBase58(), mandate.terms.budgetMint.toBase58(), feeSides);
       if (feeBps === null) throw new Error("the agent does not trade this pair: Ryntra's table names no router fee for it");
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(coin), "confirmed"), coin);
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(coin, mandate.terms.feeWallet), "confirmed"), coin, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       const fee = agentFeeRaw(amount, feeBps);
       const coinAccount = heldAccountOf(mandate.vault, { mint: coin, program: TOKEN_PROGRAM_ID });
@@ -247,7 +247,7 @@ export function dlmmCopyVenue(connection: Connection, dependencies: Readonly<{ D
       const hers = (await connection.getAccountInfo(receiver, "confirmed")) !== null;
       return {
         instruction: swap.instruction,
-        fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: coinAccount, vault: mandate.vault, fee, decimals }),
+        fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: coinAccount, vault: mandate.vault, fee, decimals, feeWallet: mandate.terms.feeWallet }),
         feeSides,
         setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, payeeOf(mandate.terms), mandate.terms.budgetMint, TOKEN_PROGRAM_ID)],
         promisedOut: swap.quoteOut,
@@ -916,6 +916,9 @@ export async function reviewCopyEnable(
   }
   if (!kept.length) return { ok: false, code: "REFUSED", reason: "None of these coins is one the agent trades." };
   const coins: CopyCoin[] = kept.map(({ units, ...coin }) => ({ ...coin, dailyMax: copyDailyMax(units, kept.length) }));
+  /* The fee wallet of 2026-12-01: her copy pays the registry's open fee wallet — once its account of the budget's mint is open. */
+  const feeWallet = await feeWalletReady(connection);
+  if (!feeWallet.ok) return feeWallet;
   const now = BigInt((await chainSeconds(connection)) ?? Math.floor((dependencies.now ?? Date.now)() / 1000));
   const known = addressOf(input.smartAccount);
   const settingsInfo = known ? await connection.getAccountInfo(known) : null;
@@ -953,6 +956,8 @@ export async function reviewCopyEnable(
         expiresAt: now + BigInt(input.budget.days) * 86_400n,
         venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
         copyCoins: coins,
+        /* The fee wallet of 2026-12-01: a copy she signs now pays the registry's open fee wallet. */
+        feeWallet: feeWallet.wallet,
       },
       account,
       fund,
@@ -993,6 +998,8 @@ export async function reviewCopyEnable(
  */
 export async function copyChainRefusal(row: CopyMoneyRow, agent: PublicKey, connection: Pick<Connection, "getMultipleAccountsInfo">): Promise<string | null> {
   const mandate = copyMandateOf(row, agent);
+  /* The fee wallet it was signed with: one of Ryntra's, or none (a copy of before 2026-12-01, the wallet of 2026-10). */
+  if (row.mandate.feeWallet !== undefined && !(mandate.terms.feeWallet && isAgentFeeWallet(mandate.terms.feeWallet))) return "the copy's fee goes to a wallet other than Ryntra's";
   const coins = mandate.terms.copyCoins!;
   const chunks = copyChunks(coins);
   if (mandate.salePolicies!.length !== chunks.length) return "the copy's sales do not match its coins";

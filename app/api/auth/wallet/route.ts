@@ -58,9 +58,9 @@ const LIMITER = new FixedWindowLimiter({ windowMs: 60_000, limit: 20, maxKeys: 5
  * Domain binding already stops cross-site replay, so this is defence in depth
  * rather than the primary control — but a short allowlist costs nothing and a
  * signature scoped to one chain should not be honoured as another. Ethereum
- * mainnet is the wallet default; the second is a public testnet.
+ * mainnet is the wallet default.
  */
-const ALLOWED_CHAIN_IDS = [1, 5042002] as const;
+const ALLOWED_CHAIN_IDS = [1] as const;
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const MAX_BODY_BYTES = 8_192;

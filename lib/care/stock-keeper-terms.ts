@@ -10,8 +10,8 @@
  * - **the most a move may cost** (`cost`) — the network, the priority and the rent the agent puts up, per move; a day's
  *   bound is that times the day's moves;
  * - **put back** (`putBack`) — whether the agent lays the money back into the new range from the person's wallet (her
- *   spending approval on her own two accounts) or only takes it out to the wallet. On mainnet only the second is
- *   offered (`./stock-keeper-gate.ts`);
+ *   spending approval on her own two accounts) or only takes it out to the wallet. Both are offered on either network; where the switch serves only the second (`./stock-keeper-gate.ts`, its emergency switch), the server
+ *   says so in its status's `modes`;
  * - **a dividend** (`plan`) — step out for its window (the Stock Pier's default) or stay.
  *
  * Pure and client-safe: no I/O, no clock, no environment.

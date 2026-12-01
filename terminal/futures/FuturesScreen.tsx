@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BUSY, currentMarket, useExchange } from '@/city/lib/exchange/store';
 import { useWords } from '@/city/lib/i18n/dict';
+import { tickUsd } from '@/lib/phoenix/market-data';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { Page, Tabs } from '@/terminal/ui';
@@ -16,7 +17,8 @@ import { FuturesHead } from './FuturesHead';
 import { FuturesTicket } from './FuturesTicket';
 import { FuturesUnder, type UnderTab } from './FuturesUnder';
 import { DEFAULT_MARKET, futuresHref } from './market';
-import { readPerp, sizeFor, type PerpSay } from './say';
+import { legsFor, readPerp, sizeFor, type PerpSay } from './say';
+import { tickText } from './guard-order';
 import { useFutures } from './useFutures';
 import { FUT } from './words';
 import u from '@/terminal/coin/coin.module.css';
@@ -90,6 +92,12 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
     st.setDraft({ side: said.side, type: 'market', ...(said.leverage ? { leverage: said.leverage } : {}) });
     const size = sizeFor(said, useExchange.getState().draft.leverage);
     if (size) useExchange.getState().setDraft({ size: { kind: 'usd', text: size } });
+    // «стоп −5 %», «тейк +10 %»: prices at the mark the ticket stands at, on the whole position.
+    const legs = legsFor(said, market.markPrice);
+    if (legs.sl !== null || legs.tp !== null) {
+      const tick = tickUsd(market);
+      useExchange.getState().setDraft({ tpsl: true, tp: legs.tp !== null ? tickText(legs.tp, tick) : '', sl: legs.sl !== null ? tickText(legs.sl, tick) : '', tpPercent: 100, slPercent: 100 });
+    }
     setFilled((n) => n + 1);
   }, [said, standing, standingListed, listed]);
 

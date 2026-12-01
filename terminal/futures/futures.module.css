@@ -98,6 +98,26 @@
   min-width: 0;
 }
 
+/* Market · Limit and the order's settings in one row: the settings never add a row of their own. */
+.typeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.typeRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A leg's share of the position: its name, then 25 · 50 · 75 · 100 % in one row. */
+.legShare {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
 .strip {
   display: flex;
   flex-direction: column;

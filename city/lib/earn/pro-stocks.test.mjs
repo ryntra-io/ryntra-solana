@@ -11,7 +11,7 @@ const MET = "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL";
 const pier = (other, stock) => ({ address: "Cuwq452DQpCoti14YML8f8WMCeahTDt1T5hnC75Vcu8N", x: { mint: other, symbol: "ANT", decimals: 6 }, y: { mint: SOL, symbol: "SOL", decimals: 9 }, solIsX: false, price: 0.7, feeBps: 80, tickSpacing: 64, tickId: 0, depthLamports: null, rewards: [], takesDeposits: true, ...(stock === undefined ? {} : { stock }) });
 
 test("a stock's pier is offered where any pool is open or where the stocks' switch is", () => {
-  assert.equal(EARN_PRO_STOCKS_OPEN, false, "the stocks' own switch stays as it was");
+  assert.equal(EARN_PRO_STOCKS_OPEN, true, "the stocks' own switch: open unless its emergency switch is closed");
   assert.equal(EARN_PRO_ANY_POOL_OPEN, true, "any pool: open unless its emergency switch is closed");
   const ant = pier(ANT, { issuer: "Backpack Securities" });
   assert.equal(proStock(ant), "Backpack Securities");

@@ -13,6 +13,7 @@ import { signatureStates } from "../liquidity/studio/actions.ts";
 
 import { collateralConnections } from "./collateral.server.ts";
 import { PHOENIX_PROGRAM, traderAccountOf, type KitInstruction } from "./collateral.ts";
+import { traderGuardOf } from "./delegate.ts";
 import { marketFactsFrom, traderFactsFrom, fillsFrom } from "./orders-facts.ts";
 import { readFuturesBook } from "./read.server.ts";
 import { reviewOrder as review, submitOrder as submit, type MarketFacts, type OrderDeps } from "./orders-actions.ts";
@@ -95,7 +96,10 @@ async function build(owner: string, symbol: string, steps: readonly PlanStep[], 
         break;
       }
       case "positionConditional":
-        out.push((await client.ixs.buildPlacePositionConditionalOrder({ authority, ...pays, symbol: symbol as never, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less, sizePercent: 100 })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildPlacePositionConditionalOrder({ authority, ...pays, symbol: symbol as never, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less, sizePercent: step.sizePercent })) as unknown as KitInstruction);
+        break;
+      case "limitLegs":
+        out.push((await client.ixs.buildPlaceLimitOrderWithConditionals({ authority, ...pays, symbol: symbol as never, orderPacket: step.packet, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less })) as unknown as KitInstruction);
         break;
     }
   }
@@ -162,6 +166,13 @@ export async function readPositionAuthority(owner: string, connection: Connectio
   }
 }
 
+/** The trader account's swap lock as the chain holds it: read from the account's own bytes; null — not read. */
+export async function readSwapLocked(owner: string, connection: Connection): Promise<boolean | null> {
+  const info = await connection.getAccountInfo(new PublicKey(traderAccountOf(owner)), "confirmed");
+  if (!info || info.owner.toBase58() !== PHOENIX_PROGRAM) return null;
+  return traderGuardOf(Uint8Array.from(info.data), owner)?.swapLocked ?? null;
+}
+
 /** Phoenix's root authority from the builder client's snapshot — the one its Flight wrap derives the permission from. */
 async function flightRoot(): Promise<string | null> {
   const builder = builderOf(process.env);
@@ -173,7 +184,7 @@ async function flightRoot(): Promise<string | null> {
 }
 
 function deps(): OrderDeps {
-  return { env: process.env, connections: collateralConnections(), readMarket, readTrader, readBook, build, buildDeposit, views, builderBps, readFills, readPositionAuthority, flightRoot };
+  return { env: process.env, connections: collateralConnections(), readMarket, readTrader, readBook, build, buildDeposit, views, builderBps, readFills, readPositionAuthority, readSwapLocked, flightRoot };
 }
 
 export function reviewOrder(body: unknown) {
@@ -230,9 +241,9 @@ export async function readOrderStates(owner: string | null): Promise<OrderStates
   const builder = builderOf(env);
   return {
     open: admitted.ok,
-    maxNotionalUsd: admitted.ok ? admitted.maxNotionalUsd : null,
+    maxNotionalUsd: null,
     builder: builder !== null,
-    builderBps: builder === null || !admitted.ok ? null : await previewBuilderBps(builder),
+    builderBps: builder === null ? null : await previewBuilderBps(builder),
     delegate: admitDelegate(owner, env).ok,
   };
 }

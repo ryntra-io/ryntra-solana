@@ -9,7 +9,6 @@ import { useGarage } from '@/city/lib/agent/garage/store';
 import { useAgent } from '@/city/lib/agent/store';
 import { HACK_OPEN } from '@/city/lib/arena/hack/view/flag';
 import { toggleHack, useHack } from '@/city/lib/arena/hack/view/live';
-import { openExternal } from '@/city/lib/app-bridge/page';
 import { playTick } from '@/city/lib/audio/engine';
 import { useBackPanel } from '@/city/lib/back/panels';
 import { closeBots, openBots, useBotsWindow } from '@/city/lib/bots/open';
@@ -33,7 +32,6 @@ import { MONEY_OPEN } from '@/city/lib/money/flag';
 import { openMoney, useMoney } from '@/city/lib/money/open';
 import { toggleArena, useArena } from '@/city/lib/ring/arena';
 import { RING_OPEN } from '@/city/lib/ring/flag';
-import { RXN_OPEN, RXN_URL } from '@/city/lib/rxn/flag';
 import { SPOT_OPEN, TRADE_OPEN } from '@/city/lib/trade/gates';
 import { BUSY, useTrade, type View } from '@/city/lib/trade/store';
 import { SOL } from '@/city/lib/trade/tiles';
@@ -56,7 +54,6 @@ import {
   HackGlyph,
   HangarGlyph,
   MoneyGlyph,
-  OutGlyph,
   SpotGlyph,
   SwapGlyph,
   TradeGlyph,
@@ -172,7 +169,7 @@ const openHangar = () => toggleArena('agent');
 /**
  * The Deck, the city's menu: Launch · Spot · Earn, the Agents diamond, Arena · Guard · Money
  * — every place on its spot, the ones not open yet with «Soon». Spot, Agents and the Arena open a tray of their doors;
- * Futures in Spot's tray leads to RXN once it is live, or to Phoenix while the wallet still holds something there. An
+ * Futures in Spot's tray leads to Phoenix while the Exchange stands. An
  * arrow on its edge hides it; another brings it back. Nothing here signs or moves money: each place opens its own window
  * — Agents' «Bots» the bots window, where the scout is one of the bots, and «Garage» the garage agent's window.
  */
@@ -216,8 +213,8 @@ export function Deck() {
     money: MONEY_OPEN,
     trade: TRADE_OPEN,
     spot: SPOT_OPEN,
-    // Futures are off (30.10): the door stands only as the way out to RXN; a holding closes out from Money.
-    futures: futuresWay(EXCHANGE_MODE, RXN_OPEN, false),
+    // Futures are off (30.10): the door stands only while the Exchange does; a holding closes out from Money.
+    futures: futuresWay(EXCHANGE_MODE, false),
     hangar: RING_OPEN,
     bots: AGENTS_OPEN,
     // The garage agent: a character without money — reports, heads-ups and advice; behind its own switch.
@@ -340,7 +337,7 @@ export function Deck() {
       case 'spot':
         return openTrade('spot');
       case 'futures':
-        return on.futures === 'rxn' ? openExternal(RXN_URL) : openFutures();
+        return openFutures();
       case 'hangar':
         return openHangar();
       case 'bots':
@@ -392,7 +389,6 @@ export function Deck() {
   };
 
   const door = (id: Door) => {
-    const out = id === 'futures' && on.futures === 'rxn';
     const label = w[DOOR_WORD[id]];
     const Glyph = DOOR_GLYPH[id];
     return (
@@ -400,18 +396,11 @@ export function Deck() {
         key={id}
         type="button"
         className={s.door}
-        aria-label={out ? w.futuresOnRxn : label}
-        data-hint={w[out ? 'hintRxn' : DOOR_HINT[id]]}
+        aria-label={label}
+        data-hint={w[DOOR_HINT[id]]}
         data-deck-door={id}
-        data-deck-out={out ? '' : undefined}
         onClick={() => enter(id)}
       >
-        {out && (
-          <span className={s.outTag}>
-            {w.rxn}
-            <OutGlyph />
-          </span>
-        )}
         <span className={s.doorGlyph}>
           <Glyph />
         </span>

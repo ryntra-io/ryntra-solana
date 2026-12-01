@@ -48,9 +48,23 @@ export const tifMakerOnly = (tif: PerpTif): boolean => tif === "post_only";
 
 /** The price tolerance a market order goes with, bps: 0.5 % unless the person chose another (the core ticket's default). */
 export const DEFAULT_PERP_SLIPPAGE_BPS = 50;
-/** The tolerances a market order may take: from a tenth of a per cent to five. Wider is not a market order but a gamble. */
-export const MIN_PERP_SLIPPAGE_BPS = 10;
-export const MAX_PERP_SLIPPAGE_BPS = 500;
+/**
+ * The tolerance is the person's: any whole number of bps a worst price can be built from — one
+ * bps up to 99 %, where a sell's worst price is still above zero. No bound of Ryntra's in between.
+ */
+export const MIN_PERP_SLIPPAGE_BPS = 1;
+export const MAX_PERP_SLIPPAGE_BPS = 9_900;
+/** The tolerances the ticket offers in one tap; any other is typed. */
+export const SLIPPAGE_CHOICES_BPS: readonly number[] = Object.freeze([10, 50, 100, 300]);
+/**
+ * How far a limit may cross the mark before it is not a limit but a market order without a tolerance: 5 %. Said in one
+ * line with what to do — a market order with the tolerance the person picks takes it — never a bound on the trade.
+ */
+export const LIMIT_FAR_BPS = 500;
+/** The share of a position a take profit or a stop loss closes (Phoenix's `sizePercent`, 1 … 100): all of it unless chosen. */
+export const DEFAULT_LEG_PERCENT = 100;
+export const LEG_PERCENT_CHOICES: readonly number[] = Object.freeze([25, 50, 75, 100]);
+export const legPercentOk = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100;
 /**
  * How far a stop loss may slip once it fires, bps: the SDK's own ceiling for a stop's market order
  * (`TP_SL_MAX_SLIPPAGE_BPS`, 10 %). A stop exists to get out; Review says how far it may fill from its trigger.
@@ -308,6 +322,9 @@ export type OrderReview = Readonly<{
   /** The TP/SL the transaction sets on the whole position; null — not set by this order. */
   tpUsd: number | null;
   slUsd: number | null;
+  /** The share of the position each leg closes when it fires, per cent; null — no such leg. Absent on an older release. */
+  tpPercent?: number | null;
+  slPercent?: number | null;
   /** The TP/SL the transaction lifts before setting new ones (or with a close). */
   clearsLegs: boolean;
   /**

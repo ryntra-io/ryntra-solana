@@ -18,7 +18,7 @@ import { crossSwapOutcome, recordSolanaAction } from "@/lib/solana/action-ledger
 import { crossSwapReceiptFacts, mintCrossSwapOutcomeReceipt } from "@/lib/solana/cross-swap-receipt";
 import { verifySolanaOutcomeReceipt } from "@/lib/solana/receipt";
 import { historyDestinationFor } from "@/lib/swap/cross-swap-service";
-import { parseHumanAmount } from "@/lib/swap/catalog";
+import { isSwapNetwork, parseHumanAmount } from "@/lib/swap/catalog";
 import type { CrossSwapProviderStatus } from "@/lib/swap/cross-swap-status";
 
 export const runtime = "nodejs";
@@ -150,13 +150,21 @@ export async function POST(request: Request) {
     if (answer?.found) lookup = answer;
   }
 
+  /* A receipt is stated in the catalogue's own facts about each chain — its reference, its label. An order recorded on a
+     network the catalogue no longer carries has none to state, so no new document is minted for it; one already issued
+     was answered above. */
+  const { sourceChain, destinationChain } = record;
+  if (!isSwapNetwork(sourceChain) || !isSwapNetwork(destinationChain)) {
+    return failure(409, "NETWORK_NOT_CARRIED", "This operation was recorded on a network this page no longer carries.", rate);
+  }
+
   const minted = mintCrossSwapOutcomeReceipt({
     id: `outcome_solana_cross_swap_${record.intentDigest.slice(2, 18)}`,
     /* The order's own Review digest, written by the server at plan time. No
        client-supplied proof is accepted here, and none is needed: the binding
        is already durable and a caller cannot reach past it. */
     actionPassportHash: record.reviewDigest,
-    facts: crossSwapReceiptFacts(record, lookup, now, parseHumanAmount),
+    facts: crossSwapReceiptFacts({ ...record, sourceChain, destinationChain }, lookup, now, parseHumanAmount),
   });
   if (!minted.ok) return failure(422, minted.code, minted.reason, rate);
   if (record.state === "COMPLETED") await recordCrossSwapBenefits(store, record, lookup, { now });

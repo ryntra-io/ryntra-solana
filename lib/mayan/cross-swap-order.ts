@@ -33,7 +33,7 @@ import { z } from "zod";
 import { isoDateTime } from "../zod/iso-datetime.ts";
 
 import { withBoundedCasRetry, type GuardStore } from "../guard/store.ts";
-import { SWAP_NETWORKS, type CrossSwapProvider, type CrossSwapRouteMechanism, type CrossSwapTupleId, type SwapNetwork } from "../swap/catalog.ts";
+import { type CrossSwapProvider, type CrossSwapRouteMechanism, type CrossSwapTupleId, type SwapNetwork } from "../swap/catalog.ts";
 import type { CrossSwapProviderStatus } from "./explorer-api.ts";
 
 
@@ -65,6 +65,8 @@ const SOLANA_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
 const EVM_TX = /^0x[0-9a-fA-F]{64}$/;
 const CHAIN_TX = z.union([z.string().regex(SOLANA_SIGNATURE), z.string().regex(EVM_TX)]);
 const RAW = /^[0-9]+$/;
+/** A chain's id as an order records it: the catalogue's own word for a network, lower-case. */
+const RECORDED_CHAIN = z.string().regex(/^[a-z][a-z0-9]{1,23}$/);
 
 const TrailEntrySchema = z
   .object({ state: z.enum(CROSS_SWAP_ORDER_STATES), at: isoDateTime({ offset: true }), attempt: z.number().int().min(1) })
@@ -100,11 +102,13 @@ export const CrossSwapOrderRecordSchema = z
       .regex(/^[A-Z]+_[A-Za-z0-9]{1,64}_TO_[A-Z]+_[A-Za-z0-9]{1,64}$/)
       .max(160),
     route: z.enum(["SWIFT", "FAST_MCTP", "RELAY_DEPOSIT"]),
-    /* Every network this product can carry, not the four it could when this
-       record was written. A stored order whose chain the schema refuses is an
-       order nobody can read back — including the recovery path. */
-    sourceChain: z.enum(SWAP_NETWORKS),
-    destinationChain: z.enum(SWAP_NETWORKS),
+    /* A chain by the id the order was recorded with — not only the networks the
+       catalogue carries today. A stored order whose chain the schema refuses is
+       an order nobody can read back, including the recovery path, so a network
+       the catalogue no longer carries still reads; whoever needs the catalogue's
+       own facts about a chain asks `isSwapNetwork` first. */
+    sourceChain: RECORDED_CHAIN,
+    destinationChain: RECORDED_CHAIN,
     sourceWallet: z.string().min(32).max(64),
     destinationWallet: z.string().min(32).max(64),
     amountInRaw: z.string().regex(RAW),

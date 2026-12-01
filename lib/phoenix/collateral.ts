@@ -69,34 +69,28 @@ export function traderSubaccountOf(owner: string, subaccount: number): string {
 /* ------------------------------------------------------------------ gate */
 
 /**
- * Who may move collateral today, set at runtime like the pools' gate: `CLOSED` (the default, and any other value) —
- * no screen offers it and no route builds it; `CANARY` — the one wallet named in the environment: the operator tries it
- * first, with no sum of Ryntra's; `OPEN` — everyone. A stranger
- * under `CANARY` is told the same as under `CLOSED`. The gate is asked at the Review and again at the relay: a gate
- * that closed or narrowed in between holds the bytes back.
+ * Collateral is open: unset, empty and any value but one stand open to every wallet, with no sum of
+ * Ryntra's. `RYNTRA_PHOENIX_COLLATERAL=closed` is the emergency stop, and it stops only new money going in — a deposit.
+ * A withdrawal brings the person's own money home and stands whatever the switch says. The gate is asked at the Review
+ * and again at the relay.
  */
 export const PHOENIX_COLLATERAL_ENV = "RYNTRA_PHOENIX_COLLATERAL";
-export const PHOENIX_CANARY_WALLET_ENV = "RYNTRA_PHOENIX_CANARY_WALLET";
 
 export type Env = Readonly<Record<string, string | undefined>>;
 export type CollateralAction = "deposit" | "withdraw";
 
-export type CollateralAdmission = Readonly<{ ok: true; mode: "CANARY" | "OPEN"; maxMicro: bigint | null }> | Readonly<{ ok: false; code: "ACTIONS_CLOSED" }>;
+export type CollateralAdmission = Readonly<{ ok: true; mode: "OPEN"; maxMicro: null }> | Readonly<{ ok: false; code: "ACTIONS_CLOSED" }>;
 
-export function admitCollateral(owner: string | null, env: Env): CollateralAdmission {
-  const mode = env[PHOENIX_COLLATERAL_ENV]?.trim().toUpperCase();
-  if (mode === "OPEN") return { ok: true, mode, maxMicro: null };
-  if (mode === "CANARY") {
-    const wallet = env[PHOENIX_CANARY_WALLET_ENV]?.trim();
-    if (wallet && owner !== null && owner === wallet) return { ok: true, mode, maxMicro: null };
-  }
-  return { ok: false, code: "ACTIONS_CLOSED" };
+export function admitCollateral(_owner: string | null, env: Env, action: CollateralAction = "deposit"): CollateralAdmission {
+  if (action === "deposit" && env[PHOENIX_COLLATERAL_ENV]?.trim().toUpperCase() === "CLOSED") return { ok: false, code: "ACTIONS_CLOSED" };
+  return { ok: true, mode: "OPEN", maxMicro: null };
 }
 
 /* --------------------------------------------------------------- request */
 
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const DIGITS = /^\d{1,16}$/;
+/* Up to a u64's 20 digits: Phoenix and Ember carry the amount as a u64, the only ceiling there is. */
+const DIGITS = /^\d{1,20}$/;
 
 /** `format`: v1 bytes for a wallet that signs them (Phantom asks for v1), legacy otherwise. */
 export type CollateralRequest = Readonly<{ action: CollateralAction; owner: string; amountMicro: bigint; format?: "legacy" | "v1" }>;

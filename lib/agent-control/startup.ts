@@ -45,7 +45,7 @@ export function assertAgentControlStartupEnvironment(
   if (nodeEnv === "production" && store.kind === "memory") {
     throw new AgentControlPersistenceError(
       "EPHEMERAL_STORE_IN_PRODUCTION",
-      "Agent Control authorization replay protection cannot use per-process memory in production. Configure file for one instance or Postgres for multiple instances.",
+      "Agent Control authorization replay protection cannot use per-process memory in production. Set RYNTRA_EVIDENCE_STORE to file for one instance or to postgres for multiple instances.",
     );
   }
   if (deployment === "MULTI_INSTANCE" && store.kind !== "postgres") {

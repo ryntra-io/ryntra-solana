@@ -60,10 +60,15 @@ const MONEY_ALSO: readonly `/${string}`[] = [MONEY_PATH];
 export const REWARDS_PATH = '/rewards';
 const PORTFOLIO_ALSO: readonly `/${string}`[] = [...MONEY_ALSO, REWARDS_PATH];
 
+/** «Stocks»: every tokenized stock the engine lists, a page of the Market's shelf at its own address, in «Trade». */
+export const STOCKS_PATH = '/stocks';
+const MARKET_ALSO: readonly `/${string}`[] = [STOCKS_PATH];
+
 export const SHELVES: Shelves = {
   market: {
     path: '/market',
     ready: true,
+    also: MARKET_ALSO,
   },
   swap: {
     path: '/swap',

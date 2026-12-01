@@ -7,13 +7,16 @@
 export const USDC_DECIMALS = 6;
 /** The least one action moves: one dollar (the operator's minimum for every money action). */
 export const MIN_COLLATERAL_MICRO = 1_000_000n;
-/** The most one action moves: a ceiling against a slip of the finger, far above a canary and any first use. */
-export const MAX_COLLATERAL_MICRO = 1_000_000_000_000n;
+/**
+ * The most one action can carry: a u64 of micro-dollars, the width Phoenix's and Ember's programs give the amount. No sum
+ * of Ryntra's — the person's wallet and Phoenix's withdrawable figure are the only bounds that matter.
+ */
+export const MAX_COLLATERAL_MICRO = 18_446_744_073_709_551_615n;
 
 /** Dollars typed by a person («12.5», «12,50») as micro-dollars; null for anything that is not a plain amount. */
 export function microFromDollars(text: string): bigint | null {
   const clean = text.trim().replace(/\s/g, "").replace(",", ".");
-  const match = /^(\d{1,10})(?:\.(\d{0,6}))?$/.exec(clean);
+  const match = /^(\d{1,13})(?:\.(\d{0,6}))?$/.exec(clean);
   if (!match) return null;
   return BigInt(match[1]!) * 1_000_000n + BigInt((match[2] ?? "").padEnd(6, "0") || "0");
 }

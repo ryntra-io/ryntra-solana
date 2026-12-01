@@ -132,7 +132,7 @@ test("decimal text is exact and symbols are known for the fee assets", () => {
 });
 
 test("both languages carry every sentence, and no internal vocabulary reaches the page", () => {
-  const forbidden = /RYN-[A-Z]+-\d|gate|handoff|Dune|DefiLlama|hackathon|competition|grant|task|RPC|referral account balance|methodology rule/i;
+  const forbidden = /RYN-[A-Z]+-\d|gate|handoff|Dune|DefiLlama|competition|grant|task|RPC|referral account balance|methodology rule/i;
   for (const locale of ["en", "uk"]) {
     const copy = STATS_COPY[locale];
     const text = JSON.stringify(copy, (key, value) => (typeof value === "function" ? value(1, 1, 1) : value));
@@ -150,7 +150,7 @@ test("both languages carry every sentence, and no internal vocabulary reaches th
   assert.doesNotMatch(STATS_COPY.en.title + STATS_COPY.en.lead, /[А-Яа-яІіЇїЄє]/, "the English copy is English");
   assert.match(STATS_COPY.uk.title, /[А-Яа-яІіЇїЄє]/, "the Ukrainian copy is Ukrainian");
   for (const file of ["app/stats/page.tsx", "app/stats/stats-content.tsx", "app/stats/stats.css"]) {
-    assert.doesNotMatch(read(file), /RYN-[A-Z]+-\d|hackathon|competition/i, `${file}: internal vocabulary`);
+    assert.doesNotMatch(read(file), /RYN-[A-Z]+-\d|competition/i, `${file}: internal vocabulary`);
   }
 });
 

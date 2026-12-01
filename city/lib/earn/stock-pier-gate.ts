@@ -3,10 +3,9 @@
  * (`lib/liquidity/studio/gate.ts`, read alongside, never changed — its relay asks it again). The product's own switch,
  * from `NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER`:
  *
- * - `closed` (the default, and any value it does not know): the verified pairs read and show, and nothing is offered;
- * - `canary`: one wallet — named only in the server's environment and compared character for character — may build or
- *   moor; to everyone else it looks closed;
- * - `open`: everyone the engine admits.
+ * - open — the code's own state, with the variable unset or any value but `closed`: everyone
+ *   the engine admits. A `canary` reads as open too — one wallet's first try is no state to stay in;
+ * - `closed` (any case): the emergency switch — the verified pairs read and show, and nothing is offered.
  *
  * No sum of Ryntra's on a build in either state.
  *
@@ -25,9 +24,10 @@ export type StockPierMode = (typeof STOCK_PIER_MODES)[number];
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
+/** Open unless the emergency switch says `closed`; a `canary` left in a deployment reads as open. */
 export function stockPierMode(value: string | undefined): StockPierMode {
   const v = value?.trim().toLowerCase();
-  return v === 'open' || v === 'canary' ? v : 'closed';
+  return v === 'closed' ? 'closed' : 'open';
 }
 
 /** The mode this build was made with: what the window draws before it asks the server. */

@@ -9,7 +9,7 @@
  * and adopt routes answer them beside the bundle, from the same functions the
  * card calls — `canSubmitSendAction`, `assessSendReadiness`,
  * `sendWarningCopy`, `sendReadinessCopy` — and in the web's own words, English
- * and Ukrainian, from the web's own catalogue. Amounts are exact decimals in
+ * and Ukrainian (`send-words.ts`). Amounts are exact decimals in
  * the token's units and in SOL; a client formats them and counts nothing.
  *
  * One line is said more exactly than the card says it: the cost of an account
@@ -22,11 +22,11 @@
  */
 
 import { sendReadinessCopy, sendWarningCopy } from "../../app/solana/workspace/send/send-copy.ts";
-import { translateSolana } from "../../app/solana/workspace/i18n/catalog.ts";
 import { exactDecimal } from "./amounts.ts";
 import type { SolanaPolicyVerdict, SplTransferPreflight } from "./contracts.ts";
 import { assessSendReadiness } from "./send-readiness.ts";
 import { canSubmitSendAction, type SendSafetyVerdict } from "./send-safety.ts";
+import { sendCheckUkrainian } from "./send-words.ts";
 import type { SendSupportVerdict } from "./send-support.ts";
 import type { TransferPlan } from "./transaction.ts";
 
@@ -82,7 +82,7 @@ export type SendCheckInput = Readonly<{
 }>;
 
 const english = (text: string) => text;
-const ukrainian = (text: string) => translateSolana("uk", text);
+const ukrainian = (text: string) => sendCheckUkrainian(text);
 
 function sol(lamports: bigint): string {
   return exactDecimal(lamports.toString(), 9);

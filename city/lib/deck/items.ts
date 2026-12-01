@@ -21,7 +21,7 @@ export type Door = 'swap' | 'spot' | 'futures' | 'hangar' | 'bots' | 'garage' | 
 /** The places that open a tray, and their doors in order. */
 export const TRAYS = {
   // «Обмін»: Swap · Spot — the bridge is Money's Send to another network now;
-  // Futures only as the door out to RXN, once it is live.
+  // Futures only while the Exchange stands, or to close out what a wallet still holds there.
   spot: ['swap', 'spot', 'futures'],
   // The agents at work: the Ring's agent in its hangar, the bots, the garage agent.
   agents: ['hangar', 'bots', 'garage'],
@@ -35,15 +35,14 @@ export function isTray(place: Place): place is Tray {
 }
 
 /**
- * Where Futures leads, if anywhere. A wallet that still holds something on Phoenix is led there first, to close out and
- * bring its collateral home; then RXN, once it is live; the whole Exchange only while its switch is still `open`. The
- * menu asks it without the holding (futures are off, 30.10): closing out lives in Money (`PhoenixLeft`).
+ * Where Futures leads, if anywhere. A wallet that still holds something on Phoenix is led there, to close out and bring
+ * its collateral home; the whole Exchange only while its switch is still `open`; else no door at all. The menu asks it
+ * without the holding (futures are off, 30.10): closing out lives in Money (`PhoenixLeft`).
  */
-export type FuturesWay = 'exchange' | 'rxn' | null;
+export type FuturesWay = 'exchange' | null;
 
-export function futuresWay(exchange: ExchangeMode, rxn: boolean, holds: boolean): FuturesWay {
+export function futuresWay(exchange: ExchangeMode, holds: boolean): FuturesWay {
   if (exchange !== 'closed' && holds) return 'exchange';
-  if (rxn) return 'rxn';
   return exchange === 'open' ? 'exchange' : null;
 }
 

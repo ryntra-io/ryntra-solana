@@ -671,7 +671,7 @@ export const GUARD_COLLECTIONS = [
   /* The action and budget ledger (`lib/core/actions/`): one head per action (`<actionId>`, versioned), its events
      (`<actionId>:<seq>`, inserted once), the idempotency claims (`<scope>:<key>`, once), the budgets (`<budgetId>`,
      versioned), one reservation per action (`<actionId>`, versioned) and the signature claims (`<cluster>:<signature>`,
-     once). A value in the same column; the migration `supabase/prepared/20261025_exe_2_action_ledger_v1.sql` adds the
+     once). A value in the same column; the migration `supabase/prepared/20261025_action_ledger_v1.sql` adds the
      database's own refusal to rewrite the once-written rows and to pass a budget's limit. */
   "actionIntents",
   "actionEvents",
@@ -720,7 +720,7 @@ export const GUARD_COLLECTIONS = [
   /* The partners' weekly payout (`lib/partner-payouts/`): one statement per closed week, keyed
      `<cluster>:<YYYY-MM-DD>` (versioned) — what each partner earned, what the week's one Squads proposal pays and what is
      carried, with the operations it credited, so no operation is credited twice. A value in the same column; the
-     prepared migration `supabase/prepared/20261102_city_128_partner_payouts_v1.sql` adds the database's refusal to
+     prepared migration `supabase/prepared/20261102_partner_payouts_v1.sql` adds the database's refusal to
      rewrite a statement's lines once written. */
   "partnerPayoutWeeks",
   /* The agent looks after a person's Meteora pier (`lib/care/`): one row per care, keyed
@@ -757,6 +757,11 @@ export const GUARD_COLLECTIONS = [
      daily check and by whichever instance reads the list, read by every instance before it reads the file itself. Public
      data only (the Solana addresses of the US Treasury's SDN list); a value in the same column; no DDL. */
   "privacyGateList",
+  /* Stocks at the exchange's price through Sunrise (`lib/core/venues/sunrise/lane.server.ts`): one row per
+     order Ryntra reviewed, keyed `<sha256 of the message the person signs>` — the quote's id, route and coins, what the
+     person was shown, and what Sunrise said of it since. The execute door relays only a transaction whose message is one
+     of these. Public data only (addresses, amounts, signatures); a value in the same column; no DDL. */
+  "sunriseOrders",
 ] as const;
 
 export type GuardCollectionName = (typeof GUARD_COLLECTIONS)[number];

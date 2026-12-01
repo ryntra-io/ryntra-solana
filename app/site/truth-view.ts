@@ -21,8 +21,7 @@ export type PublicState =
    * Registered and not started.
    *
    * Added 2026-08-14. Every `planned` capability rendered as `In build`, which
-   * beside a named third party reads as "integration under way" — on `/stellar`
-   * it sat next to Soroswap, where nothing is called and no quote is fetched.
+   * beside a named third party reads as "integration under way".
    * `In build` and `planned` are different claims about who is doing what right
    * now, and the registry could make the distinction while the public
    * vocabulary could not.

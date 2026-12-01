@@ -2,11 +2,9 @@
  * Whether the terminal offers a position in a stock's DLMM pool, from
  * `NEXT_PUBLIC_RYNTRA_EARN_DLMM_STOCKS` (what the server serves is its own switch, `RYNTRA_EARN_DLMM_STOCKS`):
  *
- * - `open` (exactly): the pool's page draws the ticket wherever the server reads the pool as a stock's — closed to a
+ * - open — the code's own state, with the variable unset or any value but `closed`: the pool's page draws the ticket wherever the server reads the pool as a stock's — closed to a
  *   wallet, it says so under the form;
- * - `canary` (exactly): the ticket stands only for a wallet the server lets put money in now (the operator's first try); to
- *   everyone else the page stays as it was;
- * - anything else: off — the page asks nothing and stays exactly as it was.
+ * - `closed` (any case): the emergency switch — off, the page asks nothing and stays exactly as it was.
  *
  * Pure.
  */
@@ -14,8 +12,8 @@
 export type DlmmStocksScreen = 'off' | 'canary' | 'open';
 
 export function dlmmStocksScreen(value: string | undefined): DlmmStocksScreen {
-  const v = value?.trim();
-  return v === 'open' || v === 'canary' ? v : 'off';
+  const v = value?.trim().toLowerCase();
+  return v === 'closed' ? 'off' : 'open';
 }
 
 /** The mode this build was made with. */

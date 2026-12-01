@@ -398,7 +398,7 @@ test("the door prices the pool from the live market, per base token, and lets th
 });
 
 test("the door refuses before the engine: closed, not offered, a dividend in its window, no price — and no sum of Ryntra's", async () => {
-  const closed = doorDeps({ env: {} });
+  const closed = doorDeps({ env: { NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER: "closed" } });
   assert.equal((await reviewStockBuild(doorBody(), closed.deps)).code, "STOCK_PIER_CLOSED");
   const stopped = doorDeps({
     env: { ...OPEN, RYNTRA_CITY_STOCK_PIER_STOP: "1" },

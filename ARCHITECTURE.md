@@ -74,7 +74,7 @@ All public fee, launch and KMS signer addresses live in a single source of truth
 
 | Role | Scope | Address | Verify |
 |---|---|---|---|
-| **Solana Fee Wallet** | Swap, memes, stocks, bots and API fees | `5sWCoxARMPyGdqTu9ru6z69REZ1ZZLojcb1rfABDP2Ne` | [Solscan](https://solscan.io/account/5sWCoxARMPyGdqTu9ru6z69REZ1ZZLojcb1rfABDP2Ne) |
+| **Solana Fee Wallet** | Swap, memes, stocks, bots and API fees | `5tiDSgjjgi5nWKmxRbE5Rej138KD6RpNPhf2MQmgUH9N` | [Solscan](https://solscan.io/account/5tiDSgjjgi5nWKmxRbE5Rej138KD6RpNPhf2MQmgUH9N) |
 | **Jupiter Referral Account** | Managed Jupiter `/order` referral fees | `F9pV233uBksW4U1BKiK7u9qShgXkwoR6F8MzU4FZYPUv` | [Solscan](https://solscan.io/account/F9pV233uBksW4U1BKiK7u9qShgXkwoR6F8MzU4FZYPUv) |
 | **Launch Fee Claimer** | Squads multisig vault 0 claiming DBC partner fees | `22BZNVD9FuZPQvGwALBwhopSyxUCTuNNeTW1Lr1KsSvA` | [Solscan](https://solscan.io/account/22BZNVD9FuZPQvGwALBwhopSyxUCTuNNeTW1Lr1KsSvA) |
 | **Launch Executor (KMS)** | Permissionless curve graduations & Micro fee-funded ladder | `9o6PpWvnkoxeGHvKddzV6UgfzVxqBPimT9Q619bWYow6` | [Solscan](https://solscan.io/account/9o6PpWvnkoxeGHvKddzV6UgfzVxqBPimT9Q619bWYow6) |

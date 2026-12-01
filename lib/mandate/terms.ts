@@ -58,7 +58,7 @@
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 
-import { AGENT_FEE_CEILING_BPS, FEE_TRANSFER_TAG, agentFeeAccount, agentFeeRaw } from "./fee.ts";
+import { AGENT_FEE_CEILING_BPS, FEE_TRANSFER_TAG, agentFeeAccount, agentFeeRaw, isAgentFeeWallet } from "./fee.ts";
 import { DAYS_MAX } from "./budget.ts";
 import { USDC_MINTS, isTokenProgram } from "./token-2022.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID, type AccountConstraint, type DataConstraint, type InstructionConstraint, type ProgramInteractionPolicy } from "./ssa.ts";
@@ -142,7 +142,7 @@ export const COPY_COINS_MAX = 10;
 
 /**
  * The coins one sale's policy of a copy names: what fits the transaction that writes it, on Jupiter and on devnet's pools,
- * with every number at its widest (`copy-376.test.mjs`) — the program itself allows ten limits a policy.
+ * with every number at its widest (`copy-policies.test.mjs`) — the program itself allows ten limits a policy.
  */
 export const COPY_COINS_PER_SALE = 5;
 
@@ -254,6 +254,12 @@ export type MandateTerms = Readonly<{
    * lands in the income vault instead of her wallet, and the income policy puts it into the ring in the same transaction.
    */
   income?: IncomeTerms | undefined;
+  /**
+   * The fee wallet whose accounts the policy pins for Ryntra's fee: the registry's open one when she signs
+   * (`./fee.ts` `currentAgentFeeWallet`). Absent — a mandate signed before 2026-12-01, which pinned the wallet of 2026-10
+   * and pays it still (`./fee.ts` `agentFeeWallet`): its policy, and so its terms, are the bytes she signed.
+   */
+  feeWallet?: PublicKey | undefined;
 }>;
 
 /** The token program of the budget's account. */
@@ -294,6 +300,8 @@ function termRefusal(terms: Pick<MandateTerms, "expiresAt">, nowSeconds: bigint)
 
 /** Why the terms are not a mandate the engine writes; null when they are. */
 export function termsRefusal(terms: MandateTerms, nowSeconds: bigint): string | null {
+  /* The fee wallet of 2026-12-01: a mandate names one of Ryntra's fee wallets, or none (the wallet of 2026-10). */
+  if (terms.feeWallet && !isAgentFeeWallet(terms.feeWallet)) return "Ryntra's fee goes to Ryntra's fee wallet";
   const income = terms.income ? incomeTermsRefusal(terms, terms.income) : null;
   if (income) return income;
   if (terms.copyCoins) return copyRefusal(terms, terms.copyCoins, nowSeconds);
@@ -398,7 +406,7 @@ function copyPools(terms: MandateTerms): AccountConstraint | null {
 
 /** Ryntra's fee inside Jupiter's route: its fee slot holds Ryntra's account, its rate at most the table's highest. */
 function jupiterFeeRules(terms: MandateTerms, at: Readonly<{ feeAccount: number; platformFee: number }>): Readonly<{ account: AccountConstraint; data: DataConstraint }> {
-  return { account: keys(at.feeAccount, agentFeeAccount(feeMintOf(terms))), data: u16(at.platformFee, AGENT_FEE_CEILING_BPS, "lessThanOrEqualTo") };
+  return { account: keys(at.feeAccount, agentFeeAccount(feeMintOf(terms), terms.feeWallet)), data: u16(at.platformFee, AGENT_FEE_CEILING_BPS, "lessThanOrEqualTo") };
 }
 
 /**
@@ -408,7 +416,7 @@ function jupiterFeeRules(terms: MandateTerms, at: Readonly<{ feeAccount: number;
 function feeTransferConstraint(terms: MandateTerms, budgetAccount: PublicKey): InstructionConstraint {
   return {
     programId: TOKEN_PROGRAM_ID,
-    accounts: [keys(0, budgetAccount), keys(2, agentFeeAccount(terms.budgetMint))],
+    accounts: [keys(0, budgetAccount), keys(2, agentFeeAccount(terms.budgetMint, terms.feeWallet))],
     data: [u8(0, FEE_TRANSFER_TAG, "equals"), u64(1, agentFeeRaw(terms.perTrade, AGENT_FEE_CEILING_BPS), "lessThanOrEqualTo")],
   };
 }
@@ -543,7 +551,7 @@ function dlmmSaleConstraints(terms: MandateTerms, pool: PublicKey, held: HeldCoi
       accounts: [keys(swap.pool, pool), keys(swap.source, coin), keys(swap.receiver, proceedsAccountOf(terms)), keys(swap.user, accounts.vault)],
       data: [slice(0, DLMM_SWAP2)],
     },
-    { programId: TOKEN_PROGRAM_ID, accounts: [keys(0, coin), keys(2, agentFeeAccount(held.mint))], data: [u8(0, FEE_TRANSFER_TAG, "equals")] },
+    { programId: TOKEN_PROGRAM_ID, accounts: [keys(0, coin), keys(2, agentFeeAccount(held.mint, terms.feeWallet))], data: [u8(0, FEE_TRANSFER_TAG, "equals")] },
   ];
 }
 
@@ -594,7 +602,7 @@ export function copySalePolicyOf(terms: MandateTerms, accounts: MandateAccounts,
         accounts: [keys(swap.pool, ...coins.map((coin) => coin.pool!)), keys(swap.receiver, proceeds), keys(swap.user, vault)],
         data: [slice(0, DLMM_SWAP2)],
       },
-      { programId: TOKEN_PROGRAM_ID, accounts: [keys(2, ...coins.map((coin) => agentFeeAccount(coin.mint)))], data: [u8(0, FEE_TRANSFER_TAG, "equals")] },
+      { programId: TOKEN_PROGRAM_ID, accounts: [keys(2, ...coins.map((coin) => agentFeeAccount(coin.mint, terms.feeWallet)))], data: [u8(0, FEE_TRANSFER_TAG, "equals")] },
     ];
   }
   return {

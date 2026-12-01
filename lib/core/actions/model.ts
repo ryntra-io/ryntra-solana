@@ -24,7 +24,7 @@
  *
  * Every write of one step — the head's new version, its event, the budget and the reservation — is one
  * `compareAndSetMany`: a single database transaction on Postgres, so a step lands whole or not at all. The migration
- * `supabase/prepared/20261025_exe_2_action_ledger_v1.sql` (the operator applies it) adds what the code alone cannot
+ * `supabase/prepared/20261025_action_ledger_v1.sql` (the operator applies it) adds what the code alone cannot
  * promise: the database refuses an UPDATE or DELETE of an event, an idempotency claim or a signature claim, and a
  * budget whose reserved and spent exceed its limit.
  *

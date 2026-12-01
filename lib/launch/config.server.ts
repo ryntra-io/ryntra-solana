@@ -35,7 +35,7 @@
 
 import { Connection } from "@solana/web3.js";
 
-import { ATTRIBUTION_REGISTRY, SOLANA_FEE_WALLET, type RegistryEntry } from "../attribution/registry.ts";
+import { ATTRIBUTION_REGISTRY, SOLANA_FEE_WALLET, SOLANA_FEE_WALLET_2026_10, type RegistryEntry } from "../attribution/registry.ts";
 import { DEVNET_ADVANCED_BOUNDS, mainnetAdvancedBounds, type AdvancedBounds } from "../core/launch/advanced.ts";
 import { curveRulesProgramOf, type CurveRulesProgram } from "../core/launch/curve-rules.ts";
 import { quoteAssetsOffered } from "../core/launch/quote-asset.ts";
@@ -101,6 +101,12 @@ export type LaunchNetwork = Readonly<{
    * the fee it finds moved here as part of what the trade cost. Null: no fee wallet.
    */
   feeWallet: string | null;
+  /**
+   * Ryntra's fee wallets on this network before `feeWallet`, oldest first (the fee wallet of 2026-12-01): what a trade moved
+   * into one of them is Ryntra's fee too, so a trade of before the switch still reads its fee. The decoded trades Launch
+   * keeps stay under the oldest's name — no trade before a later wallet paid it, so what was kept is still whole.
+   */
+  pastFeeWallets?: readonly string[];
   /**
    * Whether a launch's trade is recorded here the way every Ryntra trade is — its row in History with a receipt,
    * `/stats`, and Ryntra's part of its fee handed to the rewards core as the cashback's base (`record.server.ts`).
@@ -186,6 +192,7 @@ const MAINNET: LaunchNetwork = {
   referralOwner: registryAddress("solana-launch-fee-claimer"),
   jupiter: true,
   feeWallet: SOLANA_FEE_WALLET,
+  pastFeeWallets: [SOLANA_FEE_WALLET_2026_10],
   tradesRecorded: true,
   poolFeeCharged: false,
   zap: true,

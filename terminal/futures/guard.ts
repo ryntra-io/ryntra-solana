@@ -1,5 +1,5 @@
 /**
- * Guard — a stop before liquidation, as RXN keeps one («що воно не в ноль тебе викидає»). A position closes at the market
+ * A position closes at the market
  * on Phoenix's own trigger well before Phoenix would liquidate it, so what is left of the margin stays the person's.
  *
  * On Phoenix the stop is the position's own conditional order — the SL leg the engine already builds (`legsOf`): it
@@ -12,7 +12,7 @@ export type Side = 'long' | 'short';
 
 /**
  * Where the stop stands: `way` of the road from the entry to the liquidation (80 %), never nearer the liquidation than
- * `minRoom` of its price (0.5 %) — as RXN keeps it. `clear`: a trigger the mark already sits within this share of is not
+ * `minRoom` of its price (0.5 %). `clear`: a trigger the mark already sits within this share of is not
  * offered — it would fire the moment it lands.
  */
 export const GUARD = Object.freeze({ way: 0.8, minRoom: 0.005, clear: 0.002 });

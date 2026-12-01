@@ -8,7 +8,7 @@ import { LANGS } from "../../city/lib/i18n/langs.ts";
 import { partOf, withPart } from "./address.ts";
 import { botsWorking } from "./bots-count.ts";
 import { terminalDestination } from "./home.ts";
-import { BRIDGE_HREF, MARKET_ITEM, MENU, MENU_GROUP_IDS, RXN_FUTURES, SOL_MINT, isOuter, itemAt, itemHref, menuShown } from "./menu.ts";
+import { BRIDGE_HREF, MARKET_ITEM, MENU, MENU_GROUP_IDS, SOL_MINT, isOuter, itemAt, itemHref, menuShown } from "./menu.ts";
 import * as MENU_MODULE from "./menu.ts";
 import { MENU_BOOT_SCRIPT, MENU_KEY, MENU_OPEN_ATTR, MENU_SHUT_ATTR, groupOpen, parseChoice, toggledChoice } from "./menu-fold.ts";
 import { KIT_PATH, ownAddresses, REWARDS_PATH, SHELVES, shelfAt } from "./shelves.ts";
@@ -17,8 +17,8 @@ import { BOTS } from "../bots/words.ts";
 import { LAUNCH_SCREEN } from "../launch/words.ts";
 import { MENU_WORDS } from "./words.ts";
 
-/* The menu by groups, Futures on RXN until their shelf
-   and Predictions on their own shelf only — no other site. */
+/* The menu by groups, Futures and Predictions each on their own shelf only —
+   no other site. */
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const read = (path) => readFileSync(join(REPO, path), "utf8");
@@ -31,7 +31,7 @@ test("the groups and their items", () => {
   // A section's items are its tabs, by their names and in their order — the
   // Launch's «New» and the Bots' «All bots» came in with the tabs they name.
   assert.deepEqual(ids(MENU), [
-    ["trade", ["swap", "spot", "futures", "predict", "bridge"]],
+    ["trade", ["swap", "spot", "stocks", "futures", "predict", "bridge"]],
     ["launch", ["launchNew", "launchMine", "launchFresh"]],
     ["bots", ["allBots", "recurring", "grid", "ladder", "copy", "signals", "keeper", "autopilot"]],
     ["agents", ["aiTrader", "scout", "analyst", "ownAi"]],
@@ -45,7 +45,7 @@ test("the groups and their items", () => {
 
 test("an item stands only once its screen is ready: today's menu, and no group without an item", () => {
   assert.deepEqual(ids(menuShown("live", DOORS_OPEN, "stand")), [
-    ["trade", SHELVES.predict.ready ? ["swap", "spot", "futures", "predict", "bridge"] : ["swap", "spot", "futures", "bridge"]],
+    ["trade", ["swap", "spot", "stocks", ...(SHELVES.futures.ready ? ["futures"] : []), ...(SHELVES.predict.ready ? ["predict"] : []), "bridge"]],
     ["launch", ["launchNew", "launchMine", "launchFresh"]],
     // The pool keeper has its screen — its item stands, in its place between «Signals» and the autopilot.
     ["bots", ["allBots", "recurring", "grid", "ladder", "copy", "signals", "keeper", "autopilot"]],
@@ -82,14 +82,15 @@ test("an engine door that is shut takes its item away, and an empty group with i
   assert.deepEqual([keeper.ready, keeper.shelf, keeper.href, keeper.gate], [true, "agents", "/bots/keeper", "keeper"]);
 });
 
-test("Futures lead to RXN until their own shelf is open, in a new tab, with no mark RXN does not read", () => {
+test("Futures are their own shelf's item and never another site's: drawn exactly while the shelf is on", () => {
   const trade = MENU.find((group) => group.id === "trade");
-  const out = trade.items.filter(isOuter);
-  assert.deepEqual(out.map((item) => [item.id, item.out]), SHELVES.futures.ready ? [] : [["futures", "https://rxn.gg/trade"]]);
+  const out = MENU.flatMap((group) => group.items.filter(isOuter));
+  assert.deepEqual(out, [], "no item of the menu leads to another site");
   const futures = trade.items.find((item) => item.id === "futures");
-  if (SHELVES.futures.ready) assert.deepEqual([isOuter(futures), futures.shelf, futures.href], [false, "futures", "/futures"]);
-  assert.equal(RXN_FUTURES, "https://rxn.gg/trade");
-  for (const item of out) assert.equal(itemHref(item, "live"), item.out);
+  assert.deepEqual([isOuter(futures), futures.shelf, futures.href, futures.ready], [false, "futures", "/futures", true]);
+  const shown = menuShown("live", DOORS_OPEN, "stand").flatMap((group) => group.items.map((item) => item.id));
+  assert.equal(shown.includes("futures"), SHELVES.futures.ready, "the item stands exactly when its shelf does");
+  /* An outside item is still drawn as one, should the menu ever carry one again. */
   const rail = read("terminal/shell/Rail.tsx");
   assert.match(rail, /href=\{item\.out\} target="_blank" rel="noopener noreferrer"/);
   const sheet = read("terminal/shell/SectionsSheet.tsx");
@@ -100,13 +101,13 @@ test("Predictions are their own shelf's item and never another site's: hidden un
   const predict = MENU.find((group) => group.id === "trade").items.find((item) => item.id === "predict");
   assert.deepEqual([isOuter(predict), predict.shelf, predict.href, predict.ready], [false, "predict", SHELVES.predict.path, SHELVES.predict.ready]);
   assert.equal(SHELVES.predict.path, "/predictions");
-  assert.equal("RXN_PREDICTIONS" in MENU_MODULE, false, "no link to RXN's predictions is left");
+  assert.deepEqual(Object.keys(MENU_MODULE).filter((name) => /_(?:FUTURES|PREDICTIONS)$/.test(name)), [], "no link to another site's futures or predictions is left");
   for (const group of MENU) for (const item of group.items) if (isOuter(item)) assert.doesNotMatch(item.out, /predictions/, `${item.id} leads to no predictions elsewhere`);
   const shown = menuShown("live", DOORS_OPEN, "stand").flatMap((group) => group.items.map((item) => item.id));
   assert.equal(shown.includes("predict"), SHELVES.predict.ready, "the item stands exactly when its shelf does");
   // The kit's preview draws every ready item whatever its shelf: a built Predictions item comes back in its own place.
   const built = menuShown("preview", DOORS_OPEN, "stand", MENU.map((group) => ({ ...group, items: group.items.map((item) => (item.id === "predict" ? { ...item, ready: true } : item)) })));
-  assert.deepEqual(built.find((group) => group.id === "trade").items.map((item) => item.id).slice(0, 4), ["swap", "spot", "futures", "predict"], "turning it on brings the item back after Futures");
+  assert.deepEqual(built.find((group) => group.id === "trade").items.map((item) => item.id).slice(0, 5), ["swap", "spot", "stocks", "futures", "predict"], "turning it on brings the item back after Futures");
 });
 
 test("every item inside the terminal leads to a page that is", () => {
@@ -136,6 +137,7 @@ test("the item a person is at: the closest address, a coin's page is the Spot, a
   assert.equal(at(`/coin/${SOL_MINT}`), "spot");
   assert.equal(at("/coin/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"), "spot");
   assert.equal(at("/swap"), "swap");
+  assert.equal(at("/stocks"), "stocks", "the Stocks shelf lights its own item");
   assert.equal(at("/bridge"), "bridge");
   assert.equal(at("/swap", "?tab=bridge"), "swap", "the old tab leads to the bridge's page itself");
   assert.equal(at("/swap", "?tab=limit"), "swap");

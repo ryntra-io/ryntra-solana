@@ -31,6 +31,7 @@ test('the door says what the keeper does now, in the person’s terms', () => {
   assert.equal(doorLine(view({ hours: 'closed' })), 'pullClosed');
   assert.equal(doorLine(view({ hours: 'unknown' })), 'reading');
   assert.equal(doorLine(view({ wait: 'dividend-hold' })), 'hold');
+  assert.equal(doorLine(view({ wait: 'earnings-hold' })), 'holdEarnings', 'a report ahead steps out as a dividend does');
   assert.equal(doorLine(view({ waiting: true, mode: 'pull' })), 'waits');
   assert.equal(doorLine(view({ wait: 'approval', mode: 'shift' })), 'waitsYou');
   for (const line of ['narrow', 'wide', 'pullOpen', 'pullClosed', 'hold', 'waits', 'waitsYou', 'reading']) {
@@ -162,4 +163,18 @@ test('the Review built while the bounds are read never opens the wallet for its 
   assert.match(mount, /quiet === boat\.nftMint\) return;/);
   assert.match(mount, /prepare\(connection, \{ pool: pier\.address, nftMint: boat\.nftMint \}, true\), AUTO_REVIEW_MS\)/);
   setKeeperReach({ prove: async () => 'ok' });
+});
+
+test('no «coming» on the keeper — laying it back is offered wherever the server serves it', () => {
+  for (const lang of ['en', 'uk']) {
+    const table = KEEPER[lang] ?? KEEPER;
+    for (const [key, value] of Object.entries(table)) {
+      if (typeof value !== 'string') continue;
+      assert.doesNotMatch(value, /\b(coming|yet)\b|скоро|ще не/i, `${lang}.${key}: no promise of later`);
+    }
+  }
+  assert.equal(Object.hasOwn(KEEPER.en ?? KEEPER, 'pullOnly'), false);
+  const mount = readFileSync(new URL('./KeeperMount.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(mount, /pullOnly/);
+  assert.deepEqual(modesOf({ modes: ['pull', 'shift'] }), ['pull', 'shift'], 'mainnet serves both now: the chooser offers «Lay it back»');
 });

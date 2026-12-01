@@ -225,8 +225,7 @@
 /* `flex: 1` is right when the metrics are the panel — they centre in the box and
    the strip reads as one object. It is wrong when they share the panel with
    anything else: the row takes all the slack, and the remaining content is
-   pushed to the floor with a void between. Seen first on the Stellar Overview,
-   where two metrics and a note left roughly 120px of nothing in the middle.
+   pushed to the floor with a void between.
    Composition found it; no measurement of a single element could. */
 .rw-metricrow:not(:only-child) {
   flex: 0 0 auto;
@@ -712,9 +711,8 @@ a.rw-card:hover { background: var(--panel-3); border-color: var(--accent-line); 
 .rw-tablewrap:focus-visible, .rw-b:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rw-table { width: 100%; border-collapse: collapse; }
 /* Column headers. Scoped to `thead` because this treatment — sticky, uppercase,
-   faint, `nowrap` — describes a column label and nothing else. It used to apply
-   to every `th`, so the first `<th scope="row">` written on a Stellar table
-   rendered a full sentence in capitals inside a sticky, non-wrapping cell. A row
+   faint, `nowrap` — describes a column label and nothing else.
+   A row
    header is a cell that happens to name its row, and it gets the cell rules
    below. */
 .rw-table thead th {

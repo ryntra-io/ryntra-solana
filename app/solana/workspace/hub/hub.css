@@ -1,7 +1,7 @@
 /*
  * Solana Hub surface styles.
  *
- * Deliberately small, and smaller than Stellar's was at birth: everything
+ * Everything
  * structural — the shell, the rail, the canvas, the panel family, the dense
  * table, the buttons, the empty states — is the shared workspace system in
  * `app/shell/`, and the hub-generic chrome (`sh-mode`, `sh-map-*`, `sh-state`)
@@ -9,10 +9,7 @@
  * only the Solana skin: the page head, the environment words, the provenance
  * chip, and the find/share furniture of the passport surface.
  *
- * Every custom property named here is defined in the token layer. An undefined
- * one does not fall back — CSS drops the whole declaration — and the sweep in
- * `app/stellar/workspace/hub/hub.test.mjs` fails the suite on any new
- * unresolved name, so this file stays inside the proven vocabulary:
+ * Every custom property named here is defined in the token layer.
  * `--border`, `--border-strong`, `--text`, `--text-dim`, `--text-faint`,
  * `--accent`, `--warning`, `--radius-sm`, `--font`, `--mono`, `--fs-13`.
  */

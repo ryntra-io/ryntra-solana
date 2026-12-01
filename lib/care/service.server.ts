@@ -38,6 +38,7 @@ import { careAct } from "./run.server.ts";
 import type { DoorActions } from "./door.server.ts";
 import { careSigner } from "./signer.server.ts";
 import { careOwnerExecuteInstruction } from "./ssa-care.ts";
+import { earnProGate } from "../earn-pro/gate.ts";
 import { stockKeeperGate } from "./stock-keeper-gate.ts";
 import { CARE_MAX_DAYS, type CarePool, type FeeMode } from "./terms.ts";
 import { careWorth, NO_WORTH, type CareRecord } from "./worth.ts";
@@ -473,10 +474,12 @@ export async function careMinute(
       /* The next pass reads this care again. */
     }
   }
-  /* The stock pool's keeper, the same agent on the same cron — only where its own switch names this care's
-     network (never another's), so a care without it, or on another network, loads nothing of DLMM Pro. Its failure never fails this pass. */
+  /* The stock pool's keeper, the same agent on the same cron — only where its own switch (open unless
+     `closed`) stands on this care's network (never another's) and DLMM Pro earning is served there,
+     so a care without it, or on another network, loads nothing of DLMM Pro. Its failure never fails this pass. */
   const keeperSwitch = stockKeeperGate(env);
-  const keeper = keeperSwitch.open && keeperSwitch.network === gate.network
+  const earnPro = earnProGate(env);
+  const keeper = keeperSwitch.open && keeperSwitch.network === gate.network && earnPro.open && earnPro.network === gate.network
     ? await import("./stock-keeper.server.ts").then((module) => module.stockKeeperMinute(env, { store, ...(deps.now ? { now: deps.now } : {}) })).catch(() => ({ ran: false, reason: "failed" }) as const)
     : null;
   return { ran: true, cares: rows.length, acted, skipped, ...(keeper ? { keeper } : {}) } as const;

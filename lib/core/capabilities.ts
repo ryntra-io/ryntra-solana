@@ -280,18 +280,6 @@ export const CAPABILITY_REGISTRY: readonly CapabilityRow[] = Object.freeze([
     authority: ["phoenix.collateral", "phoenix.orders"],
     note: "Perpetuals on Phoenix: collateral and orders on their own routes and gates; the people's state is the matrix's.",
   },
-  {
-    network: "hyperliquid",
-    venue: "hyperliquid",
-    capability: "perps",
-    state: "PLANNED",
-    lane: null,
-    fee: PLANNED_FEE,
-    attribution: { kind: "PARTNER_CODE", configKey: null, products: ["perps"] },
-    pipeline: null,
-    authority: [],
-    note: "Perpetuals second, through a partner code.",
-  },
   ...(["base", "bsc", "ethereum", "robinhood"] as const).map(
     (network): CapabilityRow => ({
       network,

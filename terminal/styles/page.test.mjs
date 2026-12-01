@@ -56,6 +56,7 @@ const SCREENS = {
   "terminal/money/private/PayScreen.tsx": "form",
   "terminal/money/private/ReceiptScreen.tsx": "form",
   "terminal/market/MarketScreen.tsx": "list",
+  "terminal/stocks/shelf/StocksScreen.tsx": "list",
   "terminal/coin/CoinScreen.tsx": "chart",
   "terminal/futures/FuturesScreen.tsx": "chart",
   "terminal/pool/ProScreen.tsx": "list",

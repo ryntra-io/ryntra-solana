@@ -45,7 +45,7 @@ import { getBase58Decoder } from "@solana/kit";
 import { ed25519Valid } from "../solana/limits/trigger-tx.ts";
 import type { KeySigner, LaunchSignerMode } from "../launch/signer/signer.server.ts";
 import { AGENT_COMPUTE_UNIT_LIMIT, AGENT_HEAP_BYTES, AGENT_UNIT_PRICE_MAX } from "./agent.ts";
-import { AGENT_FEE_RATES, agentFeeAccount, agentFeeRaw, pairFeeBps, readFeeTransfer, type FeeSides } from "./fee.ts";
+import { AGENT_FEE_RATES, agentFeeAccount, agentFeeRaw, isAgentFeeWallet, pairFeeBps, readFeeTransfer, type FeeSides } from "./fee.ts";
 import { instructionRefusal, type AccountFacts, type InnerInstruction } from "./judge.ts";
 import { LIGHTHOUSE_PROGRAM_ID, heldIn, jupiterFeeOf, readReceivedAtLeast, tradeTerms, type TradeTerms } from "./result.ts";
 import { NATIVE_MINT, SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, readPolicyExecute, type ProgramInteractionPolicy } from "./ssa.ts";
@@ -145,7 +145,9 @@ export type AgentSigner = Readonly<{
  */
 export function agentFeeRefusal(mandate: Mandate, instructions: readonly InnerInstruction[], feeBps: number): string | null {
   if (!AGENT_FEE_RATES.includes(feeBps)) return "the fee is not a rate of Ryntra's table";
-  const account = agentFeeAccount(feeMintOf(mandate.terms));
+  /* The fee wallet the mandate was signed with — one of Ryntra's, or none (the wallet of 2026-10, `./fee.ts`). */
+  if (mandate.terms.feeWallet && !isAgentFeeWallet(mandate.terms.feeWallet)) return "the fee goes to a wallet other than Ryntra's";
+  const account = agentFeeAccount(feeMintOf(mandate.terms), mandate.terms.feeWallet);
   const swap = instructions.at(-1);
   const trade = swap ? tradeTerms(swap) : null;
   if (!swap || !trade) return "the trade names no minimum for the person";
@@ -185,9 +187,10 @@ export function agentSaleFeeRefusal(mandate: Mandate, instructions: readonly Inn
   const trade = instructions.at(-1) ? tradeTerms(instructions.at(-1)!) : null;
   if (!trade) return "the trade names no minimum for the person";
   if (instructions.length !== 2) return "not Ryntra's fee and one venue instruction in the execution";
+  if (mandate.terms.feeWallet && !isAgentFeeWallet(mandate.terms.feeWallet)) return "the fee goes to a wallet other than Ryntra's";
   const transfer = readFeeTransfer(instructions[0]!);
   if (!transfer) return "the fee is not a transfer to Ryntra";
-  if (!transfer.destination.equals(agentFeeAccount(held.mint))) return "the fee goes to an account other than Ryntra's";
+  if (!transfer.destination.equals(agentFeeAccount(held.mint, mandate.terms.feeWallet))) return "the fee goes to an account other than Ryntra's";
   if (!transfer.source.equals(heldAccountOf(mandate.vault, held)) || !transfer.mint.equals(held.mint) || !transfer.authority.equals(mandate.vault)) return "the fee is not paid from the coin sold";
   if (transfer.amount <= 0n || transfer.amount !== agentFeeRaw(transfer.amount + trade.amountIn, feeBps)) return "the fee is not the table's share of the trade";
   return null;

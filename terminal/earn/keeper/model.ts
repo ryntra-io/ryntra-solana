@@ -21,13 +21,15 @@ export function keeperOf(status: Pick<KeeperStatus, 'keepers'> | null, nftMint: 
   return status?.keepers.find((view) => view.nftMint === nftMint) ?? null;
 }
 
-export type DoorLine = 'off' | 'narrow' | 'wide' | 'pullOpen' | 'pullClosed' | 'hold' | 'waits' | 'waitsYou' | 'reading' | 'stopped';
+export type DoorLine = 'off' | 'narrow' | 'wide' | 'pullOpen' | 'pullClosed' | 'hold' | 'holdEarnings' | 'waits' | 'waitsYou' | 'reading' | 'stopped';
 
 /** The one line under the position: what the keeper does now, in the person's terms. */
 export function doorLine(view: KeeperView | null): DoorLine {
   if (!view) return 'off';
   if (view.status === 'stopped') return 'stopped';
   if (view.wait === 'dividend-hold') return 'hold';
+  /* The company reports soon (Sunrise's dates) — out of the pool for the window, as for a dividend. */
+  if (view.wait === 'earnings-hold') return 'holdEarnings';
   if (view.wait === 'approval') return 'waitsYou';
   if (view.waiting && (view.wait === 'needs-owner' || view.mode === 'pull')) return 'waits';
   /* A keeper that only takes out lays no range: it says what it will do at the close, or that the range may stay. */

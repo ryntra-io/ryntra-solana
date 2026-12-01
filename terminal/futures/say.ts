@@ -18,6 +18,12 @@ export type PerpSay = Readonly<{
   leverage: number | null;
   /** The dollars put in, as plain text («50», «12.5»); null — none said. */
   usd: string | null;
+  /**
+   * A stop and a take profit said as a move from the price, per cent: «стоп −5 %», «stop 5%», «тейк +10 %»,
+   * «tp 10%». The ticket turns them into prices at the mark it stands at; the person reads them before signing.
+   */
+  stopPercent?: number | null;
+  takePercent?: number | null;
 }>;
 
 /** The words a market goes by, in both languages; any other market by its ticker. */
@@ -86,6 +92,18 @@ const AMOUNT = [
   new RegExp(String.raw`(?<![\p{L}\p{N}])(?:на|за|for|with|on|of)\s+${NUMBER}(?!\s*(?:[xх×]|плеч|leverage|%))(?![\p{L}\p{N}])`, 'iu'),
 ];
 
+/** «стоп −5 %», «stop-loss 5%», «sl -3,5 %», «стоп-лос 5 відсотків»: the stop's distance from the price, per cent. */
+const PERCENT = String.raw`(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:%|відсот\p{L}*|percent)`;
+const STOP = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:стоп(?:[-\s]?лос\p{L}*)?|stop(?:[-\s]?loss)?|sl)\s*(?:на\s*|at\s*)?[−–-]?\s*${PERCENT}`, 'iu');
+/** «тейк +10 %», «take profit 10%», «tp 8%», «тейк-профіт 10 відсотків». */
+const TAKE = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:тейк(?:[-\s]?профіт\p{L}*)?|take(?:[-\s]?profit)?|tp)\s*(?:на\s*|at\s*)?\+?\s*${PERCENT}`, 'iu');
+
+/** A move per cent a stop or a take may stand at: above zero, under a hundred. */
+function percentOf(text: string): number | null {
+  const value = Number(text.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 && value < 100 ? value : null;
+}
+
 /** A number as the ticket's field takes it: digits and one point, never zero; null for anything else. */
 function plainNumber(text: string): string | null {
   const bare = text.replace(/[\s  ]/g, '').replace(',', '.');
@@ -104,6 +122,20 @@ export function readPerp(sentence: string): PerpSay | null {
   if (/^long$/iu.test(side[1]!) && NOT_SIDE_BEFORE.test(text.slice(0, side.index))) return null;
   const sideOf: PerpSide = /^(long|лонг)/iu.test(side[1]!) ? 'long' : 'short';
   text = `${text.slice(0, side.index)} ${text.slice(side.index + side[0].length)}`;
+
+  // The stop and the take first: their per cent is never the money, the leverage or a market's name.
+  let stopPercent: number | null = null;
+  let takePercent: number | null = null;
+  const stop = STOP.exec(text);
+  if (stop) {
+    stopPercent = percentOf(stop[1]!);
+    text = `${text.slice(0, stop.index)} ${text.slice(stop.index + stop[0].length)}`;
+  }
+  const take = TAKE.exec(text);
+  if (take) {
+    takePercent = percentOf(take[1]!);
+    text = `${text.slice(0, take.index)} ${text.slice(take.index + take[0].length)}`;
+  }
 
   let leverage: number | null = null;
   for (const rule of LEVERAGE) {
@@ -145,7 +177,19 @@ export function readPerp(sentence: string): PerpSay | null {
   if (!symbol) return null;
   // A market the line does not know well is a trade only with a number said: «short story» is no position.
   if (!KNOWN.has(symbol) && leverage === null && usd === null) return null;
-  return { side: sideOf, symbol, leverage, usd };
+  return { side: sideOf, symbol, leverage, usd, ...(stopPercent !== null ? { stopPercent } : {}), ...(takePercent !== null ? { takePercent } : {}) };
+}
+
+/**
+ * The stop and the take said as per cent, as prices at the mark the ticket stands at: a long's stop under it and its
+ * take above, a short's the other way. Null legs where nothing was said or there is no mark.
+ */
+export function legsFor(said: Pick<PerpSay, 'side' | 'stopPercent' | 'takePercent'>, markUsd: number | null): Readonly<{ sl: number | null; tp: number | null }> {
+  if (markUsd === null || !(markUsd > 0)) return { sl: null, tp: null };
+  const long = said.side === 'long';
+  const sl = said.stopPercent ? markUsd * (1 + ((long ? -1 : 1) * said.stopPercent) / 100) : null;
+  const tp = said.takePercent ? markUsd * (1 + ((long ? 1 : -1) * said.takePercent) / 100) : null;
+  return { sl: sl !== null && sl > 0 ? sl : null, tp: tp !== null && tp > 0 ? tp : null };
 }
 
 /**

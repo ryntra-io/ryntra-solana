@@ -102,6 +102,29 @@ export function sessionFromIssuer(trading: Readonly<{ currentPeriod: string | nu
 }
 
 /**
+ * Evaluates a cached `Session` snapshot against the current clock `nowMs` (audit Bug #1 fix).
+ *
+ * When a cached session's `nextChangeAt` timestamp has already passed (`Date.parse(nextChangeAt) <= nowMs`), the
+ * snapshot crossed a market open or close boundary and its `exchangeOpen` / `period` can no longer be trusted.
+ * Instead of falsely telling a trader "Market closed" 10 minutes after open (or "Market open" after close), this
+ * clears the expired transition and marks the session `"unknown"` / `exchangeOpen: null` until fresh data arrives.
+ */
+export function liveSessionOf(session: Session, nowMs: number): Session {
+  if (session.nextChangeAt === null) return session;
+  const changeAt = Date.parse(session.nextChangeAt);
+  if (!Number.isFinite(changeAt)) return { ...session, nextChangeAt: null };
+  if (changeAt <= nowMs) {
+    return {
+      ...session,
+      period: "unknown",
+      exchangeOpen: null,
+      nextChangeAt: null,
+    };
+  }
+  return session;
+}
+
+/**
  * The words a person reads for a state. The English is the catalogue key
  * where a translated surface uses it; the Ukrainian is carried beside it so a
  * server page can print either without reaching a translator that throws.

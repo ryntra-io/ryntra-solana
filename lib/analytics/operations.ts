@@ -361,13 +361,16 @@ const CHAIN_NAMES: Readonly<Record<SwapNetwork, string>> = {
   polygon: "Polygon",
   bnb: "BNB Chain",
   robinhood: "Robinhood Chain",
-  arc: "Arc",
 };
 
-function txLink(label: OperationLink["label"], chain: SwapNetwork | null, ref: string | null): OperationLink | null {
+/** A chain's name for a line: the catalogue's, or the id an operation was recorded with on a network it no longer carries. */
+const chainName = (chain: string): string => (CHAIN_NAMES as Readonly<Record<string, string>>)[chain] ?? chain;
+
+function txLink(label: OperationLink["label"], chain: string | null, ref: string | null): OperationLink | null {
   if (!ref) return null;
   if (SOLANA_SIGNATURE.test(ref) && (chain === null || chain === "solana")) return { label: label === "Solscan" ? "Solscan" : label, url: `${SOLSCAN_TX}${ref}`, ref };
-  if (chain && chain !== "solana" && /^0x[0-9a-fA-F]{64}$/.test(ref)) return { label, url: `${EVM_EXPLORER_TX[chain]}${ref}`, ref };
+  const explorer = chain && chain !== "solana" ? (EVM_EXPLORER_TX as Readonly<Record<string, string>>)[chain] : undefined;
+  if (explorer && /^0x[0-9a-fA-F]{64}$/.test(ref)) return { label, url: `${explorer}${ref}`, ref };
   return null;
 }
 
@@ -454,7 +457,7 @@ function projectOne(action: SolanaWalletAction, source: OperationSource): Operat
     const sourceChain = order?.sourceChain ?? null;
     network = sourceChain;
     const destinationChain = order?.destinationChain ?? destinationOf(action.destination);
-    actionText = `${sourceChain ? CHAIN_NAMES[sourceChain] : "—"} → ${destinationChain ? CHAIN_NAMES[destinationChain] : "—"}`;
+    actionText = `${sourceChain ? chainName(sourceChain) : "—"} → ${destinationChain ? chainName(destinationChain) : "—"}`;
     const sourceRef = action.sourceTx ?? order?.sourceTxHash ?? null;
     refs.push(action.sourceTx, order?.sourceTxHash ?? null);
     const destinationRef = action.destinationTx ?? order?.destinationTxHash ?? null;

@@ -4,8 +4,8 @@
  * It takes the **cleared verdict**, not bytes. Anything that skipped the
  * comparison in `signature.ts` has no way in, because there is no argument
  * shape that expresses "submit these bytes" — the caller must hand over a
- * check that says `CLEARED`, and the bytes travel inside it. The Stellar
- * lifecycle arrived at the same signature for the same reason: a submit
+ * check that says `CLEARED`, and the bytes travel inside it.
+ * A submit
  * function that accepts a payload will eventually be handed an unverified one
  * by a caller in a hurry.
  *

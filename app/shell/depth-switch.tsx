@@ -6,11 +6,8 @@ import { useShell } from "./shell-state";
 /**
  * `Simple | Pro`, once.
  *
- * There were five of these. One hub's `.hub-mode-switch` at 30px with its own
- * locale strings, the shell's `.sh-mode` at 36px, Agent Control's `.acw-mode`
- * at 28px reading **Guided**, and copies in Solana, Stellar and Robinhood
- * Chain — all of them calling the same `setMode` on the same stored
- * preference. One control, five heights, two vocabularies, and four separate
+ * There were five of these.
+ * One control, five heights, two vocabularies, and four separate
  * copies of the `standard → guided` migration effect.
  *
  * Two things that look cosmetic and are not.

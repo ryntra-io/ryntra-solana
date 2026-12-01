@@ -92,7 +92,8 @@ export function ticketDraft<T extends Draft>(draft: T, plan: GuardPlan, held: He
   const keep = held && held.whole && held.side === draft.side ? held : null;
   if (plan.kind === 'set') {
     const tp = draft.tpsl && draft.tp.trim() ? draft.tp : keep?.tp != null ? tickText(keep.tp, tickUsd) : '';
-    return { ...draft, tpsl: true, tp, sl: tickText(plan.price, tickUsd) };
+    /* The Guard's stop guards the whole position, whatever share the person's own stop would have taken. */
+    return { ...draft, tpsl: true, tp, sl: tickText(plan.price, tickUsd), slPercent: 100 };
   }
   if (!draft.tpsl || draft.type !== 'market' || !keep) return draft;
   return {

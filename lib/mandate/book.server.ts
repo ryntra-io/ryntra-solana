@@ -24,7 +24,7 @@ import { planFrom, planText, STEADY, type Mark, type StrategyPlan } from "./plan
 import { type AgentTrade, type PauseReason, type StrategyId } from "./strategy.ts";
 import { tradeState } from "./mission.ts";
 import { exitText, TRADER_EXIT, type AgentEvent, type AgentSale, type ExitRules } from "./exit.ts";
-import { agentFeeAccount, policyCarriesFee } from "./fee.ts";
+import { agentFeeAccount, isAgentFeeWallet, policyCarriesFee } from "./fee.ts";
 import { heldAccountOf, proceedsAccountOf, type HeldCoin } from "./terms.ts";
 import { incomeAccountOf, incomeVaultOf, ownerHashOf, readUserRecord, userRecordOf, type IncomeTerms } from "./income.ts";
 import { isTokenProgram } from "./token-2022.ts";
@@ -133,6 +133,24 @@ export function heldOfRecord(record: Pick<MandateRecord, "held" | "heldProgram" 
   return mint && program && isTokenProgram(program) && addressOf(record.salePolicy) && dailyMax > 0n && dailyMax < 1n << 64n ? { mint, program, dailyMax } : null;
 }
 
+/**
+ * The fee wallet of 2026-12-01 — the wallet a record's mandate pays Ryntra's fee to, as it was signed: one of Ryntra's fee
+ * wallets the record names; `undefined` — it names none, a mandate of before 2026-12-01 that pays the wallet of 2026-10
+ * (`./fee.ts` `agentFeeWallet`); `null` — it names something that is not one of Ryntra's fee wallets: no mandate of this
+ * agent's (`chainRefusal`).
+ */
+export function feeWalletOfRecord(record: Pick<MandateRecord, "feeWallet">): PublicKey | null | undefined {
+  if (record.feeWallet === undefined) return undefined;
+  const wallet = addressOf(record.feeWallet);
+  return wallet && isAgentFeeWallet(wallet) ? wallet : null;
+}
+
+/** The record's fee wallet as its terms carry it: `{ feeWallet }` when it names one of Ryntra's, nothing otherwise. */
+export function feeWalletTermOf(record: Pick<MandateRecord, "feeWallet">): Readonly<{ feeWallet?: PublicKey }> {
+  const wallet = feeWalletOfRecord(record);
+  return wallet ? { feeWallet: wallet } : {};
+}
+
 const HASH = /^[0-9a-f]{64}$/u;
 
 /**
@@ -169,6 +187,8 @@ export function mandateOf(entry: BookEntry, gate: OpenGate): Mandate {
       venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
       ...(held ? { heldCoin: held } : {}),
       ...(income ? { income } : {}),
+      /* The fee wallet it was signed with; none named — a mandate of before 2026-12-01, which pays the wallet of 2026-10. */
+      ...feeWalletTermOf(r),
     },
     settings: new PublicKey(r.settings),
     vault: new PublicKey(r.vault),
@@ -201,7 +221,10 @@ export async function chainRefusal(record: MandateRecord, gate: OpenGate, connec
   }
   if (!head.settings.equals(settings) || !ssaAddress.policy(settings, head.seed).equals(policy)) return "the mandate is not this account's";
   if (head.signers.length !== 1 || !head.signers[0]!.key.equals(gate.agent)) return "the mandate names another agent";
-  if (!policyCarriesFee(policyInfo.data, NATIVE_MINT)) return "the mandate was signed before Ryntra's fee";
+  /* The fee wallet it was signed with: one of Ryntra's — or none, a mandate of before 2026-12-01 (the wallet of 2026-10). */
+  const feeWallet = feeWalletOfRecord(record);
+  if (feeWallet === null) return "the fee goes to a wallet other than Ryntra's";
+  if (!policyCarriesFee(policyInfo.data, NATIVE_MINT, feeWallet)) return "the mandate was signed before Ryntra's fee";
   const caps = budgetOfRecord(record, 0);
   if (!caps || !policyCarriesCaps(policyInfo.data, caps)) return "the numbers are not the policy's";
   /* The end the agent works until is the policy's own — its spending limit's and its own expiration. */
@@ -280,7 +303,8 @@ async function saleChainRefusal(
   if (head.seed < 2n || !ssaAddress.policy(read.settings, head.seed - 1n).equals(new PublicKey(record.policy))) return "the sale was not signed with this budget";
   if (head.signers.length !== 1 || !head.signers[0]!.key.equals(gate.agent)) return "the sale names another agent";
   const coinAccount = heldAccountOf(read.vault, held);
-  const fee = gate.network === "mainnet" ? agentFeeAccount(NATIVE_MINT) : agentFeeAccount(held.mint);
+  const feeWallet = feeWalletOfRecord(record) ?? undefined;
+  const fee = gate.network === "mainnet" ? agentFeeAccount(NATIVE_MINT, feeWallet) : agentFeeAccount(held.mint, feeWallet);
   const income = incomeOfRecord(record);
   if (!carries(info.data, coinAccount) || !carries(info.data, proceedsAccountOf({ human: read.owner, budgetMint: NATIVE_MINT, income: income ?? undefined })) || !carries(info.data, fee)) return "the sale's rules are not the agent's";
   if (!carries(read.buy, coinAccount)) return "the buys do not keep the coin in the vault";

@@ -25,6 +25,7 @@ import { fits, planEnable, planIncomeWithdraw, planStop, planWithdraw, planWithd
 import { RING_PROGRAM_ID, RING_SOL_INTERFACE, incomeAccountOf, incomeTermsOf, incomeVaultOf, ringCoinVault, userRecordOf, type IncomeTerms } from "./income.ts";
 import type { SideFacts } from "../core/fee-policy.ts";
 import { pairFeeBps } from "./fee-rates.ts";
+import { agentFeeAccount, currentAgentFeeWallet, feeAccountRefusal } from "./fee.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID, readPolicyHead, readProgramConfig, readSettings, settingsSyncInstruction, ssaAddress, SSA_PROGRAM_ID } from "./ssa.ts";
 import { readShelfCoin, stocksOf, type StockShelf } from "./stocks.server.ts";
 import { EXTENSION, TOKEN_2022_PROGRAM_ID, USDC_MINTS, isTokenProgram, mintExtensions, pausedNow, readCoin, type Coin } from "./token-2022.ts";
@@ -144,6 +145,11 @@ export type MandateRecord = Readonly<{
    */
   incomePolicy?: string;
   incomeHash?: string;
+  /**
+   * The fee wallet of 2026-12-01: the fee wallet whose accounts the mandate's policy pins for Ryntra's fee, as she signed
+   * it (`./terms.ts` `feeWallet`). Absent — a mandate of before 2026-12-01, which pays the wallet of 2026-10.
+   */
+  feeWallet?: string;
 }>;
 
 export const recordOf = (mandate: Mandate): MandateRecord => ({
@@ -164,6 +170,7 @@ export const recordOf = (mandate: Mandate): MandateRecord => ({
       }
     : {}),
   ...(mandate.incomePolicy && mandate.terms.income ? { incomePolicy: mandate.incomePolicy.toBase58(), incomeHash: Buffer.from(mandate.terms.income.ownerHash).toString("hex") } : {}),
+  ...(mandate.terms.feeWallet ? { feeWallet: mandate.terms.feeWallet.toBase58() } : {}),
 });
 
 /** `fundLamports` — what the signature moves into her vault; `networkLamports` — what it gives the agent for its fees. */
@@ -239,6 +246,30 @@ export async function coinForBudget(
     if (pairFeeBps(budget, coin.toBase58(), { input, output, nowMs: Date.now() }) === null) return { ok: false, code: "REFUSED", reason: "The agent does not trade this pair: Ryntra's table names no router fee for it." };
   }
   return { ok: true, coin: reading.coin };
+}
+
+/**
+ * The fee wallet of 2026-12-01 — the fee wallet a mandate signed now names (`./fee.ts` `currentAgentFeeWallet`), once its
+ * account of the budget's mint (SOL) is on chain: every buy of the agent pays into it, and the signer and the venue refuse a
+ * trade whose fee account is not there (`./fee.ts` `feeAccountRefusal`). Not there yet — said before her signature.
+ */
+export async function feeWalletReady(
+  connection: Pick<Connection, "getAccountInfo">,
+  budgetMint: PublicKey = NATIVE_MINT,
+): Promise<Readonly<{ ok: true; wallet: PublicKey }> | Readonly<{ ok: false; code: "UNAVAILABLE"; reason: string }>> {
+  let wallet: PublicKey;
+  try {
+    wallet = currentAgentFeeWallet();
+  } catch {
+    return { ok: false, code: "UNAVAILABLE", reason: "Ryntra's fee wallet is not named." };
+  }
+  const info = await Promise.resolve()
+    .then(() => connection.getAccountInfo(agentFeeAccount(budgetMint, wallet), "confirmed"))
+    .catch(() => undefined);
+  if (info === undefined) return { ok: false, code: "UNAVAILABLE", reason: "Ryntra's fee account is not readable." };
+  const refusal = feeAccountRefusal(info, budgetMint, wallet);
+  if (!refusal) return { ok: true, wallet };
+  return { ok: false, code: "UNAVAILABLE", reason: info === null ? "Ryntra's fee account is not open yet — try again shortly." : sentence(refusal) };
 }
 
 /** How long her review waits for the fund ticket to be kept — a slow store costs her no more than this. */
@@ -325,6 +356,13 @@ export async function reviewEnable(
   if (!bought.ok) return bought;
   const receiveProgram = bought.coin.program;
   /*
+   * The fee wallet of 2026-12-01: a budget she signs now pays the registry's open fee wallet, into its account of the
+   * budget's mint. One that is not on chain yet (the operator opens it once) would refuse every buy after her signature, so it
+   * is said before she signs, as a coin the agent would refuse is.
+   */
+  const feeWallet = await feeWalletReady(connection);
+  if (!feeWallet.ok) return feeWallet;
+  /*
    * The agent keeps the coin in her vault and sells it on its own, under a sale's policy beside the buy's.
    * That policy names the coin with no day's ceiling (`HELD_SALE_WHOLE`) — her stop sells the whole position at
    * once — so no price is read for it any more: the coin is the one the agent buys (`coinForBudget`, above).
@@ -361,6 +399,8 @@ export async function reviewEnable(
         venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
         /* The agent keeps the coin in her vault and may sell it on its own — a second policy, the same approval. */
         ...(dailyMax !== null ? { heldCoin: { mint: receive, program: receiveProgram, dailyMax } } : {}),
+        /* The fee wallet of 2026-12-01: a budget she signs now pays the registry's open fee wallet. */
+        feeWallet: feeWallet.wallet,
       },
       account,
       fund,
@@ -427,7 +467,10 @@ export async function reviewIncome(
   const coin = { mint: new PublicKey(entry.receiveMint), program: mintInfo.owner };
   const answer = await incomeTermsFor(connection, { owner, settings: mandate.settings, coin });
   if ("refusal" in answer) return answer.refusal;
-  const terms = { ...mandate.terms, income: answer.income };
+  /* She signs her rules again: from now on they pay the registry's open fee wallet (the fee wallet of 2026-12-01). */
+  const feeWallet = await feeWalletReady(connection);
+  if (!feeWallet.ok) return feeWallet;
+  const terms = { ...mandate.terms, income: answer.income, feeWallet: feeWallet.wallet };
   const now = BigInt((await chainSeconds(connection)) ?? Math.floor(Date.now() / 1000));
   const wrong = termsRefusal(terms, now);
   if (wrong) return { ok: false, code: "REFUSED", reason: sentence(wrong) };

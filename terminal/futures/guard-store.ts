@@ -4,7 +4,7 @@ import { create } from 'zustand';
 export const GUARD_KEY = 'ryntra.futures.guard.v1';
 
 type GuardStore = {
-  /** On by default, as on RXN: a person turns it off, never on. */
+  /** A person turns it off, never on. */
   on: boolean;
   /** The stop the last Review was built with by the Guard (ticks as digits): the Review names it «Guard». */
   placed: Readonly<{ symbol: string; sl: string }> | null;

@@ -13,8 +13,8 @@
  *    rather than only that something did.
  * 2. **Is the signature real, over those exact bytes, by the account that was
  *    supposed to sign?** Verified with Ed25519 against the fee payer's own
- *    public key. The Stellar lifecycle recorded why this half is not optional:
- *    comparing the fields around a signed payload detects nothing, because a
+ *    public key.
+ *    Comparing the fields around a signed payload detects nothing, because a
  *    wallet returning a different transaction returns different fields too.
  *
  * Like `transaction.ts`, this is outside the public evidence kit — it exists

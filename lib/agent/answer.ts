@@ -576,7 +576,7 @@ export function verifyAnswer(draft: AgentAnswer, packet: AnswerPacket): Verifica
 
 /*
  * The bounds a talk is held to beyond every answer's — it stands on no read, so its words are the only thing
- * between a model and a person. Two layers (the critic's five rounds, `lib/assistant/talk-ai06c.test.mjs`):
+ * between a model and a person. Two layers (the critic's five rounds, `lib/assistant/talk.test.mjs`):
  *
  * here, the shapes a word list catches without catching education with them — a figure, a link or a domain, a
  * contact, a secret asked for, custody claimed, a deed claimed, a definite forecast, a token named (a talk names none:

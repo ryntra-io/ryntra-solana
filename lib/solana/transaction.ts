@@ -108,7 +108,7 @@ export type TransferBuildFailure = Readonly<{
  * What must not change between the bytes we built and the bytes that come
  * back signed.
  *
- * The Stellar lifecycle learned this the expensive way: comparing the fields
+ * Comparing the fields
  * *around* a signed payload detects nothing, because a wallet that returned a
  * different transaction would return different fields too. So the fingerprint
  * covers the compiled message bytes themselves, and the post-signature check

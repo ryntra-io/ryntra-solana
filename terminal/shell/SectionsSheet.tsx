@@ -310,7 +310,7 @@ function SheetGroup({
   );
 }
 
-/** The site an outside item opens: `rxn.gg`. */
+/** The site an outside item opens, by its host. */
 function hostOf(href: string): string {
   try {
     return new URL(href).host.replace(/^www\./, '');

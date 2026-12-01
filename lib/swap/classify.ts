@@ -133,8 +133,7 @@ export function classifySwapRoute(fromRef: SwapSideRef, toRef: SwapSideRef): Swa
     }
   }
 
-  /* Arc arrives and does not leave: its gas is the USDC being sent, and Ryntra
-     on Arc is where leaving it is done. Refused before a quote, with its reason. */
+  /* A network money only arrives on is refused as an origin before a quote, with its reason. */
   if (ARRIVAL_ONLY_NETWORKS.includes(from.network) && from.network !== to.network) return { ok: false, reason: "ARRIVAL_ONLY_NETWORK", from, to };
 
   if (from.network === to.network) {

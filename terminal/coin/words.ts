@@ -50,6 +50,43 @@ export const TICKET = words(
   },
 );
 
+/**
+ * The ticket where a stock trades at the exchange's price (Sunrise pays more than the swap routes): the quiet
+ * line under the price, the breakdown behind «i», the open order, and what came back.
+ */
+export const EXCHANGE_TICKET = words(
+  {
+    price: 'Exchange price',
+    route: 'Exchange price · Sunrise',
+    fills: 'How it fills',
+    fillsBuy: 'Your order opens, then fills in seconds. Not filled — your money comes back.',
+    fillsSell: 'Filled as your order opens.',
+    mid: 'Exchange mid price',
+    midIs: (price: string) => `$${price} a share`,
+    open: 'Order open',
+    cameBack: (amount: string, coin: string) => `Partly filled · ${amount} ${coin} came back`,
+    cameBackSome: 'Partly filled · the rest came back',
+    notFilled: 'Not filled',
+    moneyBack: (amount: string, coin: string) => `Nothing traded. ${amount} ${coin} is back in your wallet.`,
+    moneyBackAll: 'Nothing traded. Your money is back in your wallet.',
+  },
+  {
+    price: 'Біржова ціна',
+    route: 'Біржова ціна · Sunrise',
+    fills: 'Як виконується',
+    fillsBuy: 'Ордер відкривається й виконується за секунди. Не виконано — кошти повертаються.',
+    fillsSell: 'Виконується, щойно ордер відкрито.',
+    mid: 'Середня біржова ціна',
+    midIs: (price: string) => `$${price} за акцію`,
+    open: 'Ордер відкрито',
+    cameBack: (amount: string, coin: string) => `Виконано частково · ${amount} ${coin} повернулось`,
+    cameBackSome: 'Виконано частково · решта повернулась',
+    notFilled: 'Не виконано',
+    moneyBack: (amount: string, coin: string) => `Угоди не було. ${amount} ${coin} знову в гаманці.`,
+    moneyBackAll: 'Угоди не було. Кошти знову в гаманці.',
+  },
+);
+
 /** The coin's screen: its head, its chart, its facts and what stands under the chart. */
 export const COIN = words(
   {

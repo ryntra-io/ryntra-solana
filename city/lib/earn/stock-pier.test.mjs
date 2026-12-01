@@ -348,24 +348,26 @@ test("time left reads in days, hours or minutes", () => {
 
 /* ------------------------------------------------------------------ the switch */
 
-test("the switch: closed by default, canary for one named wallet, open for all; the stop holds new money only", () => {
-  assert.equal(stockPierMode(undefined), "closed");
+test("the switch: open unless `closed`, a canary reads as open; the stop holds new money only", () => {
+  assert.equal(stockPierMode(undefined), "open", "a missing variable is open");
   assert.equal(stockPierMode("OPEN "), "open");
-  assert.equal(stockPierMode("yes"), "closed");
+  assert.equal(stockPierMode("yes"), "open");
+  assert.equal(stockPierMode("closed"), "closed");
+  assert.equal(stockPierMode(" Closed "), "closed", "the emergency switch, any case");
+  const closed = { NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER: "closed" };
   const canary = {
     NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER: "canary",
     RYNTRA_CITY_STOCK_PIER_CANARY_WALLET: OWNER,
   };
-  assert.deepEqual(admitStockBuild(OWNER, {}), {
+  assert.deepEqual(admitStockBuild(OWNER, {}), { ok: true, mode: "open" }, "unset is open");
+  assert.deepEqual(admitStockBuild(OWNER, closed), {
     ok: false,
     code: "STOCK_PIER_CLOSED",
   });
-  assert.deepEqual(admitStockBuild(OWNER, canary), {
-    ok: true,
-    mode: "canary",
-  });
-  assert.deepEqual(admitStockBuild("Someone1111111111111111111111111111111111", canary), { ok: false, code: "STOCK_PIER_CLOSED" });
-  assert.deepEqual(admitStockBuild(OWNER, { NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER: "canary" }), { ok: false, code: "STOCK_PIER_CLOSED" }, "a canary without a wallet admits nobody");
+  assert.equal(stockPierMode(" Canary "), "open", "a canary left in a deployment is open to everyone");
+  assert.deepEqual(admitStockBuild(OWNER, canary), { ok: true, mode: "open" });
+  assert.deepEqual(admitStockBuild("Someone1111111111111111111111111111111111", canary), { ok: true, mode: "open" }, "a stranger is admitted as anyone is");
+  assert.deepEqual(admitStockBuild(OWNER, { NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER: "canary" }), { ok: true, mode: "open" }, "a canary without a wallet shuts nobody out");
   const open = { NEXT_PUBLIC_RYNTRA_CITY_STOCK_PIER: "open" };
   assert.deepEqual(admitStockBuild(null, open), {
     ok: true,
@@ -375,8 +377,9 @@ test("the switch: closed by default, canary for one named wallet, open for all; 
   assert.equal(admitStockBuild(OWNER, { ...open, RYNTRA_CITY_STOCK_PIER_STOP: "off" }).ok, true);
   assert.equal(admitStockExit(OWNER, { ...open, RYNTRA_CITY_STOCK_PIER_STOP: "1" }), true, "the stop never holds money in");
   assert.equal(admitStockExit(OWNER, canary), true);
-  assert.equal(admitStockExit("Someone1111111111111111111111111111111111", canary), false);
-  assert.equal(admitStockExit(OWNER, {}), false);
+  assert.equal(admitStockExit("Someone1111111111111111111111111111111111", canary), true);
+  assert.equal(admitStockExit(OWNER, {}), true, "unset is open");
+  assert.equal(admitStockExit(OWNER, closed), false);
 });
 
 test("the city's word and the engine's together: the lower ceiling, on only where both say on", () => {

@@ -333,9 +333,10 @@ function sideConnection(url: string): Connection {
 
 /**
  * `feeWallet`: Ryntra's fee wallet on this network — what a transaction moved into it in the pair currency is Ryntra's
- * own fee on the trade in it, and is counted in what the trade cost. `indexed`: the endpoint for the reads a node answers
- * from its indexes — the largest accounts, every holder of the mint, a creator's curves — where it is not the main one
- * (a public node may refuse them). `index`: decoded transactions shared beyond this process. `history`: the endpoint whose
+ * own fee on the trade in it, and is counted in what the trade cost; `pastFeeWallets` — its fee wallets before it, counted
+ * the same way (the fee wallet of 2026-12-01); `keyWallet` — the wallet the decodes are kept under, `feeWallet` by default.
+ * `indexed`: the endpoint for the reads a node answers from its indexes — the largest accounts, every holder of the mint,
+ * a creator's curves — where it is not the main one (a public node may refuse them). `index`: decoded transactions shared beyond this process. `history`: the endpoint whose
  * signature lists reach back to a token's creation — a public node keeps a day or two of them, and a list cut short by the
  * node reads as whole to anyone who trusts its length. `archive`: the endpoint asked for a transaction the main one no
  * longer keeps. `referralOwner`: the address Ryntra's referral token accounts belong to — what a transaction moved into its
@@ -344,7 +345,7 @@ function sideConnection(url: string): Connection {
  */
 export function createLaunchMarketReader(
   connection: Connection,
-  options: Readonly<{ feeWallet?: string | null; referralOwner?: string | null; indexed?: string | null; index?: DecodedIndex | null; history?: string | null; archive?: string | null; scan?: AddressHistory | null }> = {},
+  options: Readonly<{ feeWallet?: string | null; pastFeeWallets?: readonly string[]; keyWallet?: string | null; referralOwner?: string | null; indexed?: string | null; index?: DecodedIndex | null; history?: string | null; archive?: string | null; scan?: AddressHistory | null }> = {},
 ): LaunchMarketReader {
   const lenient = sideConnection(options.indexed ?? connection.rpcEndpoint);
   /*
@@ -363,6 +364,9 @@ export function createLaunchMarketReader(
   const listing = options.history && options.history !== connection.rpcEndpoint ? sideConnection(options.history) : connection;
   const archive = options.archive && options.archive !== connection.rpcEndpoint ? sideConnection(options.archive) : null;
   const feeWallet = options.feeWallet ?? null;
+  /* Every fee wallet whose credits are Ryntra's fee, and the one the decodes are kept under (the fee wallet of 2026-12-01). */
+  const feeWallets = [...new Set([...(feeWallet ? [feeWallet] : []), ...(options.pastFeeWallets ?? [])])];
+  const keyWallet = options.keyWallet === undefined ? feeWallet : options.keyWallet;
   const referralOwner = options.referralOwner ?? null;
   const index = options.index ?? null;
   const scan = options.scan ?? null;
@@ -503,7 +507,7 @@ export function createLaunchMarketReader(
   /** One transaction's trades on this token, decoded from the programs' swap events. */
   async function decode(token: string, signature: string, market: MarketState, fresh = false): Promise<Decoded | null> {
     /* What a trade cost depends on the fee wallet read with it. */
-    const key = `${token}:${signature}:${feeWallet ?? ""}`;
+    const key = `${token}:${signature}:${keyWallet ?? ""}`;
     const cached = DECODED.get(key);
     /*
      * A decode made before `marks` is read again only while it can still count in a window (the last week and a day):
@@ -618,8 +622,8 @@ export function createLaunchMarketReader(
       list
         .filter((entry) => owner !== null && entry.owner === owner && entry.mint === market.curve.pairMint && !swapAccounts.has(entry.accountIndex))
         .reduce((total, entry) => total + BigInt(entry.uiTokenAmount.amount), 0n);
-    /* What the transaction moved into Ryntra's fee wallet in the pair currency: Ryntra's own fee on the trade in it. */
-    const ryntraFee = heldBy(feeWallet, post) - heldBy(feeWallet, pre);
+    /* What the transaction moved into Ryntra's fee wallets in the pair currency: Ryntra's own fee on the trade in it. */
+    const ryntraFee = feeWallets.reduce((sum, wallet) => sum + heldBy(wallet, post) - heldBy(wallet, pre), 0n);
     /* What the transaction moved into Ryntra's referral account in the pair currency: Meteora's referral, paid to Ryntra. */
     const referralToRyntra = heldBy(referralOwner, post) - heldBy(referralOwner, pre);
     /* Ryntra's fee and its referral belong to the one trade of their transaction; a transaction of several swaps keeps
@@ -648,7 +652,7 @@ export function createLaunchMarketReader(
    */
   async function warm(token: string): Promise<void> {
     if (!index) return;
-    const warmKey = `${token}:${feeWallet ?? ""}`;
+    const warmKey = `${token}:${keyWallet ?? ""}`;
     const last = WARMED.get(warmKey);
     if (last !== undefined && Date.now() - last < WARM_EVERY_MS) return;
     WARMED.set(warmKey, Date.now());
@@ -658,7 +662,7 @@ export function createLaunchMarketReader(
       return;
     }
     for (const [signature, decoded] of known) {
-      const key = `${token}:${signature}:${feeWallet ?? ""}`;
+      const key = `${token}:${signature}:${keyWallet ?? ""}`;
       if (!DECODED.has(key)) remember(key, decoded);
     }
   }
@@ -685,9 +689,9 @@ export function createLaunchMarketReader(
    * and says so, rather than the page waiting past its time.
    */
   async function decodeAll(token: string, market: MarketState, signatures: readonly string[], until: number): Promise<(Decoded | null)[]> {
-    if (signatures.some((signature) => !DECODED.has(`${token}:${signature}:${feeWallet ?? ""}`))) await warm(token);
+    if (signatures.some((signature) => !DECODED.has(`${token}:${signature}:${keyWallet ?? ""}`))) await warm(token);
     /* Past the budget a decode this process already holds is still given — never a gap where one is known. */
-    const known = (signature: string) => DECODED.get(`${token}:${signature}:${feeWallet ?? ""}`) ?? null;
+    const known = (signature: string) => DECODED.get(`${token}:${signature}:${keyWallet ?? ""}`) ?? null;
     const decoded = await inTurns(signatures, (signature) => (Date.now() < until ? decode(token, signature, market).catch(() => known(signature)) : Promise.resolve(known(signature))));
     for (let index = 0; index < decoded.length && Date.now() < until; index += 1) {
       if (decoded[index] !== null) continue;

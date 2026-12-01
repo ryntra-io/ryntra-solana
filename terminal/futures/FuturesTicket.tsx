@@ -11,14 +11,14 @@ import { onboardingOf, onboardingWords, PHOENIX_URL } from '@/city/lib/exchange/
 import { leverageAt, leverageMarks, placeOfLeverage, sizeView, SLIDER_STEPS } from '@/city/lib/exchange/sizing';
 import { BUSY, collateralCheck, LOCKED, maxText, ticketView, useExchange, type Connection, type Intent, type Pending, type Result } from '@/city/lib/exchange/store';
 import { reviewTerms, termsLine } from '@/city/lib/exchange/terms';
-import { draftIssue, ISSUE_WORDS, maxKeyOf, openBody, SHARES } from '@/city/lib/exchange/ticket';
+import { draftIssue, ISSUE_WORDS, legPercentOfText, maxKeyOf, openBody, SHARES, slippageOfText, type Draft } from '@/city/lib/exchange/ticket';
 import { EX_TERMS } from '@/city/lib/exchange/words';
 import { digits, useWords, type TextKey } from '@/city/lib/i18n/dict';
 import { fieldText, fieldValue } from '@/city/lib/i18n/figures';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { stateOf, symbolKey, tickUsd } from '@/lib/phoenix/market-data';
-import { unitsTextFromLots } from '@/lib/phoenix/orders-model';
+import { DEFAULT_LEG_PERCENT, LEG_PERCENT_CHOICES, LIMIT_TIFS, MARKET_TIFS, SLIPPAGE_CHOICES_BPS, tifOf, unitsTextFromLots, type PerpTif } from '@/lib/phoenix/orders-model';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
 import { Action, AmountField, Chip, Icon, Info, Panel, Quiet, Segment, Shares, Slider, Switch, SwitchRow, Tabs, cx } from '@/terminal/ui';
 import { EX } from '@/city/components/exchange/words';
@@ -32,6 +32,7 @@ import { useGuard } from './guard-store';
 import { collateralRoom, openMoney, reviewMoney } from './money';
 import { useOpenAccount } from './open-account';
 import { useDelegate } from './delegate-store';
+import { needsLock } from './delegate-key';
 import { useUnits } from './useUnits';
 import { FUT } from './words';
 import s from '@/terminal/coin/ticket.module.css';
@@ -258,6 +259,9 @@ function Ticket() {
   const [picking, setPicking] = useState(false);
   const [details, setDetails] = useState(false);
   const detailsId = useId();
+  // The order's settings: one quiet control in the order type's row — the ticket grows only when it is opened.
+  const [more, setMore] = useState(false);
+  const moreId = useId();
   const collateralStates = useExchange((st) => st.collateralStates);
   const walletV1 = useWallet((st) => (st.connection ? v1Of(st.connection.wallet) : false));
   const view = useMemo(
@@ -413,7 +417,7 @@ function Ticket() {
           ]}
         />
       </fieldset>
-      <fieldset className={s.group} disabled={busy}>
+      <fieldset className={cx(s.group, f.typeRow)} disabled={busy}>
         <Tabs
           fill
           label={w.orderType}
@@ -424,7 +428,11 @@ function Ticket() {
             { id: 'limit', label: w.limitOrder },
           ]}
         />
+        <button type="button" className={s.explain} aria-label={fw.more} title={moreLine(draft, fw, lang)} aria-expanded={more} aria-controls={more ? moreId : undefined} onClick={() => setMore((was) => !was)}>
+          <Icon name="tools" size="s" />
+        </button>
       </fieldset>
+      {more ? <OrderMore id={moreId} draft={draft} setDraft={setDraft} busy={busy} tick={tick} minSize={`${digits(unitsTextFromLots(1n, units?.baseLotsDecimals ?? 0), lang)} ${sym}`} maxLeverage={market.maxLeverage} /> : null}
       <fieldset className={cx(s.group, f.lever)} disabled={busy}>
         <span className={f.leverHead}>
           <span>{w.leverage}</span>
@@ -457,17 +465,26 @@ function Ticket() {
       <fieldset className={cx(s.group, s.shares)} disabled={busy || !connection || (!opensFrom(kind) && !silent)}>
         <Shares label={w.shareOfFree} options={SHARES.map((share) => ({ id: String(share), label: share === 100 ? w.max : `${digits(String(share), lang)}%` }))} value={size.chip !== null ? String(size.chip) : null} onPick={(share) => setDraft({ size: { kind: 'share', percent: Number(share) } })} />
       </fieldset>
-      {draft.type === 'market' ? (
-        <fieldset className={s.group} disabled={busy}>
-          <SwitchRow label={w.tpSlSpaced} on={draft.tpsl} onChange={(tpsl) => setDraft({ tpsl })} />
-          {draft.tpsl ? (
+      {/* TP/SL with either order: a market order's close a share of the position, a limit's ride on what it fills. */}
+      <fieldset className={s.group} disabled={busy}>
+        <SwitchRow label={w.tpSlSpaced} on={draft.tpsl} onChange={(tpsl) => setDraft({ tpsl })} />
+        {draft.tpsl ? (
+          <>
             <div className={f.pair}>
               <AmountField size="s" label={w.takeProfit} value={fieldText(draft.tp)} onChange={(text) => setDraft({ tp: fieldValue(text) })} unit="USD" />
               <AmountField size="s" label={w.stopLoss} value={fieldText(draft.sl)} onChange={(text) => setDraft({ sl: fieldValue(text) })} unit="USD" />
             </div>
-          ) : null}
-        </fieldset>
-      ) : null}
+            {draft.type === 'market' ? (
+              <>
+                <LegShare label={fw.tpShare} value={draft.tpPercent} onPick={(tpPercent) => setDraft({ tpPercent })} />
+                <LegShare label={fw.slShare} value={draft.slPercent} onPick={(slPercent) => setDraft({ slPercent })} />
+              </>
+            ) : (
+              <p className={s.note}>{fw.legsOnFill}</p>
+            )}
+          </>
+        ) : null}
+      </fieldset>
       <div className={f.guard}>
         <span className={f.guardWord}>{fw.guard}</span>
         <span className={f.guardAt} data-plan={plan.kind === 'none' && (plan.why === 'unknown' || plan.why === 'near' || plan.why === 'inside') ? 'warn' : plan.kind}>
@@ -594,10 +611,16 @@ function OneTap({ connection, busy, solText }: { connection: Connection; busy: b
           : fw.oneTapOnce(solText(status.enableLamports));
   const warn = !moving && (phase === 'failed' || (status.active && status.low));
   const toggle = (next: boolean) => void (next ? useDelegate.getState().enable(connection) : useDelegate.getState().stop(connection));
+  // On before the account's swap lock existed: the wallet signs until one signature sets the lock.
+  const relock = needsLock(status) && status.open && !moving && phase !== 'failed';
   return (
     <div className={cx(f.guard, f.oneTap)}>
       <span className={f.guardWord}>{fw.oneTap}</span>
-      {status.active && status.low && status.open && !moving && phase !== 'failed' ? (
+      {relock ? (
+        <Quiet size="s" className={f.oneTapGo} title={fw.oneTapRelockWhy} onClick={() => void useDelegate.getState().enable(connection)} disabled={busy}>
+          {fw.oneTapRelock}
+        </Quiet>
+      ) : status.active && status.low && status.open && !moving && phase !== 'failed' ? (
         <Quiet size="s" className={f.oneTapGo} title={fw.oneTapLow} onClick={() => void useDelegate.getState().enable(connection)} disabled={busy}>
           {fw.oneTapTopUp}
         </Quiet>
@@ -747,8 +770,10 @@ function ReviewCard({ pending }: { pending: Pending }) {
     if (review.depositUsd) rows.push([w.fromWallet, dollars(review.depositUsd, lang)]);
     if (trades) rows.push([review.type === 'limit' && review.kind === 'open' ? w.limitPrice : w.fillsNoWorse, perpPrice(review.priceUsd, unit.tick, lang)]);
     if (review.clearsLegs && review.kind !== 'cancelConditional') rows.push([w.currentTpsl, w.replaced]);
-    if (legs && review.tpUsd !== null) rows.push([w.takeProfit, perpPrice(review.tpUsd, unit.tick, lang)]);
-    if (legs && review.slUsd !== null) rows.push([stopWord, perpPrice(review.slUsd, unit.tick, lang)]);
+    // A leg on a part of the position says which part; the whole position needs no word.
+    const part = (percent: number | null | undefined) => (percent != null && percent !== DEFAULT_LEG_PERCENT ? ` · ${fw.sharePart(percentText(percent, lang, 0))}` : '');
+    if (legs && review.tpUsd !== null) rows.push([w.takeProfit, `${perpPrice(review.tpUsd, unit.tick, lang)}${part(review.tpPercent)}`]);
+    if (legs && review.slUsd !== null) rows.push([stopWord, `${perpPrice(review.slUsd, unit.tick, lang)}${part(review.slPercent)}`]);
     // Phoenix's own liquidation after the order: a stop at or past it is said before the signature.
     if (legs && review.slUsd !== null && review.after?.liquidationUsd != null && review.side && stopState(review.side, review.slUsd, review.after.liquidationUsd) === 'past') stopPast = true;
     if (review.kind === 'protect' && review.tpUsd === null && review.slUsd === null) rows.push([w.tpsl, w.lifted]);
@@ -895,6 +920,96 @@ const v1Of = (wallet: string): boolean => {
     return false;
   }
 };
+
+/** A leg's share of the position, in one tap: 25 · 50 · 75 · 100 %; any other share is typed in the order's settings. */
+function LegShare({ label, value, onPick }: { label: string; value: number; onPick: (percent: number) => void }) {
+  const lang = useLang();
+  return (
+    <div className={cx(s.shares, f.legShare)}>
+      <span className={f.guardWord} aria-hidden="true">
+        {label}
+      </span>
+      <Shares
+        label={label}
+        options={LEG_PERCENT_CHOICES.map((percent) => ({ id: String(percent), label: `${digits(String(percent), lang)}%` }))}
+        value={LEG_PERCENT_CHOICES.includes(value) ? String(value) : null}
+        onPick={(id) => onPick(Number(id))}
+      />
+    </div>
+  );
+}
+
+const TIF_WORD: Readonly<Record<PerpTif, 'tifFok' | 'tifIoc' | 'tifGtc' | 'tifPost'>> = { fok: 'tifFok', ioc: 'tifIoc', gtc: 'tifGtc', post_only: 'tifPost' };
+
+/** What the order's settings stand at now, in one line: the slippage and how the order fills. */
+function moreLine(draft: Draft, fw: FW, lang: ReturnType<typeof useLang>): string {
+  const tif = tifOf(draft.type, draft.tif);
+  const slip = percentText(draft.slippageBps / 100, lang, draft.slippageBps % 10 === 0 ? 1 : 2);
+  return draft.type === 'market' ? fw.moreLine(slip, fw[TIF_WORD[tif]]) : fw.moreLimitLine(fw[TIF_WORD[tif]]);
+}
+
+/**
+ * The order's settings, opened from the order type's row: how the order fills, the slippage a
+ * market order goes with — the person's own, any they choose — a leg's own share, and Phoenix's own bounds in one line.
+ */
+function OrderMore({ id, draft, setDraft, busy, tick, minSize, maxLeverage }: { id: string; draft: Draft; setDraft: (patch: Partial<Draft>) => void; busy: boolean; tick: number | null; minSize: string; maxLeverage: number | null | undefined }) {
+  const fw = useWords(FUT);
+  const lang = useLang();
+  const [ownSlip, setOwnSlip] = useState('');
+  const [ownTp, setOwnTp] = useState('');
+  const [ownSl, setOwnSl] = useState('');
+  const market = draft.type === 'market';
+  const tif = tifOf(draft.type, draft.tif);
+  const tifs = market ? MARKET_TIFS : LIMIT_TIFS;
+  return (
+    <ExplainBox id={id}>
+      <span className={s.note}>{moreLine(draft, fw, lang)}</span>
+      <fieldset className={s.group} disabled={busy}>
+        <Tabs bare label={fw.fill} value={tif} onChange={(next) => setDraft({ tif: next })} items={tifs.map((entry) => ({ id: entry, label: fw[TIF_WORD[entry]] }))} />
+      </fieldset>
+      {market ? (
+        <fieldset className={cx(s.group, s.shares)} disabled={busy}>
+          <Shares
+            label={fw.slippage}
+            options={SLIPPAGE_CHOICES_BPS.map((bps) => ({ id: String(bps), label: percentText(bps / 100, lang, bps % 100 === 0 ? 0 : 1) }))}
+            value={SLIPPAGE_CHOICES_BPS.includes(draft.slippageBps) ? String(draft.slippageBps) : null}
+            onPick={(bps) => {
+              setOwnSlip('');
+              setDraft({ slippageBps: Number(bps) });
+            }}
+          />
+          <AmountField
+            size="s"
+            label={fw.slippageOwn}
+            value={fieldText(ownSlip)}
+            onChange={(text) => {
+              const value = fieldValue(text);
+              setOwnSlip(value);
+              const bps = slippageOfText(value);
+              if (bps !== null) setDraft({ slippageBps: bps });
+            }}
+            unit="%"
+            placeholder={digits('0.5', lang)}
+          />
+        </fieldset>
+      ) : null}
+      {market && draft.tpsl ? (
+        <div className={f.pair}>
+          <AmountField size="s" label={fw.tpShareOwn} value={fieldText(ownTp)} onChange={(text) => ownShare(fieldValue(text), setOwnTp, (tpPercent) => setDraft({ tpPercent }))} unit="%" placeholder={digits(String(draft.tpPercent), lang)} />
+          <AmountField size="s" label={fw.slShareOwn} value={fieldText(ownSl)} onChange={(text) => ownShare(fieldValue(text), setOwnSl, (slPercent) => setDraft({ slPercent }))} unit="%" placeholder={digits(String(draft.slPercent), lang)} />
+        </div>
+      ) : null}
+      <span className={s.note}>{fw.phoenixLimits(tick !== null ? perpPrice(tick, tick, lang) : '—', minSize, leverageText(maxLeverage ?? null, lang))}</span>
+    </ExplainBox>
+  );
+}
+
+/** A leg's own share as typed: kept as text while it is typed, sent to the draft once it is a whole 1 … 100. */
+function ownShare(text: string, keep: (text: string) => void, set: (percent: number) => void): void {
+  keep(text);
+  const percent = legPercentOfText(text);
+  if (percent !== null) set(percent);
+}
 
 /** Where the Guard stands for this order, in a few words: its price, the person's own stop, the position's, after a fill. */
 function guardLine(plan: GuardPlan, on: boolean, connected: boolean, fw: (typeof FUT)['en'], price: (value: number) => string): string {

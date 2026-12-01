@@ -42,7 +42,7 @@ export function mayStartRewardRules(env: NodeJS.ProcessEnv = process.env): boole
   if ((env.RYNTRA_REWARDS_RULES_START ?? "").trim() === "1") return true;
   const vercel = (env.VERCEL_ENV ?? "").trim();
   if (vercel) return vercel === "production";
-  const store = (env.RYNTRA_GUARD_STORE ?? "").trim().toLowerCase();
+  const store = (env.RYNTRA_EVIDENCE_STORE ?? "").trim().toLowerCase();
   return store === "" || store === "memory" || store === "file";
 }
 

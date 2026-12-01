@@ -1,4 +1,4 @@
-/* The coin's chart in the terminal: the core chart (0.14.0, as rxn.gg draws it) with its own bar, drawing tools,
+/* The coin's chart in the terminal: the core chart with its own bar, drawing tools,
    indicators and the bar's figures, redrawn here in the terminal's tokens, inside the pane only. The intervals and the
    price or market cap switch are the terminal's own, in the bar's slot. */
 

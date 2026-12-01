@@ -6,7 +6,7 @@
  *
  * Before this file each workspace answered it privately and answered it
  * differently. One hub derived five trigger states from its own wallet hook.
- * Stellar rendered a connect button. Solana's shell claimed no account at all
+ * Solana's shell claimed no account at all
  * while its Send page owned discovery, connection and signing. Agent Control's
  * top bar printed `NO WALLET` while `/authorize` connected an EVM wallet and
  * signed EIP-712 a route away. That last one is not a styling inconsistency —
@@ -243,10 +243,6 @@ export function can(
  * an adapter cannot perform is `undefined` rather than a function that throws
  * or does nothing, so the control renders the missing capability rather than
  * offering a dead button — the same rule as `capabilities`, applied to verbs.
- *
- * `truncate` exists because address shortening is not universal: an EVM hex,
- * a Stellar `G…` and a Solana base58 do not shorten the same way, and a shared
- * `0x`-shaped helper produced unreadable stubs the first time it met base58.
  */
 export type ConnectionAdapter = Readonly<{
   /** Which chain family this is, for the control's own labels and tests. */

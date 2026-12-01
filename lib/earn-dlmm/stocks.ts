@@ -12,9 +12,9 @@
  *
  * In front of it, this door:
  *
- * - the switch `RYNTRA_EARN_DLMM_STOCKS` — `open` (exactly): everyone the engine admits; `canary` (exactly): only the
- *   wallet named in `RYNTRA_EARN_DLMM_STOCKS_CANARY_WALLET`; anything else:
- *   closed. The Harbor's own stop (`RYNTRA_CITY_HARBOR_STOP`) stops new money here too, at once;
+ * - the switch `RYNTRA_EARN_DLMM_STOCKS` — open, the code's own state: everyone the engine
+ *   admits, with the variable unset or any value but one; `closed` (any case): the
+ *   emergency switch — no new money. The Harbor's own stop (`RYNTRA_CITY_HARBOR_STOP`) stops new money here too, at once;
  * - the pool is DLMM's, one side a stock of the stocks engine's shelf by the rule of DLMM Pro's stock piers
  *   (`lib/earn-pro/stocks.ts`: a listed company's token its issuer still sells, never a pre-IPO token), the other side
  *   USDC or SOL — read from the chain, not from an index;
@@ -51,10 +51,13 @@ export const HARBOR_STOP_ENV = "RYNTRA_CITY_HARBOR_STOP";
 export const DLMM_STOCKS_MODES = ["closed", "canary", "open"] as const;
 export type DlmmStocksMode = (typeof DLMM_STOCKS_MODES)[number];
 
-/** `open` or `canary`, exactly as written; anything else — and nothing — is closed. */
+/**
+ * Open unless the emergency switch says `closed`. Any case, trimmed. A `canary` left in a deployment reads
+ * as open: one wallet's first try is no state a built feature stays in.
+ */
 export function dlmmStocksMode(env: Env): DlmmStocksMode {
-  const value = env[EARN_DLMM_STOCKS_ENV]?.trim();
-  return value === "open" || value === "canary" ? value : "closed";
+  const value = env[EARN_DLMM_STOCKS_ENV]?.trim().toLowerCase();
+  return value === "closed" ? "closed" : "open";
 }
 
 export function dlmmStocksStopped(env: Env): boolean {
@@ -350,12 +353,12 @@ export async function reviewDlmmStockAdd(body: unknown, deps: DlmmStockDeps): Pr
   if (request.position) return fail(400, "BAD_REQUEST", "A stock's pool opens new positions only here.");
   if (!input.range || input.range.place !== "around" || input.range.half < 1) return fail(400, "BAD_REQUEST", "A new position here stands around the price.");
   const admitted = admitDlmmStockAdd(request.owner, deps.env);
-  if (!admitted.ok) return fail(403, admitted.code, "New money does not go into this pool from this wallet now.");
+  if (!admitted.ok) return fail(403, admitted.code, "New deposits into this pool are switched off now — taking fees and leaving stay open.");
   const read = await readStockPool(request.pool, deps);
   if (!read.ok) return read;
   const stock = read.value;
-  if (stock.paused) return fail(409, "DLMM_STOCK_PAUSED", "The issuer paused this token: nothing goes into the pool while the pause holds.");
-  if (!stock.enabled) return fail(409, "POOL_DISABLED", "The pool does not take liquidity now.");
+  if (stock.paused) return fail(409, "DLMM_STOCK_PAUSED", "The issuer paused this token — deposits reopen once it resumes. Nothing was built.");
+  if (!stock.enabled) return fail(409, "POOL_DISABLED", "This pool takes no liquidity now — pick another pool of this stock.");
   /* The screen says «new deposits wait» around a step of the stock's units — the door holds to it, as the city's does. */
   const held = coinHold([{ mint: stock.stock.mint, paused: stock.paused, hook: stock.hook, step: stock.step }], (deps.now ?? Date.now)());
   if (held) return fail(409, held.code, held.message);

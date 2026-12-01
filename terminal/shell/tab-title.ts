@@ -34,6 +34,7 @@ const PAGES: readonly (readonly [path: string, key: TabKey])[] = [
   ['/portfolio', 'portfolio'],
   ['/money', 'money'],
   ['/rewards', 'rewards'],
+  ['/stocks', 'stocks'],
   ['/watch', 'watch'],
   ['/wallet', 'wallet'],
   ['/market', 'home'],

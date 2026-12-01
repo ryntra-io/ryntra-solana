@@ -73,7 +73,7 @@ test("launch shows unless its switch says closed, and only with mainnet allowed 
   assert.equal(ids(guideFlags({ ...PROD, launch: "closed" }, true)).includes("launch"), false, "the emergency stop");
 });
 
-test("prediction markets and futures are RXN's: no lesson of the city for them", () => {
+test("prediction markets and futures have no lesson of the city", () => {
   for (const id of ["predict", "exchange", "oracle", "futures"]) assert.equal(isGuideId(id), false, id);
 });
 

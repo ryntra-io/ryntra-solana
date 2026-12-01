@@ -1,13 +1,17 @@
 import type { FuturesMarket } from '../../../lib/phoenix/market-data.ts';
 import {
-  DEFAULT_LIMIT_TIF,
-  DEFAULT_MARKET_TIF,
+  DEFAULT_LEG_PERCENT,
   DEFAULT_PERP_SLIPPAGE_BPS,
   fractionOf,
+  legPercentOk,
   legsSideOk,
+  MAX_PERP_SLIPPAGE_BPS,
+  MIN_PERP_SLIPPAGE_BPS,
   ticksFromUsd,
+  tifOf,
   worstPriceUsd,
   type PerpSide,
+  type PerpTif,
   type PerpUnits,
 } from '../../../lib/phoenix/orders-model.ts';
 import type { OrderRow } from './account.ts';
@@ -38,11 +42,17 @@ export type Draft = Readonly<{
   size: SizeInput;
   /** A limit's price in USD, as typed. */
   price: string;
-  /** TP/SL go with a market order only: a limit rests, and its TP/SL is set on the position once it fills. */
+  /** TP/SL with the order: a market order's on the position, a limit's attached to what it fills. */
   tpsl: boolean;
   tp: string;
   sl: string;
+  /** The share of the position each leg closes, 1 … 100 (a market order's; a limit's legs cover what it fills). */
+  tpPercent: number;
+  slPercent: number;
+  /** The person's own price tolerance, bps — any they choose; kept from market to market. */
   slippageBps: number;
+  /** How long the order stands: null — the order type's own (fill-or-kill for a market order, resting for a limit). */
+  tif: PerpTif | null;
 }>;
 
 export const SHARES = [25, 50, 75, 100] as const;
@@ -56,14 +66,36 @@ export const newDraft = (leverage = CAREFUL_LEVERAGE): Draft => ({
   tpsl: false,
   tp: '',
   sl: '',
+  tpPercent: DEFAULT_LEG_PERCENT,
+  slPercent: DEFAULT_LEG_PERCENT,
   slippageBps: DEFAULT_PERP_SLIPPAGE_BPS,
+  tif: null,
 });
+
+/** A tolerance the person typed or picked, held to what a worst price can be built from; anything else — none. */
+export const slippageOk = (bps: unknown): bps is number => typeof bps === 'number' && Number.isInteger(bps) && bps >= MIN_PERP_SLIPPAGE_BPS && bps <= MAX_PERP_SLIPPAGE_BPS;
+
+/** Per cent typed («0,5», «2») as whole bps; null for anything that is not a tolerance. */
+export function slippageOfText(text: string): number | null {
+  const plain = decimalText(text);
+  if (plain === null) return null;
+  const bps = Math.round(Number(plain) * 100);
+  return slippageOk(bps) ? bps : null;
+}
+
+/** A leg's share typed («30», «12,5» rounds to 13) as a whole per cent; null for anything else. */
+export function legPercentOfText(text: string): number | null {
+  const plain = decimalText(text);
+  if (plain === null) return null;
+  const value = Math.round(Number(plain));
+  return legPercentOk(value) ? value : null;
+}
 
 /** The draft carried to another market: the side, type and wish for TP/SL stay; prices and the leverage start again. */
 export function draftFor(market: Pick<FuturesMarket, 'maxLeverage'>, before: Draft | null): Draft {
   const fresh = newDraft(clampLeverage(CAREFUL_LEVERAGE, market.maxLeverage));
   if (!before) return fresh;
-  return { ...fresh, side: before.side, type: before.type, size: before.size.kind === 'share' ? before.size : fresh.size, tpsl: before.tpsl };
+  return { ...fresh, side: before.side, type: before.type, size: before.size.kind === 'share' ? before.size : fresh.size, tpsl: before.tpsl, slippageBps: before.slippageBps, tif: before.tif, tpPercent: before.tpPercent, slPercent: before.slPercent };
 }
 
 /**
@@ -178,14 +210,18 @@ export function draftIssue(draft: Draft, market: FuturesMarket, sizeLots: bigint
   if (draft.type === 'limit' && limitTicksOf(draft, units) === null) return 'PRICE';
   if (draft.type === 'market' && market.markPrice === null) return 'MARK';
   if (sizeLots === null) return 'SIZE';
-  if (draft.type === 'market' && draft.tpsl) {
+  if (draft.tpsl) {
     const legs = legTicksOf(draft.side, draft.tp, draft.sl, units);
     if (legs.bad === 'tp') return 'TP_TEXT';
     if (legs.bad === 'sl') return 'SL_TEXT';
     const tpUsd = draft.tp.trim() ? Number(decimalText(draft.tp)) : null;
     const slUsd = draft.sl.trim() ? Number(decimalText(draft.sl)) : null;
-    const wrong = legsSideOk(draft.side, market.markPrice!, tpUsd, slUsd);
-    if (wrong) return wrong;
+    /* A limit's TP/SL stand for what it fills: they sit on either side of the limit's own price, as the engine checks. */
+    const at = draft.type === 'limit' ? Number(decimalText(draft.price)) : market.markPrice;
+    if (at !== null && Number.isFinite(at) && at > 0) {
+      const wrong = legsSideOk(draft.side, at, tpUsd, slUsd);
+      if (wrong) return wrong;
+    }
   }
   return null;
 }
@@ -229,19 +265,23 @@ export const formatOf = (v1: boolean): Readonly<{ format?: 'v1' }> => (v1 ? { fo
 export function openBody(owner: string, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, v1 = false, depositMicro: string | null = null): OrderBody | null {
   const units = unitsOf(market);
   if (!units || draftIssue(draft, market, sizeLots) !== null || draft.side === null || sizeLots === null) return null;
-  const legs = draft.type === 'market' && draft.tpsl ? legTicksOf(draft.side, draft.tp, draft.sl, units) : { tp: null, sl: null };
+  const legs = draft.tpsl ? legTicksOf(draft.side, draft.tp, draft.sl, units) : { tp: null, sl: null };
   const limit = limitTicksOf(draft, units);
+  /* A share other than the whole position travels only with its own leg, and only on a market order (a limit's legs cover its fill). */
+  const share = (on: boolean, percent: number) => draft.type === 'market' && on && legPercentOk(percent) && percent !== DEFAULT_LEG_PERCENT;
   return {
     kind: 'open',
     owner,
     symbol: market.symbol,
     side: draft.side,
     type: draft.type,
-    tif: draft.type === 'market' ? DEFAULT_MARKET_TIF : DEFAULT_LIMIT_TIF,
+    tif: tifOf(draft.type, draft.tif),
     size: sizeLots.toString(),
     ...(draft.type === 'limit' && limit !== null ? { price: limit.toString() } : { slippageBps: draft.slippageBps }),
     ...(legs.tp !== null ? { tp: legs.tp.toString() } : {}),
     ...(legs.sl !== null ? { sl: legs.sl.toString() } : {}),
+    ...(share(legs.tp !== null, draft.tpPercent) ? { tpPercent: draft.tpPercent } : {}),
+    ...(share(legs.sl !== null, draft.slPercent) ? { slPercent: draft.slPercent } : {}),
     ...(depositMicro !== null && /^\d+$/.test(depositMicro) && BigInt(depositMicro) > 0n ? { deposit: depositMicro } : {}),
     ...formatOf(v1),
   };
@@ -253,13 +293,23 @@ export function openBody(owner: string, market: FuturesMarket, draft: Draft, siz
  */
 export const closeBody = (owner: string, symbol: string, slippageBps = DEFAULT_PERP_SLIPPAGE_BPS, v1 = false): OrderBody => ({ kind: 'reduce', owner, symbol, size: '1', close: true, slippageBps, ...formatOf(v1) });
 
-/** A position's TP/SL set anew (both empty lifts them); null for text that is not a price. */
-export function protectBody(owner: string, market: FuturesMarket, side: PerpSide, tpText: string, slText: string, v1 = false): OrderBody | null {
+/** A position's TP/SL set anew (both empty lifts them), each on a share of it; null for text that is not a price. */
+export function protectBody(owner: string, market: FuturesMarket, side: PerpSide, tpText: string, slText: string, v1 = false, shares: Readonly<{ tp?: number; sl?: number }> = {}): OrderBody | null {
   const units = unitsOf(market);
   if (!units) return null;
   const legs = legTicksOf(side, tpText, slText, units);
   if (legs.bad) return null;
-  return { kind: 'protect', owner, symbol: market.symbol, tp: legs.tp === null ? null : legs.tp.toString(), sl: legs.sl === null ? null : legs.sl.toString(), ...formatOf(v1) };
+  const share = (on: boolean, percent: number | undefined) => on && percent !== undefined && legPercentOk(percent) && percent !== DEFAULT_LEG_PERCENT;
+  return {
+    kind: 'protect',
+    owner,
+    symbol: market.symbol,
+    tp: legs.tp === null ? null : legs.tp.toString(),
+    sl: legs.sl === null ? null : legs.sl.toString(),
+    ...(share(legs.tp !== null, shares.tp) ? { tpPercent: shares.tp } : {}),
+    ...(share(legs.sl !== null, shares.sl) ? { slPercent: shares.sl } : {}),
+    ...formatOf(v1),
+  };
 }
 
 /**

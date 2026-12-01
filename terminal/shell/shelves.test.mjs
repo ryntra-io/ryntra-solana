@@ -104,7 +104,8 @@ test("addresses: a shelf's own and the ones under it, a coin's screen in the Mar
   assert.equal(coinHref(mint, "live"), `${COIN_PATH}/${mint}`);
   assert.equal(coinHref(mint, "preview"), `${KIT_PATH}/market`);
   assert.equal(shelfAt(`${COIN_PATH}/${mint}`), "market");
-  assert.deepEqual(ownAddresses("market"), [SHELVES.market.path, COIN_PATH]);
+  assert.deepEqual(ownAddresses("market"), [SHELVES.market.path, COIN_PATH, "/stocks"], "«Stocks» is a page of the Market's shelf");
+  assert.equal(shelfAt("/stocks"), "market");
   assert.equal(shelfAt(HOME_PATH), "market", "the home page is the Market");
   for (const path of ["/c/x", "/city", "/agents", "/predict", "/swapper", "/earnings", KIT_PATH, `${KIT_PATH}/nope`]) assert.equal(shelfAt(path), null, path);
   assert.equal(viewOf(KIT_PATH), "preview");

@@ -9,10 +9,7 @@
    here, one click deep, which is where PRODUCT.md has always said proof
    belongs. At rest the page is what a map should be: names, states, and the
    way in.
-
-   These rules are Solana's own rather than the shared `sh-map-*` chrome,
-   because Stellar still renders the older card and changing its
-   screens is not this task. */
+ */
 
 .lead {
   margin: 0 0 var(--rt-space-lg);

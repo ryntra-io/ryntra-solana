@@ -42,8 +42,10 @@ export type DelegateStatus = Readonly<{
   account: boolean;
   /** The account's delegate is this device's key. */
   active: boolean;
-  /** Another key than the wallet and this device's is the delegate (another app, another device). */
+  /** Another key than the wallet and this device's is the delegate (another app — phoenix.trade's one-click — or another device). */
   elsewhere: boolean;
+  /** The account's swap lock stands on the chain: no delegate can swap its collateral; null — not read. */
+  swapLocked: boolean | null;
   keyLamports: number | null;
   low: boolean;
   floatLamports: number;
@@ -64,6 +66,8 @@ export type DelegateDeps = Readonly<{
   connections: readonly Connection[];
   /** The trader account's position authority as the chain holds it; null — no Phoenix account for this wallet. */
   readPositionAuthority: (owner: string, connection: Connection) => Promise<string | null>;
+  /** The trader account's swap lock (`disablePositionAuthoritySwap`) as the chain holds it; null — not read. */
+  readSwapLocked: (owner: string, connection: Connection) => Promise<boolean | null>;
   blockhashLife: (connection: Connection, lastValidBlockHeight: number) => Promise<BlockhashLife>;
   sleep: (ms: number) => Promise<void>;
 }>;
@@ -98,13 +102,14 @@ async function first<T>(connections: readonly Connection[], ask: (connection: Co
 
 /** The chain's facts for one wallet and its device key, from one endpoint. */
 async function factsOn(connection: Connection, owner: string, key: string | null, deps: DelegateDeps): Promise<DelegateFacts> {
-  const [trader, authority, keyLamports, conditional] = await Promise.all([
+  const [trader, authority, swapLocked, keyLamports, conditional] = await Promise.all([
     connection.getAccountInfo(new PublicKey(traderAccountOf(owner)), "confirmed"),
     deps.readPositionAuthority(owner, connection),
+    deps.readSwapLocked(owner, connection),
     key ? connection.getBalance(new PublicKey(key), "confirmed") : Promise.resolve(0),
     connection.getAccountInfo(new PublicKey(conditionalOrdersOf(traderAccountOf(owner))), "confirmed"),
   ]);
-  return { account: trader !== null && trader.owner.toBase58() === PHOENIX_PROGRAM, authority, keyLamports, conditionalAccount: conditional !== null };
+  return { account: trader !== null && trader.owner.toBase58() === PHOENIX_PROGRAM, authority, swapLocked, keyLamports, conditionalAccount: conditional !== null };
 }
 
 /** Whether trades in one tap stand for this wallet and this device's key. Reading only. */
@@ -118,7 +123,7 @@ export async function readDelegate(body: unknown, deps: DelegateDeps): Promise<D
     return { facts, rent };
   });
   if (!read) return fail(502, "UPSTREAM", "The network did not answer.");
-  const { account, authority, keyLamports } = read.value.facts;
+  const { account, authority, keyLamports, swapLocked } = read.value.facts;
   const topUp = DELEGATE_FLOAT_LAMPORTS - (request.key ? keyLamports : 0);
   const active = authority !== null && request.key !== null && authority === request.key;
   return {
@@ -127,6 +132,7 @@ export async function readDelegate(body: unknown, deps: DelegateDeps): Promise<D
     account,
     active,
     elsewhere: authority !== null && authority !== request.owner && !active,
+    swapLocked,
     keyLamports: request.key ? keyLamports : null,
     low: active && keyLamports < DELEGATE_LOW_LAMPORTS,
     floatLamports: DELEGATE_FLOAT_LAMPORTS,

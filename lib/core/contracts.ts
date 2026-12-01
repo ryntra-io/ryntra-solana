@@ -22,8 +22,8 @@
  * contract and a background engine can share it.
  */
 
-/** A network Ryntra trades on: Solana first, then perps, the EVM chains and money. */
-export const NETWORK_IDS = ["solana", "hyperliquid", "robinhood", "base", "bsc", "arc", "ethereum"] as const;
+/** A network Ryntra trades on: Solana first, then the EVM chains money moves between. */
+export const NETWORK_IDS = ["solana", "robinhood", "base", "bsc", "ethereum"] as const;
 export type NetworkId = (typeof NETWORK_IDS)[number];
 
 /** A venue — a protocol an adapter speaks to. */
@@ -37,7 +37,6 @@ export const VENUE_IDS = [
   "meteora-damm2",
   "launchlab",
   "phoenix",
-  "hyperliquid",
   "uniswap",
   "manifest",
   "xstocks",

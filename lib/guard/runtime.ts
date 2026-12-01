@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-import { FixedWindowLimiter } from "../http-control.ts";
-import { createGuardService } from "./service.ts";
 import {
   resolveGuardDeployment,
   resolveGuardStoreConfig,
@@ -25,15 +23,13 @@ export type GuardWriteGate =
   | { allowed: false; reason: string; requiredAction: string };
 
 type GuardRuntime = {
-  service: ReturnType<typeof createGuardService>;
-  limiter: FixedWindowLimiter;
   store: GuardStore;
   deployment: GuardDeploymentShape;
   writes: GuardWriteGate;
 };
 
 const globalRuntime = globalThis as typeof globalThis & {
-  __ryntraGuardPrototypeRuntime?: GuardRuntime;
+  __ryntraKernelRuntime?: GuardRuntime;
 };
 
 /**
@@ -90,12 +86,6 @@ function createRuntime(env: GuardEnv): GuardRuntime {
   const store = resolveGuardStore(env);
   const deployment = resolveGuardDeployment(env);
   return {
-    service: createGuardService({
-      now: guardNow,
-      createId: newGuardId,
-      store,
-    }),
-    limiter: new FixedWindowLimiter({ limit: 120, windowMs: 60_000, maxKeys: 5_000 }),
     store,
     deployment,
     writes: resolveGuardWriteGate(store, deployment),
@@ -104,10 +94,10 @@ function createRuntime(env: GuardEnv): GuardRuntime {
 
 /**
  * Process-wide Guard runtime. The state itself lives in the configured store,
- * not here; this cache only avoids rebuilding the adapter and rate limiter on
- * every request within one warm instance.
+ * not here; this cache only avoids rebuilding the adapter on every request
+ * within one warm instance.
  */
 export function getGuardRuntime(): GuardRuntime {
-  globalRuntime.__ryntraGuardPrototypeRuntime ??= createRuntime(process.env);
-  return globalRuntime.__ryntraGuardPrototypeRuntime;
+  globalRuntime.__ryntraKernelRuntime ??= createRuntime(process.env);
+  return globalRuntime.__ryntraKernelRuntime;
 }

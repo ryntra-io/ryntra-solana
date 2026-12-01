@@ -59,6 +59,8 @@ export type MandateRecord = Readonly<{
   /** The income policy and the owner hash of her private address it pins, when her income goes private by itself. */
   incomePolicy?: string;
   incomeHash?: string;
+  /** The fee wallet her budget pays Ryntra's fee to, as the server built it; absent — a budget of before 2026-12-01. */
+  feeWallet?: string;
 }>;
 
 export type MandateStatus = Readonly<{ active: boolean; budgetLamports: string | null }>;

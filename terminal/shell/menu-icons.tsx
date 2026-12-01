@@ -13,6 +13,8 @@ const PATHS: Readonly<Record<MenuItemId | `group-${MenuGroupId}` | 'out', ReactN
       <rect x="15" y="6" width="4" height="9" />
     </>
   ),
+  // Stocks: an exchange's building.
+  stocks: <path d="M3 21h18M5 21V10M9.7 21V10M14.3 21V10M19 21V10M3 10l9-6 9 6z" />,
   futures: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
   predict: (
     <>

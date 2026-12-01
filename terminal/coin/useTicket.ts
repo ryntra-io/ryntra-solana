@@ -64,7 +64,8 @@ export function useTicket(coin: CoinRef | null, view: View = 'spot', side: Side 
       const card = useTrade.getState();
       const wanted = latest.current;
       if (!wanted || (card.open && card.tower?.mint === mint && card.view === view)) return;
-      if (ticketFree(card)) card.openFor(wanted, sideNow.current, { view });
+      // The coin's ticket trades a stock at the exchange's price where Sunrise pays more (`exchange`).
+      if (ticketFree(card)) card.openFor(wanted, sideNow.current, { view, exchange: view === 'spot' });
     };
     take();
     // Another coin named: the card follows it once it rests (`ticketFree`) — a trade's result stays until it is let go.
@@ -78,6 +79,9 @@ export function useTicket(coin: CoinRef | null, view: View = 'spot', side: Side 
   const phase = useTrade((st) => st.phase);
   const quoteKey = useTrade((st) => (st.quote.status === 'ready' ? st.quote.key : null));
   const review = useTrade((st) => st.review);
+  const exact = useTrade((st) => st.sunriseOrder);
+  // Sunrise's answer for the priced choice: the exact order waits for it, so it is built on the route that pays more.
+  const exchangeAt = useTrade((st) => (st.sunrise && st.sunrise.key === quoteKey ? `${st.sunrise.at}:${st.sunrise.asking}` : null));
   const autoKey = useTrade((st) => st.autoKey);
   const address = useWallet((st) => st.connection?.address ?? null);
 
@@ -91,7 +95,7 @@ export function useTicket(coin: CoinRef | null, view: View = 'spot', side: Side 
     if (!open) return;
     const timer = setInterval(() => {
       const card = useTrade.getState();
-      if (card.phase !== 'idle' || card.review || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      if (card.phase !== 'idle' || card.review || card.sunriseOrder || document.visibilityState !== 'visible' || !navigator.onLine) return;
       void card.refreshQuote();
     }, QUOTE_REFRESH_MS);
     return () => clearInterval(timer);
@@ -99,10 +103,10 @@ export function useTicket(coin: CoinRef | null, view: View = 'spot', side: Side 
 
   // With a wallet connected, the exact order is built while the person reads the price, once per choice.
   useEffect(() => {
-    if (!TRADE_OPEN || !open || !address || !quoteKey || phase !== 'idle' || review?.key === quoteKey || autoKey === quoteKey) return;
+    if (!TRADE_OPEN || !open || !address || !quoteKey || phase !== 'idle' || review?.key === quoteKey || exact?.key === quoteKey || autoKey === quoteKey) return;
     const timer = setTimeout(() => void useTrade.getState().prepare(true), AUTO_ORDER_MS);
     return () => clearTimeout(timer);
-  }, [open, address, quoteKey, review, autoKey, phase]);
+  }, [open, address, quoteKey, review, exact, exchangeAt, autoKey, phase]);
 
   // The order's bytes live about thirty seconds: rebuilt shortly before they run out.
   useEffect(() => {
@@ -119,7 +123,7 @@ export function useTicket(coin: CoinRef | null, view: View = 'spot', side: Side 
   useEffect(() => {
     const look = () => {
       const card = useTrade.getState();
-      guard.current = guardNext(guard.current, { quoteFailed: card.quote.status === 'error', exact: card.review !== null }, Date.now());
+      guard.current = guardNext(guard.current, { quoteFailed: card.quote.status === 'error', exact: card.review !== null || card.sunriseOrder !== null }, Date.now());
     };
     look();
     return useTrade.subscribe(look);

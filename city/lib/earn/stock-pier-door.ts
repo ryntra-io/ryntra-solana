@@ -76,18 +76,18 @@ export async function reviewStockBuild(body: unknown, deps: StockDoorDeps): Prom
   const asked = parseStockBuild(body);
   if (!asked) return fail(400, 'BAD_REQUEST', 'The request was not understood.');
   const admitted = admitStockBuild(asked.owner, deps.env);
-  if (!admitted.ok) return fail(403, admitted.code, 'The Stock Pier takes no new money from this wallet now.');
+  if (!admitted.ok) return fail(403, admitted.code, 'New deposits at the Stock Pier are switched off now — taking fees and leaving stay open.');
   const pair = await deps.pairOf(asked.stock);
   if (!pair) return fail(403, 'STOCK_PIER_PAIR', 'This stock is not one the Stock Pier offers now.');
-  if (dividendGuard(pair.step, deps.now()).kind === 'hold') return fail(409, 'STOCK_PIER_DIVIDEND', 'New liquidity waits until the corporate step has passed.');
+  if (dividendGuard(pair.step, deps.now()).kind === 'hold') return fail(409, 'STOCK_PIER_DIVIDEND', 'A dividend or split is in its window — deposits reopen once it has passed.');
   const quoteUsd = await deps.quoteUsd(asked.quote);
   const price = rawPrice(pair, quoteUsd);
-  if (quoteUsd === null || price === null) return fail(503, 'STOCK_PIER_UNPRICED', 'There is no live price to make the pier at.');
+  if (quoteUsd === null || price === null) return fail(503, 'STOCK_PIER_UNPRICED', 'There is no live price to build at — try again in a moment.');
   const amountA = BigInt(asked.amountA);
   const amountB = BigInt(asked.amountB);
   /* No sum of Ryntra's on a build: it must only be priced. */
   if (!withinStockCeiling(depositUsdOf(pair, asked.quote, quoteUsd, amountA, amountB)))
-    return fail(503, 'STOCK_PIER_UNPRICED', 'There is no live price to make the pier at.');
+    return fail(503, 'STOCK_PIER_UNPRICED', 'There is no live price to build at — try again in a moment.');
 
   const spot = pair.piers[asked.quote];
   const quoteMint = QUOTE[asked.quote].mint;
@@ -115,7 +115,7 @@ export async function reviewStockBuild(body: unknown, deps: StockDoorDeps): Prom
   // A standing pier was made by someone else: its price must be the market's and the add must earn at it, or a pool
   // made at a crooked price would take the person's deposit at that price.
   const expected = stockIsX ? price : 1 / price;
-  if (preview.rangeState !== 'in_range' || !priceAgrees(preview.price, expected)) return fail(409, 'STOCK_PIER_PRICE', "The pier's price is not the market's now.");
+  if (preview.rangeState !== 'in_range' || !priceAgrees(preview.price, expected)) return fail(409, 'STOCK_PIER_PRICE', "The pool's price is not the market's now — refresh for a new one.");
   return {
     ok: true,
     value: reviewed.value,

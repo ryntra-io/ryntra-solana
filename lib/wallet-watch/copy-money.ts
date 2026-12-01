@@ -132,6 +132,8 @@ const RowSchema = z
         /** Her income into her private balance by itself — the income policy and the owner hash it pins (hex). */
         incomePolicy: z.string().regex(BASE58).optional(),
         incomeHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+        /** The fee wallet of 2026-12-01: the one her copy pays Ryntra's fee to; absent — a copy of before, the wallet of 2026-10. */
+        feeWallet: z.string().regex(BASE58).optional(),
       })
       .strict(),
     status: z.enum(["working", "stopped"]),
@@ -203,6 +205,8 @@ export function copyMandateOf(row: CopyMoneyRow, agent: PublicKey): Mandate {
     copyCoins: copyCoinsOf(row),
     /* A sale's money lands in the income vault and goes into her private balance — as her copy was signed. */
     ...(row.cluster === "devnet" && m.incomePolicy && m.incomeHash ? { income: { vault: incomeVaultOf(new PublicKey(m.settings)), ownerHash: Uint8Array.from(Buffer.from(m.incomeHash, "hex")), viewTag: new PublicKey(row.owner).toBytes() } } : {}),
+    /* The fee wallet her copy was signed with; none named — a copy of before 2026-12-01, which pays the wallet of 2026-10. */
+    ...(m.feeWallet ? { feeWallet: new PublicKey(m.feeWallet) } : {}),
   };
   return {
     cluster: row.cluster,
@@ -248,6 +252,7 @@ export function copyRowOf(input: Readonly<{ mandate: Mandate; leader: string; sh
       ...(terms.venue.kind === "dlmm" ? { pool: terms.venue.pool.toBase58() } : {}),
       coins: coins.map((coin) => ({ mint: coin.mint.toBase58(), program: coin.program.toBase58(), dailyMax: coin.dailyMax.toString(), ...(coin.pool ? { pool: coin.pool.toBase58() } : {}) })),
       ...(mandate.incomePolicy && terms.income ? { incomePolicy: mandate.incomePolicy.toBase58(), incomeHash: Buffer.from(terms.income.ownerHash).toString("hex") } : {}),
+      ...(terms.feeWallet ? { feeWallet: terms.feeWallet.toBase58() } : {}),
     },
     status: "working",
     since: input.nowIso,

@@ -4,7 +4,7 @@
 // LiteSVM is not a dependency of the repository (it is a native binary for Linux): the machine's image installs it
 // (`image.mjs`), and a developer installs it outside the repository and names the folder:
 //
-//   mkdir -p ~/city-238 && cd ~/city-238 && npm init -y && npm install litesvm@1.6.2
+//   mkdir -p ~/hack-litesvm && cd ~/hack-litesvm && npm init -y && npm install litesvm@1.6.2
 //
 // What the engine keeps of the sandbox's promises:
 //   • a copy only — accounts and programs come from the snapshot; an address it does not hold does not exist;

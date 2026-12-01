@@ -87,10 +87,10 @@ test("the cut by half: half the lots, counted whole, rounded down; a reduce, nev
   assert.equal(halfBody(owner, { baseLotsDecimals: 3 }, { symbol: "SOL", size: 4 }, true).format, "v1");
 });
 
-test("the shelf's switch opens only on `open`", () => {
-  assert.equal(futuresMode("open"), "open");
-  assert.equal(futuresMode(" open\n"), "open");
-  for (const value of [undefined, null, "", "OPEN", "on", "stand", "true"]) assert.equal(futuresMode(value), "closed", String(value));
+test("the shelf's switch: open unless the emergency stop `closed`", () => {
+  /* Open is the state: a missing variable is open; only the word `closed` stops the shelf. */
+  for (const value of [undefined, null, "", "open", " open\n", "OPEN", "on", "stand", "true"]) assert.equal(futuresMode(value), "open", String(value));
+  for (const value of ["closed", "CLOSED", " Closed\n"]) assert.equal(futuresMode(value), "closed", value);
 });
 
 test("the screen trades on the city Exchange's logic and leaves the engine as it is", () => {

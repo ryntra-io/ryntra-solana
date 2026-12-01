@@ -3,7 +3,7 @@ import { citySigner } from '@/city/lib/app-bridge/route';
 import { setOrderDelegate } from '@/city/lib/exchange/flag';
 import { MAX_SIGNABLE_WINDOW_MS, mayOpenWallet, signableWindowClosed } from '@/lib/solana/blockhash-life';
 
-import { deviceKey, deviceKeysSupported, forgetDeviceKey, makeDeviceKey, signWire, type DeviceKey } from './delegate-key';
+import { deviceKey, deviceKeysSupported, forgetDeviceKey, keyTrades, makeDeviceKey, signWire, type DeviceKey } from './delegate-key';
 
 /**
  * Trades in one tap on the Futures screen: whether this device's key is the wallet's Phoenix delegate now,
@@ -22,6 +22,8 @@ type Status = Readonly<{
   account: boolean;
   active: boolean;
   elsewhere: boolean;
+  /** The account's swap lock as the chain holds it; null — not read. */
+  swapLocked: boolean | null;
   keyLamports: number | null;
   low: boolean;
   floatLamports: number;
@@ -99,6 +101,7 @@ function statusOf(body: unknown): Status | null {
     account: raw.account === true,
     active: raw.active,
     elsewhere: raw.elsewhere === true,
+    swapLocked: typeof raw.swapLocked === 'boolean' ? raw.swapLocked : null,
     keyLamports: atLeastZero(raw.keyLamports),
     low: raw.low === true,
     floatLamports: atLeastZero(raw.floatLamports) ?? 0,
@@ -146,10 +149,10 @@ const ENABLE_GRACE_MS = 120_000;
 const SWEEP_MIN_LAMPORTS = 10_000;
 
 export const useDelegate = create<DelegateStore>((set, get) => {
-  /** The Exchange's orders go signed by the key exactly while the chain names it, for this wallet only. */
+  /** The Exchange's orders go signed by the key exactly while the chain names it on a locked account, for this wallet only. */
   const wire = () => {
     const { owner, key, status } = get();
-    if (!owner || !key || !status?.active || !status.open) return setOrderDelegate(null);
+    if (!owner || !key || !keyTrades(status)) return setOrderDelegate(null);
     setOrderDelegate({
       owner,
       signer: key.address,
@@ -161,6 +164,8 @@ export const useDelegate = create<DelegateStore>((set, get) => {
         // The chain names another key, or the key's SOL is spent: the switch says so; the order goes to the wallet.
         if (get().owner !== owner) return;
         if (code === 'DELEGATE_NEEDS_SOL') set({ status: get().status ? { ...get().status!, low: true } : null });
+        // The key is named but the account has no swap lock: «Renew» sets it.
+        else if (code === 'DELEGATE_UNLOCKED') set({ status: get().status ? { ...get().status!, swapLocked: false } : null });
         else set({ status: get().status ? { ...get().status!, active: false } : null });
         wire();
         void get().read();
@@ -274,8 +279,8 @@ export const useDelegate = create<DelegateStore>((set, get) => {
           set({ phase: done.code === null ? 'idle' : 'failed', code: done.code });
         } else {
           set({ phase: 'sending' });
-          // On only once the chain names the key: until then the trades go through the wallet as before.
-          const shown = done.landed === 'nothing' ? true : await settle(owner, (status) => status.active);
+          // On only once the chain names the key on a locked account: until then the trades go through the wallet as before.
+          const shown = done.landed === 'nothing' ? true : await settle(owner, (status) => status.active && status.swapLocked !== false);
           if (mine(owner)) set({ phase: shown ? 'idle' : 'failed', code: shown ? null : 'NOT_LANDED' });
         }
       } catch {

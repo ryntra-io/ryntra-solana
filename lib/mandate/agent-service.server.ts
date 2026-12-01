@@ -101,7 +101,7 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
       const feeSides: FeeSides = { input: uncataloguedFacts(budget), output: uncataloguedFacts(coin.toBase58()), nowMs: Date.now() };
       const feeBps = pairFeeBps(budget, coin.toBase58(), feeSides);
       if (feeBps === null) throw new Error("the agent does not trade this pair: Ryntra's table names no router fee for it");
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(NATIVE_MINT), "confirmed"), NATIVE_MINT);
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(NATIVE_MINT, mandate.terms.feeWallet), "confirmed"), NATIVE_MINT, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       const fee = agentFeeRaw(amount, feeBps);
       const buy = await dlmmBuy(connection, { pool: gate.pool, budgetMint: NATIVE_MINT, vault: mandate.vault, budgetAccount: mandate.budgetAccount, receiver, amount: amount - fee, slippageBps: mandate.terms.slippageBps }, dependencies);
@@ -115,7 +115,7 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
       const owner = mandate.terms.heldCoin ? mandate.vault : payeeOf(mandate.terms); // Or the income vault
       return {
         instruction: buy.instruction,
-        fee: feeTransferInstruction({ budgetMint: NATIVE_MINT, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: 9 }),
+        fee: feeTransferInstruction({ budgetMint: NATIVE_MINT, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: 9, feeWallet: mandate.terms.feeWallet }),
         feeSides,
         setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, owner, coin, bought.coin.program)],
         promisedOut: buy.quoteOut,
@@ -137,7 +137,7 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
       const feeSides: FeeSides = { input: uncataloguedFacts(coin.toBase58()), output: uncataloguedFacts(NATIVE_MINT.toBase58()), nowMs: Date.now() };
       const feeBps = pairFeeBps(coin.toBase58(), NATIVE_MINT.toBase58(), feeSides);
       if (feeBps === null) throw new Error("the agent does not trade this pair: Ryntra's table names no router fee for it");
-      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(coin), "confirmed"), coin);
+      const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(coin, mandate.terms.feeWallet), "confirmed"), coin, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       const fee = agentFeeRaw(amount, feeBps);
       const coinAccount = heldAccountOf(mandate.vault, held);
@@ -146,7 +146,7 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
       const hers = (await connection.getAccountInfo(receiver, "confirmed")) !== null;
       return {
         instruction: swap.instruction,
-        fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: coinAccount, vault: mandate.vault, fee, decimals }),
+        fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: coinAccount, vault: mandate.vault, fee, decimals, feeWallet: mandate.terms.feeWallet }),
         feeSides,
         setup: hers ? [] : [createAssociatedTokenAccountIdempotentInstruction(mandate.terms.agent, receiver, payeeOf(mandate.terms), NATIVE_MINT, TOKEN_PROGRAM_ID)],
         promisedOut: swap.quoteOut,

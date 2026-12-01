@@ -93,7 +93,7 @@ test("a share of the most asks the engine's most first, then the figures of that
 test("an engine refusal of an open says so under the ticket and builds nothing", async () => {
   for (const [code, words] of [
     ["ACCOUNT_NEEDED", /No Phoenix account for this wallet\. Phoenix opens accounts by invite/],
-    ["ORDERS_CLOSED", /Orders aren’t open for this wallet yet/],
+    ["ORDERS_CLOSED", /New positions are paused for now — closing stays open/],
     ["CANARY_LIMIT", /Over the current limit/],
     ["TP_SIDE", /take profit is on the wrong side/],
     ["MARKET_GATED", /doesn’t take orders on this market/],
@@ -158,7 +158,7 @@ test("a wallet that says no keeps the Review to sign again; a relay's refusal en
   setExchangeEnv({ sign: () => async () => ({ ok: true, signed: SIGNED }) });
   await run.st().confirm(CONNECTION);
   assert.equal(run.st().pending, null);
-  assert.match(run.st().notice.text, /Orders aren’t open/);
+  assert.match(run.st().notice.text, /New positions are paused/);
 });
 
 test("nothing closes the window while the wallet signs or the bytes are on their way", async () => {

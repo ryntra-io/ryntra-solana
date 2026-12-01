@@ -12,8 +12,7 @@ import { ObservedOutcomeSchema, type ObservedOutcome } from "./artifacts.ts";
  * mostly matched is not a match, and a receipt that says `MATCHED` over a
  * partial result is worse than no receipt, because somebody will act on it.
  * `DEVIATION_RECORDED` is a first-class outcome here rather than a failure
- * mode — the Stellar lifecycle reached the same conclusion the day it spent two
- * signatures on transactions that could not have succeeded.
+ * mode.
  *
  * What this module deliberately does not do is decide *why* something deviated.
  * It reports which expectations were met, which were not, and what was observed

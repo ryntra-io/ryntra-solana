@@ -42,7 +42,6 @@ const NETWORKS_EN = {
   polygon: "Polygon",
   bnb: "BNB Chain",
   robinhood: "Robinhood Chain",
-  arc: "Arc",
 } satisfies NetworkWords;
 
 const REGISTRY_NETWORKS_EN = {
@@ -51,7 +50,6 @@ const REGISTRY_NETWORKS_EN = {
   base: "Base",
   bsc: "BNB Chain",
   ethereum: "Ethereum",
-  hyperliquid: "Hyperliquid",
   relay: "Relay",
 } satisfies RegistryNetworkWords;
 

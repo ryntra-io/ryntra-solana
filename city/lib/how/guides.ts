@@ -17,8 +17,7 @@ import { FILMS, type Films, type GuideFilm } from './films.ts';
 
 /**
  * The functions a lesson can teach, in the order the page shows them: the agent and the launch first,
- * then the city and what everyone can do in it, then what opens with a switch. Prediction markets and futures live on
- * RXN: their lessons are not the city's.
+ * then the city and what everyone can do in it, then what opens with a switch. Prediction markets and futures live: their lessons are not the city's.
  */
 export const GUIDE_IDS = ['agents', 'launch', 'trade', 'city', 'search', 'chart', 'assistant', 'quarter', 'spot', 'beacons', 'money'] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];

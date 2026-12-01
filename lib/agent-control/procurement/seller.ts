@@ -134,9 +134,9 @@ export const TOKEN_DEEP_REPORT: SellableService = Object.freeze({
     "Anything a person needs in order to avoid a loss. Those facts are free and stay free.",
     "A promise of freshness beyond the dates the report prints.",
   ]),
-  deliverableTaskRef: "AGH-1",
+  deliverableTaskRef: "deep-token-report",
   limitations: Object.freeze([
-    "The deliverable is AGH-1 and it is not built, so nothing is sellable today and no quote is issued.",
+    "The deep token report is not built, so nothing is sellable today and no quote is issued.",
     "The price is the owner's after a real cost measurement (D22); this service carries none of its own.",
     "A paid report never withholds a risk fact the free answer gives.",
   ]),
@@ -266,7 +266,7 @@ export function sellerReadiness(
   if (service.deliverableTaskRef !== null) {
     note(
       "DELIVERABLE_NOT_BUILT",
-      `${service.label} is built by ${service.deliverableTaskRef}; a quote for an answer that does not exist is a payment nobody can serve`,
+      `${service.label} is not built yet (${service.deliverableTaskRef}); a quote for an answer that does not exist is a payment nobody can serve`,
     );
   }
 

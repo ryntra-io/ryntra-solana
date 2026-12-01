@@ -12,7 +12,7 @@
  *   side; on a deposit address there is no sender to refund, so a refund on the origin is refused outright;
  * - **what a wallet is asked to sign** — on an EVM origin each call targets one of Relay's own contracts on that chain
  *   (or approves the coin being spent to one of them); on Solana each instruction is one of the few programs Relay's
- *   plans were read using; on Hyperliquid the transfer goes to Relay's depository there.
+ *   plans were read using.
  *
  * Ryntra's fee is the engine's, unchanged: Relay's app fee at the engine's rate to the engine's claim
  * address, when one is configured, and read back from the answer rather than assumed. Slippage is the engine's stated
@@ -48,7 +48,7 @@ const Fee = z.object({ currency: Currency.optional(), amount: z.string().optiona
 const Item = z.object({ status: z.string(), data: z.unknown(), check: z.object({ endpoint: z.string(), method: z.string() }).passthrough().optional() }).passthrough();
 const Step = z.object({ id: z.string(), kind: z.string(), items: z.array(Item).min(1), requestId: z.string().optional(), depositAddress: z.string().optional() }).passthrough();
 
-/** Relay's answer in the shape its SDK executes — every step kind kept, so a signature or a Hyperliquid action passes. */
+/** Relay's answer in the shape its SDK executes. */
 export const BridgeQuoteSchema = z
   .object({
     requestId: z.string().min(1).optional(),

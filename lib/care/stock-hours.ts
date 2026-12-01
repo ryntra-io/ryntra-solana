@@ -50,6 +50,8 @@ export type StockKeeperState = Readonly<{
   openSeenAt: number | null;
   /** The token's scheduled step of its multiplier, when one is in sight. */
   step: StockStep | null;
+  /** Whether Sunrise Stock Data flags an active earnings release hold window (`earningsGuard` === `"hold"`). */
+  earningsHold?: boolean;
   /** The pool's price now, token Y per whole token X. */
   poolPrice: number;
   /** The exchange's reference price in the same units, and whether it is current (exchange open, fresh); null — none. */
@@ -62,7 +64,7 @@ export type StockKeeperState = Readonly<{
   expectedGapBps: number | null;
 }>;
 
-/** The person's plan for a dividend step — the Stock Pier's own: step out for its window, or stay. */
+/** The person's plan for a dividend step or earnings release — step out for its window, or stay. */
 export type DividendPlan = "leave" | "stay";
 
 export type StockShape = "narrow" | "wide";
@@ -71,6 +73,7 @@ export type StockWait =
   | "bad-price"
   | "session-unknown"
   | "dividend-hold"
+  | "earnings-hold"
   | "opening"
   | "price-apart"
   | "in-shape"
@@ -82,7 +85,7 @@ export type StockWait =
 
 export type StockKeeperAction =
   | Readonly<{ kind: "shift"; shape: StockShape; centerPrice: number; halfWidthBps: number; lowerPrice: number; upperPrice: number; reason: "open" | "close" | "recenter" | "back" }>
-  | Readonly<{ kind: "pull"; reason: "dividend" | "close" }>
+  | Readonly<{ kind: "pull"; reason: "dividend" | "earnings" | "close" }>
   | Readonly<{ kind: "wait"; reason: StockWait }>;
 
 const wait = (reason: StockWait): StockKeeperAction => ({ kind: "wait", reason });
@@ -112,7 +115,14 @@ export function inShape(range: LiveRange, centerPrice: number, halfWidthBps: num
 }
 
 /** The one action for now. */
-export function stockKeeperAction(state: StockKeeperState, limits: RangeLimits, plan: DividendPlan, history: readonly ShiftRecord[], now: number): StockKeeperAction {
+export function stockKeeperAction(
+  state: StockKeeperState,
+  limits: RangeLimits,
+  plan: DividendPlan,
+  history: readonly ShiftRecord[],
+  now: number,
+  earningsPlan: DividendPlan = plan,
+): StockKeeperAction {
   if (!(state.poolPrice > 0) || !Number.isFinite(state.poolPrice)) return wait("bad-price");
   const hours = hoursOf(state.session, now);
   if (hours.state === "unknown") return wait("session-unknown");
@@ -120,6 +130,8 @@ export function stockKeeperAction(state: StockKeeperState, limits: RangeLimits, 
 
   const guard = dividendGuard(state.step, now);
   if (guard.kind === "hold") return state.range && plan === "leave" ? { kind: "pull", reason: "dividend" } : wait("dividend-hold");
+
+  if (state.earningsHold === true) return state.range && earningsPlan === "leave" ? { kind: "pull", reason: "earnings" } : wait("earnings-hold");
 
   const open = hours.state === "open";
   if (open && (state.openSeenAt === null || now - state.openSeenAt < OPEN_SETTLE_MS)) return wait("opening");

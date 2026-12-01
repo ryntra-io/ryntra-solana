@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isoDateTime } from "../zod/iso-datetime.ts";
 
-import { EvidenceItemSchema, PolicyResultSchema } from "../guard/contracts.ts";
+import { EvidenceItemSchema, PolicyResultSchema } from "../guard/evidence-schemas.ts";
 
 const CAIP2 = /^[a-z0-9-]+:[A-Za-z0-9-]+$/;
 const DECIMAL_STRING = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;

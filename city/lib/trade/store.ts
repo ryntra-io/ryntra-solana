@@ -31,6 +31,24 @@ import { amountText, SHARES, sizingOf, slideAmount, spendMax, startAmount, type 
 import { boltLamports, tradePrefsNow } from '../settings/trade.ts';
 import { isBase, payAssetFor, payOptionsFor, SOL, unitOf, type Balance, type PayAsset, type Side } from './tiles.ts';
 import { useWallet, type Holdings } from './wallet.ts';
+import {
+  browserSunriseRecords,
+  candidateOf,
+  confirmSunrise,
+  createSunriseDoor,
+  exchangePair,
+  followSunrise,
+  prepareSunrise,
+  stockOf,
+  type SunriseCandidateBody,
+  type SunriseDeps,
+  type SunriseDoor,
+  type SunriseIntent,
+  type SunriseOrderBody,
+  type SunriseOutcome,
+  type SunrisePhase,
+  type SunriseRecords,
+} from './sunrise.ts';
 
 /**
  * The trade card's state: which tower, which side and amount, the engine's price for it, the exact order the wallet
@@ -63,8 +81,28 @@ export type Phase = 'idle' | 'preparing' | 'wallet' | 'sending' | 'checking' | '
 /** `code`: the engine's own code behind a refusal, so a screen can say it in the person's terms. */
 export type Notice = Readonly<{ tone: 'info' | 'warn' | 'error'; text: string; code?: string }>;
 
-/** A finished trade, with the decimals the engine read for its two coins so the card can write the amounts. */
-export type Done = Readonly<{ trade: SettledTrade; side: Side; tower: TowerRef; pay: PayAsset; decimals: Readonly<Record<string, number>> }>;
+/**
+ * A finished trade, with the decimals the engine read for its two coins so the card can write the amounts. `back`: an
+ * order at the exchange's price filled in part — what came back of the input, raw (null when not said).
+ */
+export type Done = Readonly<{
+  trade: SettledTrade;
+  side: Side;
+  tower: TowerRef;
+  pay: PayAsset;
+  decimals: Readonly<Record<string, number>>;
+  back?: Readonly<{ mint: string; raw: string | null }> | null;
+}>;
+
+/**
+ * Sunrise's price for the choice on the card (`sunrise.ts`), asked of its door after the engine priced a USDC ↔
+ * stock pair. `asking`: an ask is out; `at`: when the last answer came (0 — none yet); `aside`: Sunrise set itself aside
+ * for this choice (its order was refused, or the wallet cannot sign its transaction) and the engine's route stands.
+ */
+export type ExchangeAsk = Readonly<{ key: string; candidate: SunriseCandidateBody | null; asking: boolean; at: number; aside: boolean }>;
+
+/** The exact order at the exchange's price on the card: what the wallet will be asked to sign, exactly as Sunrise built it. */
+export type ExchangeReview = Readonly<{ key: string; order: SunriseOrderBody; receivedAt: number }>;
 
 export type CardState =
   | Readonly<{ status: 'none' }>
@@ -88,6 +126,10 @@ export type TradeEnv = Readonly<{
   prove: (connection: Connection) => Promise<ProofOutcome>;
   /** 0…1: spreads the quiet second asks of people refused in the same second. */
   jitter: () => number;
+  /** The Sunrise lane's door, the record of an order sent through it, and whether a wallet signs its bytes. */
+  door: SunriseDoor;
+  sunriseRecords: SunriseRecords;
+  signsV1: (walletName: string) => boolean;
 }>;
 
 /** The one record of an open signature, shared with every other trade surface of Ryntra in this tab. */
@@ -131,11 +173,32 @@ let env: TradeEnv = {
   card: (request) => makeTradeCard(request, { fetch: (url, init) => fetch(url, init), sleep }),
   prove: proveWallet,
   jitter: () => Math.random(),
+  door: createSunriseDoor(),
+  sunriseRecords: browserSunriseRecords,
+  signsV1: (walletName) => {
+    try {
+      return walletSignsV1(walletName);
+    } catch {
+      return false;
+    }
+  },
 };
+
+/** The Sunrise door answered «not here» (no key on the server, or its switch closed): it is not asked again for a while. */
+const LANE_OFF_MS = 10 * 60_000;
+let laneOffUntil = 0;
+/** A coin Sunrise had no price for is asked again after this long: not a stock it trades, or its market is shut. */
+const MISS_MS = 60_000;
+const misses = new Map<string, number>();
 
 /** Swap what the card reaches: for tests, and nothing else. */
 export function setTradeEnv(next: Partial<TradeEnv>): void {
   env = { ...env, ...next };
+  // What the card remembers of a door (not there, no price for a coin) is that door's: another door starts afresh.
+  if (next.door) {
+    laneOffUntil = 0;
+    misses.clear();
+  }
 }
 
 /** After a trade the chain is read again a little later, for an RPC that lags. */
@@ -311,12 +374,25 @@ type TradeStore = {
   celebrate: Readonly<{ mint: string; at: number }> | null;
   /** Counts the coins whose decimals were read from the chain: a field typed in one of them is priced again. */
   learned: number;
+  /**
+   * The screen trades a stock at the exchange's price where Sunrise pays more (the coin's ticket asks for it;
+   * other faces of the card trade on the engine alone).
+   */
+  exchange: boolean;
+  /** Sunrise's price for the choice on the card. */
+  sunrise: ExchangeAsk | null;
+  /** The exact order at the exchange's price, when the card trades through Sunrise. */
+  sunriseOrder: ExchangeReview | null;
+  /** An order at the exchange's price stands open on the chain, waiting for its fill (the phase reads `checking`). */
+  sunriseOpen: boolean;
+  /** An order at the exchange's price that did not fill: what came back to the wallet (the phase reads `failed`). */
+  returned: Readonly<{ mint: string; raw: string | null }> | null;
 
   /**
    * The card for a tower or any coin, on buying unless `side` says otherwise: «Mine» opens it on selling. The way to
    * trade stays the card's own (Market unless `mode` says otherwise).
    */
-  openFor: (tower: Tower | CoinRef, side?: Side, options?: Readonly<{ mode?: Mode; launch?: boolean; view?: View }>) => void;
+  openFor: (tower: Tower | CoinRef, side?: Side, options?: Readonly<{ mode?: Mode; launch?: boolean; view?: View; exchange?: boolean }>) => void;
   close: () => void;
   /** `keep`: the field's text to carry over to the other side (the swap's flip keeps its amount). */
   setSide: (side: Side, keep?: string) => void;
@@ -328,6 +404,11 @@ type TradeStore = {
   setMode: (mode: Mode) => void;
   /** The plain swap or spot with its chart; a swap is always at the market price. */
   setView: (view: View) => void;
+  /**
+   * The exchange lane on or off for the coin's ticket (off while a stock is bought into the private balance,
+   * which takes the engine's order). An order at the exchange's price on the card goes with it; never under a signature.
+   */
+  setExchange: (on: boolean) => void;
   /** SOL or USDC by symbol, or the other coin by mint: what to pay with, and what a sale is paid in. */
   setPay: (key: string) => void;
   /** Any coin to pay with (from the wallet) or to be paid in (from the search); SOL and USDC are their own chips. */
@@ -368,6 +449,11 @@ const initial = {
   failed: null,
   unknown: null,
   card: { status: 'none' } as CardState,
+  exchange: false,
+  sunrise: null as ExchangeAsk | null,
+  sunriseOrder: null as ExchangeReview | null,
+  sunriseOpen: false,
+  returned: null as Readonly<{ mint: string; raw: string | null }> | null,
 };
 
 /** The phases where a signature may be out: the card cannot be closed or changed under them. */
@@ -397,6 +483,37 @@ const asking = new Map<string, SharedQuoteAsk>();
 const readingDecimals = new Set<string>();
 let typingTicket = 0;
 let quietRecovery: string | null = null;
+let quietSunrise: string | null = null;
+
+/** Which lane the order being built now is for. */
+let building: 'engine' | 'sunrise' | null = null;
+
+/** Whether a wallet that is connected can sign Sunrise's version-1 bytes; null with none connected. */
+function walletSigns(): boolean | null {
+  const connection = env.wallet().connection;
+  return connection ? env.signsV1(connection.wallet) : null;
+}
+
+/**
+ * The Sunrise candidate the card trades this choice on, or null for the engine's route: the screen asked for
+ * the exchange lane, Sunrise's price for exactly this choice pays more, it did not set itself aside, and a connected
+ * wallet can sign its transaction (with none connected yet, the price alone is shown).
+ */
+export function exchangeRoute(ask: ExchangeAsk | null, key: string | null, signs: boolean | null): SunriseCandidateBody | null {
+  if (!ask || !key || ask.key !== key || ask.aside || !ask.candidate?.wins || signs === false) return null;
+  return ask.candidate;
+}
+
+/** The card's Sunrise route for the choice `key`, read from its state and the wallet now (`exchangeRoute`). */
+export function exchangeFor(state: Readonly<{ exchange: boolean; launch: boolean; mode: Mode; sunrise: ExchangeAsk | null }>, key: string | null): SunriseCandidateBody | null {
+  if (!state.exchange || state.launch || state.mode !== 'market') return null;
+  return exchangeRoute(state.sunrise, key, walletSigns());
+}
+
+/** Whether the card still waits for Sunrise's first answer for this choice before it builds an order by itself. */
+function exchangeWaiting(state: Readonly<{ exchange: boolean; sunrise: ExchangeAsk | null }>, key: string): boolean {
+  return state.exchange && state.sunrise?.key === key && state.sunrise.asking && state.sunrise.at === 0;
+}
 
 export const useTrade = create<TradeStore>((set, get) => {
   const current = () => {
@@ -411,12 +528,12 @@ export const useTrade = create<TradeStore>((set, get) => {
   const amountTo = (typed: string, settle: 'now' | 'rest') => {
     const state = get();
     // An amount changes over an order the card is building by itself: that order is dropped (the ticket below).
-    const building = state.phase === 'preparing' && state.auto;
-    if (!state.tower || (state.phase !== 'idle' && !building) || state.held || typed === state.typed) return;
+    const selfBuilt = state.phase === 'preparing' && state.auto;
+    if (!state.tower || (state.phase !== 'idle' && !selfBuilt) || state.held || typed === state.typed) return;
     actionTicket += 1;
     const my = ++typingTicket;
     // The price on screen was for another amount: it goes, so nothing is ordered on it.
-    set({ typed, review: null, notice: null, quote: { status: 'none' }, ...(building ? { phase: 'idle' as Phase, auto: false, autoKey: null } : {}) });
+    set({ typed, review: null, sunriseOrder: null, notice: null, quote: { status: 'none' }, ...(selfBuilt ? { phase: 'idle' as Phase, auto: false, autoKey: null } : {}) });
     if (settle === 'now') {
       void get().refreshQuote();
       return;
@@ -446,6 +563,145 @@ export const useTrade = create<TradeStore>((set, get) => {
   });
 
   const glow = (mint: string, held: boolean) => set((state) => ({ optimistic: { ...state.optimistic, [mint]: { held, at: env.now() } } }));
+
+
+  const sunrisePhase = (phase: SunrisePhase) => {
+    if (phase === 'preparing') set({ phase });
+    // The order stands open at the exchange: the button says so in its own place; nothing moves under it.
+    else if (phase === 'open') set({ phase: 'checking', auto: false, sunriseOpen: true, notice: null });
+    else set({ phase, auto: false });
+  };
+
+  const sunriseDeps = (connection: Connection, quiet = false): SunriseDeps => ({
+    door: env.door,
+    sign: (wire) => env.sign(connection, wire),
+    records: env.sunriseRecords,
+    now: env.now,
+    sleep: env.sleep,
+    onPhase: quiet ? undefined : sunrisePhase,
+  });
+
+  /** The card's Sunrise route for the choice `key` now. */
+  const routeNow = (key: string | null) => exchangeFor(get(), key) !== null;
+
+  /** Sunrise set itself aside for this choice: the engine's route stands for it. */
+  const stepAside = (key: string) => {
+    const ask = get().sunrise;
+    if (ask?.key === key) set({ sunrise: { ...ask, aside: true } });
+  };
+
+  /**
+   * The route for `key` may have changed under the order on the card: an order of the other lane, resting or being built
+   * by the card itself, is let go — the card builds the right one by itself (`useTicket`) or at the next press.
+   */
+  const rerouted = (key: string) => {
+    const state = get();
+    if (current()?.key !== key) return;
+    const sunrise = routeNow(key);
+    if (state.phase === 'preparing' && state.auto && building !== null && (building === 'sunrise') !== sunrise) {
+      actionTicket += 1;
+      building = null;
+      set({ phase: 'idle', auto: false, autoKey: null });
+    }
+    if (get().phase !== 'idle') return;
+    if (sunrise && state.review?.key === key) set({ review: null, autoKey: null });
+    if (!sunrise && state.sunriseOrder?.key === key) set({ sunriseOrder: null, autoKey: null });
+  };
+
+  /**
+   * Sunrise's price for the choice the engine just priced, held against the engine's own amounts by the door. Asked only
+   * on the screen that asked for the exchange lane, for a USDC ↔ stock pair; a door that is not there is left alone for a
+   * while, and a coin it had no price for for a minute.
+   */
+  const askExchange = async (key: string, choice: Choice, priced: QuoteBody) => {
+    const was = get().sunrise?.key === key ? get().sunrise : null;
+    const stock = stockOf(choice.inputMint, choice.outputMint);
+    const missed = misses.get(stock);
+    if (missed !== undefined && env.now() - missed < MISS_MS) {
+      set({ sunrise: { key, candidate: null, asking: false, at: env.now(), aside: was?.aside ?? false } });
+      return;
+    }
+    set({ sunrise: { key, candidate: was?.candidate ?? null, asking: true, at: was?.at ?? 0, aside: was?.aside ?? false } });
+    const answer = await env.door.quote({
+      inputMint: choice.inputMint,
+      outputMint: choice.outputMint,
+      amountRaw: choice.askRaw!,
+      engine: { inRaw: priced.order.inAmountRaw, outRaw: priced.order.outAmountRaw },
+    });
+    const now = get().sunrise;
+    if (!now || now.key !== key) return;
+    let candidate: SunriseCandidateBody | null = null;
+    if (answer.ok) {
+      candidate = candidateOf(answer.value.candidate);
+      if (candidate) misses.delete(stock);
+      else misses.set(stock, env.now());
+    } else if (answer.failure.code === 'NOT_FOUND' || answer.failure.code === 'HTTP_404') {
+      laneOffUntil = env.now() + LANE_OFF_MS;
+    } else if (/^(TIMEOUT|NETWORK|RATE_LIMITED|HTTP_5\d\d)$/.test(answer.failure.code)) {
+      // A moment's silence of the door changes nothing on the card: the price it last gave stands until the next beat.
+      candidate = now.candidate;
+    }
+    set({ sunrise: { key, candidate, asking: false, at: env.now(), aside: now.aside } });
+    rerouted(key);
+  };
+
+  /** Whether the door is asked after the engine priced this choice. */
+  const asksExchange = (choice: Choice) => {
+    const state = get();
+    return state.exchange && !state.launch && state.mode === 'market' && Boolean(choice.askRaw) && exchangePair(choice.inputMint, choice.outputMint) && env.now() >= laneOffUntil;
+  };
+
+  const sunriseIntentOf = (choice: Choice, connection: Connection): SunriseIntent | null =>
+    choice.amountRaw && choice.key ? { side: get().side, inputMint: choice.inputMint, outputMint: choice.outputMint, amountRaw: choice.amountRaw, taker: connection.address } : null;
+
+  /** What a finished step of the Sunrise lane means on the card; `key` is the choice it was asked for. */
+  const settleExchange = (outcome: SunriseOutcome, my: number, key: string | null) => {
+    if (my !== actionTicket) return;
+    building = null;
+    switch (outcome.kind) {
+      case 'ready':
+        set({ phase: 'idle', auto: false, sunriseOrder: { key: key ?? current()?.key ?? '', order: outcome.order, receivedAt: outcome.receivedAt } });
+        return;
+      case 'review':
+        set({ phase: 'idle', auto: false, notice: { tone: 'warn', text: outcome.note }, worseAt: env.now(), sunriseOrder: { key: key ?? current()?.key ?? '', order: outcome.order, receivedAt: outcome.receivedAt } });
+        return;
+      case 'aside':
+        // Sunrise takes no part now: the engine's order is built and shown, for the person's next press.
+        if (key) stepAside(key);
+        set({ phase: 'idle', auto: false, sunriseOrder: null, autoKey: null });
+        if (key && current()?.key === key) void get().prepare(false);
+        return;
+      case 'refused':
+        set({ phase: 'idle', auto: false, sunriseOrder: null, sunriseOpen: false, notice: { tone: 'error', text: outcome.message, code: outcome.code } });
+        return;
+      case 'cancelled':
+        set({ phase: 'idle', auto: false, notice: { tone: 'info', text: wordsNow(FLOW).cancelledInWallet } });
+        return;
+      case 'nothing':
+        set({ phase: 'idle', auto: false, sunriseOrder: null, sunriseOpen: false, autoKey: null, notice: { tone: 'info', text: outcome.message } });
+        void get().refreshQuote();
+        return;
+      case 'unknown':
+        set({ phase: 'unknown', auto: false, sunriseOpen: false, notice: null, unknown: { signature: outcome.signature, message: outcome.message } });
+        return;
+      case 'failed':
+        env.refreshHoldings(AFTER_TRADE_READS_MS);
+        set({ phase: 'failed', auto: false, sunriseOrder: null, sunriseOpen: false, notice: null, failed: outcome.signature, returned: null });
+        return;
+      case 'returned':
+        env.refreshHoldings(AFTER_TRADE_READS_MS);
+        set({ phase: 'failed', auto: false, sunriseOrder: null, sunriseOpen: false, notice: null, failed: outcome.fill.link, returned: { mint: outcome.fill.inputMint, raw: outcome.fill.returnedRaw } });
+        return;
+      case 'filled': {
+        const fill = outcome.fill;
+        set({ sunriseOrder: null, sunriseOpen: false, notice: null });
+        settle({ kind: 'settled', trade: { signature: fill.link, inputMint: fill.inputMint, outputMint: fill.outputMint, inputRaw: fill.inputRaw, outputRaw: fill.outputRaw } }, my, key);
+        const done = get().done;
+        if (done && fill.partial) set({ done: { ...done, back: { mint: fill.inputMint, raw: fill.returnedRaw } } });
+        return;
+      }
+    }
+  };
 
   /** An order is bound to the choice it was built for, never to whatever the card shows when it arrives. */
   const reviewOf = (order: OrderBody, receivedAt: number, key: string | null): Review => ({ key: key ?? current()?.key ?? '', order, receivedAt, renewals: 0 });
@@ -530,7 +786,7 @@ export const useTrade = create<TradeStore>((set, get) => {
       actionTicket += 1;
       typingTicket += 1;
       const view = options.view ?? 'spot';
-      set({ ...initial, open: true, tower: ref, side, mode: view === 'swap' ? 'market' : (options.mode ?? 'market'), view, typed, launch: options.launch === true });
+      set({ ...initial, open: true, tower: ref, side, mode: view === 'swap' ? 'market' : (options.mode ?? 'market'), view, typed, launch: options.launch === true, exchange: options.exchange === true && view === 'spot' });
       void get().refreshQuote();
     },
 
@@ -551,7 +807,7 @@ export const useTrade = create<TradeStore>((set, get) => {
       const typed = keep !== undefined ? cleanAmountInput(keep) : startTyped(state.tower, side, holdings, { pay, other: state.other });
       actionTicket += 1;
       typingTicket += 1;
-      set({ side, pay, typed, review: null, notice: null, quote: { status: 'none' } });
+      set({ side, pay, typed, review: null, sunriseOrder: null, notice: null, quote: { status: 'none' } });
       void get().refreshQuote();
     },
 
@@ -567,12 +823,21 @@ export const useTrade = create<TradeStore>((set, get) => {
       set({ view, ...(view === 'swap' && state.mode !== 'market' ? { mode: 'market' as Mode, review: null, notice: null, autoKey: null } : {}) });
     },
 
+    setExchange: (on) => {
+      const state = get();
+      const next = on && state.view === 'spot';
+      if (state.exchange === next || state.phase !== 'idle' || state.held) return;
+      actionTicket += 1;
+      set({ exchange: next, sunriseOrder: null, review: null, autoKey: null });
+      if (next) void get().refreshQuote();
+    },
+
     setMode: (mode) => {
       const state = get();
       if (!state.tower || state.mode === mode || state.phase !== 'idle' || state.held) return;
       // The market order on screen belongs to the market tab; a limit or a stop has its own Review.
       actionTicket += 1;
-      set({ mode, review: null, notice: null, autoKey: null });
+      set({ mode, review: null, sunriseOrder: null, notice: null, autoKey: null });
     },
 
     setPay: (key) => {
@@ -584,7 +849,7 @@ export const useTrade = create<TradeStore>((set, get) => {
       const typed = state.side === 'buy' ? startTyped(state.tower, 'buy', env.wallet().holdings, { pay: key, other: state.other }) : state.typed;
       actionTicket += 1;
       typingTicket += 1;
-      set({ pay: key, typed, review: null, notice: null, quote: { status: 'none' } });
+      set({ pay: key, typed, review: null, sunriseOrder: null, notice: null, quote: { status: 'none' } });
       void get().refreshQuote();
     },
 
@@ -678,11 +943,17 @@ export const useTrade = create<TradeStore>((set, get) => {
         if (!answer.ok && momentary(answer.failure.code) && young()) return;
         if (answer.ok) for (const [mint, decimals] of Object.entries(answer.value.decimals ?? {})) learnDecimals(mint, decimals);
         shownTicket = my;
+        // The door is asked in the same beat the price stands, so the card waits for its answer before it
+        // builds an order by itself (`exchangeWaiting`).
+        const asks = answer.ok && asksExchange(choice) && !(get().sunrise?.key === key && get().sunrise?.asking);
+        const was = get().sunrise?.key === key ? get().sunrise : null;
         set({
           quote: answer.ok
             ? { status: 'ready', key, body: answer.value, at: env.now() }
             : { status: 'error', key, refusal: quoteRefusal(answer.failure.code) },
+          ...(asks ? { sunrise: { key, candidate: was?.candidate ?? null, asking: true, at: was?.at ?? 0, aside: was?.aside ?? false } } : {}),
         });
+        if (asks && answer.ok) void askExchange(key, choice, answer.value);
       } finally {
         shared.onLongWait.delete(notifyWait);
       }
@@ -692,15 +963,37 @@ export const useTrade = create<TradeStore>((set, get) => {
       const state = get();
       const connection = env.wallet().connection;
       const choice = current();
-      if (state.launch || !connection || !choice?.key || state.phase !== 'idle' || state.mode !== 'market' || state.review?.key === choice.key) return;
-      // By itself the card orders only the amount whose price is on screen.
-      if (auto && (state.autoKey === choice.key || state.quote.status !== 'ready' || state.quote.key !== choice.key)) return;
+      if (state.launch || !connection || !choice?.key || state.phase !== 'idle' || state.mode !== 'market') return;
+      const exchange = routeNow(choice.key);
+      if (exchange ? state.sunriseOrder?.key === choice.key : state.review?.key === choice.key) return;
+      // By itself the card orders only the amount whose price is on screen — and, for a stock, once Sunrise answered.
+      if (auto && (state.autoKey === choice.key || state.quote.status !== 'ready' || state.quote.key !== choice.key || exchangeWaiting(state, choice.key))) return;
+      const key = choice.key;
+      if (exchange) {
+        const intent = sunriseIntentOf(choice, connection);
+        if (!intent) return;
+        const my = ++actionTicket;
+        building = 'sunrise';
+        set({ phase: 'preparing', auto, autoKey: auto ? key : state.autoKey, notice: auto ? state.notice : null });
+        const outcome = await prepareSunrise(intent, sunriseDeps(connection));
+        if (my !== actionTicket) return;
+        if (outcome.kind === 'aside') {
+          // Sunrise steps aside in silence; the engine's order is built at once in its place.
+          building = null;
+          stepAside(key);
+          set({ phase: 'idle', auto: false, autoKey: null });
+          return get().prepare(auto);
+        }
+        settleExchange(outcome, my, key);
+        return;
+      }
       const intent = intentOf(choice, connection);
       if (!intent) return;
-      const key = choice.key;
       const my = ++actionTicket;
+      building = 'engine';
       set({ phase: 'preparing', auto, autoKey: auto ? key : state.autoKey, notice: auto ? state.notice : null });
       const outcome = await prepareOrder(intent, deps(connection));
+      if (my === actionTicket) building = null;
       // An order the card builds by itself and is refused is let go in silence — the person asked for nothing yet, and a
       // red reason before any press only frightens; a press builds it again and says what it hears.
       if (outcome.kind === 'refused' && get().auto && my === actionTicket) {
@@ -763,6 +1056,21 @@ export const useTrade = create<TradeStore>((set, get) => {
       if (!connection) return 'connect';
       const choice = current();
       if (!choice) return 'ok';
+      if (routeNow(choice.key)) {
+        const intent = sunriseIntentOf(choice, connection);
+        if (!intent) return 'ok';
+        const shown = state.sunriseOrder?.key === choice.key ? state.sunriseOrder : null;
+        // A price alone: build the exact order and show it; the wallet opens on the next tap.
+        if (!shown) {
+          await get().prepare(false);
+          return 'ok';
+        }
+        if (env.now() - state.worseAt < WORSE_FIGURES_SETTLE_MS) return 'ok';
+        const my = ++actionTicket;
+        set({ notice: null, auto: false });
+        settleExchange(await confirmSunrise({ intent, order: shown.order, receivedAt: shown.receivedAt }, sunriseDeps(connection)), my, shown.key);
+        return 'ok';
+      }
       const intent = intentOf(choice, connection);
       if (!intent) return 'ok';
       const review = state.review?.key === choice.key ? state.review : null;
@@ -782,6 +1090,14 @@ export const useTrade = create<TradeStore>((set, get) => {
 
     recover: async (given) => {
       const connection = env.wallet().connection;
+      // An order at the exchange's price this tab sent is read back by its key — the door's status, never a new send.
+      const order = given ? null : env.sunriseRecords.read();
+      if (connection && order && order.taker === connection.address) {
+        const my = ++actionTicket;
+        set({ phase: 'checking', notice: null });
+        settleExchange(await followSunrise(order, sunriseDeps(connection)), my, null);
+        return;
+      }
       const attempt = given ?? env.attempts.read();
       if (!connection || !attempt || attempt.state === 'SETTLED' || attempt.taker !== connection.address) return;
       const my = ++actionTicket;
@@ -792,6 +1108,13 @@ export const useTrade = create<TradeStore>((set, get) => {
 
     recoverQuietly: async () => {
       const connection = env.wallet().connection;
+      const order = env.sunriseRecords.read();
+      if (connection && order && order.taker === connection.address && quietSunrise !== order.key && !BUSY.has(get().phase)) {
+        quietSunrise = order.key;
+        // Reading only: the record is let go when Sunrise says the order is done, and the balances follow.
+        const outcome = await followSunrise(order, sunriseDeps(connection, true));
+        if (outcome.kind === 'filled' || outcome.kind === 'returned' || outcome.kind === 'failed') env.refreshHoldings(AFTER_TRADE_READS_MS);
+      }
       const attempt = env.attempts.read();
       if (!connection || !attempt || attempt.state === 'SETTLED' || attempt.taker !== connection.address) return;
       if (quietRecovery === attempt.signature || BUSY.has(get().phase)) return;
@@ -847,7 +1170,7 @@ export const useTrade = create<TradeStore>((set, get) => {
       const side: Side = state.done?.side === 'sell' ? 'buy' : state.side;
       const typed = side === state.side ? state.typed : startTyped(state.tower, side, env.wallet().holdings, { pay: state.pay, other: state.other });
       typingTicket += 1;
-      set({ phase: 'idle', side, typed, done: null, failed: null, unknown: null, card: { status: 'none' }, review: null, autoKey: null, notice: null });
+      set({ phase: 'idle', side, typed, done: null, failed: null, unknown: null, returned: null, sunriseOpen: false, card: { status: 'none' }, review: null, sunriseOrder: null, autoKey: null, notice: null });
       void get().refreshQuote();
     },
   };

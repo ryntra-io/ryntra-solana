@@ -1,0 +1,180 @@
+/* The Stocks shelf: one panel on the desk — the bar of filters over the table. Colours, spacings and type
+   only by the terminal's tokens and scale (docs/terminal/DESIGN.md); no corner of its own. */
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bar > .states {
+  grid-auto-columns: auto;
+}
+
+.bar > .states > button {
+  padding: 0 16px;
+}
+
+.search {
+  display: flex;
+  min-width: 0;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A sortable head: its name is a button that looks like the head's own words. */
+.sortButton {
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.sortButton:hover,
+.sortButton:focus-visible {
+  color: var(--ice);
+}
+
+/* The column sorted from its smallest: the head's mark turns. */
+[role='row'] [role='columnheader'].up::after {
+  content: ' ↑';
+}
+
+.none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 160px;
+  padding: 16px;
+  color: var(--dim);
+  font: 500 var(--type-body) / 1.3 var(--ui);
+  text-align: center;
+}
+
+.none[data-down] > span {
+  color: var(--flare);
+}
+
+.moreRow {
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.phoneRows {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+}
+
+.phoneRow + .phoneRow {
+  border-top: 1px solid var(--line);
+}
+
+.phoneRow > * {
+  border-top: 0;
+}
+
+/* ── the rows while the first read is on its way: the same height as the rows ─────────────────────────────────── */
+
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.boneRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.boneDisc {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+}
+
+.bone {
+  display: block;
+  flex: 0 1 180px;
+  height: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 7%, transparent), color-mix(in srgb, var(--violet) 16%, transparent), color-mix(in srgb, var(--violet) 7%, transparent));
+  background-size: 200% 100%;
+}
+
+.boneShort {
+  flex-basis: 64px;
+}
+
+[aria-busy='true'] .bone {
+  animation: glide 1.4s linear infinite;
+}
+
+@keyframes glide {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .bar {
+    padding: 14px 16px;
+  }
+
+  .search,
+  .search > label {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .bar > .states {
+    grid-auto-columns: minmax(0, auto);
+    max-width: 100%;
+  }
+
+  .bar > .states > button {
+    padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [aria-busy='true'] .bone {
+    animation: none;
+  }
+}

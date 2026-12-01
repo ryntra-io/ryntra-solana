@@ -1,0 +1,117 @@
+{
+  "source": "docs.sunrise.xyz, read 2026-12-01. Each entry is an example the docs print, verbatim; placeholders such as <stock-mint> are the docs' own and are filled in by the tests.",
+  "errorEnvelope": {
+    "page": "api-reference/errors.md#error-shape",
+    "body": {
+      "success": false,
+      "error": {
+        "code": "invalid_request",
+        "message": "The request isn't valid.",
+        "details": { "fields": ["fromAmount"] }
+      },
+      "requestId": "134bfdc0-d88a-45ab-9511-10977fb6020d",
+      "timestamp": "2026-10-23T21:35:56.334Z"
+    }
+  },
+  "unavailableRoutes": {
+    "page": "api-reference/errors.md#when-a-route-gives-no-quote",
+    "body": {
+      "success": true,
+      "data": {
+        "quotes": [],
+        "unavailableRoutes": [
+          { "routeName": "titan", "code": "no_quote", "message": "No quote is available right now. Try again in a moment." },
+          { "routeName": "dflow", "code": "pair_not_supported", "message": "This pair can't be traded." }
+        ]
+      },
+      "requestId": "36de6a2c-5d0c-4398-a57f-fec563b11b9b",
+      "timestamp": "2026-10-23T21:44:07.644Z"
+    }
+  },
+  "rfqBuyReferencePrice": {
+    "page": "recipes/rfq-orders.md#reference-price",
+    "quote": {
+      "routeName": "rfq-fill",
+      "fromAmount": "10000000",
+      "toAmount": "66000000",
+      "toTokenMidPriceUSD": "150.025",
+      "toTokenMidPriceAt": "2026-11-20T19:04:31.000Z"
+    }
+  },
+  "rfqSellReferencePrice": {
+    "page": "recipes/rfq-orders.md#reference-price",
+    "quote": {
+      "routeName": "rfq-fill",
+      "fromAmount": "500000",
+      "toAmount": "74600000",
+      "fromTokenMidPriceUSD": "150.025",
+      "fromTokenMidPriceAt": "2026-11-20T19:04:31.000Z"
+    }
+  },
+  "integratorFeeQuote": {
+    "page": "recipes/integrator-fees.md#step-3-check-the-fee-on-the-quote",
+    "request": {
+      "fromToken": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "toToken": "<stock-mint>",
+      "fromAmount": "100000000",
+      "fromAddress": "<account.address>",
+      "toAddress": "<account.address>",
+      "integratorFeeBps": 25,
+      "integratorFeeRecipientAddress": "<your-approved-fee-wallet>"
+    },
+    "quote": {
+      "quoteId": "b3c0f8e2-5d1a-4c7e-9f6b-2a8d4e1c7f90",
+      "routeName": "rfq-fill",
+      "fromToken": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "toToken": "<stock-mint>",
+      "fromAmount": "100000000",
+      "toAmount": "412345678",
+      "integratorFee": { "recipient": "<your-approved-fee-wallet>", "bps": 25 },
+      "providerRequestId": "…",
+      "unsignedTransaction": "…"
+    }
+  },
+  "feeErrors": {
+    "page": "recipes/integrator-fees.md#fee-errors",
+    "rows": [
+      { "code": "invalid_request", "status": 400 },
+      { "code": "integrator_fee_unavailable", "status": 400 }
+    ]
+  },
+  "requestErrors": {
+    "page": "api-reference/errors.md#request-errors",
+    "rows": [
+      { "code": "unauthorized", "status": 401, "message": "The API key is missing or invalid." },
+      { "code": "geo_blocked", "status": 403, "message": "This trade isn't available in your region." },
+      { "code": "rate_limited", "status": 429, "message": "Too many requests. Wait a moment and try again." }
+    ]
+  },
+  "orderErrors": {
+    "page": "api-reference/errors.md#order-errors",
+    "rows": [
+      { "code": "quote_expired", "status": 409, "message": "This quote has expired. Get a new quote and try again." },
+      { "code": "execute_status_unknown", "status": 503, "message": "We couldn't confirm this order yet. Send the same request again to check; don't place a new order." }
+    ]
+  },
+  "stockDataHood": {
+    "page": "recipes/stock-data.md#read-a-stocks-details",
+    "stock": {
+      "ticker": "HOOD",
+      "currency": "USD",
+      "exchange": { "marketIdentifierCode": "XNAS", "name": "Nasdaq Stock Market" },
+      "earnings": [
+        { "fiscalPeriodEndDate": "2025-12-31", "reportDate": "2026-02-10", "reportSession": "post-market", "eps": { "reported": 0.66, "estimated": 0.5874, "surpriseAmount": 0.0726, "surprisePercent": 12.3596 } },
+        { "fiscalPeriodEndDate": "2026-03-31", "reportDate": "2026-04-28", "reportSession": "post-market", "eps": { "reported": 0.47, "estimated": 0.43, "surpriseAmount": 0.04, "surprisePercent": 9.3023 } },
+        { "fiscalPeriodEndDate": "2026-06-30", "reportDate": "2026-07-29", "reportSession": "post-market", "eps": { "reported": 0.62, "estimated": 0.44, "surpriseAmount": 0.18, "surprisePercent": 40.9091 } },
+        { "fiscalPeriodEndDate": "2026-09-30", "reportDate": "2026-10-27", "reportSession": "post-market", "eps": { "reported": 0.6, "estimated": 0.56, "surpriseAmount": 0.04, "surprisePercent": 7.1429 } }
+      ],
+      "dividends": [],
+      "shares": { "outstanding": { "date": "2026-06-30", "basic": 913000000, "diluted": 913000000 } },
+      "marketCap": 85017223000
+    }
+  },
+  "executeOrderShapes": {
+    "page": "api-reference/execution/execute-quote.md (OpenAPI 200: data.orders[].status PENDING | OPEN | FILLED | PARTIALLY_FILLED | CANCELLED | REFUNDED | FAILED; details.deliveredAmountRaw, details.returnedAmountRaw)",
+    "statuses": ["PENDING", "OPEN", "FILLED", "PARTIALLY_FILLED", "CANCELLED", "REFUNDED", "FAILED"]
+  }
+}

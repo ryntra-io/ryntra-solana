@@ -35,7 +35,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".next-ai08/types/**/*.ts",
+    ".next-assistant/types/**/*.ts",
     ".next-dev/types/**/*.ts",
     ".next-ws/types/**/*.ts",
     ".next/types/**/*.ts",
@@ -46,8 +46,6 @@
     "node_modules",
     "output",
     "apps",
-    "docs/analytics/defillama/fork",
-    "docs/analytics/defillama/live",
-    "docs/analytics/defillama/pending", "docs/defillama-line/pr-no-arc"
+    "docs"
   ]
 }

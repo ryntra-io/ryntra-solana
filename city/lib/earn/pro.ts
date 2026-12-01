@@ -64,11 +64,12 @@ export function proGoalsShown(waveOpen: boolean): readonly ProGoal[] {
 export const EARN_PRO_ANY_POOL_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_ANY_POOL?.trim().toLowerCase() !== 'closed';
 
 /**
- * The terminal's switch for a position in a pool of SOL against a checked stock of the stocks engine's shelf
- * (Anthropic's ANT was the first): `NEXT_PUBLIC_RYNTRA_EARN_PRO_STOCKS=open` (exactly). The server's own switch
+ * The terminal's switch for a position in a pool of SOL against a checked stock of the stocks
+ * engine's shelf (Anthropic's ANT was the first): open — the code's own state;
+ * `NEXT_PUBLIC_RYNTRA_EARN_PRO_STOCKS=closed` is only the emergency switch. The server's own switch
  * (`RYNTRA_EARN_PRO_STOCKS`) decides what it serves and marks such a pier (`stock`); this one, whether a screen offers it.
  */
-export const EARN_PRO_STOCKS_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_STOCKS === 'open';
+export const EARN_PRO_STOCKS_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_STOCKS?.trim().toLowerCase() !== 'closed';
 
 /** Whether a pier's other coin is a checked stock: its issuer's name, or null. */
 export const proStock = (pier: ProPier): string | null => pier.stock?.issuer ?? null;

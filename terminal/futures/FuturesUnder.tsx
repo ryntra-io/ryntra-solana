@@ -1,15 +1,16 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ACCOUNT_STALE_MS, cancelAllMarkets, orderRows, positionRows, reducesFrom, accountKind, type OrderRow, type PositionRow } from '@/city/lib/exchange/account';
 import { plainPrice } from '@/city/lib/exchange/format';
 import { BUSY, useExchange } from '@/city/lib/exchange/store';
 import { cancelAllBody, cancelBody, closeBody, ISSUE_WORDS, protectBody, protectIssue } from '@/city/lib/exchange/ticket';
-import { useWords, type TextKey } from '@/city/lib/i18n/dict';
+import { digits, useWords, type TextKey } from '@/city/lib/i18n/dict';
 import { fieldText, fieldValue } from '@/city/lib/i18n/figures';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import type { HistoryKind } from '@/lib/phoenix/history';
+import { DEFAULT_LEG_PERCENT, LEG_PERCENT_CHOICES } from '@/lib/phoenix/orders-model';
 import { symbolKey, tickUsd } from '@/lib/phoenix/market-data';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
 import { AmountField, Cell, Quiet, Shares, Table, TableHead, TableRow, Tabs, cx } from '@/terminal/ui';
@@ -165,7 +166,6 @@ function Positions({ rows, compact }: { rows: readonly PositionRow[]; compact: b
 function usePosition(row: PositionRow) {
   const connection = useWallet((st) => st.connection);
   const phase = useExchange((st) => st.phase);
-  const states = useExchange((st) => st.orderStates);
   const read = useExchange((st) => st.account);
   const form = useExchange((st) => st.protectForm);
   const openProtect = useExchange((st) => st.openProtect);
@@ -173,10 +173,13 @@ function usePosition(row: PositionRow) {
   const market = useExchange((st) => st.markets.value?.markets.find((entry) => symbolKey(entry.symbol) === symbolKey(row.symbol)) ?? null);
   const kind = accountKind(Boolean(connection), read, false);
   const tick = market ? tickUsd(market) : null;
-  const can = Boolean(connection) && row.manageable && reducesFrom(kind) && Boolean(states?.open) && !BUSY.has(phase);
+  // The way out stands whatever the engine's stop says: a cut, a close, TP/SL and a cancel are never held.
+  const can = Boolean(connection) && row.manageable && reducesFrom(kind) && !BUSY.has(phase);
   const editing = form !== null && symbolKey(form.symbol) === symbolKey(row.symbol);
   const v1 = connection ? v1Of(connection.wallet) : false;
-  const half = connection ? halfBody(connection.address, market, row, v1) : null;
+  // A cut and a close go with the person's own tolerance, the one the ticket holds.
+  const slippageBps = useExchange((st) => st.draft.slippageBps);
+  const half = connection ? halfBody(connection.address, market, row, v1, slippageBps) : null;
   const value = row.size !== null && row.mark !== null ? Math.abs(row.size) * row.mark : null;
   const pnlPercent = row.pnlUsd !== null && value !== null && row.leverage ? (row.pnlUsd / (value / row.leverage)) * 100 : null;
   // The Guard for the position: placed where it has no stop, moved where the liquidation has come to its stop.
@@ -197,7 +200,7 @@ function usePosition(row: PositionRow) {
     pnlPercent,
     protect: () => openProtect(editing ? null : { symbol: row.symbol, side: row.side, tp: plainPrice(row.tp), sl: plainPrice(row.sl) }),
     cut: () => connection && half && void review(connection, { kind: 'close', symbol: row.symbol }, half),
-    close: () => connection && void review(connection, { kind: 'close', symbol: row.symbol }, closeBody(connection.address, row.symbol, undefined, v1)),
+    close: () => connection && void review(connection, { kind: 'close', symbol: row.symbol }, closeBody(connection.address, row.symbol, slippageBps, v1)),
     guard: guard.kind,
     placeGuard: () => {
       if (!connection || !guardBody || guardBody.kind !== 'protect' || !guardBody.sl) return;
@@ -335,8 +338,20 @@ function ProtectForm() {
   const market = useExchange((st) => st.markets.value?.markets.find((entry) => symbolKey(entry.symbol) === symbolKey(form.symbol)) ?? null);
   const connection = useWallet((st) => st.connection);
   const w = useWords(EX);
+  const fw = useWords(FUT);
+  const lang = useLang();
+  // Each leg on a share of the position: the whole of it unless the person picks a part.
+  const [shares, setShares] = useState<Readonly<{ tp: number; sl: number }>>({ tp: DEFAULT_LEG_PERCENT, sl: DEFAULT_LEG_PERCENT });
   const issue = market ? protectIssue(form.side, market, form.tp, form.sl) : 'UNITS';
-  const body = connection && market && issue === null ? protectBody(connection.address, market, form.side, form.tp, form.sl, v1Of(connection.wallet)) : null;
+  const body = connection && market && issue === null ? protectBody(connection.address, market, form.side, form.tp, form.sl, v1Of(connection.wallet), shares) : null;
+  const shareRow = (label: string, leg: 'tp' | 'sl') => (
+    <div className={cx(s.shares, f.legShare)}>
+      <span className={f.guardWord} aria-hidden="true">
+        {label}
+      </span>
+      <Shares label={label} options={LEG_PERCENT_CHOICES.map((percent) => ({ id: String(percent), label: `${digits(String(percent), lang)}%` }))} value={String(shares[leg])} onPick={(id) => setShares((was) => ({ ...was, [leg]: Number(id) }))} />
+    </div>
+  );
   return (
     <div className={f.protect}>
       <p className={f.kicker}>{w.tpslOf(w.perp(form.symbol))}</p>
@@ -344,6 +359,8 @@ function ProtectForm() {
         <AmountField size="s" label={w.takeProfit} value={fieldText(form.tp)} onChange={(text) => setProtect({ tp: fieldValue(text) })} unit="USD" placeholder={w.none} />
         <AmountField size="s" label={w.stopLoss} value={fieldText(form.sl)} onChange={(text) => setProtect({ sl: fieldValue(text) })} unit="USD" placeholder={w.none} />
       </div>
+      {shareRow(fw.tpShare, 'tp')}
+      {shareRow(fw.slShare, 'sl')}
       {issue ? (
         <p className={s.note} data-tone="warn">
           {ISSUE_WORDS[issue]}
@@ -379,12 +396,11 @@ function Orders({ rows, compact }: { rows: readonly OrderRow[]; compact: boolean
   const connection = useWallet((st) => st.connection);
   const account = useExchange((st) => st.account);
   const phase = useExchange((st) => st.phase);
-  const states = useExchange((st) => st.orderStates);
   const review = useExchange((st) => st.review);
   const unitOf = useUnits();
   if (gate || !connection) return gate;
   const kind = accountKind(true, account, false);
-  const can = reducesFrom(kind) && Boolean(states?.open) && !BUSY.has(phase);
+  const can = reducesFrom(kind) && !BUSY.has(phase);
   const v1 = v1Of(connection.wallet);
   const tickOf = (symbol: string) => unitOf(symbol).tick;
   const cancel = (row: OrderRow) => {

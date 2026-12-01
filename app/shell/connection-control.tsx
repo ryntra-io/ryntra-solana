@@ -18,8 +18,7 @@ import { MenuRow, ShellMenu } from "./menu";
  * workspace, in every state.
  *
  * One component, one position, one vocabulary. What it replaces is five
- * different answers to the same question: one hub's wallet menu, Stellar's connect
- * button, Home's Telegram avatar standing in for a financial connection,
+ * different answers to the same question: one hub's wallet menu, Home's Telegram avatar standing in for a financial connection,
  * Solana's *nothing at all* while its Send page owned the wallet, and Agent
  * Control's flat `NO WALLET` printed above a route that signs EIP-712.
  *

@@ -36,9 +36,11 @@ export type ActionInput = Readonly<{
    * false.
    */
   auto?: boolean;
+  /** An order at the exchange's price stands open on the chain, waiting for its fill. Absent: false. */
+  open?: boolean;
 }>;
 
-export type ActionLabel = 'verb' | 'connect' | 'connecting' | 'building' | 'wallet' | 'sending' | 'checking' | 'short' | 'nothing' | 'topUp';
+export type ActionLabel = 'verb' | 'connect' | 'connecting' | 'building' | 'wallet' | 'sending' | 'checking' | 'open' | 'short' | 'nothing' | 'topUp';
 
 export type ActionView = Readonly<{
   label: ActionLabel;
@@ -63,7 +65,7 @@ export function actionOf(input: ActionInput): ActionView {
   if (input.phase === 'preparing' && !(input.auto && !input.exact)) return wait('building');
   if (input.phase === 'wallet') return wait('wallet');
   if (input.phase === 'sending') return wait('sending');
-  if (input.phase === 'checking') return wait('checking');
+  if (input.phase === 'checking') return wait(input.open ? 'open' : 'checking');
   if (input.connecting) return wait('connecting');
   if (input.connected && input.side === 'buy' && input.empty) return input.canTopUp ? go('topUp', 'topUp') : rest('short');
   if (input.problem === 'balance') return rest('short');

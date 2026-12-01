@@ -5,8 +5,7 @@
  * USDC only, Solana on one end. «через релей. Всі,
  * повністю всі, які там є мережі». So the list is Relay's `GET /chains`, whole:
  * every chain whose deposits Relay has open, whose blocks are not lagging and
- * which it has not disabled — 58 on 18.11, of eight machines (49 EVM, Solana and
- * Eclipse, Bitcoin, Tron, TON, XRP, Hyperliquid, Lighter). A chain Relay adds
+ * which it has not disabled — 58 on 18.11, of eight machines. A chain Relay adds
  * tomorrow appears tomorrow; one it closes disappears the same minute.
  *
  * What this module adds to Relay's row is only what a person needs to *use* a
@@ -16,10 +15,7 @@
  *   is the Solana wallet the terminal already connects. Any other chain has no
  *   wallet here — money leaves it through a deposit address Relay opens for the
  *   exact amount, and only where Relay says it can (`depositAddressEnabled`).
- *   Hyperliquid is one of those: its SDK step posts the signature to
- *   Hyperliquid's own API, which this site's policy keeps the page from reaching.
- * - **whose address receives there.** An EVM wallet's address is also its address
- *   on Hyperliquid, so money lands there in the person's own EVM wallet.
+ * - **whose address receives there.** An EVM wallet's address is also its address, so money lands there in the person's own EVM wallet.
  * - **how Relay's order names it** (`protocol.v2.chainId`), because the refund
  *   check reads the order's chain by that word, not by the number.
  *   The words read by hand off live orders (`RELAY_ORDER_CHAIN_NAMES`) win where

@@ -29,6 +29,12 @@
 
 
 /** Customer locations are independent of the settlement adapter. */
+/**
+ * The workspaces of other networks this deployment still carries as code and no longer shows: an old link to one
+ * lands on the front door in one hop, and none is offered to the index.
+ */
+export const PARKED_WORKSPACES = ["/stellar", "/robinhood"] as const;
+
 export const CUSTOMER_PATHS = {
   /* The product root is Home — the first of the five places, for everyone. */
   home: "/app/home",
@@ -195,12 +201,8 @@ const moved: readonly (readonly [string, string])[] = [
      pages answer here, and predict.ryntra.io leads into them
      (`lib/predictions/predict-host.ts`). Its documentation page answers
      itself since F3 (24.10). */
-  /* The parked ecosystems. Stellar's and Robinhood's workspaces are
-     history — their code preserved, their rows parked in the registry — and an
-     old link to either lands on the landing rather than in an old shell, in one
-     hop. */
-  ["/stellar", "/"], ["/stellar/:path*", "/"],
-  ["/robinhood", "/"], ["/robinhood/:path*", "/"],
+  /* The parked ecosystems. */
+  ...PARKED_WORKSPACES.flatMap((place) => [[place, "/"], [`${place}/:path*`, "/"]] as const),
   /* The Strategy Lab is frozen: its engine and
      its records stay in the code, its page leaves the surface for My
      strategies, where the person's own plans are. Until 2026-09-23 this row

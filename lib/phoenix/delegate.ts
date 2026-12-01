@@ -7,9 +7,12 @@
  * transactions belong to it, and each is built by the server, held byte for byte to what the person asked, sealed and
  * relayed once:
  *
- * - **enable** — the wallet signs and pays: names the device key the account's delegate (`DelegateTrader`), tops the key
- *   up to the SOL its trades' network fees take, and opens the account's TP/SL account if it is not there (its rent is
- *   more than the key holds). Any of the three that the chain already shows is left out; none left — nothing to sign.
+ * - **enable** — the wallet signs and pays: first locks the account against a swap of its collateral by any delegate
+ *   (Phoenix's trader bit `disablePositionAuthoritySwap`, `UpdateTraderPreferenceBits`, Phoenix's answer of
+ *   30.11), then names the device key the account's delegate (`DelegateTrader`), tops the key up to the SOL its trades'
+ *   network fees take, and opens the account's TP/SL account if it is not there (its rent is more than the key holds).
+ *   Any of these the chain already shows is left out; none left — nothing to sign. A delegate is never named on an
+ *   account whose bit the chain does not show, or that the same transaction does not set first.
  * - **stop** — the wallet signs and pays: names the wallet itself again (Phoenix's own revocation). From the next
  *   instruction the key trades nothing.
  * - **sweep** — the key signs and pays: what SOL it still holds goes back to the wallet, to the last lamport.
@@ -18,9 +21,9 @@
  * The chain and the relay are `delegate-flow.ts`; the wiring `delegate.server.ts`.
  */
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
-import { buildCreateConditionalOrdersAccountIx, buildDelegateTraderIx, getCreateConditionalOrdersAccountEncoder, DISCRIMINANTS } from "@ellipsis-labs/rise";
+import { buildCreateConditionalOrdersAccountIx, buildDelegateTraderIx, decodeTrader, getCreateConditionalOrdersAccountEncoder, DISCRIMINANTS } from "@ellipsis-labs/rise";
 import { PublicKey, SystemProgram, Transaction, type TransactionInstruction } from "@solana/web3.js";
 
 import { legacyView, type TxView } from "../solana/v1-tx.ts";
@@ -49,6 +52,54 @@ export const DELEGATE_TOPUP_MIN_LAMPORTS = 1_000_000;
 export const CONDITIONAL_ACCOUNT_BYTES = 3_680;
 /** The network's fee for one signature: what the sweep keeps back so the key ends at exactly zero. */
 export const SIGNATURE_FEE_LAMPORTS = 5_000;
+
+/* ------------------------------------------------- the trader's swap lock */
+
+/**
+ * Phoenix's `UpdateTraderPreferenceBits` (SDK 0.7.2 onwards, `buildUpdateTraderPreferenceBitsIx`; the pinned 0.6.2 has
+ * no builder, so its bytes are written here exactly as the SDK writes them): the 8-byte tag — the first eight bytes of
+ * sha256 of «global:update_trader_preference_bits» — then a u32 count of toggles and each toggle's target (u8) and
+ * `set` (bool). One toggle, `PositionAuthoritySwap` (1) with `set: false`, sets bit 1 of the trader's preferences:
+ * no position authority may swap the account's collateral (program error 0x1001 `AuthPositionAuthoritySwapDisabled`,
+ * 7101 in the SDK's older docs). Only the trader's own wallet can sign it — and only it can clear the bit again.
+ */
+export const UPDATE_TRADER_PREFERENCE_BITS_TAG: Uint8Array = Uint8Array.from(createHash("sha256").update("global:update_trader_preference_bits").digest().subarray(0, 8));
+const POSITION_AUTHORITY_SWAP = 1;
+export const LOCK_SWAP_DATA: Uint8Array = Uint8Array.from([...UPDATE_TRADER_PREFERENCE_BITS_TAG, 1, 0, 0, 0, POSITION_AUTHORITY_SWAP, 0]);
+
+/** The lock's instruction: Phoenix's three, the wallet signing, the wallet again in the permission slot, its trader account. */
+export function lockSwapInstruction(owner: string): TransactionInstruction {
+  const wallet = new PublicKey(owner);
+  return {
+    programId: new PublicKey(PHOENIX_PROGRAM),
+    keys: [
+      { pubkey: new PublicKey(PHOENIX_PROGRAM), isSigner: false, isWritable: false },
+      { pubkey: new PublicKey(PHOENIX_LOG_AUTHORITY), isSigner: false, isWritable: false },
+      { pubkey: new PublicKey(PHOENIX_GLOBAL_CONFIG), isSigner: false, isWritable: false },
+      { pubkey: wallet, isSigner: true, isWritable: false },
+      { pubkey: wallet, isSigner: false, isWritable: false },
+      { pubkey: new PublicKey(traderAccountOf(owner)), isSigner: false, isWritable: true },
+    ],
+    data: Buffer.from(LOCK_SWAP_DATA),
+  };
+}
+
+/**
+ * What a trader account's own bytes say for a delegate: its position authority and whether the swap
+ * lock stands. Null — not this wallet's account, or bytes the pinned SDK does not read.
+ */
+export type TraderGuard = Readonly<{ authority: string; swapLocked: boolean }>;
+export function traderGuardOf(data: Uint8Array, owner: string): TraderGuard | null {
+  try {
+    const trader = decodeTrader(data) as unknown as { authority: unknown; positionAuthority: unknown; disablePositionAuthoritySwap?: unknown; preferences?: { disablePositionAuthoritySwap?: unknown } };
+    if (String(trader.authority) !== owner) return null;
+    const locked = trader.disablePositionAuthoritySwap ?? trader.preferences?.disablePositionAuthoritySwap;
+    if (typeof locked !== "boolean") return null;
+    return { authority: String(trader.positionAuthority), swapLocked: locked };
+  } catch {
+    return null;
+  }
+}
 
 /* --------------------------------------------------------------- request */
 
@@ -86,11 +137,14 @@ export type DelegateFacts = Readonly<{
   account: boolean;
   /** The trader account's position authority; null — no account, or bytes this SDK does not read. */
   authority: string | null;
+  /** The account's swap lock (`disablePositionAuthoritySwap`) as the chain holds it; null — not read. */
+  swapLocked: boolean | null;
   keyLamports: number;
   conditionalAccount: boolean;
 }>;
 
 export type DelegateStep =
+  | Readonly<{ ix: "lockSwap" }>
   | Readonly<{ ix: "delegate"; to: string }>
   | Readonly<{ ix: "fund"; lamports: number }>
   | Readonly<{ ix: "createConditional" }>
@@ -105,8 +159,10 @@ export function planDelegate(request: DelegateRequest, facts: DelegateFacts): De
   /* «Stop» is the way out: `DelegateTrader` back to the wallet is harmless whatever the account's bytes read as now. */
   if (request.action === "stop") return { ok: true, payer: owner, steps: facts.authority === owner ? [] : [{ ix: "delegate", to: owner }] };
   if (request.action === "enable") {
-    if (facts.authority === null) return { ok: false, code: "PHOENIX_UNREADABLE", reason: "Phoenix's account could not be read. Nothing was built." };
+    if (facts.authority === null || facts.swapLocked === null) return { ok: false, code: "PHOENIX_UNREADABLE", reason: "Phoenix's account could not be read. Nothing was built." };
     const steps: DelegateStep[] = [];
+    /* The money's guard before the delegate: the lock first, in the same transaction — or no delegate at all. */
+    if (!facts.swapLocked) steps.push({ ix: "lockSwap" });
     if (facts.authority !== key) steps.push({ ix: "delegate", to: key! });
     const topUp = DELEGATE_FLOAT_LAMPORTS - facts.keyLamports;
     if (topUp >= DELEGATE_TOPUP_MIN_LAMPORTS) steps.push({ ix: "fund", lamports: topUp });
@@ -126,6 +182,8 @@ export function planDelegate(request: DelegateRequest, facts: DelegateFacts): De
 export function stepInstruction(step: DelegateStep, owner: string, key: string | null): TransactionInstruction {
   const trader = traderAccountOf(owner);
   switch (step.ix) {
+    case "lockSwap":
+      return lockSwapInstruction(owner);
     case "delegate":
       return web3Instruction(buildDelegateTraderIx({ traderWallet: owner as never, traderAccount: trader as never, newPositionAuthority: step.to as never }) as unknown as KitInstruction);
     case "fund":
@@ -162,6 +220,21 @@ function stepMatches(instruction: Readonly<{ programId: string; keys: readonly K
   const trader = traderAccountOf(owner);
   const { keys, data } = instruction;
   switch (step.ix) {
+    case "lockSwap": {
+      /* Exactly the one toggle that sets the lock — never one that clears it, never the collateral sweep's. */
+      if (instruction.programId !== PHOENIX_PROGRAM) return "The swap lock is not set by Phoenix's program.";
+      if (!Buffer.from(data).equals(Buffer.from(LOCK_SWAP_DATA))) return "The swap lock's instruction is not the one that sets it.";
+      const ok =
+        keys.length === 6 &&
+        keyIs(keys[0], PHOENIX_PROGRAM, false, false) &&
+        keyIs(keys[1], PHOENIX_LOG_AUTHORITY, false, false) &&
+        keyIs(keys[2], PHOENIX_GLOBAL_CONFIG, false, false) &&
+        keys[3]?.pubkey === owner &&
+        keys[3].isSigner &&
+        keys[4]?.pubkey === owner &&
+        keyIs(keys[5], trader, false, true);
+      return ok ? null : "The swap lock is not the wallet's own account.";
+    }
     case "delegate": {
       /* `DelegateTrader`: Phoenix's three, the wallet signing, its own trader account, the new authority — and only its tag. */
       if (instruction.programId !== PHOENIX_PROGRAM) return "The delegate is not named by Phoenix's program.";

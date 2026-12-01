@@ -41,20 +41,19 @@ export const DEVELOPERS_COPY: Readonly<Record<DevelopersLocale, DevelopersCopy>>
     hero: {
       eyebrow: "Open source",
       title: "The parts of Ryntra anyone can run and check.",
-      lead: `${REPOSITORY_NAME} holds read-only Solana tooling, the models behind a tokenized stock and a trading plan, and the public record of what shipped — Apache-2.0.`,
+      lead: `${REPOSITORY_NAME} holds read-only Solana tooling and the models behind a tokenized stock and a trading plan — Apache-2.0.`,
       open: "Open on GitHub",
     },
     open: {
       eyebrow: "What is open",
       title: "What the repository holds",
-      lead: "The same code the product runs on, imported rather than copied and tested without a network — and the record of what shipped.",
+      lead: "The same code the product runs on, imported rather than copied and tested without a network.",
       tiles: [
         { title: "Mint inspection", body: "A token's identity, authorities and Token-2022 extensions, read from the chain with where each fact came from." },
         { title: "Transfer preflight", body: "The fees and limits a mint puts on a transfer, checked against a policy you write — before anything is signed." },
         { title: "Receipt verification", body: "A receipt checked offline: its schema, its integrity, the issuer's signature and its Solana binding, each on its own." },
         { title: "Tokenized-stock model", body: "The instrument's class, units and rights, a mint's transfer fee, the issuer's lifecycle and scaled-unit arithmetic." },
         { title: "Trading-plan helpers", body: "Position sizing that shows its assumptions, and decimal input read exactly as it was typed." },
-        { title: "Build log", body: "What shipped in the product and when, newest first, with screenshots of the live app." },
       ],
     },
     run: {
@@ -79,7 +78,6 @@ export const DEVELOPERS_COPY: Readonly<Record<DevelopersLocale, DevelopersCopy>>
       title: "Read more",
       links: [
         { href: SOLANA_EVIDENCE_REPOSITORY_URL, label: "The repository on GitHub", external: true },
-        { href: `${SOLANA_EVIDENCE_REPOSITORY_URL}/blob/main/BUILDLOG.md`, label: "Build log", external: true },
         { href: "/security", label: "Security" },
         { href: "/company", label: "About Ryntra" },
       ],
@@ -93,20 +91,19 @@ export const DEVELOPERS_COPY: Readonly<Record<DevelopersLocale, DevelopersCopy>>
     hero: {
       eyebrow: "Відкритий код",
       title: "Те з Ryntra, що кожен може запустити й перевірити.",
-      lead: `У ${REPOSITORY_NAME} — інструменти Solana лише для читання, моделі токенізованої акції й торгового плану і публічний журнал того, що вийшло, — під ліцензією Apache-2.0.`,
+      lead: `У ${REPOSITORY_NAME} — інструменти Solana лише для читання й моделі токенізованої акції та торгового плану — під ліцензією Apache-2.0.`,
       open: "Відкрити на GitHub",
     },
     open: {
       eyebrow: "Що відкрито",
       title: "Що є в репозиторії",
-      lead: "Той самий код, на якому працює продукт, — імпортований, а не скопійований, і з тестами без мережі, — а ще запис того, що вийшло.",
+      lead: "Той самий код, на якому працює продукт, — імпортований, а не скопійований, і з тестами без мережі.",
       tiles: [
         { title: "Перевірка мінта", body: "Хто випустив токен, які в нього повноваження й розширення Token-2022 — прочитано з ланцюга, з джерелом кожного факту." },
         { title: "Перевірка переказу", body: "Комісії й обмеження, які мінт накладає на переказ, звірені з політикою, яку пишеш ти, — ще до будь-якого підпису." },
         { title: "Перевірка квитанції", body: "Квитанція, перевірена офлайн: схема, цілісність, підпис видавця й прив'язка до Solana — кожне окремо." },
         { title: "Модель токенізованої акції", body: "Клас інструмента, одиниці й права, комісія мінта на переказ, життєвий цикл емітента й арифметика масштабованих одиниць." },
         { title: "Помічники торгового плану", body: "Розмір позиції, що показує свої припущення, і десяткові числа, прочитані рівно як набрані." },
-        { title: "Журнал релізів", body: "Що вийшло в продукті й коли, найновіше зверху, зі знімками живого застосунку." },
       ],
     },
     run: {
@@ -131,7 +128,6 @@ export const DEVELOPERS_COPY: Readonly<Record<DevelopersLocale, DevelopersCopy>>
       title: "Читати далі",
       links: [
         { href: SOLANA_EVIDENCE_REPOSITORY_URL, label: "Репозиторій на GitHub", external: true },
-        { href: `${SOLANA_EVIDENCE_REPOSITORY_URL}/blob/main/BUILDLOG.md`, label: "Журнал релізів", external: true },
         { href: "/security", label: "Безпека" },
         { href: "/company", label: "Про Ryntra" },
       ],

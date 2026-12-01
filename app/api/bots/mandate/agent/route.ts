@@ -45,6 +45,8 @@ const RecordSchema = z
     /* Her income into her private balance by itself — the income policy and the owner hash it pins (checked on chain). */
     incomePolicy: Base58.optional(),
     incomeHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+    /* The fee wallet her policy pins for Ryntra's fee (checked on chain); absent — a budget of before 2026-12-01. */
+    feeWallet: Base58.optional(),
   })
   .strict();
 const BodySchema = z.object({ record: RecordSchema, strategy: z.enum(STRATEGIES), plan: z.string().max(80).nullish(), said: z.string().max(140).nullish(), coin: Base58.nullish(), exit: z.string().max(40).nullish() }).strict();

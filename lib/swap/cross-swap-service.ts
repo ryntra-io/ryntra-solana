@@ -443,7 +443,7 @@ export function movementFor(asset: ResolvedSwapAsset, amountRaw: string): Solana
   };
 }
 
-export function historyDestinationFor(network: SwapNetwork): "BASE" | "SOLANA" | "ETHEREUM" | "ROBINHOOD" {
+export function historyDestinationFor(network: string): "BASE" | "SOLANA" | "ETHEREUM" | "ROBINHOOD" {
   switch (network) {
     case "base":
       return "BASE";

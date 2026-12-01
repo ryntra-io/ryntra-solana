@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { readPerp, sizeFor } from "./say.ts";
+import { legsFor, readPerp, sizeFor } from "./say.ts";
 
 /* A perpetual said to the agent's line: the side, the market, the leverage and the money put in, in both
    languages; anything else is no perpetual's. */
@@ -43,4 +43,17 @@ test("the position's dollars: the money put in times the leverage the ticket sta
   assert.equal(sizeFor({ usd: "10.01" }, 3), "30.03");
   assert.equal(sizeFor({ usd: "100" }, 1), "100");
   assert.equal(sizeFor({ usd: null }, 5), null);
+});
+
+test("a stop and a take said as a move from the price fill the ticket's TP/SL — the person signs", () => {
+  assert.deepEqual(readPerp("лонг SOL на 100 USDC з плечем 3, стоп −5 %"), { side: "long", symbol: "SOL", leverage: 3, usd: "100", stopPercent: 5 });
+  assert.deepEqual(readPerp("long SOL 3x with $100, stop -5%, tp 10%"), { side: "long", symbol: "SOL", leverage: 3, usd: "100", stopPercent: 5, takePercent: 10 });
+  assert.deepEqual(readPerp("шорт біток на 50 плече 2 стоп-лос 3,5% тейк +8 %"), { side: "short", symbol: "BTC", leverage: 2, usd: "50", stopPercent: 3.5, takePercent: 8 });
+  assert.deepEqual(readPerp("лонг ефір 5x на 20 стоп 4 відсотки"), { side: "long", symbol: "ETH", leverage: 5, usd: "20", stopPercent: 4 });
+  // The stop's per cent is never the money: «на 100», not «5».
+  assert.equal(readPerp("лонг SOL стоп 5% на 100").usd, "100");
+  // A long's stop under the mark and its take above; a short's the other way.
+  assert.deepEqual(legsFor({ side: "long", stopPercent: 5, takePercent: 10 }, 200), { sl: 190, tp: 220.00000000000003 });
+  assert.deepEqual(legsFor({ side: "short", stopPercent: 5 }, 200), { sl: 210, tp: null });
+  assert.deepEqual(legsFor({ side: "long", stopPercent: 5 }, null), { sl: null, tp: null }, "no mark, no price");
 });

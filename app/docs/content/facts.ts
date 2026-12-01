@@ -25,8 +25,8 @@ import { RANK_THRESHOLDS, RANK_WINDOW_DAYS, REWARD_RANKS, REWARD_RULES_CURRENT }
 import { RYNTRA_SERVICE_FEE_POLICY } from "../../../lib/swap/service-fee.ts";
 import { FEE_POLICY_V2, type FeeFlow } from "../../../lib/core/fee-policy.ts";
 import { launchPoolFee } from "../../../lib/core/fee-comparison.ts";
-import { DEFAULT_PERP_SLIPPAGE_BPS, MAX_PERP_SLIPPAGE_BPS, MIN_ORDER_NOTIONAL_USD, MIN_PERP_SLIPPAGE_BPS, STOP_SLIPPAGE_BPS } from "../../../lib/phoenix/orders-model.ts";
-import { MAX_COLLATERAL_MICRO, MIN_COLLATERAL_MICRO } from "../../../lib/phoenix/collateral-model.ts";
+import { DEFAULT_PERP_SLIPPAGE_BPS, LIMIT_FAR_BPS, MAX_PERP_SLIPPAGE_BPS, MIN_ORDER_NOTIONAL_USD, MIN_PERP_SLIPPAGE_BPS, STOP_SLIPPAGE_BPS } from "../../../lib/phoenix/orders-model.ts";
+import { MIN_COLLATERAL_MICRO } from "../../../lib/phoenix/collateral-model.ts";
 import { RYNTRA_BUY_FEE_BIPS } from "../../../lib/predictions/costs.ts";
 import { DLMM_LIMIT_MAKER_FEE_SHARE_PERCENT, DLMM_LIMIT_MAX_BINS, TRIGGER_V1_MIN_ORDER_USD, TRIGGER_V1_MIN_REFERRAL_FEE_BPS } from "../../../lib/solana/limits/model.ts";
 import { DEFAULT_GRID_LEVELS, GRID_LEVELS } from "../../../lib/bots/grid.ts";
@@ -218,12 +218,12 @@ export const PERPS = {
   minNotional: `$${MIN_ORDER_NOTIONAL_USD}`,
   tolerance: { default: percentOf(DEFAULT_PERP_SLIPPAGE_BPS), min: percentOf(MIN_PERP_SLIPPAGE_BPS), max: percentOf(MAX_PERP_SLIPPAGE_BPS) },
   toleranceUk: { default: ukDecimal(percentOf(DEFAULT_PERP_SLIPPAGE_BPS)), min: ukDecimal(percentOf(MIN_PERP_SLIPPAGE_BPS)), max: ukDecimal(percentOf(MAX_PERP_SLIPPAGE_BPS)) },
-  /** How far a limit may stand through the mark before it is refused — the same bound as the tolerance's ceiling. */
-  limitFar: percentOf(MAX_PERP_SLIPPAGE_BPS),
+  /** How far a limit may stand through the mark before the ticket says to take it as a market order with a tolerance. */
+  limitFar: percentOf(LIMIT_FAR_BPS),
+  limitFarUk: ukDecimal(percentOf(LIMIT_FAR_BPS)),
   /** How far from its trigger a stop may fill. */
   stopSlippage: percentOf(STOP_SLIPPAGE_BPS),
   collateralMin: `$${Number(MIN_COLLATERAL_MICRO / 1_000_000n)}`,
-  collateralMax: { en: `$${Number(MAX_COLLATERAL_MICRO / 1_000_000n).toLocaleString("en-US")}`, uk: `$${Number(MAX_COLLATERAL_MICRO / 1_000_000n).toLocaleString("en-US").replace(/,/g, " ")}` },
 } as const;
 
 /** Ryntra's fee on a prediction market's buy; a sell carries none (`lib/predictions/costs.ts`). */

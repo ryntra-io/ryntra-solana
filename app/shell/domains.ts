@@ -323,8 +323,7 @@ export function pageActiveHref(
  * The composition, its order and its words are the core's (`@ryntra/core/nav`), one for the web, the phone and every
  * network; this file says only where each row opens here, which routes it owns and which registered pages it holds.
  * Agents do not live on Solana yet, so they are simply not drawn. Perps (the core's `futures`) and Прогнози are rows of Торгівля inside Solana: the perpetuals of Phoenix and the predictions of AGG, without a way-out arrow — drawn once
- * their pages live, each by its own task ({@link MENU_LIVE}). Ryntra Futures, the one Hyperliquid terminal, is not a row here and, while
- * its line is paused, not a link of the menu or the search either.
+ * their pages live, each by its own task ({@link MENU_LIVE}).
  *
  * Every page that was a tab keeps its address and is a row now; the pages under a row (a token, a pool, a plan, «Мої
  * лаунчі», the bots' catalogue) are reached from the row's page.

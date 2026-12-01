@@ -75,21 +75,10 @@ const DEPLOYMENT_HOSTS = ["(?<deployment>[a-z0-9-]+)\\.vercel\\.app"];
    - 'unsafe-inline' scripts are required by Next's hydration payload + our tiny lang/theme
      boot scripts; the win here is blocking EXTERNAL script/frame/object sources, not inline.
    - dev needs 'unsafe-eval' (React Refresh); production build does not.
-   - connect-src lists the only client-side upstreams: Arcus WS (demo terminal), the
-     Robinhood Chain RPC (balance reads + tx submit from the browser), and Stellar *Testnet*
-     Horizon and RPC. Everything else goes through our own /api proxies ('self').
-
-     The Stellar entries were missing until 2026-08-13 and the omission had already shipped:
-     `/stellar/workspace/send` (then `/authorize`) reads the signer's account sequence from the browser, so
-     on the deployed site its first action failed with a CSP violation and the surface could
-     not build a transaction at all. Nothing caught it — the page renders, the read fails
-     honestly, and no test makes a browser request. Only loading the page in a browser did.
-
-     Mainnet Stellar is deliberately absent. Every mainnet read in this product happens in a
-     server component, and leaving the mainnet origins out means the header itself enforces
-     the workspace's testnet-only claim: a client-side call to mainnet Stellar is blocked by
-     the browser, not merely by our intent. `lib/stellar/transactions/lifecycle.test.mjs`
-     asserts both halves. */
+   - connect-src lists the only client-side upstreams: Arcus WS (demo terminal) and the
+     Robinhood Chain RPC (balance reads + tx submit from the browser). Everything else goes
+     through our own /api proxies ('self'). An origin no page the site shows reaches from the
+     browser is not listed: a header that allows less is the safer one. */
 const isDev = process.env.NODE_ENV === "development";
 const SEEKER_RELAY = seekerRelayCspSources(process.env.NEXT_PUBLIC_SEEKER_RELAY_DOMAIN);
 const CSP = [
@@ -124,7 +113,7 @@ const CSP = [
      (the lead's word of 19.11): the engine reads it from the platform's shared addresses and the source
      refused after about five calls a minute, so when the engine answers 429 with no bars held the page reads the same
      pool's bars itself — the pool's address and the interval, no cookie, no referrer (`city/lib/chart/direct.ts`). */
-  `connect-src 'self' https://api.arcus.xyz wss://api.arcus.xyz https://rpc.mainnet.chain.robinhood.com https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://oauth.telegram.org https://api.geckoterminal.com ${SEEKER_RELAY}${isDev ? " ws:" : ""}`,
+  `connect-src 'self' https://api.arcus.xyz wss://api.arcus.xyz https://rpc.mainnet.chain.robinhood.com https://oauth.telegram.org https://api.geckoterminal.com ${SEEKER_RELAY}${isDev ? " ws:" : ""}`,
   /* The only third-party frame this site embeds: a product film.
      `youtube-nocookie` rather than `youtube`, and the page renders a local
      poster with a play control instead of the iframe — so nothing is requested
@@ -413,7 +402,6 @@ const nextConfig: NextConfig = {
       /* Addresses already given out keep answering as they did. */
       { source: "/workspaces", destination: "/docs/current-capabilities", permanent: true },
       { source: "/solana", destination: "/solana/workspace", permanent: true },
-      { source: "/stellar", destination: "/stellar/workspace", permanent: true },
       { source: "/robinhood", destination: "/robinhood/workspace", permanent: true },
 
       /* The new homepage was built and reviewed at `/v2` before it took `/`.
@@ -423,26 +411,7 @@ const nextConfig: NextConfig = {
          does not deserve to be cached in anyone's browser forever. */
       { source: "/v2", destination: LANDING_ADDRESSES.en, permanent: false },
 
-      /* The Asset Passport URL four documents claimed and no router ever served.
-         It is the exact
-         URL somebody pastes as proof.
-
-         The documents are corrected, and this redirect makes the stale copies
-         harmless rather than merely wrong. It protects future readers, not old
-         links: no external link to this path ever resolved. */
-      { source: "/stellar/asset/:asset", destination: "/stellar/workspace/assets/:asset", permanent: true },
-
-      /* `Authorize` became `Send`.
-
-         It named a stage of the lifecycle rather than the job somebody came to
-         do — nobody opens a workspace to authorize — and it left the module
-         registry describing one capability twice, as a built `Authorize` and a
-         gated future `Send` with two different states for the same code.
-
-         Unlike the Passport redirect above, this path *was* live: it shipped on
-         2026-08-13, is named in the deployed release record, and is the URL in
-         every note about the signed testnet lifecycle. */
-      { source: "/stellar/workspace/authorize", destination: "/stellar/workspace/send", permanent: true },
+      /* The parked workspaces' addresses lead home from the customer table (`PARKED_WORKSPACES`). */
 
       /* The language addresses of the home page (`/en`, `/ua`, `/pt`…) and
          `/company` left this list on 2026-09-26 for `LANDING_REDIRECTS`

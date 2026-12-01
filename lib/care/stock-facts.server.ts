@@ -7,7 +7,10 @@
  * - **the dividend guard** — the chain's own scheduled step of the token's multiplier (`stepOf`, as the Stock Pier and the
  *   pool page read it);
  * - **the reference** — the exchange's price per share (the issuer's feed, or Pyth), times the token's multiplier, over
- *   SOL's price: the pool's own units. Current only while the exchange is open and the figure is fresh.
+ *   SOL's price: the pool's own units. Current only while the exchange is open and the figure is fresh;
+ * - **an earnings release** — where Sunrise's key gives the company's report dates
+ *   (`lib/core/venues/sunrise/lane.server.ts`, `sunriseEarningsHold`): from half an hour before the report's session
+ *   to its end, the keeper steps out as it does for a dividend. No key, no dates — nothing held by it.
  *
  * A devnet stand pool (`RYNTRA_STOCK_KEEPER_STAND_POOLS`) has no stock of its own: it follows the hours a deployment
  * names — `RYNTRA_STOCK_KEEPER_STAND_HOURS`, a listed stock's mint whose session and step it borrows, or `open` /
@@ -26,6 +29,8 @@ export type StockFacts = Readonly<{
   reference: Readonly<{ price: number; current: boolean }> | null;
   /** How far the price jumps at an open, bps; null — not known (the keeper then takes the widest range allowed at night). */
   expectedGapBps: number | null;
+  /** An earnings release holds liquidity out now (Sunrise's report dates); absent or false — none known. */
+  earningsHold?: boolean;
 }>;
 
 export type StockFactsRequest = Readonly<{
@@ -68,6 +73,11 @@ async function stepOfMint(mint: string): Promise<StockStep | null> {
   return onchain && !("error" in onchain) ? stepOf(onchain.scaledUi) : null;
 }
 
+async function earningsHoldOf(mint: string, now: number): Promise<boolean> {
+  const { sunriseEarningsHold } = await import("../core/venues/sunrise/lane.server.ts");
+  return (await sunriseEarningsHold(mint, now).catch(() => null)) === true;
+}
+
 async function solUsd(): Promise<number | null> {
   const { readSpotMarket } = await import("../spot/markets.server.ts");
   const read = await readSpotMarket(SOL).catch(() => null);
@@ -86,11 +96,11 @@ export const readStockFacts: StockFactsRead = async (request) => {
       const [row, step] = await Promise.all([rowOf(named), stepOfMint(named)]);
       return { ...NOTHING_KNOWN, session: row ? { open: row.session.exchangeOpen, nextChangeAt: row.session.nextChangeAt } : null, step };
     }
-    const [row, step, sol] = await Promise.all([rowOf(request.stockMint), stepOfMint(request.stockMint), solUsd()]);
-    if (!row) return { ...NOTHING_KNOWN, step };
+    const [row, step, sol, earningsHold] = await Promise.all([rowOf(request.stockMint), stepOfMint(request.stockMint), solUsd(), request.network === "mainnet" ? earningsHoldOf(request.stockMint, request.now) : Promise.resolve(false)]);
+    if (!row) return { ...NOTHING_KNOWN, step, earningsHold };
     const session: StockSession = { open: row.session.exchangeOpen, nextChangeAt: row.session.nextChangeAt };
     const price = referenceInPool({ perShareUsd: row.reference.perShare, multiplier: row.multiplier?.current ?? null, solUsd: sol, stockIsX: request.stockIsX });
-    return { session, step, reference: price === null ? null : { price, current: row.reference.state === "current" && row.session.exchangeOpen === true }, expectedGapBps: null };
+    return { session, step, reference: price === null ? null : { price, current: row.reference.state === "current" && row.session.exchangeOpen === true }, expectedGapBps: null, earningsHold };
   } catch {
     return NOTHING_KNOWN;
   }

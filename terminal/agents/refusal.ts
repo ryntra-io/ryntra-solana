@@ -31,6 +31,7 @@ export type RefusalWhy =
   | 'notBudget'
   | 'otherWallet'
   | 'changed'
+  | 'feeSide'
   | 'unreadable';
 
 export type Refusal = Readonly<{ why: RefusalWhy; fee?: Readonly<{ takes: string; most: string }> }>;
@@ -56,6 +57,8 @@ const KNOWN: readonly (readonly [RegExp, RefusalWhy])[] = [
   [/^not a budget/iu, 'notBudget'],
   [/not a wallet address|agent is not the person|another wallet/iu, 'otherWallet'],
   [/budget is not the one shown|wallet changed the transaction|unexpected|outside the mandate|not a mandate transaction|unreadable transaction/iu, 'changed'],
+  /* The fee wallet of 2026-12-01: Ryntra's own side of the budget is not ready yet — never the coin's fault. */
+  [/Ryntra's fee (wallet|account)|fee goes to (a wallet other than )?Ryntra/iu, 'feeSide'],
   [/not readable|could not be read/iu, 'unreadable'],
 ];
 
@@ -90,6 +93,7 @@ export const REFUSAL = words(
     notBudget: 'These numbers aren’t a budget yet — check the day, the trade and the term.',
     otherWallet: 'Another wallet — connect the one the budget is for.',
     changed: 'Stopped: it wasn’t the budget shown — nothing was sent.',
+    feeSide: 'Ryntra’s side of the budget isn’t ready yet — try again in a minute.',
     unreadable: 'The coin couldn’t be read just now — try again in a minute.',
   },
   {
@@ -112,6 +116,7 @@ export const REFUSAL = words(
     notBudget: 'Ці числа ще не бюджет — глянь на день, угоду й строк.',
     otherWallet: 'Інший гаманець — підключи той, для якого бюджет.',
     changed: 'Зупинено: це був не той бюджет, що на екрані, — нічого не надіслано.',
+    feeSide: 'Бік Ryntra для цього бюджету ще не готовий — спробуй за хвилину.',
     unreadable: 'Монету зараз не вдалося прочитати — спробуй за хвилину.',
   },
 );

@@ -2,7 +2,7 @@ import type { Bar, ChartSource, DataStatus, HistoryPage, LiveEvent, PriceBasis, 
 import type { TokenTrade } from './tape-view.ts';
 
 /**
- * «Tick»: the coin's chart a bar a trade, as rxn.gg's desk has it beside the intervals. The bars are the
+ * «Tick»: the coin's chart a bar a trade. The bars are the
  * trades the desk already reads (`/api/spot/token?part=trades`, the coin's busiest pool on GeckoTerminal): each trade
  * its own bar at its price, the newest coming in as the read comes. The candles of every interval stay the base
  * source's; this source only adds the one resolution of a trade a bar and serves it.

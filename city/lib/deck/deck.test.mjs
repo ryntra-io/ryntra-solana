@@ -33,7 +33,7 @@ test("a place of its own whose switch is shut stays on its spot; a tray is open 
     assert.equal(placeOpen(place, { ...ALL_SHUT, [place]: true }), true, place);
   }
   assert.equal(placeOpen("spot", ALL_SHUT), false);
-  assert.equal(placeOpen("spot", { ...ALL_SHUT, futures: "rxn" }), true);
+  assert.equal(placeOpen("spot", { ...ALL_SHUT, futures: "exchange" }), true);
   assert.equal(placeOpen("agents", { ...ALL_SHUT, bots: true }), true);
   assert.equal(placeOpen("agents", { ...ALL_SHUT, garage: true }), true, "the garage agent alone opens the Agents tray");
   assert.equal(placeOpen("arena", { ...ALL_SHUT, vault: true }), true);
@@ -52,33 +52,31 @@ test("Swap rides on trading, Spot needs its own switch too, and the rest each st
   }
 });
 
-test("Futures: Phoenix first while the wallet holds something there, then RXN once live, else no door at all", () => {
-  // Closing out: positions or collateral on Phoenix keep the way to close and withdraw, RXN live or not.
-  assert.equal(futuresWay("exit", false, true), "exchange");
-  assert.equal(futuresWay("exit", true, true), "exchange");
-  // Nothing held: RXN when it is live; before that, no door and no link.
-  assert.equal(futuresWay("exit", true, false), "rxn");
-  assert.equal(futuresWay("exit", false, false), null);
-  assert.equal(futuresWay("closed", false, false), null);
-  assert.equal(futuresWay("closed", true, true), "rxn");
+test("Futures: Phoenix while the wallet holds something there or the Exchange is open, else no door at all", () => {
+  // Closing out: positions or collateral on Phoenix keep the way to close and withdraw.
+  assert.equal(futuresWay("exit", true), "exchange");
+  // Nothing held: no door and no link, to no other site.
+  assert.equal(futuresWay("exit", false), null);
+  assert.equal(futuresWay("closed", false), null);
+  assert.equal(futuresWay("closed", true), null);
   // The whole Exchange only while its switch still says `open`.
-  assert.equal(futuresWay("open", false, false), "exchange");
-  assert.equal(futuresWay("open", true, false), "rxn");
+  assert.equal(futuresWay("open", false), "exchange");
+  assert.equal(futuresWay("open", true), "exchange");
   assert.deepEqual(doorsOf("spot", { ...ALL_SHUT, trade: true, spot: true }), ["swap", "spot"]);
   assert.deepEqual(doorsOf("spot", { ...ALL_SHUT, trade: true }), ["swap"]);
-  assert.deepEqual(doorsOf("spot", { ...ALL_SHUT, trade: true, spot: true, futures: "rxn" }), ["swap", "spot", "futures"]);
+  assert.deepEqual(doorsOf("spot", { ...ALL_SHUT, trade: true, spot: true, futures: "exchange" }), ["swap", "spot", "futures"]);
   // «Обмін» (30.10): Swap · Spot — the bridge is Money's Send to another network; futures are off.
-  assert.equal(futuresWay("exit", false, false), null);
+  assert.equal(futuresWay("exit", false), null);
   // A door not open yet is not shown — no row of «Soon»; a tray with none open is a shut place.
   assert.deepEqual(doorsOf("arena", ALL_SHUT), []);
   assert.deepEqual(doorsOf("agents", { ...ALL_SHUT, bots: true }), ["bots"]);
-  assert.deepEqual(doorsOf("spot", { ...ALL_SHUT, futures: "rxn" }), ["futures"]);
+  assert.deepEqual(doorsOf("spot", { ...ALL_SHUT, futures: "exchange" }), ["futures"]);
 });
 
 test("every place and door has its words in English and Ukrainian", () => {
   for (const lang of ["en", "uk"]) {
     const w = DECK[lang];
-    for (const key of [...PLACES, "swap", "spotDoor", "futures", "hangar", "bots", "garage", "hintGarage", "ring", "hack", "vault", "soon", "futuresOnRxn"]) {
+    for (const key of [...PLACES, "swap", "spotDoor", "futures", "hangar", "bots", "garage", "hintGarage", "ring", "hack", "vault", "soon"]) {
       assert.equal(typeof w[key], "string", `${lang}.${key}`);
       assert.ok(w[key].length > 0, `${lang}.${key}`);
     }

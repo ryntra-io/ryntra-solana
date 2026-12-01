@@ -119,7 +119,7 @@ export const SHELL_STRINGS: Readonly<
  * The same chrome, for the surfaces that are Ryntra itself.
  *
  * `SHELL_STRINGS` names the navigation `Workspace` / `Робочий простір`, which
- * is accurate on another hub, Stellar, Robinhood and the cabinet — they are workspaces
+ * is accurate on another hub, Robinhood and the cabinet — they are workspaces
  * — and is exactly the word removed from the product on 2026-09-04. A screen
  * reader on the six-domain rail announced "Робочий простір navigation" on
  * every page of a product that has no workspaces in it.

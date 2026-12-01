@@ -26,11 +26,13 @@
  *
  * - **Fee** — where a person's Ryntra fee lands, inside the same transaction
  *   as the trade: Ryntra's fee wallet on Solana — one wallet for every product
- *   (swap, memes, stocks, bots, API) since 2026-10-05; a product
- *   that needs its own figures on a public counter gets a wallet of its own
- *   later, as a new row — and the Jupiter referral account the swap lane has
- *   carried since 2026-09-10. A counter adds what arrives here as fees; which
- *   product a fee came from is the operation's, read from the history.
+ *   (swap, memes, stocks, bots, API): the wallet of 2026-10-05 until the switch
+ *   of 2026-12-01, the operator's new wallet since (the earlier one is retired at
+ *   that slot, its history still counted); a product that needs its own
+ *   figures on a public counter gets a wallet of its own later, as a new row —
+ *   and the Jupiter referral account the swap lane has carried since
+ *   2026-09-10. A counter adds what arrives here as fees; which product a fee
+ *   came from is the operation's, read from the history.
  * - **Payout** — what Ryntra gives back: cashback, friends, integrators. A
  *   counter treats what leaves here as the supply side's share, never as
  *   revenue. Until each kind is paid from its own wallet, the rewards wallet
@@ -189,8 +191,23 @@ const WSOL = "So11111111111111111111111111111111111111112";
 /** The products whose fee lands in a Solana fee wallet — today all in one. */
 export const FEE_WALLET_PRODUCTS = ["swap", "memes", "stocks", "bots", "api"] as const satisfies readonly Product[];
 
-/** Ryntra's fee wallet on Solana, since 2026-10-05. A public receiving address; its key is held outside this repository. */
-export const SOLANA_FEE_WALLET = "5sWCoxARMPyGdqTu9ru6z69REZ1ZZLojcb1rfABDP2Ne";
+/**
+ * A public
+ * receiving address; its key is held outside this repository.
+ */
+export const SOLANA_FEE_WALLET = "5tiDSgjjgi5nWKmxRbE5Rej138KD6RpNPhf2MQmgUH9N";
+
+/**
+ * Ryntra's fee wallet on Solana from 2026-10-05 to 2026-12-01, retired: its key is lost, so nothing new is paid into it.
+ * Its history stays Ryntra's, and an agent's mandate signed before the switch still names it (`../mandate/fee.ts`).
+ */
+export const SOLANA_FEE_WALLET_2026_10 = "5sWCoxARMPyGdqTu9ru6z69REZ1ZZLojcb1rfABDP2Ne";
+
+/**
+ * Where the fee wallet of 2026-10 ends: the mainnet slot and its time read when the switch was written (2026-12-01,
+ * public RPC `getSlot` finalized and `getBlockTime`). The release that ships the new wallet may move it to its own slot.
+ */
+export const SOLANA_FEE_WALLET_2026_10_END = Object.freeze({ block: 476_109_211, time: "2026-12-01T09:07:22.000Z" });
 
 function place(id: string, role: RegistryRole, kind: RegistryKind, products: readonly Product[], countedAs: RegistryCount, network: RegistryNetwork = "solana"): RegistryEntry {
   return { id, network, products, role, kind, parent: null, mint: null, address: null, end: null, countedAs };
@@ -241,8 +258,23 @@ export const ATTRIBUTION_REGISTRY: readonly RegistryEntry[] = Object.freeze([
     end: null,
     countedAs: "FEES",
   },
+  /* The fee wallet of 2026-10-05, retired on 2026-12-01 when its key was found lost: what it took until then stays counted;
+     what an agent's mandate signed before the switch still pays it afterwards is not counted (that person re-signs). */
   {
     id: "solana-fee-wallet",
+    network: "solana",
+    products: FEE_WALLET_PRODUCTS,
+    role: "FEE",
+    kind: "FEE_WALLET",
+    parent: null,
+    mint: null,
+    address: SOLANA_FEE_WALLET_2026_10,
+    end: SOLANA_FEE_WALLET_2026_10_END,
+    countedAs: "FEES",
+  },
+  /* The fee wallet since 2026-12-01, the operator's: the same products, the same job. */
+  {
+    id: "solana-fee-wallet-2",
     network: "solana",
     products: FEE_WALLET_PRODUCTS,
     role: "FEE",
@@ -316,7 +348,7 @@ export const ATTRIBUTION_REGISTRY: readonly RegistryEntry[] = Object.freeze([
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
-const isEvm = (network: RegistryNetwork) => network !== "solana" && network !== "hyperliquid";
+const isEvm = (network: RegistryNetwork) => network !== "solana";
 
 const EntrySchema = z
   .object({
@@ -474,6 +506,15 @@ export function solanaFeeOwners(rows: readonly RegistryEntry[] = ATTRIBUTION_REG
 export function feeWalletOf(product: Product, network: RegistryNetwork = "solana", rows: readonly RegistryEntry[] = ATTRIBUTION_REGISTRY): string | null {
   const row = rows.find((entry) => entry.kind === "FEE_WALLET" && entry.network === network && entry.end === null && entry.products.includes(product));
   return row?.address ?? null;
+}
+
+/**
+ * Every fee wallet a product's fee has landed in on a network — the open one first, then the retired ones: what a
+ * signature made before a wallet was retired may still name (an agent's mandate pins the wallet it was signed with).
+ */
+export function feeWalletsOf(product: Product, network: RegistryNetwork = "solana", rows: readonly RegistryEntry[] = ATTRIBUTION_REGISTRY): readonly string[] {
+  const wallets = rows.filter((entry) => entry.kind === "FEE_WALLET" && entry.network === network && entry.address !== null && entry.products.includes(product));
+  return [...wallets.filter((entry) => entry.end === null), ...wallets.filter((entry) => entry.end !== null)].map((entry) => entry.address!);
 }
 
 /* ------------------------------------------------------- chain facts */

@@ -24,9 +24,6 @@ export const RELAY_API_ORIGIN = "https://api.relay.link";
 /** Robinhood Chain's EVM id, as its own documentation and Relay both state it. */
 export const ROBINHOOD_CHAIN_ID = 4663;
 
-/** Arc mainnet's EVM id, as Relay's chain index and Arc's own RPC both state it. */
-export const ARC_CHAIN_ID = 5042;
-
 /**
  * Relay's id for Solana. Not an EIP-155 chain id and not a Wormhole id — a
  * number Relay assigns; read from its chain list, never computed.
@@ -42,15 +39,13 @@ export const RELAY_CHAIN_IDS: Readonly<Record<SwapNetwork, number>> = {
   polygon: 137,
   bnb: 56,
   robinhood: ROBINHOOD_CHAIN_ID,
-  /* Circle's Arc mainnet, `depositEnabled: true` in Relay's `/chains` (2026-10-15). */
-  arc: ARC_CHAIN_ID,
 };
 
 /**
  * How Relay's order (`protocol.v2.orderData`) names a chain: a word, not the
  * number, and not always the `/chains` slug — BNB Chain is `bnb` in the order
- * and `bsc` in `/chains`. Each was read off a live quote on 2026-11-16. Arc is absent because no live Arc order was read; a refund named
- * on a chain missing here is refused rather than guessed.
+ * and `bsc` in `/chains`. Each was read off a live quote on 2026-11-16. A refund named on a chain missing here is refused rather than
+ * guessed.
  */
 export const RELAY_ORDER_CHAIN_NAMES: Readonly<Partial<Record<SwapNetwork, string>>> = {
   solana: "solana",

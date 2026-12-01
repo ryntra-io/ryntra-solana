@@ -166,7 +166,7 @@ function KeeperTicket({ boat, pier, coins, name, onConnect }: { boat: ProBoat; p
       {line ? (
         <div className={k.line}>
           <OneLine line={line} label={w.infoLabel}>
-            <KeeperDetails mode={terms!.mode} putBack={putBackText} pullOnly={!modes.includes('shift')} />
+            <KeeperDetails mode={terms!.mode} putBack={putBackText} />
           </OneLine>
         </div>
       ) : null}
@@ -184,8 +184,8 @@ function KeeperTicket({ boat, pier, coins, name, onConnect }: { boat: ProBoat; p
   );
 }
 
-/** Behind the «i»: what the agent may and may not do, how the hours move it, and what is honestly not possible. */
-function KeeperDetails({ mode, putBack, pullOnly }: { mode: 'pull' | 'shift'; putBack: string | null; pullOnly: boolean }) {
+/** Behind the «i»: what the agent may and may not do, and how the hours move it. */
+function KeeperDetails({ mode, putBack }: { mode: 'pull' | 'shift'; putBack: string | null }) {
   const w = useWords(KEEPER);
   return (
     <>
@@ -205,7 +205,6 @@ function KeeperDetails({ mode, putBack, pullOnly }: { mode: 'pull' | 'shift'; pu
       </ul>
       <span>{w.hoursText}</span>
       <span>{`${w.feeText} ${w.jumpText}`}</span>
-      {pullOnly ? <span>{w.pullOnly}</span> : null}
       <span>{w.stopText}</span>
     </>
   );

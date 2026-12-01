@@ -33,7 +33,7 @@ import {
   issueOrderTicket,
   legsSideOk,
   leverageOf,
-  MAX_PERP_SLIPPAGE_BPS,
+  LIMIT_FAR_BPS,
   MIN_ORDER_NOTIONAL_USD,
   notionalMicroOf,
   orderCallsOnly,
@@ -121,6 +121,11 @@ export type OrderDeps = Readonly<{
    * when this names exactly the delegate that asks.
    */
   readPositionAuthority?: (owner: string, connection: Connection) => Promise<string | null>;
+  /**
+   * The trader account's swap lock as the chain holds it: a delegate's order is built only on an account no
+   * delegate can swap the collateral of; null — not read.
+   */
+  readSwapLocked?: (owner: string, connection: Connection) => Promise<boolean | null>;
   /** Phoenix's root authority from the same snapshot the SDK wraps a delegate's order with (its permission for Flight). */
   flightRoot?: () => Promise<string | null>;
   /** Phoenix's SDK: a deposit of the wallet's USDC into its own account (Ember, then Phoenix) — the margin an order brings. */
@@ -401,8 +406,8 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   const now = deps.now ?? Date.now;
   const request = parseOrderRequest(body);
   if (!request) return failure(400, "BAD_REQUEST", "The order is not one this route builds.");
-  const admitted = admitOrders(request.owner, env);
-  if (!admitted.ok) return failure(403, "ORDERS_CLOSED", "Orders are not open for this wallet yet.");
+  /* The emergency stop holds back what adds risk only: a cut, a close, TP/SL and a cancel stand whatever it says. */
+  if (addsRisk(request.kind) && !admitOrders(request.owner, env).ok) return failure(403, "ORDERS_CLOSED", "New positions are stopped for now. Closing stays open.");
   if (!orderTicketKeyConfigured(env)) return failure(503, "ORDERS_UNAVAILABLE", "The server cannot seal a Review now.");
   /*
    * A delegate's order: only where its own gate is open, only from the account's own collateral — the
@@ -410,9 +415,9 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
    */
   const signer = request.signer ?? null;
   if (signer) {
-    if (!admitDelegate(request.owner, env).ok) return failure(403, "DELEGATE_CLOSED", "Trades in one tap are not open for this wallet.");
+    if (addsRisk(request.kind) && !admitDelegate(request.owner, env).ok) return failure(403, "DELEGATE_CLOSED", "Trades in one tap are stopped for now.");
     if (request.kind === "open" && request.depositMicro > 0n) return failure(422, "DELEGATE_DEPOSIT", "Margin from the wallet is signed by the wallet, not its delegate.");
-    if (!deps.readPositionAuthority) return failure(503, "UNAVAILABLE", "The delegate cannot be checked here. Nothing was built.");
+    if (!deps.readPositionAuthority || !deps.readSwapLocked) return failure(503, "UNAVAILABLE", "The delegate cannot be checked here. Nothing was built.");
   }
 
   const [market, trader, book] = await Promise.all([
@@ -426,12 +431,10 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   /* Phoenix opens a trader account by an invite, a referral or a builder's onboarding: without one there is nowhere to trade. */
   if (!trader.found) return failure(409, "ACCOUNT_NEEDED", "This wallet has no Phoenix account yet.");
   if (addsRisk(request.kind) ? !trader.canAddRisk : !trader.canReduceRisk) return failure(409, "TRADING_CLOSED", "Phoenix does not take this order on this account now.");
-  /* Margin from the wallet in the same signature: the collateral's own gate and ceiling hold for it, as for a deposit. */
+  /* Margin from the wallet in the same signature: the collateral's own stop holds for it, as for a deposit. */
   const depositMicro = request.kind === "open" ? request.depositMicro : 0n;
   if (depositMicro > 0n) {
-    const deposits = admitCollateral(request.owner, env);
-    if (!deposits.ok) return failure(403, "ACTIONS_CLOSED", "Deposits are not open for this wallet yet.");
-    if (deposits.maxMicro !== null && depositMicro > deposits.maxMicro) return failure(403, "CANARY_LIMIT", "The check takes a smaller amount.");
+    if (!admitCollateral(request.owner, env, "deposit").ok) return failure(403, "ACTIONS_CLOSED", "Deposits are stopped for now. Withdrawals stay open.");
     if (!deps.buildDeposit) return failure(503, "UNAVAILABLE", "The margin cannot be built here. Nothing was built.");
   }
 
@@ -452,8 +455,8 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   const priceTicks = request.kind === "open" && request.type === "limit" ? request.priceTicks : worstTicks;
   if (request.kind === "open" && request.type === "limit") {
     if (markTicks === null) return failure(503, "PRICE_UNKNOWN", "Phoenix's mark price did not arrive. Nothing was built.");
-    const far = (markTicks * BigInt(MAX_PERP_SLIPPAGE_BPS)) / 10_000n;
-    if (buys ? request.priceTicks! > markTicks + far : request.priceTicks! < markTicks - far) return failure(422, "LIMIT_FAR", "The limit crosses the price by more than 5 %: that is a market order without its tolerance.");
+    const far = (markTicks * BigInt(LIMIT_FAR_BPS)) / 10_000n;
+    if (buys ? request.priceTicks! > markTicks + far : request.priceTicks! < markTicks - far) return failure(422, "LIMIT_FAR", "The limit crosses the price by more than 5 %: send it as a market order with the tolerance you choose.");
     /* A post-only order never takes liquidity: a price that crosses the book is Phoenix's `PostOnlyCross`, refused here. */
     if (tifMakerOnly(request.tif)) {
       const best = bestPriceOf(request.side, book);
@@ -469,16 +472,17 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   if (request.kind === "open") {
     if (notionalUsd === null) return failure(503, "PRICE_UNKNOWN", "Phoenix's mark price did not arrive. Nothing was built.");
     if (notionalUsd < MIN_ORDER_NOTIONAL_USD) return failure(422, "BELOW_MINIMUM", "An order opens at least one dollar of notional.");
-    if (admitted.maxNotionalUsd !== null && notionalUsd > admitted.maxNotionalUsd) return failure(403, "CANARY_LIMIT", "The check takes a smaller order.");
   }
   /* TP/SL on the side they guard: a long's take profit above the mark and its stop below; a short's the other way. */
   const legSide: PerpSide | null = request.kind === "open" ? request.side : request.kind === "protect" ? held : null;
   const tpTicks = request.kind === "open" || request.kind === "protect" ? request.tpTicks : null;
   const slTicks = request.kind === "open" || request.kind === "protect" ? request.slTicks : null;
-  /* Without the mark the sides cannot be checked: a stop on the wrong side would fire at once. */
-  if (legSide && (tpTicks !== null || slTicks !== null) && market.markUsd === null) return failure(503, "PRICE_UNKNOWN", "Phoenix's mark price did not arrive. Nothing was built.");
-  if (legSide && market.markUsd !== null && (tpTicks !== null || slTicks !== null)) {
-    const wrong = legsSideOk(legSide, market.markUsd, tpTicks === null ? null : usdFromTicks(tpTicks, units), slTicks === null ? null : usdFromTicks(slTicks, units));
+  /* Without the mark the sides cannot be checked: a stop on the wrong side would fire at once. A limit's TP/SL stand
+     for what it fills, so they sit on either side of the limit's own price. */
+  const legsAt = request.kind === "open" && request.type === "limit" ? usdFromTicks(request.priceTicks!, units) : market.markUsd;
+  if (legSide && (tpTicks !== null || slTicks !== null) && legsAt === null) return failure(503, "PRICE_UNKNOWN", "Phoenix's mark price did not arrive. Nothing was built.");
+  if (legSide && legsAt !== null && (tpTicks !== null || slTicks !== null)) {
+    const wrong = legsSideOk(legSide, legsAt, tpTicks === null ? null : usdFromTicks(tpTicks, units), slTicks === null ? null : usdFromTicks(slTicks, units));
     if (wrong) return failure(422, wrong, wrong === "TP_SIDE" ? "The take profit is on the wrong side of the price." : "The stop loss is on the wrong side of the price.");
   }
 
@@ -501,15 +505,18 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
   let flightRoot: string | null = null;
   try {
     const answer = await onFirstAnswering(deps.connections, async (candidate) => {
-      const [conditionalAccount, bps, authority, flightRoot] = await Promise.all([
+      const [conditionalAccount, bps, authority, flightRoot, swapLocked] = await Promise.all([
         needsLegs ? within(candidate.getAccountInfo(new PublicKey(conditionalOrdersOf(traderAccountOf(request.owner))), "confirmed"), CALL_MS).then((info) => info !== null) : Promise.resolve(true),
         builder ? deps.builderBps(builder, candidate) : Promise.resolve(0),
         signer ? within(deps.readPositionAuthority!(request.owner, candidate), CALL_MS) : Promise.resolve(null),
         signer && builder ? (deps.flightRoot ? within(deps.flightRoot(), CALL_MS) : Promise.resolve(null)) : Promise.resolve(null),
+        signer ? within(deps.readSwapLocked!(request.owner, candidate), CALL_MS) : Promise.resolve(null),
       ]);
       if (bps === null) throw new Refusal(503, "BUILDER_UNAVAILABLE", "Ryntra's builder on Phoenix is not active. Nothing was built.");
       /* The chain's word, not the browser's: another app on this account, a «Stop» elsewhere — the wallet signs instead. */
       if (signer && authority !== signer) throw new Refusal(409, "DELEGATE_MISMATCH", "The account's delegate is not this device's key. Nothing was built.");
+      /* The money's guard, not a bound: a delegate trades only an account whose collateral no delegate can swap. */
+      if (signer && swapLocked !== true) throw new Refusal(409, "DELEGATE_UNLOCKED", "The account's swap lock is not on. The wallet signs instead. Nothing was built.");
       if (signer && builder && !flightRoot) throw new Refusal(503, "PHOENIX_UNAVAILABLE", "Phoenix did not answer. Nothing was built.");
       const plan = planOrder({ request, assetId: market.assetId, worstTicks, position: trader.position, order, resting: trader.resting ?? trader.orders, conditionals: trader.conditionals ?? [], conditionalAccount });
       if (!plan.ok) throw new Refusal(plan.code === "PRICE_UNKNOWN" ? 503 : 409, plan.code, plan.reason);
@@ -645,6 +652,8 @@ export async function reviewOrder(body: unknown, deps: OrderDeps): Promise<Reado
       })(),
       tpUsd: tpTicks === null ? null : usdFromTicks(tpTicks, units),
       slUsd: slTicks === null ? null : usdFromTicks(slTicks, units),
+      tpPercent: tpTicks === null || (request.kind !== "open" && request.kind !== "protect") ? null : request.tpPercent,
+      slPercent: slTicks === null || (request.kind !== "open" && request.kind !== "protect") ? null : request.slPercent,
       clearsLegs,
       impact: walk && walk !== "thin" && bestUsd !== null && impactPercent !== null ? { averageUsd: walk.averageUsd, bestUsd, percent: impactPercent } : null,
       /* What the book said, so the screen tells its silence from its answer — and a resting order from a crossing one. */
@@ -708,18 +717,12 @@ export async function submitOrder(body: unknown, deps: OrderDeps): Promise<Reado
   const read = readOrderTicket(sealed, env, now());
   if (!read.ok) return read.code === "TICKET_EXPIRED" ? failure(410, "TICKET_EXPIRED", "The Review is older than its transaction; review again.") : failure(400, "TICKET_INVALID", "The Review's ticket is not one this server sealed.");
   const { ticket } = read;
-  /* The gate as it stands now: closed, or a canary's ceiling below the sealed notional, sends nothing. */
-  const admitted = admitOrders(ticket.owner, env);
-  if (!admitted.ok) return failure(403, "ORDERS_CLOSED", "Orders are not open for this wallet now.");
-  if (addsRisk(ticket.kind) && admitted.maxNotionalUsd !== null && BigInt(ticket.notionalMicro) > BigInt(admitted.maxNotionalUsd) * 1_000_000n) return failure(403, "CANARY_LIMIT", "The check takes a smaller order.");
-  /* A delegate's order: its gate as it stands now, and never with margin from the wallet. */
-  if (ticket.signer && (!admitDelegate(ticket.owner, env).ok || ticket.depositMicro !== undefined)) return failure(403, "DELEGATE_CLOSED", "Trades in one tap are not open for this wallet now.");
+  /* The stop as it stands now: an order that adds risk, stopped meanwhile, sends nothing; one that takes risk away goes. */
+  if (addsRisk(ticket.kind) && !admitOrders(ticket.owner, env).ok) return failure(403, "ORDERS_CLOSED", "New positions are stopped for now. Closing stays open.");
+  /* A delegate's order: never with margin from the wallet; one that adds risk, only while its own stop is not set. */
+  if (ticket.signer && (ticket.depositMicro !== undefined || (addsRisk(ticket.kind) && !admitDelegate(ticket.owner, env).ok))) return failure(403, "DELEGATE_CLOSED", "Trades in one tap are stopped for now.");
   const depositMicro = BigInt(ticket.depositMicro ?? "0");
-  if (depositMicro > 0n) {
-    const deposits = admitCollateral(ticket.owner, env);
-    if (!deposits.ok) return failure(403, "ACTIONS_CLOSED", "Deposits are not open for this wallet now.");
-    if (deposits.maxMicro !== null && depositMicro > deposits.maxMicro) return failure(403, "CANARY_LIMIT", "The check takes a smaller amount.");
-  }
+  if (depositMicro > 0n && !admitCollateral(ticket.owner, env, "deposit").ok) return failure(403, "ACTIONS_CLOSED", "Deposits are stopped for now. Withdrawals stay open.");
   /* The bytes are held to whoever the ticket says signs and pays: the wallet, or its delegate. */
   const checked = checkSigned({ owner: ticket.signer ?? ticket.owner, messages: ticket.messages }, signed);
   if (!checked.ok) return failure(422, checked.code, checked.code === "NOT_SIGNED" ? "A signature is missing or does not match." : "The signed bytes are not the ones Review showed.");

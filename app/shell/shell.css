@@ -1388,11 +1388,8 @@ button.rs-group-title[data-shut="true"] .rs-group-caret {
    * targets is still 44px, which is the rule that must not bend.
    */
   .rs-top { padding-inline: 2px; gap: 0; }
-  /* The ten pixels came off the wrong box. A hard 52px fits `Home` and one other short name
-     and clips every other workspace: `Solana` and `Agents` need 44px of label
-     inside a box that offers 42, `Stellar` 46, `RH Chain` 60 — four of six
-     names cut, and cut without even an ellipsis, because the clipping happens
-     on the box rather than on the label. Measured at 375 on the bridge: the
+  /* The ten pixels came off the wrong box.
+     Measured at 375 on the bridge: the
      four groups use 44 + 44 + 52 + 74 = 214px of a 375px bar, so the pin was
      spending room the row already had. The box now sizes to its name, keeps
      52px as a floor so the touch target never shrinks, and stops at 40vw,
@@ -1484,11 +1481,8 @@ button.rs-group-title[data-shut="true"] .rs-group-caret {
 
 /* The landing's section rhythm stops at the canvas edge.
 
-   `globals.css` gives every bare `<section>` `padding: 78px 0`. Three separate
-   surfaces have now paid for that one line: every `<Panel>` at once (patched by
-   `.rw { padding: 0 }`), the swap statement (patched locally), and the Stellar
-   Hub, where two `<section>` groups on the Overview measured 312px of dead
-   space on the live page while every source-level gate stayed green. An earlier note
+   `globals.css` gives every bare `<section>` `padding: 78px 0`.
+   An earlier note
    predicted the third one in writing — "will trap the next `<section>` written
    inside any panel" — and it did.
 
@@ -1729,9 +1723,7 @@ button.rs-group-title[data-shut="true"] .rs-group-caret {
 /*
  * One footer, two workspaces.
  *
- * These rules were written for another hub and lived in its own stylesheet,
- * which is why the Stellar Hub's footer was a bare text link while the other's was a
- * 44px button with a border, a radius and an arrow. Two implementations of the
+ * Two implementations of the
  * same chrome is exactly the duplication that costs a week: the second one is
  * never quite the first, and nobody notices until the two are on screen
  * together.

@@ -26,9 +26,9 @@ import type DLMMClass from "@meteora-ag/dlmm";
 import type { GuardStore } from "../guard/store.ts";
 import type { KeySigner } from "../launch/signer/signer.server.ts";
 import { resolveJupiterSwapEndpoint } from "../solana/quotes.ts";
-import { AGENT_BOOK, claimKey, readEntry, type OpenGate } from "./book.server.ts";
+import { AGENT_BOOK, claimKey, feeWalletTermOf, readEntry, type OpenGate } from "./book.server.ts";
 import { dlmmBuy, dlmmWorth } from "./dlmm.server.ts";
-import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction, pairFeeBps, policyCarriesFee, uncataloguedFacts, type FeeSides } from "./fee.ts";
+import { agentFeeAccount, agentFeeRaw, currentAgentFeeWallet, feeAccountRefusal, feeTransferInstruction, pairFeeBps, policyCarriesFee, uncataloguedFacts, type FeeSides } from "./fee.ts";
 import { planEnable, planStop, planWithdraw, tokenAccountOf, unsignedTransaction, type Mandate } from "./human.ts";
 import { jupiterSaleVenue, type JupiterSaleVenue } from "./jupiter.server.ts";
 import { heldIn, tradeTerms } from "./result.ts";
@@ -138,6 +138,8 @@ export function saleMandate(row: SaleRow, gate: SaleGate): Mandate {
       venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
       fixedBuy: { amountIn: amount, outputMint: NATIVE_MINT, minOut: BigInt(row.floorRaw) },
       budgetCoin: { program: programOf(row), decimals: row.decimals, transferFee: Boolean(row.transferFee) },
+      /* The fee wallet the sale was signed with; none named — a sale of before 2026-12-01, the wallet of 2026-10. */
+      ...feeWalletTermOf(r),
     },
     settings: new PublicKey(r.settings),
     vault: new PublicKey(r.vault),
@@ -296,9 +298,18 @@ export async function reviewSale(input: Readonly<{ owner: string; policy: string
   if (sell <= 0n) return refused("TOO_SMALL", "Too little to sell.");
 
   const nowMs = (deps.now ?? Date.now)();
-  /* The fee's account first: one that is not there would fail the sale on chain, at the agent's cost. */
+  /*
+   * The fee's account first: one that is not there would fail the sale on chain, at the agent's cost. The sale is a mandate
+   * she signs now, so it pays the registry's open fee wallet (the fee wallet of 2026-12-01).
+   */
+  let feeWallet: PublicKey;
+  try {
+    feeWallet = currentAgentFeeWallet();
+  } catch {
+    return refused("UNAVAILABLE", "Ryntra's fee wallet is not named.");
+  }
   const feeMint = onJupiter(venue) ? NATIVE_MINT : coin;
-  const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(feeMint), "confirmed"), feeMint);
+  const feeAccount = feeAccountRefusal(await connection.getAccountInfo(agentFeeAccount(feeMint, feeWallet), "confirmed"), feeMint, feeWallet);
   if (feeAccount) return refused("UNAVAILABLE", `${feeAccount}.`);
   let priced: Priced | Readonly<{ ok: false; code: string; reason: string }>;
   if (onJupiter(venue)) {
@@ -330,6 +341,7 @@ export async function reviewSale(input: Readonly<{ owner: string; policy: string
         venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
         fixedBuy: { amountIn: priced.sell, outputMint: NATIVE_MINT, minOut: priced.floor },
         budgetCoin: { program, decimals, transferFee: Boolean(reading.coin.transferFee) },
+        feeWallet,
       },
       account: { kind: "present", settings, state: readSettings(settingsInfo.data) },
       fund: amount,
@@ -416,7 +428,9 @@ export async function saleChainRefusal(row: SaleRow, gate: SaleGate, connection:
   const vault = ssaAddress.vault(settings, 0);
   if (vault.toBase58() !== r.vault || tokenAccountOf(vault, coin, programOf(row)).toBase58() !== r.budget) return "not the account's vault";
   /* Its rules name Ryntra's account of the fee's mint and her own account of SOL: the sale the review wrote. */
-  if (!policyCarriesFee(policyInfo.data, feeMintOf(saleMandate(row, gate).terms))) return "the mandate carries no Ryntra fee";
+  const saleTerms = saleMandate(row, gate).terms;
+  if (r.feeWallet !== undefined && !saleTerms.feeWallet) return "the fee wallet is not Ryntra's";
+  if (!policyCarriesFee(policyInfo.data, feeMintOf(saleTerms), saleTerms.feeWallet)) return "the mandate carries no Ryntra fee";
   const data = Buffer.from(policyInfo.data);
   if (data.indexOf(Buffer.from(tokenAccountOf(owner, NATIVE_MINT).toBytes())) < 0) return "the mandate does not pay you";
   /* And the very numbers the book keeps: the size and her floor. A review written over by another can never be sold under her mandate. */
@@ -506,7 +520,7 @@ async function buildSale(row: SaleRow, mandate: Mandate, venue: SaleVenue, at: n
     quoteOut: built.quoteOut,
     least: floor,
     feeSides: { input: uncataloguedFacts(coin.toBase58()), output: uncataloguedFacts(NATIVE_MINT.toBase58()), nowMs: at },
-    fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: row.decimals }),
+    fee: feeTransferInstruction({ budgetMint: coin, budgetAccount: mandate.budgetAccount, vault: mandate.vault, fee, decimals: row.decimals, feeWallet: mandate.terms.feeWallet }),
   };
 }
 
