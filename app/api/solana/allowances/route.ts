@@ -4,7 +4,7 @@ import { allowanceDeps, allowanceInfo } from "@/lib/solana/allowances/service.se
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** `GET /api/solana/allowances` (SOL-7) — the network the limits run on, the Subscriptions program and its USDC. */
+/** `GET /api/solana/allowances` — the network the limits run on, the Subscriptions program and its USDC. */
 export async function GET(request: Request) {
   const deps = allowanceDeps();
   if (!deps) return allowanceFailure("ALLOWANCES_UNAVAILABLE", NOT_SERVED);

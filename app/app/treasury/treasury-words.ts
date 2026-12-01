@@ -2,7 +2,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 import type { TreasuryIssueCode } from "@/lib/solana/treasury/model";
 
 /**
- * The treasury's words (SOL-4), in both languages. Short: a word or a number where there is one; a rule broken is
+ * The treasury's words, in both languages. Short: a word or a number where there is one; a rule broken is
  * said in one line under its field; what was not read is said so, never as a zero.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;
@@ -15,7 +15,7 @@ export const TREASURY_WORDS = {
   ),
   devnet: bi("Devnet", "Devnet"),
   devnetHint: bi("Test network: test SOL and USDC, no real money.", "Тестова мережа: тестові SOL і USDC, без справжніх грошей."),
-  /* Mainnet is early (SOL-C2, UX-003, UX-703): the network and «Beta» beside the title, the early state in its hint. */
+  /* Mainnet is early: the network and «Beta» beside the title, the early state in its hint. */
   mainnet: bi("Solana Mainnet · Beta", "Solana Mainnet · Beta"),
   mainnetHint: bi("Early access on Solana mainnet: real SOL and USDC, the rent in SOL. Every step has its Review before your wallet signs.", "Ранній доступ у Solana mainnet: справжні SOL і USDC, рента — у SOL. Кожен крок має Перевірку перед підписом гаманця."),
   connectLine: bi("Connect a Solana wallet to open or create a treasury.", "Підключи гаманець Solana, щоб відкрити чи створити казну."),
@@ -131,7 +131,7 @@ export const TREASURY_WORDS = {
   payoutsUnread: bi("A batch in {n} parts · open it to read", "Пакет із частин: {n} · відкрий, щоб прочитати"),
   payoutsDone: bi("{done} of {n} parts run", "Виконано частин: {done} з {n}"),
   vaultWhat: bi("A transaction made elsewhere", "Транзакція, створена деінде"),
-  /* SOL-L1d: Ryntra's share of the launches, claimed into the vault. */
+  /* Ryntra's share of the launches, claimed into the vault. */
   claimsWhat: bi("Launch fees into the vault: {n} claims, {launches} launches", "Комісії Лаунчу в сховище: забирань {n}, лаунчів {launches}"),
   claimsDone: bi("{done} of {n} parts run", "Виконано частин: {done} з {n}"),
   launchClaimsTitle: bi("Launch fees", "Комісії Лаунчу"),

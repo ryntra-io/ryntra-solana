@@ -1,5 +1,5 @@
 /**
- * A notification's buttons in Telegram (AI-07): «Чому?», «Мій план», «Пауза»
+ * A notification's buttons in Telegram: «Чому?», «Мій план», «Пауза»
  * — added by the monitoring delivery (lib/monitoring/deliver.ts) under the
  * link the note always had, when the production delivery passes them
  * (`TelegramDelivery.buttons`); a delivery without them sends the link alone.

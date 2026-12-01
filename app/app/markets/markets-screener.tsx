@@ -215,11 +215,11 @@ export function MarketsScreener({
     return result;
   }, [rows, watched]);
 
-  /* «Меми» is Market Radar's meme mode (SOL-R1): its own six feeds, read live in the browser, not this table. */
+  /* «Меми» is Market Radar's meme mode: its own six feeds, read live in the browser, not this table. */
   const radar = tab === "memes";
-  /* «Гаманці» (SOL-R4): the wallets the person follows, their trades and results from the chain — no table of assets, no order, no search. */
+  /* «Гаманці»: the wallets the person follows, their trades and results from the chain — no table of assets, no order, no search. */
   const wallets = tab === "wallets";
-  /* «Події» (DSC-1): one feed of market events beside the Radar — its own order (the newest first), the search over its tokens. */
+  /* «Події»: one feed of market events beside the Radar — its own order (the newest first), the search over its tokens. */
   const events = tab === "events";
   const unavailable = (down.coins && tab === "crypto") || (down.stocks && (tab === "stocks" || tab === "private")) || (down.coins && down.stocks);
 
@@ -428,7 +428,7 @@ function organicText(label: string | null, word: (key: MarketsWord) => string): 
 function cellOf(row: ScreenerRow, column: ScreenerColumn, locale: WorkspaceLocale, numberLocale: string) {
   const word = marketsWords(locale);
   switch (column) {
-    /* A stock token priced by its pool alone: its price and moves in the quiet shade, never a gain's green (UX-155). */
+    /* A stock token priced by its pool alone: its price and moves in the quiet shade, never a gain's green. */
     case "price":
       return poolPriceOff(row) ? <span data-tone="flat">{formatUsdPrice(row.price, numberLocale)}</span> : formatUsdPrice(row.price, numberLocale);
     case "change1h":

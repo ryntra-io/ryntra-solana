@@ -47,7 +47,7 @@ function usdOf(amounts: Readonly<{ x: Amount; y: Amount }>, view: PositionView):
  * One position of the connected wallet, read from the chain: what it holds,
  * what it earned, whether the price is inside it — and the two things to do
  * with it, claim the fees or withdraw a share, each through one Review and one
- * signature. Above them (SOL-2b): the divergence loss and net result against
+ * signature. Above them: the divergence loss and net result against
  * the entry, and out of range the rebalance — withdraw here, then open a new
  * range — each step signed by the person; `rebalance` opens on «withdraw all».
  */
@@ -186,7 +186,7 @@ export function ManagePosition({ locale, pool, position, rebalance = false }: { 
       return;
     }
     forgetPositions(connection.address);
-    /* The entry follows what landed (SOL-2b): a withdrawal keeps the part still in; a claim counts with what was earned. */
+    /* The entry follows what landed: a withdrawal keeps the part still in; a claim counts with what was earned. */
     if (relayed.value.settled) {
       const done = reviewed.preview;
       if (done.action === "remove") recordRemove(connection.address, held.address, (done as RemoveLiquidityPreview).request.shareBps, (done as RemoveLiquidityPreview).closesPosition, held.lockedBps);

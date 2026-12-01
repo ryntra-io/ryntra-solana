@@ -465,7 +465,7 @@ export async function recordSolanaAction(
 }
 
 /**
- * EXE-2: the same row, recorded in the action ledger under its one `actionId` (`lib/core/actions/projections.ts`) —
+ * The same row, recorded in the action ledger under its one `actionId` (`lib/core/actions/projections.ts`) —
  * only with `RYNTRA_ACTION_LEDGER=adopt`, after the row is written, and never able to fail it. Off, nothing is
  * imported and nothing else is written.
  */

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/advanced/config/build` (contract 1.56.0, SOL-L5) — «Розширений»: the config of one launch, made
+ * `POST /api/v1/launch/advanced/config/build` — «Розширений»: the config of one launch, made
  * from the creator's choice within the operator's bounds. The creator signs it first and pays its rent; its fresh key stays
  * on the server, sealed, until `submit` brings the same message back signed. Offered only where the bounds are.
  */

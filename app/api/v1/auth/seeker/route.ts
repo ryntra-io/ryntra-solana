@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `GET /api/v1/auth/seeker` (contract 1.66.0, SKR-3) — «Перевірено Seeker»:
+ * `GET /api/v1/auth/seeker` — «Перевірено Seeker»:
  * whether the wallet this session proved by signature holds a Seeker Genesis
  * Token, read by the server on mainnet. One route for the web (the cookie of a
  * wallet sign-in, or a wallet linked to the account) and the phone (the bearer,

@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "bad json" }, { status: 400, headers: privateNoStoreHeaders() });
   }
-  /* The budget and the ladder on people's Micro markets (SOL-L6): a switch of the whole network. */
+  /* The budget and the ladder on people's Micro markets: a switch of the whole network. */
   if (body.action === "people-open" || body.action === "people-close") return flipPeopleSwitch(network, admitted, body.action === "people-open");
   const action = body.action === "stop" || body.action === "resume" ? body.action : null;
   const token = body.token === null || body.token === undefined ? null : typeof body.token === "string" && MINT.test(body.token) ? body.token : undefined;

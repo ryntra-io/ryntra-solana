@@ -30,7 +30,7 @@ export type Mover = Readonly<{
 export const MOVER_POOL = 24;
 /**
  * A coin moves the market only if it trades: the venue files many a meme under
- * «crypto», and a thin token's swing is noise, not a move (B2b, critic 19.10).
+ * «crypto», and a thin token's swing is noise, not a move.
  */
 export const MOVER_MIN_VOLUME_USD = 5_000_000;
 

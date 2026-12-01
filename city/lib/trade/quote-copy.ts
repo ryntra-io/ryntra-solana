@@ -46,6 +46,9 @@ export function quoteLine(code: string): QuoteLine {
   const w = wordsNow(QUOTE);
   // The deployment cannot price at all just now: no setting a person can change.
   if (/KEY_MISSING|KEY_REQUIRED|SWAP_PAUSED|NOT_CONFIGURED/.test(code)) return stop(w.unavailable);
+  if (/ASSET_PAUSED/.test(code)) return stop(w.paused);
+  if (/ASSET_HALTED/.test(code)) return stop(w.halted);
+  if (/ASSET_ACTIVATION_WINDOW/.test(code)) return stop(w.activationWindow);
   if (/ASSET_NOT_OFFERED/.test(code)) return stop(w.notOffered);
   if (/MINT_UNREADABLE|PASSPORT_REFUSED/.test(code)) return stop(w.notTradable);
   if (/SAME_MINT/.test(code)) return stop(w.sameCoin);

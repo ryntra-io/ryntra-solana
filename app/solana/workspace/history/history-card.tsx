@@ -347,7 +347,7 @@ export function HistoryCard({ selectedAction = null, initialFilter = "ALL" }: { 
                                 </div>
                               ) : null}
                             </dl>
-                            {/* The trade's execution truth, from its own receipt where this browser keeps it (SOL-X1). */}
+                            {/* The trade's execution truth, from its own receipt where this browser keeps it. */}
                             {receipt ? <ExecutionTruth receipt={receipt.receipt} known={assetsOfMovements([action.in, action.out])} cashback={cashback} /> : null}
                             <div className={styles.actions}>
                               {tx ? (

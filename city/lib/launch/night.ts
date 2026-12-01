@@ -4,7 +4,7 @@ import { CITY_LAUNCH_MAINNET } from './gate.ts';
 import type { LaunchTower } from './towers.ts';
 
 /**
- * Launch Night (L9; `docs/research/ryntra-launch-2026-10-29/SPEC.md` §10): the night's launches as a show in
+ * Launch Night: the night's launches as a show in
  * the city — the camera flies tower to tower through the Docks, one coin on the stage at a time, one tap to buy it.
  *
  * ## Only a start the chain confirmed
@@ -19,7 +19,7 @@ import type { LaunchTower } from './towers.ts';
  * The show is cut into acts — just launched, climbing, graduated — and an act with nobody in it is not shown at all.
  * With fewer than `minLaunches` confirmed launches in the night there is no show: no card, no button, nothing that
  * promises a show the city cannot fill. Every launch on the stage has its ticker and its market cap read by the engine;
- * Ryntra's own technical launches and coins whose picture Ryntra took down (MC-1) are left out.
+ * Ryntra's own technical launches and coins whose picture Ryntra took down are left out.
  *
  * The show is for the city's look only: the engine, the curve and every trade are untouched. Client-safe
  * and pure: the towers, the flows and the clock are the caller's.
@@ -103,9 +103,9 @@ export function nightOpen(network: Network | null, switchOpen: boolean, ownerWor
   return network === 'solana:devnet' || (network === 'solana:mainnet' && ownerWord);
 }
 
-/** The deployment's switch: the night opens only where `NEXT_PUBLIC_RYNTRA_CITY_LAUNCH_NIGHT=open`. */
+/** The deployment's switch: the night is open; `NEXT_PUBLIC_RYNTRA_CITY_LAUNCH_NIGHT=closed` is its emergency stop. */
 export function nightSwitch(value: string | undefined): boolean {
-  return value === 'open';
+  return (value ?? '').trim().toLowerCase() !== 'closed';
 }
 
 /** A tower that may go on the stage at all, whatever its flow says: people's launch, named, not taken down, not lost. */

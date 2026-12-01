@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * «Додати ліквідність» to one pool — an action page: the pool as its program
  * holds it now (price, bins or range), the venue's token names and prices, and
- * the form that goes to one Review and one signature. `?rebalance=<span>` — from a position out of its range (SOL-2b):
+ * the form that goes to one Review and one signature. `?rebalance=<span>` — from a position out of its range:
  * the form starts at the width the old position had (upper / lower), around the price; the person still chooses.
  */
 export default async function AddLiquidityPage({ params, searchParams }: { params: Promise<{ address: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

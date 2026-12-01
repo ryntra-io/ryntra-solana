@@ -7,7 +7,8 @@
  * recovery state for that signature — never permission to request new bytes.
  */
 
-import { getBase58Decoder, getTransactionDecoder } from "@solana/kit";
+import { getBase58Decoder } from "@solana/kit";
+import { decodeAnyWireTransaction } from "./swap-wire.ts";
 
 /* Rules from the pure module, the verdict shape as a type only: a client
    module that reaches `node:crypto` through a value import breaks the
@@ -267,8 +268,8 @@ export function readSwapClientSignature(args: {
       const binary = atob(args.signedWireBase64);
       wire = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     }
-    const decoded = getTransactionDecoder().decode(wire);
-    const raw = (decoded.signatures as unknown as Readonly<Record<string, Uint8Array | null>>)[args.expectedTaker];
+    const decoded = decodeAnyWireTransaction(wire);
+    const raw = decoded.signatures[args.expectedTaker];
     if (!raw || raw.length !== 64 || raw.every((byte) => byte === 0)) return null;
     return getBase58Decoder().decode(raw);
   } catch {
@@ -294,7 +295,7 @@ function rawOf(value: string): bigint | null {
 }
 
 /**
- * AG-1: may fresh bytes go to the wallet without a second Review?
+ * May fresh bytes go to the wallet without a second Review?
  *
  * Bytes live ~30 s (`blockhash-life.ts`) and the Review stays readable longer
  * (`MINIMUM_HUMAN_REVIEW_WINDOW_MS`), so a person who reads carefully signs a

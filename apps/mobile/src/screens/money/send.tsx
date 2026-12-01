@@ -196,7 +196,7 @@ export function SendScreen() {
   else if (!onAmount) {
     if (typed === '') action = { ...action, title: words.enterRecipient, disabled: true }
     else if (send.checkingRecipient) action = { ...action, title: words.checkingRecipient, disabled: true }
-    // A short address still being typed is judged on the tap (ST-5 r8): the wrong length is said, never a dead button.
+    // A short address still being typed is judged on the tap: the wrong length is said, never a dead button.
     else if (send.view?.kind !== 'transfer')
       action = send.recipientTyping
         ? { ...action, title: words.checkRecipient, onPress: send.finishRecipient }
@@ -398,7 +398,7 @@ export function SendScreen() {
                 if (!action.disabled && !action.loading) action.onPress()
               }}
               className="min-h-12 flex-1 text-fg"
-              // A line tall enough for 15-pt type's descenders (ST-5): «у» of «…на оплату» and "y" of "pay" are never cut.
+              // A line tall enough for 15-pt type's descenders: «у» of «…на оплату» and "y" of "pay" are never cut.
               style={[type.data, { paddingVertical: 10, fontSize: 15, lineHeight: 21, textAlignVertical: 'center' }]}
             />
             {send.recipientText.length > 0 ? (

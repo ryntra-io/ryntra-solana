@@ -38,7 +38,7 @@ function useStakeRate(on: boolean): number | null {
   return rate;
 }
 
-/** «Bots» — the rules a person sets (decision 109: a bot is a rule): the section's own address, its first bot. */
+/** «Bots» — the rules a person sets: the section's own address, its first bot. */
 const BOTS_HREF = '/bots';
 
 /**

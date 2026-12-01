@@ -1,4 +1,4 @@
-/* Ryntra on Solana inside the core's frame (B1, Menu 3 since NAV-1): the header,
+/* Ryntra on Solana inside the core's frame: the header,
    the menu and the page area are the core's (`@ryntra/core/ui.css`); nothing
    stands above the page. This file only hangs the wallet's panel under the
    header and gives the page the names the old frame's root (`.rs`) gave it. */
@@ -92,7 +92,7 @@
 .ry-product[data-solana-app="true"] .sol-canvas *::before,
 .ry-product[data-solana-app="true"] .sol-canvas *::after { box-sizing: border-box; }
 /* The core chart's readout row counts its height without its padding (`content-box`, chart.css); the canvas-wide rule
-   above would cut its words in half (CH-17). */
+   above would cut its words in half. */
 .ry-product[data-solana-app="true"] .sol-canvas .ryntra-chart__ohlc { box-sizing: content-box; }
 :where(.ry-product[data-solana-app="true"] .sol-canvas) :where(a) { color: inherit; text-decoration: none; }
 
@@ -122,12 +122,12 @@
 }
 
 /* A ticket's or an exchange's one action is pinned by the core above the bar while its column scrolls (`sticky`); a
-   card that hides its overflow would hold it in place as its own scroller, under the fold (UX-251, SOL-C11). Clipped
+   card that hides its overflow would hold it in place as its own scroller, under the fold. Clipped
    instead: the corners stay, the action stays in reach. */
 .ry-product[data-solana-app="true"] .rw:has(.ryntra-ticket__action, .ryntra-exchange__action) { overflow: clip; }
 
-/* The phone's bottom bar of Menu 3 (NAV-1): Головна · Торгівля · Гроші · Портфель · Меню, below 1024 px where the
-   core has no rail. «Гроші» opens its four large actions above the bar. The core's `bottomBar` (SOL-C11): the core pins
+/* The phone's bottom bar of Menu 3: Головна · Торгівля · Гроші · Портфель · Меню, below 1024 px where the
+   core has no rail. «Гроші» opens its four large actions above the bar. The core's `bottomBar`: the core pins
    it, keeps its height in `--shell-bottom` and the page's last lines and pinned action above it — none of that here. */
 .sol-phonebar { display: none; }
 /* The bar's height, for what the product itself pins at the bottom of a phone's screen (Spot's trade bar, a notice). */
@@ -301,8 +301,8 @@
   }
 }
 
-/* «Торгівля → Perps» opens Phoenix's perpetuals inside Solana (B7, decision 56), and «Торгівля → Прогнози» the
-   Predictions section on AGG (NAV-6c, decision 58): rows of this network, not ways out. The core draws its `futures`
+/* «Торгівля → Perps» opens Phoenix's perpetuals inside Solana, and «Торгівля → Прогнози» the
+   Predictions section on AGG: rows of this network, not ways out. The core draws its `futures`
    and `predictions` rows as another product's — the arrow ↗ and «a separate product» for a screen reader — whatever
    address it is given, so here, and only for the rows that open Solana's own pages, both are left out. Asked of the
    core as a row «inside the network» (handoff B7); this rule goes when the core draws it so. */
@@ -313,13 +313,12 @@
   display: none;
 }
 
-/* What a place lets a person do now, beside its word (SOL-C2, decision 63; UX-365, UX-350, UX-003): Perps — Phoenix,
+/* What a place lets a person do now, beside its word: Perps — Phoenix,
    view only until orders open; Казна on mainnet — «Beta», on the group's head, so it is in sight with the group shut and
    the row «Огляд казни» keeps its whole word. The words are `MENU_TAGS` of `app/shell/domains.ts`, handed to the frame
    as custom properties; Perps' is the same `FUTURES_NOW` the search's hint ends with. A place without its property
    has no tag. Generated
-   content is part of the control's name, so a screen reader hears it too. Asked of the core as a row's own tag (handoff
-   SOL-C2); these rules go when the core draws one. */
+   content is part of the control's name, so a screen reader hears it too. Asked of the core as a row's own tag; these rules go when the core draws one. */
 .ry-product[data-solana-app="true"] .ryntra-menu__row[href="/app/perps"]::after,
 .ry-product[data-solana-app="true"] .ryntra-menu__group[data-group="treasury"] > .ryntra-menu__head::after {
   flex: none;
@@ -343,7 +342,7 @@
    the rail, the narrow rail's flyout and the phone's sheet alike. The word is the row's own generated content, so it
    is the link's name: a hidden element's generated content would not be. The row's `::before` is the core's bar of
    the page on screen; for this row the bar moves to the hidden label's `::before`, drawn as the core draws it. Asked
-   of the core as a network's own word for a row (handoff PERP-1); these rules go when the core takes one. */
+   of the core as a network's own word for a row; these rules go when the core takes one. */
 .ry-product[data-solana-app="true"] .ryntra-menu__row[href="/app/perps"] > .ryntra-menu__label {
   visibility: hidden;
   font-size: 0;

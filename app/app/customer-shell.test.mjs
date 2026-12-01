@@ -17,7 +17,7 @@ test("all cabinet screens stay beneath one unkeyed wallet provider and shell", (
   assert.match(layout, /<SolanaConnectionProvider>\s*<WalletProofSeed[^>]*>\s*<AccountProvider summary=\{account\}>\s*<WalletDataProvider>\s*<ProductShell/);
   assert.doesNotMatch(layout, /<SolanaConnectionProvider[^>]*\bkey=|<WalletDataProvider[^>]*\bkey=/);
   assert.doesNotMatch(layout, /\bredirect\(|<HomeShell|<AgentControlShell|<SolanaHubShell/);
-  /* The frame is the core's (B1): its AppShell on Menu 3, the row on screen from the one registry (NAV-1). */
+  /* The frame is the core's: its AppShell on Menu 3, the row on screen from the one registry. */
   assert.match(shell, /<AppShell\b[\s\S]*?current="solana"/);
   assert.match(shell, /return rowForPath\(pathname\);/);
   assert.doesNotMatch(shell, /<RyntraAppShell|navGroups=/, "the product is back in the old frame");
@@ -87,7 +87,7 @@ test("cabinet locale changes propagate to nested providers and server-rendered p
   for (const file of ["app/app/layout.tsx", "app/app/agents/layout.tsx"]) {
     assert.match(code(file), /normalizeWorkspaceLocale\(store\.get\(WORKSPACE_LOCALE_COOKIE\)\?\.value\)/, file);
   }
-  /* «Мої боти» reads the same cookie through the server locale helper and hands it, through its view (B16), to the plans panel. */
+  /* «Мої боти» reads the same cookie through the server locale helper and hands it, through its view, to the plans panel. */
   assert.match(code("app/app/bots/page.tsx"), /await solanaServerLocale\(\)/);
   assert.match(code("app/app/bots/page.tsx"), /<BotsView locale=\{locale\} authority=\{authorityViews\(BOTS_AUTHORITY_IDS\)\} \/>/);
   assert.match(code("app/app/bots/bots-view.tsx"), /<PlansPanel locale=\{locale\} \/>/);
@@ -106,7 +106,7 @@ test("cabinet locale changes propagate to nested providers and server-rendered p
 });
 
 test("nothing above the page: the assistant at the end of the header, Settings, the notifications and «Відгук» in the wallet's panel", () => {
-  /* Menu 3 (NAV-1, decision 55): every place is a row of the menu, so no row of tabs or tools stands above the page.
+  /* Menu 3: every place is a row of the menu, so no row of tabs or tools stands above the page.
      The assistant Ryntra is the core header's own button; «Запустити токен» is the Launch page's action, «Винагороди» a
      row of Заробіток; Settings, the notifications and «Відгук» stand in the wallet's panel; the language, the theme,
      the density and the menu's place are the core's «Налаштувати» at the foot of the menu. */
@@ -132,7 +132,7 @@ test("nothing above the page: the assistant at the end of the header, Settings, 
   assert.match(settings, /onClick=\{\(\)=>openCustomize\(\)\}/);
   assert.match(settings, /import \{ openCustomize \} from "\.\.\/customize-open";/);
   assert.match(code("app/app/customize-open.ts"), /\.ryntra-menu__settings/);
-  /* The theme and the language have one home (UX-013): the account's page draws no switch of its own. */
+  /* The theme and the language have one home: the account's page draws no switch of its own. */
   assert.doesNotMatch(settings, /setLocale|aria-pressed=\{locale/);
 });
 
@@ -156,7 +156,7 @@ test("every section of the product's menu is visible — a caption is a label, n
   assert.match(css, /@media \(min-width: 901px\) \{\s*\.ry-product \.rs\[data-product="true"\] \.rs-nav \.rs-link \{\s*min-height: 32px;/);
 });
 
-test("the Agents tools start with real input, never demo records; the old address leads by its content (B18)", () => {
+test("the Agents tools start with real input, never demo records; the old address leads by its content", () => {
   /* `/app/agents` is no longer the passport directory nor the recurring-buy rules: it leads to the treasury, where an
      agent's multisig and limits are made, or to «Боти» where the treasury is not served. */
   const agents = code("app/app/agents/page.tsx");

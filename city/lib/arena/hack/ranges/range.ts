@@ -1,6 +1,5 @@
 /**
- * A range: the copy an order's runs play on, and the checks they may claim to break (spec
- * `docs/research/city-hack-2026-11-08/SPEC.md` — «тренувальні замовлення Ryntra, форк-цілі з відкритих контрактів»).
+ * A range: the copy an order's runs play on, and the checks they may claim to break.
  *
  * The sandbox needs three things an order does not carry: the recorded state of its copy (`Snapshot`), the pin of that
  * state on the engine that runs it (`ForkPin`), and the order's checks. They are kept together as a range, found by the

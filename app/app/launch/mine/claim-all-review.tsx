@@ -18,7 +18,7 @@ type ReviewRead = LaunchClaimReviewResponse;
 type Pocket = ReviewRead["pockets"][number];
 
 /**
- * «Забрати все» (SOL-L12) — the core's Review before one signature: what the wallet receives and what it costs; every
+ * «Забрати все» — the core's Review before one signature: what the wallet receives and what it costs; every
  * pocket of the creator's side and what this claim does about it; each transaction the wallet signs and what it takes;
  * the locked position as the NFT it is — who holds it, locked for ever. A press deeper: the NFT, what sending it does,
  * the surplus as Meteora splits it and the unlock calendar.

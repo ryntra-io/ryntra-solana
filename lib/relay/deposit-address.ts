@@ -1,5 +1,5 @@
 /**
- * Relay deposit addresses — money brought to Solana without a second wallet (SOL-W1).
+ * Relay deposit addresses — money brought to Solana without a second wallet.
  *
  * On the pages
  * of Ryntra on Solana a person signs with their Solana wallet only, and money

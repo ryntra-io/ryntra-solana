@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { MANDATE_EXIT, MANDATE_NET } from '@/city/lib/bots/mandate';
+import { useAutopilot } from '@/city/lib/autopilot/store';
+import { SCOUT_MONEY_DAYS, scoutMoneyOpen } from '@/lib/scout/flag';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { PaperPosition } from '@/lib/scout/paper';
@@ -17,6 +21,36 @@ import { SCOUT, type ScoutWords } from './words';
 import sc from './scout.module.css';
 
 const COLUMNS = 'minmax(150px, 1.1fr) minmax(170px, 1.4fr) minmax(130px, 1fr) minmax(120px, 0.9fr) 44px';
+/** Lamports as SOL in a point-decimal the trader's card reads («0.05»). */
+function solDecimal(lamports: bigint): string {
+  const fraction = (lamports % 1_000_000_000n).toString().padStart(9, '0').replace(/0+$/u, '');
+  return fraction ? `${lamports / 1_000_000_000n}.${fraction}` : `${lamports / 1_000_000_000n}`;
+}
+
+/* The same width as the paper's table — the action's column is taken from the words', never from the page (no sideways scroll at 1440). */
+const MONEY_COLUMNS = 'minmax(150px, 1.1fr) minmax(120px, 1.2fr) minmax(100px, 0.9fr) minmax(90px, 0.8fr) minmax(108px, auto) 44px';
+
+/**
+ * «With money» beside a coin the Scout holds: drawn where the agent buys a named coin and sells by itself
+ * (mainnet, `MANDATE_EXIT`), unless the Scout's own switch closes it.
+ */
+const MONEY_OPEN = scoutMoneyOpen(process.env.NEXT_PUBLIC_RYNTRA_SCOUT_MONEY) && MANDATE_NET === 'mainnet' && MANDATE_EXIT;
+
+/**
+ * The Scout's coin onto the AI trader's card, as if said: this coin, her own trade (one buy a day — the Scout
+ * buys a coin once), a term past the Scout's clock, and the Scout's exits on the ticket (`by`). Nothing is signed here:
+ * the card opens, and she signs there, once.
+ */
+function useMoneyTicket(tradeLamports: bigint | null) {
+  const router = useRouter();
+  const w = useWords(SCOUT);
+  return (position: PaperPosition) => {
+    if (tradeLamports === null || tradeLamports <= 0n) return;
+    const trade = solDecimal(tradeLamports);
+    useAutopilot.getState().show({ kind: 'trade', said: w.moneySaid(position.symbol), by: 'scout', perDaySol: trade, perTradeSol: trade, days: SCOUT_MONEY_DAYS, coin: { mint: position.mint, symbol: position.symbol, name: position.symbol, icon: position.icon, tower: false } });
+    router.push('/agent?ai=trader');
+  };
+}
 const DECISIONS_SHOWN = 8;
 
 /** How the Scout works: what it reads, what the model does and what code does, how it leaves, how money joins later. */
@@ -146,17 +180,26 @@ export function ScoutScreen() {
           <span className={sc.paperLine}>{w.paperLine}</span>
         </Panel>
 
-        <Bought rows={paper.positions} ready={state.status !== 'reading'} />
+        <Bought rows={paper.positions} ready={state.status !== 'reading'} tradeLamports={(typed ?? budget).perTradeLamports} />
       </ActionBody>
     </Page>
   );
 }
 
 /** What the Scout bought on the person's numbers — the newest first — and why; the details behind each row's «i». */
-function Bought({ rows, ready }: { rows: ReturnType<typeof personPaper>['positions']; ready: boolean }) {
+function Bought({ rows, ready, tradeLamports }: { rows: ReturnType<typeof personPaper>['positions']; ready: boolean; tradeLamports: bigint | null }) {
   const w = useWords(SCOUT);
   const lang = useLang();
   const narrow = useNarrow();
+  const ticket = useMoneyTicket(tradeLamports);
+  /* «With money» only beside a coin the Scout holds now — a trade it closed is history, not an entry. */
+  const money = MONEY_OPEN && rows.some((row) => row.position.closedAt === null);
+  const moneyOf = (position: PaperPosition) =>
+    MONEY_OPEN && position.closedAt === null ? (
+      <Quiet size="s" disabled={tradeLamports === null} onClick={() => ticket(position)} data-scout-money="">
+        {w.withMoney}
+      </Quiet>
+    ) : null;
   return (
     <Panel gap={10} label={w.bought}>
       <Kick>{w.bought}</Kick>
@@ -182,11 +225,18 @@ function Bought({ rows, ready }: { rows: ReturnType<typeof personPaper>['positio
                 <span className={sc.dim}>{stateWord(w, row.position)}</span>
               </span>
               <Details w={w} position={row.position} spent={row.spentLamports} />
+              {MONEY_OPEN && row.position.closedAt === null ? (
+                <span className={sc.listMoney}>
+                  <Quiet size="s" full disabled={tradeLamports === null} onClick={() => ticket(row.position)} data-scout-money="">
+                    {w.withMoney}
+                  </Quiet>
+                </span>
+              ) : null}
             </div>
           ))}
         </div>
       ) : (
-        <Table columns={COLUMNS} minWidth={640} label={w.boughtLabel}>
+        <Table columns={money ? MONEY_COLUMNS : COLUMNS} minWidth={640} label={w.boughtLabel}>
           <TableHead>
             <Cell head>{w.coin}</Cell>
             <Cell head>{w.why}</Cell>
@@ -194,6 +244,7 @@ function Bought({ rows, ready }: { rows: ReturnType<typeof personPaper>['positio
               {w.result}
             </Cell>
             <Cell head>{w.state}</Cell>
+            {money ? <Cell head /> : null}
             <Cell head />
           </TableHead>
           {rows.map((row) => (
@@ -212,6 +263,7 @@ function Bought({ rows, ready }: { rows: ReturnType<typeof personPaper>['positio
                 </span>
               </Cell>
               <Cell tone="dim">{stateWord(w, row.position)}</Cell>
+              {money ? <Cell end>{moneyOf(row.position)}</Cell> : null}
               <span role="cell" className={sc.infoCell}>
                 <Details w={w} position={row.position} spent={row.spentLamports} />
               </span>

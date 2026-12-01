@@ -5,7 +5,7 @@ import { DOLLAR_OPEN } from '../../city/lib/earn/dollar-gate.ts';
 import { useDollar } from '../../city/lib/earn/dollar-store.ts';
 import { entriesOf } from '../../city/lib/earn/device.ts';
 import { EARN_OPEN } from '../../city/lib/earn/flag.ts';
-import { LSTS } from '../../city/lib/earn/lst.ts';
+import { lstCatalogOf } from '../../city/lib/earn/lst.ts';
 import { lstHolding, type LstHolding } from '../../city/lib/earn/mine.ts';
 import { PIER_MODE } from '../../city/lib/earn/pier-gate.ts';
 import { PIER_LOCKED, usePier } from '../../city/lib/earn/pier-store.ts';
@@ -233,10 +233,11 @@ export function useEarnFigures(owner: string | null): EarnFigures {
     const held = owner && holdings?.owner === owner ? holdings : null;
     const views = owner && positions?.owner === owner && positions.value.status === 'ready' ? positions.value.value : [];
     const myLots = owner && lots?.owner === owner ? lots.lots : [];
+    const stakedCatalog = lstCatalogOf(feedValue?.lsts);
     const staked = held
-      ? LSTS.flatMap((lst) => {
+      ? stakedCatalog.flatMap((lst) => {
           const balance = held.tokens.get(lst.mint);
-          return balance && BigInt(balance.spendableRaw) > 0n ? [lstHolding(lst.id, BigInt(balance.spendableRaw), feedValue, myLots)] : [];
+          return balance && BigInt(balance.spendableRaw) > 0n ? [lstHolding(lst.id, BigInt(balance.spendableRaw), feedValue, myLots, stakedCatalog)] : [];
         })
       : [];
     const lent = owner && lend?.owner === owner ? DOLLAR_ASSETS.flatMap((asset) => (lend.positions[asset] ? [lend.positions[asset]] : [])) : [];

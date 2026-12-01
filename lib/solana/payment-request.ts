@@ -219,8 +219,7 @@ function positiveRaw(value: string | undefined): bigint {
  * still be paying.
  *
  * **A payment is a credit.** The reference is public — anyone can put it in a
- * transaction that moves nothing — so carrying it proves nothing on its own
- * (SEC-1, FIX-PAY-1). Only base units that reached the recipient in the
+ * transaction that moves nothing — so carrying it proves nothing on its own. Only base units that reached the recipient in the
  * requested mint count; a transaction that credited nothing is not a payment,
  * not an open request's payment and not a second payment.
  *

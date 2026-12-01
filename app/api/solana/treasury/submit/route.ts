@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/solana/treasury/submit` (SOL-4) — what the wallet signed: each transaction the built one, with only the
+ * `POST /api/solana/treasury/submit` — what the wallet signed: each transaction the built one, with only the
  * wallet's own fee and guard instructions added; sent once, in order, stopping at the first that does not land.
  * `PENDING` — sent and not confirmed in time: the treasury's page reads the chain again, nothing is sent twice.
  */

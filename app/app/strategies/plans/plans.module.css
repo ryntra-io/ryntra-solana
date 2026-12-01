@@ -518,7 +518,7 @@ a.count:hover {
   transition: background-color var(--rt-duration-fast) var(--rt-ease), border-color var(--rt-duration-fast) var(--rt-ease), color var(--rt-duration-fast) var(--rt-ease);
 }
 
-/* The accent marks the step being filled — never all of them at once (DESIGN.md → «Page width», SOL-C19). */
+/* The accent marks the step being filled — never all of them at once (DESIGN.md → «Page width»). */
 .step:focus-within .stepNumber {
   background: var(--ry-brand-soft);
   border-color: var(--ry-brand-line);

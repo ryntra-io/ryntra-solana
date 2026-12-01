@@ -21,7 +21,7 @@ export const maxDuration = 30;
 
 /**
  * `GET /api/v1/launch/team/plan?team=` (contract 1.77.0, MOS-2) — the eight steps of the Team Launch wizard, the
- * TEAM-1 rights each one needs, the bounds the steps obey and the EXE-1 row they all run through, resolved on this
+ * TEAM-1 rights each one needs, the bounds the steps obey and the row they all run through, resolved on this
  * deployment. With `team=` and a proven wallet it also carries that wallet's own decision for every step, so the
  * column can mark what it may commit and what waits for the treasury.
  *

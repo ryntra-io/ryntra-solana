@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
  * POST `unlink` removes one provider identity through Supabase, which refuses
  * to unlink the last one, so an account cannot lock itself out; `unlink_wallet`
  * removes a proven wallet link — and with it the proof that link gave this
- * account's session (SOL-W3), plus a separate `rw` proof of the same address
+ * account's session, plus a separate `rw` proof of the same address
  * this browser still holds. Adding an identity is a round trip that starts
  * at `/api/auth/oauth?purpose=link`; adding a password is `/api/auth/password`.
  */

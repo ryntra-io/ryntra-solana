@@ -12,7 +12,7 @@ import { readRecord, type PlacedRecord } from './limit.ts';
  * - the SOL Saver's lots per wallet (the chain keeps no record of what a purchase cost);
  * - the Scaled UI multiplier steps seen for each stock, so the dividend history grows with every visit;
  * - the products the person asked to hear about when they open;
- * - SOL-2b's entries per wallet (`ryntra.pools.entries.v1:`), read only — written where the pool position was opened;
+ * - The entries per wallet (`ryntra.pools.entries.v1:`), read only — written where the pool position was opened;
  * - the Stock Pier's plan for the exchange's close, per wallet and pier: stay, or step out before it.
  */
 
@@ -72,7 +72,7 @@ export function keepWishes(next: ReadonlySet<ProductId>): void {
   write(WISHES, [...next]);
 }
 
-/** SOL-2b's entries for a wallet's positions, by position address. */
+/** The entries for a wallet's positions, by position address. */
 export function entriesOf(owner: string): ReadonlyMap<string, PositionEntry> {
   const raw = read(ENTRIES + owner);
   const out = new Map<string, PositionEntry>();

@@ -5,8 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { AgentContext } from "@/lib/api/v1/contract";
 
 /**
- * Whether the assistant's side panel is open, and what it was opened about
- * (AI-06a). The header's button and «Пояснити рух» on a token's page are two
+ * Whether the assistant's side panel is open, and what it was opened about. The header's button and «Пояснити рух» on a token's page are two
  * presses far from the one panel the frame draws, so the one fact they share
  * lives here, the way the lens shares its own (`lens-open.ts`). Nothing is
  * stored: a reload starts closed.
@@ -15,14 +14,14 @@ import type { AgentContext } from "@/lib/api/v1/contract";
  * JUP?» from the press beside the price. Every opening is a new `seq`, so the
  * same press twice asks again rather than reusing a closed panel's state.
  *
- * AI-06: `tab` is the tab the panel opens on — «Стежити» on a token opens
+ * `tab` is the tab the panel opens on — «Стежити» on a token opens
  * «Стежу» with that token chosen, «План» opens «Плани»; null is the
  * conversation.
  */
 
 export const ASSISTANT_PANEL_ID = "ryntra-assistant-panel";
 
-/** The panel's and the page's tabs (AI-06; AI-20 — «Доручення» its own): Розмова · Стежу · Доручення · Плани · Огляди · Кредити. */
+/** The panel's and the page's tabs: Розмова · Стежу · Доручення · Плани · Огляди · Кредити. */
 export type AssistantTab = "chat" | "watch" | "tasks" | "plans" | "brief" | "credits";
 export type AssistantRequest = Readonly<{ context: AgentContext | null; ask: string | null; tab: AssistantTab | null; seq: number }>;
 export type AssistantPanelState = Readonly<{ open: boolean; request: AssistantRequest }>;

@@ -149,7 +149,7 @@
   z-index: 41;
   display: flex;
   flex-direction: column;
-  max-height: 90dvh;
+  max-height: calc(90dvh / var(--scale));
   overflow-y: auto;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   /* Its own solid ground: whatever the panel inside is made of, nothing of the screen shows through a sheet. */

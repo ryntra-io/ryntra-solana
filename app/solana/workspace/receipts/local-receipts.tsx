@@ -154,7 +154,7 @@ export function RecordedReceiptVerifier({
 }
 
 /**
- * Whom a transfer paid (SKR-4): the address from the receipt's own signed facts, in full, and its primary `.skr` name
+ * Whom a transfer paid: the address from the receipt's own signed facts, in full, and its primary `.skr` name
  * beside it when that wallet chose one — read now, so a name is never part of what the receipt signed.
  */
 function ReceiptRecipient({ receipt, text }: { receipt: Record<string, unknown>; text: (value: string) => string }) {

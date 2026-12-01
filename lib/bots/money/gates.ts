@@ -17,7 +17,7 @@
  * Pure: the environment is an argument.
  */
 
-import { TRADER_EXIT, type ExitRules } from "../../mandate/exit.ts";
+import { SCOUT_EXIT, STOCK_EXIT, TRADER_EXIT, type ExitRules } from "../../mandate/exit.ts";
 import type { StrategyPlan } from "../../mandate/plans.ts";
 
 export const BOTS_MONEY_ENV = "RYNTRA_BOTS_MONEY";
@@ -85,5 +85,19 @@ export function botMoneyRefusal(plan: StrategyPlan | null, env: Env): string | n
  */
 export const GRID_EXIT: ExitRules = Object.freeze({ stopBps: 1_500, halfAtBps: null, fadeBps: null, holdH: null });
 
-/** The exit rules a budget for this plan is signed with: a bot's own, or — any other plan — the Trader's. */
-export const exitRulesOf = (plan: StrategyPlan | null): ExitRules => (botOfPlan(plan) === "grid" ? GRID_EXIT : TRADER_EXIT);
+/**
+ * The exit rules a budget for this plan is signed with: a bot's own, a stock's, or — any other plan — the Trader's.
+ *
+ * `stock`: the coin is a tokenized stock, as the ticket knows it (the shelf of companies, the book of known
+ * stocks); a plan bought only in the exchange's hours (`hours`) is a stock's whatever the ticket says. A stock keeps the
+ * stop alone (`STOCK_EXIT`) — and the stop is hers where her plan names one («stop 10 %», at most the autostop's 15 %,
+ * `../../mandate/plans.ts` `PLAN_BOUNDS.stopBps`): the line on her ticket is the number she said.
+ */
+export const exitRulesOf = (plan: StrategyPlan | null, stock = false, scout = false): ExitRules => {
+  if (botOfPlan(plan) === "grid") return GRID_EXIT;
+  /* A coin the Scout found, bought with money: the Scout's own rules, the paper desk's (`SCOUT_EXIT`). */
+  if (scout && !stock && plan?.hours !== true) return SCOUT_EXIT;
+  if (!stock && plan?.hours !== true) return TRADER_EXIT;
+  const own = plan?.exit?.stopBps ?? null;
+  return own === null || own === STOCK_EXIT.stopBps ? STOCK_EXIT : { ...STOCK_EXIT, stopBps: own };
+};

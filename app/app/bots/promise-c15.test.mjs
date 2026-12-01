@@ -10,7 +10,7 @@ import { STRATEGY_TYPES } from "../../../lib/product/strategy-types.ts";
 import { BOTS_WORDS } from "./bots-words.ts";
 
 /**
- * SOL-C15 «Боти й плани — обіцянка дорівнює функції» (the UX audit of 21.10, UX-700 … UX-716): «Боти» say what a
+ * «Боти й плани — обіцянка дорівнює функції»: «Боти» say what a
  * recurring buy does — it reminds, and only the person's signature buys; one way to «Обрати токен»; a plan's one home
  * is «Боти»; a guest's last step is one button; the name is the menu's.
  */
@@ -18,7 +18,7 @@ import { BOTS_WORDS } from "./bots-words.ts";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const BOTH = (word) => [word.en, word.uk];
 
-test("UX-700: no word on «Боти» says a rule buys by itself — it reminds, the person signs", () => {
+test("no word on «Боти» says a rule buys by itself — it reminds, the person signs", () => {
   const all = [...Object.values(BOTS_WORDS), INVEST_WORDS.noRulesYet, INVEST_WORDS.autoinvestPromise].flatMap(BOTH);
   for (const line of all) {
     assert.doesNotMatch(line, /^Buys a token|^Купує токен|A rule buys|Правило купує/u, line);
@@ -33,7 +33,7 @@ test("UX-700: no word on «Боти» says a rule buys by itself — it reminds,
   const view = read("./bots-view.tsx");
   assert.match(view, /function RemindersWhere/);
   assert.match(view, /href="\/app\/settings#account"/);
-  /* UX-716: an example says it is one. */
+  /* An example says it is one. */
   for (const key of ["recurringExample", "planExample", "gridExample"]) {
     assert.match(BOTS_WORDS[key].en, /^e\.g\. /u, key);
     assert.match(BOTS_WORDS[key].uk, /^Напр\. /u, key);
@@ -55,7 +55,7 @@ test("the name is the menu's: «Боти», never «Автоінвест», on t
   assert.doesNotMatch(site, /href: "\/app\/autoinvest"/);
 });
 
-test("UX-701: one way to «Обрати токен» — «Боти» and «Каталог» open the same picker, then the rule's own sheet", () => {
+test("one way to «Обрати токен» — «Боти» and «Каталог» open the same picker, then the rule's own sheet", () => {
   const view = read("./bots-view.tsx");
   const catalog = read("./catalog/page.tsx");
   const start = read("./recurring-start.tsx");
@@ -65,7 +65,7 @@ test("UX-701: one way to «Обрати токен» — «Боти» and «Ка
   assert.match(catalog, /type\.id === "dca" \? \(\s*<RecurringStart/);
   assert.match(start, /<RuleTokenPicker/);
   assert.match(start, /<AutoinvestSheet/);
-  assert.match(start, /openSolanaConnection\(\)/, "a guest connects through the header's own panel (B14)");
+  assert.match(start, /openSolanaConnection\(\)/, "a guest connects through the header's own panel");
   /* «Додати правило» with a wallet opens the same picker. */
   const block = read("../invest/autoinvest-block.tsx");
   assert.match(block, /<RuleTokenPicker/);
@@ -80,7 +80,7 @@ test("UX-701: one way to «Обрати токен» — «Боти» and «Ка
   assert.equal(INVEST_WORDS.pickTokenFromMarkets, undefined);
 });
 
-test("UX-709 and UX-715: a wallet not yet confirmed reads one sentence and one button; no catalogue card glows at rest", () => {
+test("a wallet not yet confirmed reads one sentence and one button; no catalogue card glows at rest", () => {
   const view = read("./bots-view.tsx");
   assert.match(view, /data-bots-confirm/);
   assert.equal((view.match(/proof\.prove\(\)/g) ?? []).length, 1);
@@ -88,7 +88,7 @@ test("UX-709 and UX-715: a wallet not yet confirmed reads one sentence and one b
   assert.doesNotMatch(read("./catalog/page.tsx"), /rw-btn--primary/);
 });
 
-test("UX-702: the builder's last step for a guest is the one button, and what was written is kept", () => {
+test("the builder's last step for a guest is the one button, and what was written is kept", () => {
   const builder = read("../strategies/plans/plan-builder.tsx");
   assert.match(builder, /data-save-guest>\s*<p className=\{styles\.muted\}>\{word\("connectToSave"\)\}<\/p>\s*<ConnectWalletButton \/>/);
   assert.match(builder, /keepDraft\(assetMint, draft, address === null\)/);

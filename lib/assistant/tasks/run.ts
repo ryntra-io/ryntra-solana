@@ -1,5 +1,5 @@
 /**
- * The pass of «Доручення» (AI-19) — run by the server on a cron, whether or
+ * The pass of «Доручення» — run by the server on a cron, whether or
  * not the person's computer is on.
  *
  * For each task whose slot has come:

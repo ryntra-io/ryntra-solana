@@ -33,6 +33,6 @@ export async function POST(request: Request, context: { params: Promise<{ mint: 
   const timings: StepTiming[] = [];
   const built = await buildLaunchTrade(deps, mint, read.body, timings).catch(() => ({ ok: false as const, code: "UNAVAILABLE" as const, message: "The network could not be read now; nothing was sent. Try again." }));
   if (!built.ok) return apiFailure(built.code, built.message);
-  /* SOL-P1: each read of the build, timed — names only. */
+  /* Each read of the build, timed — names only. */
   return apiJson(built.build satisfies LaunchTradeBuildResponse, 200, { "server-timing": serverTimingOf(timings, [{ name: "total", ms: performance.now() - started }]) });
 }

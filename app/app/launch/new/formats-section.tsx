@@ -27,14 +27,14 @@ import { launchWords, type LaunchWordKey } from "../launch-words";
 import styles from "../launch.module.css";
 
 /**
- * «Розширені параметри» (SOL-L5) — the formats of Лаунч 2 inside the form, never a page of their own: the community token
+ * «Розширені параметри» — the formats of Лаунч 2 inside the form, never a page of their own: the community token
  * «Спільнота» pairs against, «Розширений» — the creator's own numbers within the operator's bounds —, and Launch Boost, a
  * bonus for buyers from the creator's own money whose rules buyers read before a purchase. Each part is drawn only
  * where this network offers it; where it does not, the line says so. The server checks every number again.
  */
 
 /**
- * «Розширений» as typed: numbers as the person writes them. `transferFee` — «Комісія за переказ» (SOL-L10) in per cent as
+ * «Розширений» as typed: numbers as the person writes them. `transferFee` — «Комісія за переказ» in per cent as
  * typed, used only while `transferFeeOn`.
  */
 export type AdvancedDraft = Readonly<{ supply: number; startCap: string; dexCap: string; share: string; sniper: SniperStrength; poolStart: string; poolEnd: string; transferFeeOn: boolean; transferFee: string }>;
@@ -122,7 +122,7 @@ export function boostRulesOfDraft(draft: BoostDraft, pairDecimals: number, nowSe
 }
 
 /**
- * The field a problem of the choice marks. Partial on purpose: the pair currency a choice may name (SOL-L11) is not a
+ * The field a problem of the choice marks. Partial on purpose: the pair currency a choice may name is not a
  * field of this form — the register's pairs are offered through the API, and this form never names one — so such a
  * problem marks nothing here.
  */
@@ -188,7 +188,7 @@ export function FormatsSection({
   const problems = advancedOn && advancedBounds ? advancedProblems(choice, advancedBounds) : [];
   const badFields = new Set(problems.map((problem) => ADVANCED_PROBLEM_FIELD[problem]).filter((field) => field !== undefined));
   const prices = advancedPrices(choice);
-  /* The share typed is of what is left after Meteora's part; the line under it says the same share as the review does — of every fee (UX-401). */
+  /* The share typed is of what is left after Meteora's part; the line under it says the same share as the review does — of every fee. */
   const split = advancedOn && !badFields.has("share") && Number.isFinite(choice.creatorTradingFeePct) ? advancedSplit(choice.creatorTradingFeePct) : null;
   const unusual = advancedOn && problems.length === 0 ? unusualTokenomics(choice) : [];
   const rules = boostOn ? boostRulesOfDraft(boost, pair.decimals, Math.floor(Date.now() / 1000) + 60) : null;
@@ -372,7 +372,7 @@ export function advancedSplit(creatorTradingFeePct: number) {
 const EXAMPLE_SHARE = 1_000n;
 
 /**
- * «Комісія за переказ» (SOL-L10) — a format of its own beside «Розширений», on that config only: the rate, what one
+ * «Комісія за переказ» — a format of its own beside «Розширений», on that config only: the rate, what one
  * transfer leaves, and what the move to the DEX does to it. Drawn only where the network offers it (its flag open on
  * SDK 2.0.0); the server checks the rate again and builds nothing outside Ryntra's rule.
  */

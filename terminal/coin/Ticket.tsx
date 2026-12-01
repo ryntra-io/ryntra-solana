@@ -168,6 +168,7 @@ function Fields({
   const t = useWords(TRADE);
   const w = useWords(TICKET);
   const x = useWords(BUY_TICKET);
+  const lang = useLang();
   // The person's own sale shares (kept by the trade card's settings) and quick sums (this ticket's): a change redraws.
   useTradePrefs((st) => st.prefs.sells);
   const kept = useTicketExtras((st) => st.kept);
@@ -321,9 +322,9 @@ function Fields({
             <div className={s.anchor} ref={payBox}>
               <AmountField
                 label={side === 'buy' ? t.youPay : t.youSell}
-                aside={balance && choice.spendDecimals !== null ? w.balance(digits(formatUnits(balance.spendableRaw, choice.spendDecimals, 'down'))) : undefined}
-                value={fieldText(typed)}
-                onChange={(text) => setTyped(fieldValue(text))}
+                aside={balance && choice.spendDecimals !== null ? w.balance(digits(formatUnits(balance.spendableRaw, choice.spendDecimals, 'down'), lang)) : undefined}
+                value={fieldText(typed, lang)}
+                onChange={(text) => setTyped(fieldValue(text, lang))}
                 asset={asset}
                 onAsset={side === 'buy' && idle ? () => setMenu((was) => !was) : undefined}
                 assetLabel={t.payAnother}
@@ -339,7 +340,7 @@ function Fields({
               {quickBuy && sums ? (
                 <div className={s.quickRow}>
                   <fieldset className={cx(s.group, s.shares)} disabled={!typable}>
-                    <Shares label={w.quick(asset.symbol)} options={sums.map((sum) => ({ id: sum, label: quickPay === 'usd' ?`$${digits(sum)}` : `${digits(sum)} ${asset.symbol}` }))} value={sums.find((sum) => sum === typed) ?? null} onPick={(sum) => setTyped(sum)} />
+                    <Shares label={w.quick(asset.symbol)} options={sums.map((sum) => ({ id: sum, label: quickPay === 'usd' ? `$${digits(sum, lang)}` : `${digits(sum, lang)} ${asset.symbol}` }))} value={sums.find((sum) => sum === typed) ?? null} onPick={(sum) => setTyped(sum)} />
                   </fieldset>
                   {editButton}
                 </div>
@@ -642,6 +643,7 @@ function MarketPart({
   const t = useWords(TRADE);
   const w = useWords(TICKET);
   const x = useWords(BUY_TICKET);
+  const lang = useLang();
   const fw = useWords(FEE);
   const stand = useCoinStand(tower.mint, usd, desk);
   const side = useTrade((st) => st.side);
@@ -739,7 +741,7 @@ function MarketPart({
               {choice.problem || (!figures && (failed || !choice.amountRaw)) ? (
                 <Figure value="—" size="m" />
               ) : figures ? (
-                <Figure value={digits(figures.get)} unit={side === 'buy' ? getUnit : undefined} size="m" />
+                <Figure value={digits(figures.get, lang)} unit={side === 'buy' ? getUnit : undefined} size="m" />
               ) : (
                 <span className={s.shimmer} role="status" aria-label={t.gettingPrice} />
               )}
@@ -773,7 +775,7 @@ function MarketPart({
               {figures.fee ? fw.ryntra(figures.fee) : fw.none}
               {off ? <span className={s.off}>{off}</span> : null}
               <span aria-hidden="true">·</span>
-              {figures.slippage ? x.slippageLine(digits(figures.slippage)) : x.slippageAuto}
+              {figures.slippage ? x.slippageLine(digits(figures.slippage, lang)) : x.slippageAuto}
             </span>
             <ExplainButton label={t.tradeDetails} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />
           </>
@@ -785,19 +787,19 @@ function MarketPart({
         <p className={s.exact} aria-live="polite">
           {figures && shown ? (
             <>
-              <span>{w.atLeast(digits(figures.minimum), getUnit)}</span>
-              <span data-level={figures.impactLevel}>{w.impact(digits(figures.impact))}</span>
+              <span>{w.atLeast(digits(figures.minimum, lang), getUnit)}</span>
+              <span data-level={figures.impactLevel}>{w.impact(digits(figures.impact, lang))}</span>
             </>
           ) : null}
         </p>
       ) : null}
       {details && figures && !choice.problem ? (
         <ExplainBox id={detailsId}>
-          <Details figures={figures} off={off} review={shown} quoteAt={quote.status === 'ready' ? quote.at : null} getUnit={getUnit} />
+          <Details figures={figures} off={off} review={shown} quoteAt={quote.status === 'ready' ? quote.at : null} getUnit={getUnit} checking={phase === 'preparing' && !shown} />
           <span className={s.rule} aria-hidden="true" />
           <Rows
             rows={[
-              [x.rowSlippage, figures.slippage ? x.slippageIs(digits(figures.slippage)) : x.slippageAutoIs],
+              [x.rowSlippage, figures.slippage ? x.slippageIs(digits(figures.slippage, lang)) : x.slippageAutoIs],
               [x.rowMinimum, x.minimumIs],
               [x.rowFrontRun, x.frontRunIs],
               [x.rowIfMissed, x.ifMissedIs],
@@ -852,8 +854,12 @@ function PaidMenu({ tower, choice, label, onClose }: { tower: TowerRef; choice: 
   );
 }
 
-/** The breakdown behind «i»: the fee, the route, the least you get, the impact and — once the order is exact — the rest. */
-export function Details({ figures, off, review, quoteAt, getUnit }: { figures: Figures; off: string | null; review: Review | null; quoteAt: number | null; getUnit: string }) {
+/**
+ * The breakdown behind «i»: the fee, the route, the least you get, the impact and — once the order is exact — the rest.
+ * `checking`: the exact order, and the risk check over it, is on its way while the price already stands — the
+ * check's row says so, and the verdict takes its place when the order lands; no wallet opens before it.
+ */
+export function Details({ figures, off, review, quoteAt, getUnit, checking = false }: { figures: Figures; off: string | null; review: Review | null; quoteAt: number | null; getUnit: string; checking?: boolean }) {
   const t = useWords(TRADE);
   const w = useWords(TICKET);
   const risk = review?.order.risk.verdict;
@@ -870,6 +876,8 @@ export function Details({ figures, off, review, quoteAt, getUnit }: { figures: F
     if (figures.networkSol) rows.push([t.networkFee, `${digits(figures.networkSol)} SOL`]);
     if (figures.depositSol) rows.push([t.newTokenAccount, `${digits(figures.depositSol)} SOL${t.once}`]);
     if (risk) rows.push([t.riskCheck, riskWords(risk, t)]);
+  } else if (checking) {
+    rows.push([t.riskCheck, w.riskChecking]);
   }
   rows.push([t.price, quoteAt ? w.priceFrom(dateText(quoteAt, { hour: '2-digit', minute: '2-digit', second: '2-digit' })) : 'Jupiter']);
   return <Rows rows={rows} />;

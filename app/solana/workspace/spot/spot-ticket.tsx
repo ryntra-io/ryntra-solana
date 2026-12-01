@@ -67,7 +67,7 @@ import limitStyles from "./limit-ticket.module.css";
 import styles from "./spot.module.css";
 
 /* Quotes a dollar is one of: the ticket's price in them is the strip's dollar price, so the ticket's head prints none of
-   its own (UX-254); in SOL it is a price of its own unit and stays. */
+   its own; in SOL it is a price of its own unit and stays. */
 const USD_QUOTES: ReadonlySet<string> = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
 
 function holdingOf(holdings: HoldingsState, mint: string): SpotHolding | null {
@@ -122,7 +122,7 @@ type LimitPhase =
   | Readonly<{ kind: "PLACED"; review: LimitReview; signature: string; settled: boolean; reviewed: TicketReviewed; at: number }>;
 
 /**
- * Spot's ticket — «Купити / Продати» of the core (B16 on SOL-T1): the one ticket of Ryntra, market and limit, the
+ * Spot's ticket — «Купити / Продати» of the core: the one ticket of Ryntra, market and limit, the
  * amount in the token or in dollars, the person's quick sums, the share of what is available, the price, the impact,
  * every cost and the least that arrives before the signature, then the core's Review and receipt.
  *
@@ -179,16 +179,16 @@ export function SpotTicket({
   ruleBinding?: RuleBinding | null;
   onRuleBuy?: (binding: RuleBinding) => void;
   onLeaveRule?: () => void;
-  /** B16: the phone's pinned «Купити | Продати» opens the ticket on that side — the side's own press, by its rules. */
+  /** The phone's pinned «Купити | Продати» opens the ticket on that side — the side's own press, by its rules. */
   sideRequest?: Readonly<{ side: SpotSide; at: number }> | null;
-  /** B14: the phone's sheet closes before the header's wallet panel opens, so the panel is not hidden under it. */
+  /** The phone's sheet closes before the header's wallet panel opens, so the panel is not hidden under it. */
   onBeforeConnect?: () => void;
   /** When the page last read the market's price (its read, not the provider's stamp): the reference's age. */
   priceObservedAt?: string | null;
   /** The server says the price it answered with is stale: an exit plan does not move on it. */
   priceStale?: boolean;
   /** The wallet's history of swaps and its limit orders, as the page read them: what they say of a signature the
-      ticket could not call final (UX-256, `knownOutcome`). */
+      ticket could not call final (`knownOutcome`). */
   history?: readonly Readonly<{ signature?: string | null; outcome: string }>[] | null;
   orders?: readonly Readonly<{ placeSignature: string | null; state: string }>[] | null;
 }) {
@@ -447,7 +447,7 @@ export function SpotTicket({
       void rulesRead.reload();
     },
     onRefresh,
-    /* SOL-R2: a level's sale, signed — the level waits for the chain's answer before the bytes are sent, so no tab offers
+    /* A level's sale, signed — the level waits for the chain's answer before the bytes are sent, so no tab offers
        it again meanwhile. Only a sale of exactly the level's raw units is tied to it. */
     onSigned: (signed) => {
       const intent = exitIntent;
@@ -558,7 +558,7 @@ export function SpotTicket({
   const signLimitOrder = useCallback(
     async (review: LimitReview, at: number, reviewed: TicketReviewed) => {
       if (!connection) return;
-      /* AG-1: the Review has no clock of its own, but its bytes live ~30 s (`lib/solana/blockhash-life.ts`). Read for
+      /* The Review has no clock of its own, but its bytes live ~30 s (`lib/solana/blockhash-life.ts`). Read for
          longer, it is built again here and the person signs the fresh one — never bytes the network would refuse. */
       if (!mayOpenWallet({ receivedAtMs: at, signableMs: signableMsOfReview(review) })) {
         await reviewLimitOrder(true);
@@ -775,7 +775,7 @@ export function SpotTicket({
   /* A Pulse card's quick sum is this ticket's own tap, once: the sum goes in as dollars and the exact Review opens on it
      as soon as the ticket can judge it — the wallet read, the amount valid, the balance enough. The tap never signs; a
      ticket that could not judge it within ten seconds leaves the sum in the field and the Review to the person. */
-  /* SOL-R2: the same one tap from «Швидка торгівля» beside the ticket — a quick sum, a share of the position, or the
+  /* The same one tap from «Швидка торгівля» beside the ticket — a quick sum, a share of the position, or the
      sale of an exit plan's level — sets the market order and opens its exact Review the same way. A tap is never a
      signature, and the Review is for exactly the amount the tap set: anything that changes it lets the tap go. */
   const carriedQuick = useRef(initialQuick);
@@ -846,7 +846,7 @@ export function SpotTicket({
         ? limitPhase.kind === "PLACED" && !limitPhase.settled ? limitPhase.signature : null
         : phase === "SETTLED" && result?.state === "unknown" ? (signature ?? null) : null;
 
-  /* SOL-C12, UX-256 (the core's rule C-07): while the outcome is unknown nothing invites a second order — the
+  /* While the outcome is unknown nothing invites a second order — the
      transaction and a read again stand there; «Trade again» once the wallet's history or orders name the signature. The
      page reads them again on its own every fifteen seconds until then. */
   const unsettledKnown = knownOutcome({ signature: unsettledTx, limit, history, orders });
@@ -877,7 +877,7 @@ export function SpotTicket({
 
   const [quickSums] = useQuickBuySums();
 
-  /* ----------------------------------------------------------------- «Швидка торгівля» and the exit plan (SOL-R2) */
+  /* ----------------------------------------------------------------- «Швидка торгівля» and the exit plan */
 
   /* On a token — not SOL itself (its sale keeps the network fee back), not a company's stock, not under a plan or a
      rule's reminder: quick sums, quick shares and the exit plan, each one tap to this ticket's exact Review. The plan
@@ -1108,7 +1108,7 @@ export function SpotTicket({
         </div>
       ) : null}
 
-      {/* The token's risk in one line by «Купити» (UX-156): the facts, no verdict; not on a result. */}
+      {/* The token's risk in one line by «Купити»: the facts, no verdict; not on a result. */}
       {stage !== "result" ? <RiskLine market={market} lang={lang} /> : null}
 
       {position && stage === "form" && !recurring ? (
@@ -1155,7 +1155,7 @@ export function SpotTicket({
         /* «Регулярно»: the rule that reminds of the purchase, on every token — written here, managed here. */
         <div className={styles.recurringPanel} data-recurring>
           {!connection ? (
-            /* The guest's one button first, the line about the rule small under it (B14). */
+            /* The guest's one button first, the line about the rule small under it. */
             <div className={styles.recurringGuest}>
               <ConnectWalletButton block before={onBeforeConnect} />
               <p>{text("A rule reminds you on its day — you sign every purchase. Your money stays in your wallet.")}</p>
@@ -1327,7 +1327,7 @@ export function SpotTicket({
             </div>
           ) : null}
 
-          {/* A token its issuer set a swap deadline for: the date in red right over «Купити | Продати», before any sum (UX-504). */}
+          {/* A token its issuer set a swap deadline for: the date in red right over «Купити | Продати», before any sum. */}
           <SwapDeadline mint={baseMint} lang={lang} />
 
           {ticketMarket ? (
@@ -1359,7 +1359,7 @@ export function SpotTicket({
                 onDraftChange={onDraftChangeAllowed ? changeDraft : undefined}
                 onRetryQuote={quoteFailureRetryable === false ? undefined : ticket.refreshQuote}
                 onConnect={() => reachAfter(onBeforeConnect, reach)}
-                /* A phone with no wallet: the ticket's action is «Відкрити в Phantom», the one way on there (B14). */
+                /* A phone with no wallet: the ticket's action is «Відкрити в Phantom», the one way on there. */
                 action={!connection && openInWallet && stage === "form" ? <ConnectWalletButton block before={onBeforeConnect} /> : undefined}
                 onReview={boundWait ? undefined : onReview}
                 onCancel={limit ? () => setLimitPhase({ kind: "EDIT" }) : () => void ticket.cancelReview()}
@@ -1460,7 +1460,7 @@ export function SpotTicket({
           ) : null}
           {/* An answer the core cannot call final (a limit the chain has not confirmed, a settled trade it could not
               classify) leaves its own ticket without «again»: the transaction and a read again stand here, and a new
-              start only once the wallet's history or its orders say what happened (UX-256). */}
+              start only once the wallet's history or its orders say what happened. */}
           {unsettledTx ? (
             <div data-ticket-unsettled data-known={unsettledKnown ?? undefined}>
               <p className={styles.note} role="status">

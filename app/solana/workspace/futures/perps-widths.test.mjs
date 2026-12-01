@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/solana/workspace/futures/perps-widths.test.mjs
 //
-// PERP-6 — Perps' Simple and Pro, layouts, settings and widths: each width's «Стандарт» and its own page, the move of
+// Perps' Simple and Pro, layouts, settings and widths: each width's «Стандарт» and its own page, the move of
 // a layout kept under `solana/perps.v2`, the settings with no way to turn a warning off, the positions as cards where
 // a table would not stand whole, and the order on a phone's own screen.
 import assert from "node:assert/strict";
@@ -43,7 +43,6 @@ test("each width keeps its own layout (spec §14) under a new key; the desk's is
 });
 
 test("each width's «Стандарт»: under 1200 px the book is the chart's tab and the ticket keeps its column; a tablet's ticket the whole height", () => {
-  /* The desk as PERP-2 laid it out: the book beside the chart. */
   assert.deepEqual(views(perpsStandardDock().grid.root), [["chart"], ["book"], ["positions", "orders", "trades", "funding", "history"], ["ticket"], ["account"]]);
   /* Narrow: the book a tab beside the chart, the account under the ticket. */
   const narrow = perpsNarrowDock();

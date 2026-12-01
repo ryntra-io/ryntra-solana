@@ -25,7 +25,7 @@ export function replayBenefitJobs(store: GuardStore, args: Readonly<{ wallet?: s
     if (job.kind === "CROSS_SWAP") return refreshCrossSwapBenefits(store, job.operationId, { now, settledAt: job.settledAt, env: args.env });
     if (job.kind === "REWARDS") {
       const result = await recordOperationRewards(store, { fee: job.fee, trader: job.wallet, settledAt: job.settledAt,
-        providerUsd: job.providerUsd, price: job.price, now, env: args.env, jobReplay: true });
+        providerUsd: job.providerUsd, price: job.price ?? undefined, now, env: args.env, jobReplay: true });
       return result.state === "RECORDED" ? result.pending !== true : result.retryable === false;
     }
     const latest = SolanaWalletActionSchema.safeParse(await store.collection("solanaWalletActions").get(solanaWalletActionKey({ network: job.action.network, wallet: job.wallet, actionId: job.action.actionId })));

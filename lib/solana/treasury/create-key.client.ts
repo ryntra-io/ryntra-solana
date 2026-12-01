@@ -1,5 +1,5 @@
 /**
- * A new treasury's one-time seed key, made in the person's browser and nowhere else (SOL-4).
+ * A new treasury's one-time seed key, made in the person's browser and nowhere else.
  *
  * Squads derives a new multisig's address from a `createKey` that must sign its creation. It controls nothing: it
  * seeds an address once and is never used again. Signed by a server before the wallet, it put another key's signature

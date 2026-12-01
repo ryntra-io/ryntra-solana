@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * «Перевірено Seeker» for the signed-in wallet (SKR-3).
+ * «Перевірено Seeker» for the signed-in wallet.
  *
  * The server decides: `GET /api/v1/auth/seeker` reads the Seeker Genesis Token
  * of the wallet this session proved by signature — the browser names no

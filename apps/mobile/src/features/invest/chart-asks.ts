@@ -1,9 +1,7 @@
 import { ApiError } from '../../lib/api.ts'
 
 /**
- * How the page's chart asks the candles route (ST-5 r10: SGOVx's line said «Графік зараз не відповідає» when the asset
- * simply has no chart — the route answers 404 `CANDLES_THIN` for every timeframe, and four or five asks at once met the
- * server's limiter, whose 429 read as «busy»). Three answers, three meanings: a 404 or `CANDLES_THIN` is no chart for
+ * How the page's chart asks the candles route. Three answers, three meanings: a 404 or `CANDLES_THIN` is no chart for
  * that range — the asset's own answer, never asked again; a 429 is a quiet wait for the window the server names (else
  * five seconds) and then one ask — never «не відповідає»; anything else is the route not answering. The other ranges
  * are asked one at a time, each only once the one before it is known empty — never in a burst.

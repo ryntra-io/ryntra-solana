@@ -3,7 +3,7 @@
  * some into savings, trade BONK with some, some into pools» becomes four parts:
  *
  * - `trade` — SOL the agent trades by itself, the mandate with a strategy.
- *   (decision 108) the whole share is its budget, with no ceiling of Ryntra's: a day's spend over a month at the default
+ *    the whole share is its budget, with no ceiling of Ryntra's: a day's spend over a month at the default
  *   trade, the agent's network fees inside the share (`../mandate/budget.ts` `budgetWithin`). The signed policy holds
  *   the caps the person signs.
  * - `save` — the dollar savings: USDC (first) and SOL into Jupiter Lend, a position of her own wallet.

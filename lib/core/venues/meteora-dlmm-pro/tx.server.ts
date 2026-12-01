@@ -5,8 +5,7 @@
  * this venue goes through `seal`:
  *
  * - the compute-unit limit is put first (and a price, when the caller names one). The limit is the venue's own ceiling
- *   for the action (`DLMM_PRO_UNITS`, measured in the rehearsal of 14.11 — `docs/research/meteora-dlmm-pro-2026-11-14/
- *   results/REHEARSAL.md` — with room on top), or the caller's own number;
+ *   for the action, or the caller's own number;
  * - the message is version 0, compiled against whatever lookup tables the caller passes (none is needed for one
  *   action; a transaction of several steps may want one);
  * - **the wallet is the fee payer, and no key of Ryntra's signs.** The only other signer a build may name is a fresh

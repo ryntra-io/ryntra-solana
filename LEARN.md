@@ -5,8 +5,9 @@ what is coming, and — under each — the code that does it. Every picture is a
 connected.
 
 **Screens:** [Your agent](#your-agent) · [Market](#market) · [Spot](#spot) · [Swap and Bridge](#swap-and-bridge) ·
-[Earn](#earn) · [Bots](#bots) · [Launch](#launch) · [Portfolio](#portfolio) · [Money and Rewards](#money-and-rewards) ·
-[On your phone](#on-your-phone) · [Under the hood](#under-the-hood) · [Honest notes](#honest-notes)
+[Futures](#futures) · [Earn](#earn) · [Bots](#bots) · [Launch](#launch) · [Portfolio](#portfolio) ·
+[Money and Rewards](#money-and-rewards) · [Private](#private) · [On your phone](#on-your-phone) ·
+[Under the hood](#under-the-hood) · [Honest notes](#honest-notes)
 
 ## Your agent
 
@@ -86,15 +87,29 @@ ticket offers to earn on the coin where it has a pool.
 
 ![Swap: you pay, you get, the rate and the fee before you sign](public/showcase/screen-swap.jpg)
 
-**Swap** — any coin for any coin on Solana, routed through Jupiter, the rate and the fee shown before you sign.
+**Swap** — any coin for any coin on Solana, routed through DFlow (primary) and Jupiter (with Solana v1 transaction support), the rate and the fee shown before you sign.
 **Bridge** — dollars and coins between Solana and other chains through Relay, from the same Trade group.
 
 <details>
 <summary><b>In the code</b></summary>
 
 - The screens: [`terminal/swap/`](terminal/swap) — `SwapScreen.tsx`, `BridgeScreen.tsx`
-- Jupiter: [`lib/core/venues/jupiter.ts`](lib/core/venues/jupiter.ts), [`city/lib/trade/`](city/lib/trade)
+- DFlow and Jupiter: [`lib/solana/dflow.ts`](lib/solana/dflow.ts), [`lib/core/venues/jupiter.ts`](lib/core/venues/jupiter.ts), [`city/lib/trade/`](city/lib/trade)
 - Relay: [`city/lib/money/bridge.ts`](city/lib/money/bridge.ts), [`app/api/swap/bridge/`](app/api/swap/bridge)
+
+</details>
+
+## Futures
+
+![Futures on ryntra.io: SOL-PERP on Phoenix with live candlestick chart, order book, funding rate, up to 25x leverage, TP/SL and Guard stops](public/showcase/screen-futures.jpg)
+
+**Futures** — perpetual contracts on **Phoenix** on Solana mainnet: live candlestick chart, on-chain order book, funding rate, up to 25× leverage, market and limit orders, **TP / SL**, and **Guard** stops with an optional browser-held WebCrypto delegate for fast execution without custody.
+
+<details>
+<summary><b>In the code</b></summary>
+
+- The screen: [`terminal/futures/`](terminal/futures)
+- Phoenix engine, orders, collateral and delegate: [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
 
 </details>
 
@@ -102,11 +117,9 @@ ticket offers to earn on the coin where it has a pool.
 
 ![Earn across the whole width: pools with volume and fees, DLMM Pro, staking, lending, and a pool's ticket](public/showcase/screen-earn.jpg)
 
-Put SOL or dollars to work in one signature: **Meteora pools** (DLMM, DAMM v2 and DLMM Pro), **staked SOL**, or
+Put SOL or dollars to work in one signature: **Meteora pools** (DLMM Pro — up to 250 indexed pools — DLMM and DAMM v2), **36 staked SOL LSTs**, or
 **lending** on Jupiter Lend. In a pool you pick a goal — Even, Near the price, Catch moves, and on DLMM Pro Meteora's Wave — and a width; the engine
-builds the shape (Spot, Curve or Bid-Ask) and the bins, and the position stays in your wallet. On a DLMM Pro pool you
-can pay with SOL alone: the part the shape needs of the other coin is swapped in the same pool, and the position opens
-in the same approval.
+builds the shape (Spot, Curve or Bid-Ask) and the bins, and the position stays in your wallet. Single-coin deposits (including Token-2022 DLMM Zap), **Zap Out** to one coin and one-click **Reposition** run in the same approval flow.
 
 On a DLMM Pro pool you can also paint the shape yourself — 32 columns, 16 each side of the price, starting from a ready
 shape — and save it as yours.
@@ -169,7 +182,7 @@ it cost with the network's fees. The money from every sale lands in your wallet.
 
 ![Launch: a name, a ticker and a picture; Quick start on a curve or Straight to a pool](public/showcase/screen-launch.jpg)
 
-Name, ticker, picture, one signature. Two ways to start:
+Describe your idea in one sentence — the AI drafts the name, ticker and artwork — or enter them yourself, one signature. Two ways to start:
 
 - **Quick start** — trades from the first second: the coin starts on a Meteora Dynamic Bonding Curve with a fee against snipers, and at about $75K it moves
   into a Meteora DAMM v2 pool by itself, its liquidity locked for ever.
@@ -271,8 +284,9 @@ yours stops it.
 
 ## Honest notes
 
-- Coming: the Scout trading with real money; futures on Phoenix in the terminal.
-- Private: a coin on Token-2022 cannot go into the private balance yet, and the network fee of a private action is
+- Coming: the Scout trading with real money; Predictions with real money.
+- Private: Token-2022 coins and tokenized stocks cannot enter the private balance yet, and the network fee of a private action is
   paid from your own wallet.
 - Nothing here promises a profit. Fees, the minimum and the risk are shown before every signature; most new coins lose
   value.
+- See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full signing boundary and verified on-chain program IDs, and **[ryntra.io/docs](https://ryntra.io/docs)** for the full product documentation.

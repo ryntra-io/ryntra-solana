@@ -145,10 +145,10 @@ async function readFresh(deps: Omit<LaunchDeps, "poolPayer"> & Readonly<{ poolPa
     receipt,
     receiptProblems: problems,
     shareLink: launchShareLink(deps.origin, record),
-    /* «Розширений»: its own numbers and why its tokenomics are unusual; «Спільнота»: its community token (SOL-L5). */
+    /* «Розширений»: its own numbers and why its tokenomics are unusual; «Спільнота»: its community token. */
     ...(record.advanced ? { advanced: { terms: { ...record.advanced, graduationFee: { ...record.advanced.graduationFee } }, unusual: [...unusualTokenomics(record.advanced)] } } : {}),
     ...(record.preset === "community" ? pairOf(deps, record) : {}),
-    /* SOL-L12: the pair currency's watch — a change its issuer made is said on the market's page; not read, said as nothing. */
+    /* The pair currency's watch — a change its issuer made is said on the market's page; not read, said as nothing. */
     pairWatch: pairWatchView(await readQuoteWatch(deps.store, deps.network.cluster, record.pairMint).catch(() => null)),
     storage,
     conviction: conviction ? { ...conviction, schedule: { ...conviction.schedule } } : null,
@@ -157,7 +157,7 @@ async function readFresh(deps: Omit<LaunchDeps, "poolPayer"> & Readonly<{ poolPa
 }
 
 /**
- * Where the token's metadata and picture are kept (SOL-L3): Ryntra's copy by the sha256 the mint names, the same bytes'
+ * Where the token's metadata and picture are kept: Ryntra's copy by the sha256 the mint names, the same bytes'
  * IPFS address, and the IPFS copy once the operator's provider pinned it. A store not read leaves the field out.
  */
 /** «Спільнота»'s pair as the token's read names it; nothing where the network no longer offers that community. */

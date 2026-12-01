@@ -1,5 +1,5 @@
 /**
- * The words of the capability and authority matrix (EXE-1; spec §13.4, §5.3, §6.1): the seven honest states, the
+ * The words of the capability and authority matrix: the seven honest states, the
  * four levels of enforcement and the three modes of execution — said to a person, in Ukrainian and English. A state
  * is always a word beside its chip, never a colour alone (spec §13.3).
  *

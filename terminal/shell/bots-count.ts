@@ -4,7 +4,7 @@ import { MANDATE_NET } from '../../city/lib/bots/mandate.ts';
 import { useWallet } from '../../city/lib/trade/wallet.ts';
 
 /**
- * How many of the person's bots work now, for the number beside «Bots» (decision 109, p. 2): the engine's one answer
+ * How many of the person's bots work now, for the number beside «Bots»: the engine's one answer
  * about the wallet's agents (`POST /api/bots/agents`, `city/lib/bots/agents.ts`) — the one the Agents screen and the
  * Portfolio already read, asked once a wallet and kept fresh by that store (a second ask within 20 s is the first's).
  * The traders that buy on a budget, the money autopilot and the pool keepers are all rules a person set: bots. Without

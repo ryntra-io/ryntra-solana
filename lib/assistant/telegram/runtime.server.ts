@@ -1,5 +1,5 @@
 /**
- * The production side of the assistant in Telegram (AI-07): the bot's own
+ * The production side of the assistant in Telegram: the bot's own
  * Telegram client, the accounts store's projection for the account's
  * wallets, the web's agent dependencies for the wallet, the transcriber.
  * Server only.

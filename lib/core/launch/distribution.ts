@@ -189,7 +189,8 @@ export function protocolFor(
   const open = OPEN_COMMUNITY.includes(scenario);
   if (open && (needs.expiry || needs.kyc)) {
     const why: ProtocolReason = needs.expiry ? "EXPIRY_NEEDS_STREAMFLOW" : "KYC_NEEDS_STREAMFLOW";
-    const allowed = env[STREAMFLOW_GATE_KEY] === "open" && STREAMFLOW_MISSING.length === 0;
+    /* The variable is the emergency stop (`closed`); what holds Streamflow back is what is still missing. */
+    const allowed = (env[STREAMFLOW_GATE_KEY] ?? "").trim().toLowerCase() !== "closed" && STREAMFLOW_MISSING.length === 0;
     return Object.freeze({ protocol: "streamflow", why, open: allowed, missing: allowed ? Object.freeze([]) : STREAMFLOW_MISSING });
   }
   const why: ProtocolReason = open ? "OPEN_LIST_IS_MET_LOCK" : scenario === "teamVesting" || scenario === "investorVesting" ? "VESTING_IS_MET_LOCK" : "KNOWN_LIST_IS_MET_LOCK";

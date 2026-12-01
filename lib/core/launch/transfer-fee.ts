@@ -43,9 +43,12 @@ export const TRANSFER_FEE_MODE = "REVOKE_ZERO_FEE" as const;
 /** Who collects what is withheld. */
 export const TRANSFER_FEE_WITHHELD_BY = "CREATOR" as const;
 
-/** Whether the format is offered on this deployment: the flag open and the venue on SDK 2.0.0. */
+/**
+ * Whether the format is offered on this deployment: the venue on SDK 2.0.0 (1.5.13 builds no transfer-fee config),
+ * unless the deployment says `closed`.
+ */
 export function transferFeeOffered(env: Readonly<Record<string, string | undefined>>, sdk: string): boolean {
-  return (env[TRANSFER_FEE_FLAG] ?? "").trim() === "open" && sdk === "2.0.0";
+  return (env[TRANSFER_FEE_FLAG] ?? "").trim().toLowerCase() !== "closed" && sdk === "2.0.0";
 }
 
 /** What the format tells a form: the ceiling, the mode and who collects; null — not offered here. */

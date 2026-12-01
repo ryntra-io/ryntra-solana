@@ -17,23 +17,11 @@
  * evidence for a refusal that has already happened.
  */
 
-import { getCompiledTransactionMessageDecoder, getTransactionDecoder } from "@solana/kit";
+import { decodeSwapWireBase64, type DecodedSwapWire } from "./swap-wire.ts";
 
 const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
 
-type CompiledInstruction = Readonly<{
-  programAddressIndex: number;
-  accountIndices?: readonly number[];
-  data?: Uint8Array;
-}>;
-
-type CompiledMessage = Readonly<{
-  version: unknown;
-  header: Readonly<{ numSignerAccounts: number }>;
-  staticAccounts: readonly string[];
-  lifetimeToken: string;
-  instructions: readonly CompiledInstruction[];
-}>;
+type CompiledMessage = DecodedSwapWire;
 
 export type SwapMessageDifference = Readonly<{
   /** A short machine label, so a recurring wallet behaviour is countable. */
@@ -52,22 +40,24 @@ export type SwapMessageDifference = Readonly<{
 }>;
 
 function decode(wireBase64: string): CompiledMessage | null {
-  try {
-    const binary =
-      typeof Buffer !== "undefined"
-        ? new Uint8Array(Buffer.from(wireBase64, "base64"))
-        : Uint8Array.from(atob(wireBase64), (character) => character.charCodeAt(0));
-    const transaction = getTransactionDecoder().decode(binary);
-    return getCompiledTransactionMessageDecoder().decode(
-      transaction.messageBytes as unknown as Uint8Array,
-    ) as unknown as CompiledMessage;
-  } catch {
-    return null;
-  }
+  const decoded = decodeSwapWireBase64(wireBase64);
+  return decoded.ok ? decoded.wire : null;
 }
 
 /** The compute-budget values a wallet is most likely to rewrite, by name. */
 function computeBudgetValues(message: CompiledMessage): readonly string[] {
+  if (message.version === 1 && message.v1Config) {
+    const values: string[] = [];
+    if (message.v1Config.computeUnitLimit !== null) values.push(`unit limit ${message.v1Config.computeUnitLimit}`);
+    if (message.v1Config.loadedAccountsDataSizeLimit !== null) {
+      values.push(`loaded data ${message.v1Config.loadedAccountsDataSizeLimit}`);
+    }
+    if (message.v1Config.priorityFeeLamports !== null) {
+      values.push(`priority fee ${message.v1Config.priorityFeeLamports.toString()} lamports`);
+    }
+    if (message.v1Config.heapSize !== null) values.push(`heap ${message.v1Config.heapSize}`);
+    return values;
+  }
   const values: string[] = [];
   for (const instruction of message.instructions) {
     if (message.staticAccounts[instruction.programAddressIndex] !== COMPUTE_BUDGET_PROGRAM) continue;
@@ -78,6 +68,8 @@ function computeBudgetValues(message: CompiledMessage): readonly string[] {
       values.push(`unit limit ${view.getUint32(1, true)}`);
     } else if (data[0] === 3 && data.length >= 9) {
       values.push(`unit price ${view.getBigUint64(1, true).toString()} micro-lamports`);
+    } else if (data[0] === 4 && data.length >= 5) {
+      values.push(`loaded data ${view.getUint32(1, true)}`);
     } else {
       values.push(`opcode ${data[0]}`);
     }

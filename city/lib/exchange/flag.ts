@@ -45,6 +45,24 @@ export function setWalletMargin(on: boolean): void {
   walletMargin = on;
 }
 
+/**
+ * Trades in one tap through the trader's delegate: the terminal's «Ф'ючерси» sets this while the device's key
+ * is the account's delegate on the chain. An order then goes with `signer` and is signed by the key, not the wallet —
+ * never one that brings margin from the wallet. `refused` hears the engine's word when the chain no longer names the key
+ * (another app, a «Stop» elsewhere, no SOL left): the order is then built again for the wallet.
+ */
+export type OrderDelegate = Readonly<{
+  owner: string;
+  signer: string;
+  sign: (unsignedWireBase64: string) => Promise<Readonly<{ ok: true; signed: string }> | Readonly<{ ok: false; timedOut?: boolean }>>;
+  refused: (code: string) => void;
+}>;
+let orderDelegate: OrderDelegate | null = null;
+export const orderDelegateFor = (owner: string): OrderDelegate | null => (orderDelegate && orderDelegate.owner === owner ? orderDelegate : null);
+export function setOrderDelegate(next: OrderDelegate | null): void {
+  orderDelegate = next;
+}
+
 let closingOnly = EXCHANGE_EXIT;
 export const closingOnlyNow = (): boolean => closingOnly;
 export function setClosingOnly(on: boolean): void {

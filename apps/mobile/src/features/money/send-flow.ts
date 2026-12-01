@@ -233,7 +233,7 @@ export async function sendReviewed(
     return { ok: false, failure: { code: 'SUBMISSION_UNKNOWN', key: 'earlier' }, phase: 'review' }
 
   /*
-   * The Review is rebuilt right before the wallet opens, and the wait is never cut before ninety seconds. AG-2: the
+   * The Review is rebuilt right before the wallet opens, and the wait is never cut before ninety seconds. The
    * bytes live ~30 s — a signature the wallet (or a Ledger behind it) returns later is never sent: the transfer is
    * planned again and the wallet asked once more; a second late answer tells the person the device must confirm in ~20 s.
    */
@@ -478,7 +478,7 @@ export async function payLink(
     return { ok: false, failure: { code: 'SIMULATION_FAILED', key: 'payFailed' }, sent: 'no' }
   }
   /*
-   * AG-2: the payment's bytes live ~30 s (the server's `signableMs`). A signature the wallet returns later is never
+   * The payment's bytes live ~30 s (the server's `signableMs`). A signature the wallet returns later is never
    * submitted — the payment is prepared again and the wallet asked once more; a second late answer tells the person.
    */
   let first: PayTransactionResponse | null = prepared

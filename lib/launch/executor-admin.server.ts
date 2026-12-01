@@ -58,7 +58,7 @@ export type ExecutorStatus = Readonly<{
    */
   revenue: Readonly<{ claimedRaw: string; onWalletRaw: string; reservesRaw: string; alertedAt: string | null; delivered: boolean | null; at: string }> | null;
   /**
-   * The engine at scale (SOL-L6): what the last pass counted — its time, the queue of budgets and ladders, the markets
+   * The engine at scale: what the last pass counted — its time, the queue of budgets and ladders, the markets
    * that failed — and the conditions the operator was told about that still hold.
    */
   engine: Readonly<{ stats: AutopilotStats | null; holding: readonly EngineAlertKey[] }>;
@@ -162,7 +162,7 @@ export async function flipExecutor(
   return setExecutorStop(store, { cluster: network.cluster, token: args.token, stopped: args.stopped, by: args.by, now: args.now ?? new Date(), tokens });
 }
 
-/** The operator's flip of the budget and the ladder on people's Micro markets on this network (SOL-L6). */
+/** The operator's flip of the budget and the ladder on people's Micro markets on this network. */
 export async function flipPeople(network: LaunchNetwork, store: GuardStore, args: Readonly<{ open: boolean; by: string; now?: Date }>): Promise<Readonly<{ changed: boolean }>> {
   const outcome = await setPeopleSwitch(store, { cluster: network.cluster, open: args.open, by: args.by, now: args.now ?? new Date() });
   return { changed: outcome.changed };

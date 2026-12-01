@@ -1,7 +1,7 @@
 /**
  * The live side of Mission Control in the browser: it reads Ryntra's public Launch API — no wallet — and hands the
- * scene a snapshot and the events between two reads. The markets list every 20 s, SOL-L3's checks and the crews in
- * flight (MC-2) every 5 min, and the trades of the few missions in flight that traded in the last day (and of the
+ * scene a snapshot and the events between two reads. The markets list every 20 s, the checks and the crews in
+ * flight every 5 min, and the trades of the few missions in flight that traded in the last day (and of the
  * Control Room's own mission) every read. Hidden tabs do not read. A failed read keeps the last snapshot and says so.
  * The launch windows' beats come from the published schedule each second (`windowEvents`), not from a read.
  */
@@ -118,7 +118,7 @@ export function startLiveFeed(options: LiveFeedOptions): LiveFeed {
     const opening = history.sort((a, b) => Date.parse(("at" in a && a.at) || "") - Date.parse(("at" in b && b.at) || "")).slice(-HISTORY_MAX);
     const all = first ? [...opening, ...events.map((event) => ({ ...event, quiet: true }))] : events;
     if (all.length) options.onEvents(all);
-    /* Stale is the markets' own read coming back short; SOL-L3's unread weeks show as unread checks, not as old numbers. */
+    /* Stale is the markets' own read coming back short; the unread weeks show as unread checks, not as old numbers. */
     options.onState?.(markets.complete ? "live" : "stale");
   };
 

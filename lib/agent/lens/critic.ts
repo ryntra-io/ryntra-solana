@@ -438,10 +438,10 @@ function previousResults(reads: LensReads, locale: Locale): Draft[] {
   return out;
 }
 
-/** An evidence window as a person says it (AI-21) — one function for the answer and the formats. */
+/** An evidence window as a person says it — one function for the answer and the formats. */
 export { windowWords };
 
-/** A read that did not answer, named as a person names its source — never the tool's own name (AI-21). */
+/** A read that did not answer, named as a person names its source — never the tool's own name. */
 export function readWords(tool: string, locale: Locale): string {
   const words = TOOL_SOURCE_WORDS[tool];
   return words ? (locale === "uk" ? words[1] : words[0]) : w(locale, "one of the reads", "одне з читань");

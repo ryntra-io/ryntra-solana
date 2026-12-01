@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { Quiet } from '@/terminal/ui/buttons';
+import { scaleOf } from '@/terminal/ui/scale';
 import { TICKET_HOLD_MS, ticketHold, type TicketFrame } from './desk-pool';
 import type { LaterLook } from './later';
 import { POOL } from './words';
@@ -80,7 +81,7 @@ export function TicketHold({ frame, coming, children }: { frame: TicketFrame | n
       const kind = part === null ? null : part.hasAttribute('data-part-wait') ? 'wait' : part.hasAttribute('data-part-fell') ? 'fell' : 'ticket';
       if (kind === 'ticket' && limit === undefined) limit = setTimeout(() => ((late = true), look()), TICKET_HOLD_MS);
       const floor = Number.parseFloat(getComputedStyle(node).minHeight) || 0;
-      if (ticketHold({ part: kind, height: part?.getBoundingClientRect().height ?? 0, floor, late }) === 'hold') return;
+      if (ticketHold({ part: kind, height: (part?.getBoundingClientRect().height ?? 0) / scaleOf(part), floor, late }) === 'hold') return;
       setHeld(false);
     };
     const size = new ResizeObserver(look);

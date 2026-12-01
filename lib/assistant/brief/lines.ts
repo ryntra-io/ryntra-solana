@@ -1,5 +1,5 @@
 /**
- * The lines of «Ранковий огляд» (AI-10) — what the server read, written by
+ * The lines of «Ранковий огляд» — what the server read, written by
  * the server in both languages, each with its mark, its source, its time and
  * the figures it states. Pure: the reads come in, the lines go out.
  *

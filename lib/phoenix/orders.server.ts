@@ -1,22 +1,22 @@
 /**
- * The order actions wired for the routes (B6b): Phoenix's SDK (`@ellipsis-labs/rise`, the exact version in package.json
+ * The order actions wired for the routes: Phoenix's SDK (`@ellipsis-labs/rise`, the exact version in package.json
  * — B7a §10) builds each step's instruction from Phoenix's public API alone, no key; Phoenix's API gives the market and
  * the wallet's trader state; the configured Solana endpoints read, simulate and send. The logic is `orders-actions.ts`.
  */
 
 import "server-only";
 
-import { buildCancelConditionalOrderIx, createPhoenixClient, flight, type PhoenixClient } from "@ellipsis-labs/rise";
+import { buildCancelConditionalOrderIx, createPhoenixClient, decodeTrader, flight, type PhoenixClient } from "@ellipsis-labs/rise";
 import { PublicKey, type Connection } from "@solana/web3.js";
 
 import { signatureStates } from "../liquidity/studio/actions.ts";
 
 import { collateralConnections } from "./collateral.server.ts";
-import { traderAccountOf, type KitInstruction } from "./collateral.ts";
+import { PHOENIX_PROGRAM, traderAccountOf, type KitInstruction } from "./collateral.ts";
 import { marketFactsFrom, traderFactsFrom, fillsFrom } from "./orders-facts.ts";
 import { readFuturesBook } from "./read.server.ts";
 import { reviewOrder as review, submitOrder as submit, type MarketFacts, type OrderDeps } from "./orders-actions.ts";
-import { admitOrders, builderOf, conditionalOrdersOf, flightBuilderState, orderTicketKeyConfigured, type OrderStates, type PlanStep } from "./orders.ts";
+import { admitDelegate, admitOrders, builderOf, conditionalOrdersOf, flightBuilderState, orderTicketKeyConfigured, type OrderStates, type PlanStep } from "./orders.ts";
 import { PHOENIX_API_URL } from "./market-data.ts";
 import { getJson } from "./read.server.ts";
 
@@ -43,7 +43,7 @@ async function readMarket(symbol: string): Promise<MarketFacts | null> {
   return marketFactsFrom(config.value, stats.ok ? stats.value : null, symbol);
 }
 
-/** Phoenix's book of one market for the Review's price impact and a post-only order's cross check (PERP-5). */
+/** Phoenix's book of one market for the Review's price impact and a post-only order's cross check. */
 async function readBook(symbol: string) {
   const read = await readFuturesBook(symbol);
   return read.ok ? { bids: read.value.bids, asks: read.value.asks } : null;
@@ -55,41 +55,47 @@ async function readTrader(owner: string, symbol: string) {
   return traderFactsFrom(state.value, symbol);
 }
 
-/** Each step's instruction from the SDK; the TP/SL cancel from its resolved builder, on the market's book. */
-async function build(owner: string, symbol: string, steps: readonly PlanStep[], builder: string | null): Promise<readonly KitInstruction[]> {
+/**
+ * Each step's instruction from the SDK; the TP/SL cancel from its resolved builder, on the market's book. With a
+ * delegate the SDK puts it where the wallet would sign and pay — the trader account stays the wallet's —
+ * and routes its orders through Flight's position-authority path, so the builder's fee still moves.
+ */
+async function build(owner: string, symbol: string, steps: readonly PlanStep[], builder: string | null, signer: string | null = null): Promise<readonly KitInstruction[]> {
   const client = phoenix(builder);
   const authority = owner as never;
+  const signs = signer ? { positionAuthority: signer as never } : {};
+  const pays = signer ? { positionAuthority: signer as never, payer: signer as never } : {};
   const out: KitInstruction[] = [];
   for (const step of steps) {
     switch (step.ix) {
       case "market":
-        out.push((await client.ixs.buildPlaceMarketOrder({ authority, symbol: symbol as never, orderPacket: step.packet })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildPlaceMarketOrder({ authority, ...signs, symbol: symbol as never, orderPacket: step.packet })) as unknown as KitInstruction);
         break;
       case "limit":
-        out.push((await client.ixs.buildPlaceLimitOrder({ authority, symbol: symbol as never, orderPacket: step.packet })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildPlaceLimitOrder({ authority, ...signs, symbol: symbol as never, orderPacket: step.packet })) as unknown as KitInstruction);
         break;
       case "postOnly":
-        out.push((await client.ixs.buildPlacePostOnlyOrder({ authority, symbol: symbol as never, orderPacket: step.packet })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildPlacePostOnlyOrder({ authority, ...signs, symbol: symbol as never, orderPacket: step.packet })) as unknown as KitInstruction);
         break;
       case "cancelAll":
-        out.push((await client.ixs.buildCancelAll({ authority, symbol: symbol as never })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildCancelAll({ authority, ...signs, symbol: symbol as never })) as unknown as KitInstruction);
         break;
       case "cancelOrders":
-        out.push((await client.ixs.buildCancelOrdersById({ authority, symbol: symbol as never, orders: step.orders.map((order) => ({ priceInTicks: order.priceInTicks, orderSequenceNumber: order.orderSequenceNumber })) })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildCancelOrdersById({ authority, ...signs, symbol: symbol as never, orders: step.orders.map((order) => ({ priceInTicks: order.priceInTicks, orderSequenceNumber: order.orderSequenceNumber })) })) as unknown as KitInstruction);
         break;
       case "createConditional":
-        out.push((await client.ixs.buildCreateConditionalOrdersAccount({ authority, capacity: step.capacity })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildCreateConditionalOrdersAccount({ authority, ...pays, capacity: step.capacity })) as unknown as KitInstruction);
         break;
       case "cancelConditional": {
         await client.exchange.ready();
         const context = client.exchange.instructionContext(symbol);
         if (!context) throw new Error(`Phoenix's snapshot has no market ${symbol}.`);
         const trader = traderAccountOf(owner);
-        out.push(buildCancelConditionalOrderIx({ traderAccount: trader as never, traderWallet: authority, orderbook: context.market.marketPubkey as never, traderConditionalOrders: conditionalOrdersOf(trader) as never, conditionalOrderIndex: step.index, disableFirst: true, disableSecond: true }) as unknown as KitInstruction);
+        out.push(buildCancelConditionalOrderIx({ traderAccount: trader as never, traderWallet: (signer ?? owner) as never, orderbook: context.market.marketPubkey as never, traderConditionalOrders: conditionalOrdersOf(trader) as never, conditionalOrderIndex: step.index, disableFirst: true, disableSecond: true }) as unknown as KitInstruction);
         break;
       }
       case "positionConditional":
-        out.push((await client.ixs.buildPlacePositionConditionalOrder({ authority, symbol: symbol as never, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less, sizePercent: 100 })) as unknown as KitInstruction);
+        out.push((await client.ixs.buildPlacePositionConditionalOrder({ authority, ...pays, symbol: symbol as never, greaterTriggerOrder: step.greater, lessTriggerOrder: step.less, sizePercent: 100 })) as unknown as KitInstruction);
         break;
     }
   }
@@ -141,8 +147,33 @@ async function buildDeposit(owner: string, amountMicro: bigint): Promise<readonl
   return built.instructions as unknown as readonly KitInstruction[];
 }
 
+/**
+ * The trader account's position authority as the chain holds it: read from the account's own bytes, held to
+ * the wallet it belongs to. Null — no such account of Phoenix's, or bytes this SDK does not read.
+ */
+export async function readPositionAuthority(owner: string, connection: Connection): Promise<string | null> {
+  const info = await connection.getAccountInfo(new PublicKey(traderAccountOf(owner)), "confirmed");
+  if (!info || info.owner.toBase58() !== PHOENIX_PROGRAM) return null;
+  try {
+    const trader = decodeTrader(Uint8Array.from(info.data));
+    return String(trader.authority) === owner ? String(trader.positionAuthority) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Phoenix's root authority from the builder client's snapshot — the one its Flight wrap derives the permission from. */
+async function flightRoot(): Promise<string | null> {
+  const builder = builderOf(process.env);
+  if (!builder) return null;
+  const client = phoenix(builder);
+  await client.exchange.ready();
+  const root = client.exchange.snapshot().exchange.currentAuthorities.rootAuthority;
+  return typeof root === "string" && root.length > 0 ? root : null;
+}
+
 function deps(): OrderDeps {
-  return { env: process.env, connections: collateralConnections(), readMarket, readTrader, readBook, build, buildDeposit, views, builderBps, readFills };
+  return { env: process.env, connections: collateralConnections(), readMarket, readTrader, readBook, build, buildDeposit, views, builderBps, readFills, readPositionAuthority, flightRoot };
 }
 
 export function reviewOrder(body: unknown) {
@@ -202,6 +233,7 @@ export async function readOrderStates(owner: string | null): Promise<OrderStates
     maxNotionalUsd: admitted.ok ? admitted.maxNotionalUsd : null,
     builder: builder !== null,
     builderBps: builder === null || !admitted.ok ? null : await previewBuilderBps(builder),
+    delegate: admitDelegate(owner, env).ok,
   };
 }
 

@@ -60,19 +60,19 @@ export type InvestCopy = Readonly<{
   unverified: string
   flagged: string
   notConfirmed: string
-  /** A token that takes a stock's ticker or its company's name while it is not that stock (ST-5 r4). */
+  /** A token that takes a stock's ticker or its company's name while it is not that stock. */
   notTheStock: (company: string) => string
   /**
-   * A stock token whose pool price stands far from the issuer's reference for the share (ST-5 r7): by how much, which
+   * A stock token whose pool price stands far from the issuer's reference for the share: by how much, which
    * way, and — where the pool holds almost nothing — that it is nearly empty.
    */
   poolFar: (pct: string, above: boolean, empty: boolean) => string
-  /** The same distance as a live quote for a sum said it (ST-5 r8) — the freshest figure, with the sum it was asked for. */
+  /** The same distance as a live quote for a sum said it — the freshest figure, with the sum it was asked for. */
   sumFar: (sum: string, pct: string, above: boolean, empty: boolean) => string
   /** The pool holds almost nothing and no reference says how far its price stands from the share. */
   poolEmpty: string
   /**
-   * Beside a far price: a larger sum a live quote actually priced near the share, with that quote's time (ST-5 r9) —
+   * Beside a far price: a larger sum a live quote actually priced near the share, with that quote's time —
    * said only where such a quote was seen.
    */
   fairFrom: (sum: string, time: string) => string
@@ -81,7 +81,7 @@ export type InvestCopy = Readonly<{
   notListed: string
   back: string
   chartNone: string
-  /** The chosen range holds no prices while another range has some (ST-5 r9). */
+  /** The chosen range holds no prices while another range has some. */
   chartRangeNone: string
   chartBusy: string
   /** The chart's longest range — half a year, all the daily bars the candles route serves (`lib/chart.ts`). */

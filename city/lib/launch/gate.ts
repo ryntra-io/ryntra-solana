@@ -18,11 +18,15 @@ export const CITY_DEFAULT_PRESET: CityPresetId = 'protected';
  */
 export const CITY_LAUNCH_MAINNET = true;
 
+/** Open is the built state, and only the one word `closed` shuts it. */
+export const openUnlessClosed = (value: string | undefined): boolean => (value ?? '').trim().toLowerCase() !== 'closed';
+
 /**
- * The deployment's switch for people: Launch in the city opens only where `NEXT_PUBLIC_RYNTRA_CITY_LAUNCH=open`.
- * Anything else keeps the dock's Launch on «opens soon» on every network, without a code change.
+ * The deployment's switch for people: Launch is open, and
+ * `NEXT_PUBLIC_RYNTRA_CITY_LAUNCH=closed` is its emergency stop — it puts Launch back on «opens soon» on every network
+ * without a code change.
  */
-export const CITY_LAUNCH_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_CITY_LAUNCH === 'open';
+export const CITY_LAUNCH_SWITCH = openUnlessClosed(process.env.NEXT_PUBLIC_RYNTRA_CITY_LAUNCH);
 
 /** Whether the city may launch on the network the engine serves: the switch is open, and the network is allowed. */
 export function cityLaunchOpen(network: Network | null, ownerWord: boolean = CITY_LAUNCH_MAINNET, switchOpen: boolean = CITY_LAUNCH_SWITCH): boolean {

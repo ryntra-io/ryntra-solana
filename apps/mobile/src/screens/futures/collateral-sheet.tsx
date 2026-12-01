@@ -217,7 +217,7 @@ function useFollowedCollateral(result: CollateralResult): CollateralResult {
 /* ------------------------------------------------------------------- sheet */
 
 /**
- * «Поповнити» and «Вивести» of Perps on the phone (C4c) — the web's collateral panel of B6: USDC from the person's own
+ * «Поповнити» and «Вивести» of Perps on the phone (C4c) — the web's collateral panel: USDC from the person's own
  * wallet into their Phoenix account and back, each through one «Перевірка» the server built and simulated — what
  * leaves, what arrives, Phoenix's collateral after, the network's fee — and one signature of that wallet, ending in a
  * receipt with the USDC the chain moved. Phoenix's program holds the collateral, never Ryntra, and no fee of Ryntra's
@@ -266,7 +266,7 @@ export function CollateralSheet({
   const [failure, setFailure] = useState<CollateralFailure | null>(null)
   const [text, setText] = useState('')
   const [sent, setSent] = useState(false)
-  // The Review's bytes are being built again under it (AG-2b): its button waits.
+  // The Review's bytes are being built again under it: its button waits.
   const [renewing, setRenewing] = useState(false)
   // Late wallet answers in a row: the first builds the Review again by itself, the second tells the person.
   const lateInARow = useRef(0)
@@ -349,7 +349,7 @@ export function CollateralSheet({
   }
 
   /*
-   * AG-2b, one press: bytes that aged before the wallet opened are built again under the Review (its button waits), and
+   * One press: bytes that aged before the wallet opened are built again under the Review (its button waits), and
    * the wallet opens on the fresh ones at once while the move is the one on screen and no worse; otherwise the fresh
    * «Перевірка» is shown with its note. Built again once per press — bytes too short even then are said, never chased.
    */

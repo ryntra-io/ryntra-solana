@@ -12,14 +12,13 @@
  * | deBridge (across networks) | 25 bps | `affiliateFeePercent` + `affiliateFeeRecipient` | accrues in the DLN program for Ryntra's Solana key, withdrawn by that key |
  * | Mayan (across networks) | 25 bps | `referrer` + `referrerBps` | on chain to Ryntra's Solana referrer address |
  *
- * The cross-network rate is one number for all three (рішення 11: «наша комісія
- * 25 bps на кросчейн»), so the executor that wins does so on its own price.
+ * The cross-network rate is one number for all three, so the executor that wins does so on its own price.
  * Pure and client-safe.
  */
 
 import { RYNTRA_SERVICE_FEE_POLICY } from "../swap/service-fee.ts";
 
-/** Рішення 11: Ryntra's fee on an exchange across networks, whoever carries it. */
+/** Ryntra's fee on an exchange across networks, whoever carries it. */
 export const CROSS_NETWORK_FEE_BPS = 25;
 
 /** deBridge's affiliate rate, the cross-network one; Relay and Mayan keep theirs in `RYNTRA_SERVICE_FEE_POLICY`, which says the same. */
@@ -27,7 +26,7 @@ export const DEBRIDGE_AFFILIATE_FEE_BPS = CROSS_NETWORK_FEE_BPS;
 
 /* The two rates already in force must agree with the rule; a test pins it, and so does this line at load time. */
 if (RYNTRA_SERVICE_FEE_POLICY.RELAY_APP_FEE !== CROSS_NETWORK_FEE_BPS || RYNTRA_SERVICE_FEE_POLICY.MAYAN_REFERRER !== CROSS_NETWORK_FEE_BPS) {
-  throw new Error("The cross-network fee must be one rate for every executor (рішення 11).");
+  throw new Error("The cross-network fee must be one rate for every executor.");
 }
 
 /** Where each executor pays Ryntra, as a person checking a receipt would look for it. */

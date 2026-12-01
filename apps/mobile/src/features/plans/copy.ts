@@ -62,7 +62,7 @@ const EN = {
   horizon: 'Horizon',
   horizonNone: 'No horizon',
   horizonUnits: { days: 'days', weeks: 'weeks', months: 'months' },
-  // The horizon's chips name the unit itself (ST-5): «Дні · Тижні · Місяці»; `horizonUnits` is the word after a count.
+  // The horizon's chips name the unit itself: «Дні · Тижні · Місяці»; `horizonUnits` is the word after a count.
   horizonChips: { days: 'Days', weeks: 'Weeks', months: 'Months' },
   horizonCount: 'How many',
   budget: 'Budget, $',

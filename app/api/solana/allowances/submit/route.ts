@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/solana/allowances/submit` (SOL-7) — what the wallet signed: the built transaction, with only the wallet's
+ * `POST /api/solana/allowances/submit` — what the wallet signed: the built transaction, with only the wallet's
  * own fee and guard instructions added; sent once. `PENDING` — sent and not confirmed in time: the page reads the
  * chain again, nothing is sent twice.
  */
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 }
 
 /**
- * `GET /api/solana/allowances/submit?build=&wallet=` (SOL-7) — a sent build's word from the chain: CONFIRMED, FAILED,
+ * `GET /api/solana/allowances/submit?build=&wallet=` — a sent build's word from the chain: CONFIRMED, FAILED,
  * NOT_LANDED (never on chain and never can be) or PENDING. The page asks it after a PENDING or a lost answer, until it
  * is final; it sends nothing.
  */

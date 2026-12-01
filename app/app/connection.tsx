@@ -31,7 +31,7 @@ import type { ConnectionAdapter, ConnectionCapability } from "@/app/shell/connec
  * false assertion as `NO WALLET` printed above a route that signs — the same
  * mistake, in the other direction.
  *
- * **No Ethereum sign-in (SOL-W1, decision 58).** It once drove SIWE through an
+ * **No Ethereum sign-in.** It once drove SIWE through an
  * injected `window.ethereum`. On Ryntra on Solana a person signs in with a
  * Solana wallet only, so without a proved address «Connect» leads to the
  * account settings, where the Solana wallet is linked (`WalletEntry`).

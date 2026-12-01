@@ -1,5 +1,5 @@
 /**
- * DexScreener — a token's DEX pairs as the assistant reads them (AI-03).
+ * DexScreener — a token's DEX pairs as the assistant reads them.
  *
  * The public `token-pairs/v1/solana/{mint}` answer — every pool the index
  * knows for the mint, free and keyless (300 requests a minute) — parsed into

@@ -43,7 +43,7 @@ export default async function TeamLaunchPage() {
   const plan: TeamLaunchPlanResponse = {
     open: teamLaunchServedFor(null, process.env).served,
     network: network.cluster,
-    /* Unread is «not now»: the wizard never promises a ladder on a guess (SOL-L6). */
+    /* Unread is «not now»: the wizard never promises a ladder on a guess. */
     peopleServed: await launchPeopleServed(network, getGuardRuntime().store).catch(() => false),
     steps: TEAM_LAUNCH_STEPS.map((step) => ({ n: step.n, key: step.key, permissions: [...step.permissions], name: { ...step.name } })),
     bounds: {

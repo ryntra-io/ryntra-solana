@@ -13,7 +13,7 @@ export type TruthTopicId = 'truthXStocks' | 'truthOndo' | 'truthBackpack' | 'tru
 
 export type TruthTopic = Readonly<{
   title: string
-  /** One line under the label's chip, on the screen: what the token is not guards money (ST-4). */
+  /** One line under the label's chip, on the screen: what the token is not guards money. */
   short: string
   /** What it is, one or two sentences. */
   what: string

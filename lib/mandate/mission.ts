@@ -27,7 +27,8 @@ export function tradeState(trade: Pick<AgentTrade, "status" | "unsettledRaw" | "
 
 /**
  * The money of one mandate: `exact` — budget = spent + left, to the lamport; `settling` — a trade being confirmed explains
- * the difference; `more` — the vault holds more than the book needs (money added, or another mandate's on the same vault);
+ * the difference; `more` — the vault holds more than the book needs (money added, or another mandate's on the same vault —
+ * the pass and the view hand in only the budget's own part, so that is an entry that knows no budget);
  * `off` — the vault holds less than the book can explain; `unread` — the vault or the whole book was not read; `closed` — the
  * mandate was stopped and what was left went back to her.
  */
@@ -39,7 +40,10 @@ export type Books = Readonly<{
   budgetRaw: string;
   /** What the done trades spent, lamports. */
   spentRaw: string;
-  /** What the vault holds now, from the chain; null — not read. */
+  /**
+   * What the vault holds now of this budget, from the chain; null — not read. The agent's pass and the view hand
+   * in the budget's own part of the account (`./book.server.ts` `ownLeftOf`) — another budget's money is not this one's.
+   */
   leftRaw: string | null;
   /** What trades still being confirmed may have spent, lamports. */
   pendingRaw: string;
@@ -47,8 +51,9 @@ export type Books = Readonly<{
   gapRaw: string;
 }>;
 
-export function reconcile(input: Readonly<{ budgetRaw: bigint; leftRaw: bigint | null; trades: readonly AgentTrade[]; full?: boolean; closed?: boolean }>): Books {
-  const spent = input.trades.reduce((sum, trade) => sum + (tradeState(trade) === "ok" ? BigInt(trade.spentRaw) : 0n), 0n);
+export function reconcile(input: Readonly<{ budgetRaw: bigint; leftRaw: bigint | null; trades: readonly AgentTrade[]; full?: boolean; closed?: boolean; goneRaw?: bigint }>): Books {
+  /* `goneRaw` — what the done trades the book let go spent (`./book.server.ts` `bookSpent`). */
+  const spent = input.trades.reduce((sum, trade) => sum + (tradeState(trade) === "ok" ? BigInt(trade.spentRaw) : 0n), input.goneRaw ?? 0n);
   const pending = input.trades.reduce((sum, trade) => sum + (trade.unsettledRaw === undefined ? 0n : BigInt(trade.unsettledRaw)), 0n);
   const base = { budgetRaw: input.budgetRaw.toString(), spentRaw: spent.toString(), leftRaw: input.leftRaw === null ? null : input.leftRaw.toString(), pendingRaw: pending.toString() };
   if (input.closed) return { ...base, state: "closed", gapRaw: "0" };

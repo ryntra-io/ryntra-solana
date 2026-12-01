@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
-/** One Phoenix market's order book (B7): `?symbol=SOL`. Public and read only; one second at the edge. */
+/** One Phoenix market's order book: `?symbol=SOL`. Public and read only; one second at the edge. */
 export async function GET(request: Request) {
   const rate = consumeSolanaReadRequest(request.headers);
   if (!rate.allowed) return failure(429, "RATE_LIMITED", "Too many requests.", rate);

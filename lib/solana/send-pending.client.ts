@@ -146,7 +146,7 @@ export function forgetPendingSend(storage: StorageLike, wallet: string): boolean
  * How long signed bytes can still reach the network.
  *
  * A Solana blockhash is valid for 150 blocks — about thirty seconds since
- * mainnet slots became 200 ms (AG-1, 2026-10-17; `blockhash-life.ts`). Two
+ * mainnet slots became 200 ms. Two
  * minutes stays anyway: this is a fallback, never the verdict. "The chain
  * never will" is the chain's word — the block height past
  * `lastValidBlockHeight` — and shortening this clock would let live bytes be

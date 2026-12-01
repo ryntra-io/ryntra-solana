@@ -433,7 +433,7 @@ export async function buildStockUniverse(deps: Readonly<{ now?: () => Date; quot
      asset page answering not-found for NVDAx). A universe without an issuer's
      listing is not the universe; the last complete copy is served instead. */
   if (!catalogue.ok) return { ok: false, code: `ISSUER_CATALOGUE_${catalogue.code}`, reason: `The issuer's catalogue did not answer: ${catalogue.reason}` };
-  /* A token whose issuer opened a swap window stays in the universe until the cut-off, whatever the ranked list or the issuer's catalogue still carry: its holders' every way in names its page (UX-503). */
+  /* A token whose issuer opened a swap window stays in the universe until the cut-off, whatever the ranked list or the issuer's catalogue still carry: its holders' every way in names its page. */
   const windows = openWindowTokens((deps.now ?? (() => new Date()))().getTime());
   const listedMints = listed.rows.map((row) => row.mint);
   const mints = [...listedMints, ...windows.map((asset) => asset.solanaMint).filter((mint) => !listedMints.includes(mint))];

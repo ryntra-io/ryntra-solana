@@ -2,8 +2,11 @@ import { pl, words } from '../../../city/lib/i18n/dict.ts';
 
 /**
  * «Money → Invoices», private: the mode switch, the recipient's panel and list,
- * and the payer's page `/private/pay`. «Private», never «anonymous»: who paid is seen, and so is the sum when it is paid
+ * and the payer's page `/private/pay`. «Private», never «anonymous»: who paid and who is paid are seen, and so is the sum when it is paid
  * from a wallet. Nothing here promises a result, a return after a deadline, or that nobody could ever tell.
+ *
+ * «Paid» stands on the payer's confirmation, never on the sum alone — a payment of the same sum with no
+ * confirmation is «Came in», and the page says which.
  */
 export const PRIVATE_INVOICE_WORDS = words(
   {
@@ -33,9 +36,10 @@ export const PRIVATE_INVOICE_WORDS = words(
     createFailed: 'The invoice was not made. Try again.',
     closedHere: 'Turn the private balance on first: the payment lands there.',
     howTitle: 'How a private invoice works',
-    how1: 'The payment comes into your private balance on Helius Privacy Rings. You see it there: Ryntra reads nothing public for it.',
+    how1: 'The payment comes into your private balance on Helius Privacy Rings. You see it there, in your own private history.',
     how2: 'What it is for lives only in the link and in this browser — not on Ryntra and not on chain.',
-    how3: 'Paid from a private balance, others see only who paid. Paid from a wallet, they see who paid and the sum.',
+    how3: 'Paid from a private balance: both addresses are seen, the coin and the sum are not. Paid from a wallet: who paid, to whom and the sum are seen.',
+    howPaid: '«Paid» stands on the payer’s confirmation: after paying they copy it on the payment page and send it to you. The same sum without it shows as «Came in».',
     how4: 'Test network only: test money.',
     // Before the private balance stands.
     reading: 'Reading the private balance',
@@ -59,6 +63,8 @@ export const PRIVATE_INVOICE_WORDS = words(
     endedOn: (when: string) => `Ended ${when}`,
     madeOn: (when: string) => `Made ${when}`,
     stateWaiting: 'Waiting',
+    stateCame: 'Came in',
+    cameUnder: 'Same sum · no confirmation yet',
     statePaid: 'Paid',
     stateExpired: 'Expired',
     tx: 'Transaction',
@@ -91,6 +97,24 @@ export const PRIVATE_INVOICE_WORDS = words(
     failed: 'Did not go through. Nothing moved — try again.',
     unconfirmed: 'Not confirmed. Check your wallet before you pay again.',
     noWalletPhone: 'Open this link in the browser inside your wallet: copy it and paste it there.',
+    // The payer's confirmation — the invoice's mark.
+    confirmDo: 'Confirmation for the recipient',
+    confirmCopy: 'Copy confirmation',
+    confirmCopied: 'Copied — send it to the recipient',
+    confirmWhyLabel: 'What the confirmation is',
+    confirmWhy: 'One signed message, not a payment. With it the recipient’s invoice shows «Paid» by this very payment.',
+    confirmRefused: 'The wallet did not sign. The payment stands.',
+    confirmCannot: 'This wallet cannot sign the confirmation.',
+    confirmWallet: 'Connect the wallet you paid with to confirm the payment.',
+    markChecking: 'Checking the confirmation',
+    markPaid: 'Paid — confirmed by the payer.',
+    markAlready: 'This invoice is already paid.',
+    markNoPayment: 'This payment is not in your private balance yet.',
+    markUnread: 'Could not check it. Nothing changed — try again.',
+    markRefused: 'This confirmation does not fit this invoice.',
+    markNoCheck: 'This browser cannot check the signature. Open the link in another one.',
+    markConnect: 'Connect the wallet the invoice was made with to check the payment.',
+    markOther: 'This is a payment confirmation for the invoice’s recipient.',
   },
   {
     net: 'Тестова мережа',
@@ -118,9 +142,10 @@ export const PRIVATE_INVOICE_WORDS = words(
     createFailed: 'Рахунок не створено. Спробуй ще раз.',
     closedHere: 'Спершу увімкни приватний баланс: оплата приходить туди.',
     howTitle: 'Як працює приватний рахунок',
-    how1: 'Оплата приходить у твій приватний баланс на кільцях Helius Privacy Rings. Ти бачиш її там: Ryntra нічого публічного для цього не читає.',
+    how1: 'Оплата приходить у твій приватний баланс на кільцях Helius Privacy Rings. Ти бачиш її там, у власній приватній історії.',
     how2: '«За що» лежить лише в посиланні й у цьому браузері — не в Ryntra й не в мережі.',
-    how3: 'Оплата з приватного балансу: інші бачать лише, хто платив. Оплата з гаманця: бачать, хто платив, і суму.',
+    how3: 'Оплата з приватного балансу: обидві адреси видно, монету й суму — ні. Оплата з гаманця: видно, хто платив, кому й суму.',
+    howPaid: '«Оплачено» стоїть на підтвердженні платника: після оплати він копіює його на сторінці оплати й надсилає тобі. Така сама сума без нього — «Надійшло».',
     how4: 'Лише тестова мережа: тестові гроші.',
     reading: 'Читаємо приватний баланс',
     needOn: 'Оплата приходить у приватний баланс. Спершу увімкни його.',
@@ -142,6 +167,8 @@ export const PRIVATE_INVOICE_WORDS = words(
     endedOn: (when: string) => `Минув ${when}`,
     madeOn: (when: string) => `Створено ${when}`,
     stateWaiting: 'Чекає',
+    stateCame: 'Надійшло',
+    cameUnder: 'Та сама сума · підтвердження ще немає',
     statePaid: 'Оплачено',
     stateExpired: 'Прострочено',
     tx: 'Транзакція',
@@ -173,6 +200,23 @@ export const PRIVATE_INVOICE_WORDS = words(
     failed: 'Не вдалося. Нічого не рухалось — спробуй ще раз.',
     unconfirmed: 'Не підтверджено. Перевір гаманець, перш ніж платити ще раз.',
     noWalletPhone: 'Відкрий це посилання в браузері свого гаманця: скопіюй і встав його там.',
+    confirmDo: 'Підтвердження отримувачу',
+    confirmCopy: 'Скопіювати підтвердження',
+    confirmCopied: 'Скопійовано — надішли отримувачу',
+    confirmWhyLabel: 'Що таке підтвердження',
+    confirmWhy: 'Одне підписане повідомлення, не платіж. З ним рахунок отримувача показує «Оплачено» саме цією оплатою.',
+    confirmRefused: 'Гаманець не підписав. Оплата на місці.',
+    confirmCannot: 'Цей гаманець не може підписати підтвердження.',
+    confirmWallet: 'Підключи гаманець, яким платив, щоб підтвердити оплату.',
+    markChecking: 'Перевіряємо підтвердження',
+    markPaid: 'Оплачено — підтвердив платник.',
+    markAlready: 'Цей рахунок уже оплачено.',
+    markNoPayment: 'Цієї оплати ще немає у твоєму приватному балансі.',
+    markUnread: 'Не вдалося перевірити. Нічого не змінилось — спробуй ще раз.',
+    markRefused: 'Це підтвердження не підходить до цього рахунку.',
+    markNoCheck: 'Цей браузер не може перевірити підпис. Відкрий посилання в іншому.',
+    markConnect: 'Підключи гаманець, яким створено рахунок, щоб перевірити оплату.',
+    markOther: 'Це підтвердження оплати для отримувача рахунку.',
   },
 );
 

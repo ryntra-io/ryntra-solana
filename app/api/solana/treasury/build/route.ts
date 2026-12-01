@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/solana/treasury/build` (SOL-4) — the transactions for one treasury action, for the person's wallet to
+ * `POST /api/solana/treasury/build` — the transactions for one treasury action, for the person's wallet to
  * sign as the fee payer and the acting member, with the Review that says what they do. The server keeps the unsigned
  * bytes to compare the signed ones with and signs nothing but a new multisig's throwaway `createKey`.
  */

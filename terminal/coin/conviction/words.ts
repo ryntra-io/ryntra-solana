@@ -3,7 +3,7 @@ import { words } from '../../../city/lib/i18n/dict.ts';
 /**
  * The words of «Conviction Pool» for people: the creator's switch on the Launch form, the coin's line in its
  * facts, «Hold & believe» for any holder, and the one-signature sheet behind both. English and Ukrainian with the same
- * keys. No «verified», no receipts, no proof (decision 91); no promise of a profit.
+ * keys. No «verified», no receipts, no proof; no promise of a profit.
  */
 export const CONVICTION = words(
   {
@@ -18,7 +18,7 @@ export const CONVICTION = words(
     months: (n: string) => `${n} mo`,
     monthsLong: (n: string) => `${n} months`,
     landedLine: (x: string) => `Ladder above ${x} waits for the pool`,
-    // The person's agent puts the ladder in (decision 91): one approval now, nothing to sign at the pool.
+    // The person's agent puts the ladder in: one approval now, nothing to sign at the pool.
     byAgent: 'Your agent puts it in when the coin reaches its pool',
     agentCost: (sol: string) => `Agent ≈${sol} SOL`,
     agentBack: (back: string) => `≈${back} SOL comes back`,

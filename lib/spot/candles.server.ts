@@ -468,7 +468,7 @@ const NO_CHART_TTL_MS = 10 * 60_000;
 const freshForMs = (read: SpotSourceRead): number => Math.max(60_000, 2 * SOURCE_READ[read].ttlMs);
 
 /**
- * `priority`: a person's chart reads with "chart"; a read nobody is waiting on — the landing's tape (SOL-T4) — with
+ * `priority`: a person's chart reads with "chart"; a read nobody is waiting on — the landing's tape — with
  * "page", which leaves the minute's reserve to the charts people have open.
  */
 export async function readSpotCandles(mint: string, timeframe: SpotTimeframe, priority: "chart" | "page" = "chart"): Promise<SpotCandlesRead | SpotCandlesFailure> {

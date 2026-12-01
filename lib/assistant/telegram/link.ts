@@ -1,5 +1,5 @@
 /**
- * The assistant in Telegram (AI-07) — whose chat this is, in the Guard store.
+ * The assistant in Telegram — whose chat this is, in the Guard store.
  *
  * A chat is bound to an account only by the bot's own binding: the person
  * pressed «Підключити Telegram» in Settings on ryntra.io, the signed code
@@ -159,7 +159,7 @@ export type ChatLink =
 
 /**
  * The account a chat was bound to in `notificationChannels` when the chat has
- * no row yet — a binding made before AI-07. One scan of the channels; the
+ * no row yet. One scan of the channels; the
  * row written after it spares every later message the scan.
  */
 async function findBinding(store: GuardStore, telegramId: number): Promise<string | null> {

@@ -29,7 +29,7 @@ export function homepageModel(
   };
   /* Markets and «Автоінвест» are places of the menu, not pages of the route
      registry: drawn in the menu means open. «Автоінвест» is the row «Боти» of
-     «Автоматика» since Menu 3 (NAV-1). */
+     «Автоматика» since Menu 3. */
   const SECTION_OF = { markets: "markets", autoinvest: "bots" } as const;
   const destination = (id: keyof typeof SECTION_OF): HomepageStatus =>
     (MENU_SECTION_IDS as readonly string[]).includes(SECTION_OF[id]) ? "AVAILABLE" : "UNAVAILABLE";

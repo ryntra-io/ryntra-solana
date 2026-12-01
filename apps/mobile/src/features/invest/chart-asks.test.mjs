@@ -16,7 +16,7 @@ const thin = new ApiError('CANDLES_THIN', 'Too few candles', 404)
 const limited = new ApiError('RATE_LIMITED', 'Too many requests', 429, null, { retryAfterSeconds: 7 })
 const busy = new ApiError('HTTP_503', 'Unavailable', 503)
 
-test('a chart’s three answers: no chart for the range, a wait, or not answering (ST-5 r10, SGOVx)', () => {
+test('a chart’s three answers: no chart for the range, a wait, or not answering', () => {
   assert.equal(noChart(thin), true)
   assert.equal(noChart(new ApiError('NOT_FOUND', 'x', 404)), true)
   assert.equal(noChart(limited), false)
@@ -45,7 +45,7 @@ test('the other ranges are read one at a time, each after the one before it is k
   assert.equal(rangesKnownEmpty(['empty', 'empty', 'empty']), 3)
 })
 
-test('the quote card says the tokens one receives and the shares beside them, in both languages (ST-5 r10)', () => {
+test('the quote card says the tokens one receives and the shares beside them, in both languages', () => {
   assert.equal(DETAILS_COPY.en.sharesBeside('4.5657', 4.5657), '(4.5657 shares)')
   assert.equal(DETAILS_COPY.en.sharesBeside('0.0002', 0.0002), '(0.0002 of a share)')
   assert.equal(DETAILS_COPY.en.sharesBeside('1', 1), '(1 share)')

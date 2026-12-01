@@ -138,7 +138,7 @@ export const GUARD_COLLECTIONS = [
   "paymentRequestSettlements",
   "paymentRequestReferences",
   "paymentIntents",
-  /* MC-1: a payment request's one payment on its way — the payer's signature armed before the bytes leave, compare-and-set,
+  /* A payment request's one payment on its way — the payer's signature armed before the bytes leave, compare-and-set,
      so a retry after a lost answer is never a second payment (`lib/pay/attempt.ts`). No DDL. */
   "paymentAttempts",
   /* FIX-PAY-1: how far the reference of a payment request has been read — the last signature judged and the credits
@@ -414,33 +414,33 @@ export const GUARD_COLLECTIONS = [
   "agentDrafts",
   "agentBudget",
   "agentReceipts",
-  /* Ryntra's news (AI-09): the items collected from the allow-listed feeds, keyed `item:<UTC day>:<id>` and written
+  /* Ryntra's news: the items collected from the allow-listed feeds, keyed `item:<UTC day>:<id>` and written
      once; a digest per token and one of the market, keyed `digest:<mint|market>`; the followed tokens as terms; the last
      run's report. Nobody's own data — public headlines with their source and time. A value in the same column; no DDL. */
   "assistantNews",
-  /* «Ранковий огляд» (AI-10): a wallet's settings (`settings:<wallet>` — on, the time, the zone, the language), the
+  /* «Ранковий огляд»: a wallet's settings (`settings:<wallet>` — on, the time, the zone, the language), the
      market's summary once per hour slot for everyone (`market:<UTC hour>`), each wallet's brief of a day
      (`brief:<wallet>:<day>`, created by compare-and-set so two passes make one) and the last pass's report. No DDL. */
   "assistantBriefs",
-  /* The assistant's credits (AI-04): one balance per holder (`bal:wallet:<address>` or `bal:account:<uuid>`), advanced by
+  /* The assistant's credits: one balance per holder (`bal:wallet:<address>` or `bal:account:<uuid>`), advanced by
      compare-and-set; entries that only append (`entry:<holder>:<seq>`), idempotency records (`idem:<holder>:<key>`) and
      one-time claims (`claim:welcome:…`), each written in the same atomic write as the balance. No DDL. */
   "assistantCredits",
-  /* «Стежити за токеном» (AI-05): a wallet's watches (`watch:solana:mainnet:<wallet>:<id>`, versioned), each watched
+  /* «Стежити за токеном»: a wallet's watches (`watch:solana:mainnet:<wallet>:<id>`, versioned), each watched
      token's latest read and short history shared by everyone who watches it (`market:<mint>`), the hour's count of
      deliveries per wallet (`rate:…`) and the last pass's report. No DDL. */
   "assistantWatches",
-  /* «Знайомство» (AI-06): the person's five answers or that they skipped them, keyed
+  /* «Знайомство»: the person's five answers or that they skipped them, keyed
      `profile:solana:mainnet:<wallet>`, versioned (lib/assistant/profile/store.ts). No DDL. */
   "assistantProfiles",
-  /* «План угоди й критик» (AI-11): a wallet's trade plans with every version and its critic
+  /* «План угоди й критик»: a wallet's trade plans with every version and its critic
      (`plan:solana:mainnet:<wallet>:<id>`, versioned by compare-and-set; lib/assistant/plans/store.ts). No DDL. */
   "assistantPlans",
-  /* The assistant in Telegram (AI-07): one row per chat (`chat:<telegramId>`, versioned) — the account the chat is bound
+  /* The assistant in Telegram: one row per chat (`chat:<telegramId>`, versioned) — the account the chat is bound
      to, the wallet it reads for, the conversation, what waits for a button and the chat's minute; the deployment's day
      of voice (`voice:day:<YYYY-MM-DD>`). No DDL (lib/assistant/telegram/link.ts). */
   "assistantTelegram",
-  /* «Голос у вебі» (AI-08): the last recordings a credits holder had heard on the server (`voice:<holder>`, versioned) —
+  /* «Голос у вебі»: the last recordings a credits holder had heard on the server (`voice:<holder>`, versioned) —
      the words, the seconds and what they cost — so a recording sent again is answered with its words, never charged
      twice. No DDL (lib/assistant/voice/web.ts). */
   "assistantVoice",
@@ -478,11 +478,11 @@ export const GUARD_COLLECTIONS = [
      same column; no DDL. */
   "launchImages",
   "launchMetadata",
-  /* MC-1: what Ryntra took down — a picture, a metadata record or a token — keyed `image:<sha256>`,
+  /* What Ryntra took down — a picture, a metadata record or a token — keyed `image:<sha256>`,
      `metadata:<sha256>`, `mint:<mint>`: who, when and why. The addresses keep naming the same bytes; Ryntra stops
      serving them. A value in the same column; no DDL. */
   "launchTakedowns",
-  /* Ryntra Launch (SOL-L3): the IPFS copy of a picture or metadata pinned by the operator's provider, keyed by the same
+  /* Ryntra Launch: the IPFS copy of a picture or metadata pinned by the operator's provider, keyed by the same
      sha256 — its address (the raw CID of the same bytes), the provider's host and when; and a market's survival at 7,
      30 and 90 days once decided, keyed `<cluster>:<token>:<days>` — a week of the chain that is over never changes.
      Written once each. A value in the same column; no DDL. */
@@ -496,13 +496,13 @@ export const GUARD_COLLECTIONS = [
   "launchBuilds",
   "launches",
   "launchesByCreator",
-  /* Ryntra Launch, «Розширений» (SOL-L5): a launch's own config built and waiting for the creator's signature, keyed
+  /* Ryntra Launch, «Розширений»: a launch's own config built and waiting for the creator's signature, keyed
      `<cluster>:<build id>` — the hash of the exact message the config's key signs after the creator; it lives minutes.
      And each config made, keyed `<cluster>:<config>` — the creator's, its numbers, PENDING until the network has it,
      USED once a launch on it was sent. A value in the same column; no DDL. */
   "launchAdvancedBuilds",
   "launchAdvancedConfigs",
-  /* Ryntra Launch, Launch Boost (SOL-L5): a creator's campaign for buyers, keyed `<cluster>:<token>` — its rules, the
+  /* Ryntra Launch, Launch Boost: a creator's campaign for buyers, keyed `<cluster>:<token>` — its rules, the
      Met Lock escrow holding its budget, its payout's plan and signatures; the builds waiting for the creator's signature,
      keyed `<cluster>:<build id>`; and each build that was sent, under the same key, so a build is sent once. A value in
      the same column; no DDL. */
@@ -517,7 +517,7 @@ export const GUARD_COLLECTIONS = [
   "launchDistributions",
   "launchDistributionBuilds",
   "launchDistributionSends",
-  /* Ryntra Launch, the creator's split (SOL-L2b): a token's division of the creator's own share, keyed `<cluster>:<token>`
+  /* Ryntra Launch, the creator's split: a token's division of the creator's own share, keyed `<cluster>:<token>`
      — each rule the creator signed, the depth steps placed, each payout round with its rows and root, every signature
      and its state; the builds waiting for the creator's signature, keyed `<cluster>:<build id>`; and each build that was
      sent, under the same key, so a build is sent once. A value in the same column; no DDL. */
@@ -528,11 +528,11 @@ export const GUARD_COLLECTIONS = [
      wallets the creator paid a buy for, and where the read of the curve and the pool stands. A value in the same
      column; no DDL. */
   "launchCreatorSplitBought",
-  /* Ryntra Launch, a mission's crew (MC-2): the creator's invitations by X handle and each invitee's own answer with
+  /* Ryntra Launch, a mission's crew: the creator's invitations by X handle and each invitee's own answer with
      their wallet, keyed `<cluster>:<crew id>` — fixed once made, bound to its token at liftoff. A value in the same
      column; no DDL. */
   "launchCrews",
-  /* Ryntra Launch, early access (SOL-L5): a token launched with an Alpha Vault, keyed `<cluster>:<mint>` — its rules, its
+  /* Ryntra Launch, early access: a token launched with an Alpha Vault, keyed `<cluster>:<mint>` — its rules, its
      mint, pool and vault, each creation step's signature and state; the builds waiting for a signature, keyed
      `<cluster>:<build id>`; and each build that was sent, under the same key. A value in the same column; no DDL. */
   "launchEarlyAccess",
@@ -568,13 +568,13 @@ export const GUARD_COLLECTIONS = [
   "launchClaims",
   "launchClaimBuilds",
   "launchClaimSends",
-  /* Ryntra Launch (SOL-L10): «Комісія за переказ» — a creator's harvest or withdraw built for their wallet (`<cluster>:<id>`),
+  /* Ryntra Launch: «Комісія за переказ» — a creator's harvest or withdraw built for their wallet (`<cluster>:<id>`),
      its one send, and each step that landed with its signature (`<cluster>:<token>:<signature>`), the cycle's «withdrawn».
      A value in the same column; no DDL. */
   "launchTransferFeeBuilds",
   "launchTransferFeeSends",
   "launchTransferFeeSteps",
-  /* Ryntra Launch (SOL-L1d): the revenue journal of the partner vault's Squads proposals — each proposal made through
+  /* Ryntra Launch: the revenue journal of the partner vault's Squads proposals — each proposal made through
      Ryntra with the claims it carries, and each line run through Ryntra with its transaction — keyed
      `<cluster>:<multisig>:<index, 20 digits>`. The financial panel holds it against the vault's claims on chain. A value
      in the same column; no DDL. */
@@ -583,12 +583,12 @@ export const GUARD_COLLECTIONS = [
      a confirmed transaction's trades never change, so every instance reads them here and asks the node only for what is
      new. Written once each, never changed. A value in the same column; no DDL. */
   "launchTradeIndex",
-  /* Ryntra Launch (SOL-L2): where each launch's creator notes stand — the holder mark passed, whether a fees note may be
+  /* Ryntra Launch: where each launch's creator notes stand — the holder mark passed, whether a fees note may be
      written for each wallet — keyed `<cluster>:<token>`; and the creators' pass's cursor, keyed `<cluster>`. A value in
      the same column; no DDL. */
   "launchCreatorNotes",
   "launchCreatorNotesCursor",
-  /* Ryntra Launch (SOL-L12): each pair currency's watch — the mint's profile as first read (or as the operator accepted
+  /* Ryntra Launch: each pair currency's watch — the mint's profile as first read (or as the operator accepted
      it), the profile now, and whether it changed — keyed `<cluster>:<mint>`. A changed pair pauses new launches on it
      until it reads as before or the operator accepts it. A value in the same column; no DDL. */
   "launchQuoteWatch",
@@ -635,7 +635,7 @@ export const GUARD_COLLECTIONS = [
   /* Ryntra Launch, the holders' collector's own pace (1.41.0): when it reads each position again — an hour under a
      dollar, six after a refused claim — keyed `<cluster>:<position>`. A value in the same column; no DDL. */
   "launchHolderChecks",
-  /* Ryntra Launch's executor at scale (SOL-L6): each phase's queue — when each market is due next, its failures in a
+  /* Ryntra Launch's executor at scale: each phase's queue — when each market is due next, its failures in a
      row — keyed `solana:<cluster>:<phase>`, rewritten each pass (advisory: a lost write only reorders the next pass);
      the operator's words the passes said and when, keyed `solana:<cluster>`; and the operator's switch of the budget and
      the ladder on people's Micro markets with its flips, keyed `solana:<cluster>`, version-checked. A value in the same
@@ -648,27 +648,27 @@ export const GUARD_COLLECTIONS = [
      signature, when — keyed `solana:<cluster>:<role>:<time>:<message hash>:<outcome>`, written once, never changed.
      Public data only. A value in the same column; no DDL. */
   "launchSignatures",
-  /* Spot limits on Solana (B3): every Jupiter Trigger and Meteora DLMM limit order Ryntra relayed — the terms, the fee the
+  /* Spot limits on Solana: every Jupiter Trigger and Meteora DLMM limit order Ryntra relayed — the terms, the fee the
      chain wrote, and the signatures of its placing, fills and cancelling — keyed `mainnet:<wallet>:<venue>:<order>`, a
      version-checked record. Its own collection, not a lane of `solanaWalletActions`, whose lane list the public API and the
      phone decode. A value in the same column; no DDL. */
   "solanaLimitOrders",
-  /* The treasury on Squads (SOL-4): each build the person's wallet is asked to sign — the unsigned bytes in order, to
+  /* The treasury on Squads: each build the person's wallet is asked to sign — the unsigned bytes in order, to
      compare the signed ones with — keyed `<network>:<id>`, swept an hour after it expires; and its one send, keyed the
      same. A value in the same column; no DDL. */
   "solanaTreasuryBuilds",
   "solanaTreasurySends",
-  /* The spending limits on Subscriptions (SOL-7): each build the person's wallet is asked to sign — its unsigned bytes,
+  /* The spending limits on Subscriptions: each build the person's wallet is asked to sign — its unsigned bytes,
      to compare the signed ones with — keyed `<network>:<id>`, swept an hour after it expires; and its one send, keyed
      the same. A value in the same column; no DDL. */
   "solanaAllowanceBuilds",
   "solanaAllowanceSends",
-  /* «Стеження за гаманцями» (SOL-R4): the wallets a person follows (`follow:solana:mainnet:<owner>`, versioned), each
+  /* «Стеження за гаманцями»: the wallets a person follows (`follow:solana:mainnet:<owner>`, versioned), each
      wallet's trades read from the chain and shared by all who follow it (`activity:<wallet>`), a token's creator and
      creation (`birth:<mint>`), the trades each person was told of (`told:…`) and the hour's count of notes sent per
      person (`sent:…`). No DDL. */
   "walletWatch",
-  /* The action and budget ledger (EXE-2, `lib/core/actions/`): one head per action (`<actionId>`, versioned), its events
+  /* The action and budget ledger (`lib/core/actions/`): one head per action (`<actionId>`, versioned), its events
      (`<actionId>:<seq>`, inserted once), the idempotency claims (`<scope>:<key>`, once), the budgets (`<budgetId>`,
      versioned), one reservation per action (`<actionId>`, versioned) and the signature claims (`<cluster>:<signature>`,
      once). A value in the same column; the migration `supabase/prepared/20261025_exe_2_action_ledger_v1.sql` adds the
@@ -679,7 +679,7 @@ export const GUARD_COLLECTIONS = [
   "actionBudgets",
   "actionReservations",
   "actionTransactions",
-  /* The agents' procurement hub on Solana (SOL-5, `lib/agent-control/procurement/`): one row per payment identifier,
+  /* The agents' procurement hub on Solana (`lib/agent-control/procurement/`): one row per payment identifier,
      keyed `<side>:<paymentId>` where the side is the sale Ryntra made or the purchase one of its agents was authorized
      to make. `insertIfAbsent` on that key is what makes «one payment, at most one execution» true across instances and
      cold starts: a retry of the same authorization finds the row it wrote, and a settlement nobody can confirm stays
@@ -752,6 +752,11 @@ export const GUARD_COLLECTIONS = [
      reads a count or a minute that holds none. The only collection those two methods serve
      (`RATE_COUNT_COLLECTIONS`). No address or wallet is kept in the clear; a value in the same column; no DDL. */
   "privacyRelayQuotas",
+  /* Ryntra Private's gate (`lib/privacy/gate/ofac.ts`): the one shared copy of the public list the gate holds
+     addresses against — `ofac:sol`, `{ published, read, addresses }`, the repository snapshot's own shape. Written by the
+     daily check and by whichever instance reads the list, read by every instance before it reads the file itself. Public
+     data only (the Solana addresses of the US Treasury's SDN list); a value in the same column; no DDL. */
+  "privacyGateList",
 ] as const;
 
 export type GuardCollectionName = (typeof GUARD_COLLECTIONS)[number];

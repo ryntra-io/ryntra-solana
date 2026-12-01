@@ -62,7 +62,7 @@ export function PositionsBoard({ locale, network }: { locale: WorkspaceLocale; n
       </header>
 
       {!wallet ? (
-        /* The one guest state (B14): the core's EmptyState, one sentence and the one button. */
+        /* The one guest state: the core's EmptyState, one sentence and the one button. */
         <WalletGate title={word("positionsConnectTitle")} />
       ) : reading ? (
         <section className={`${styles.card} ${styles.mineEmpty}`} aria-busy="true">

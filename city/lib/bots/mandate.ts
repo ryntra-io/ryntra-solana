@@ -2,8 +2,7 @@ import { create } from 'zustand';
 import { budgetFund, budgetIssue, budgetTotal, type AgentBudget } from '../../../lib/mandate/budget.ts';
 
 /**
- * The agent with a budget: the person writes her own numbers — a day, a trade, a term, any she likes
- * (decision 108: no ceiling of Ryntra's) — they stand in one line, and her wallet signs once: her smart
+ * The agent with a budget: the person writes her own numbers — a day, a trade, a term, any she likes — they stand in one line, and her wallet signs once: her smart
  * account, the budget in its vault and the agent's policy, held on chain. «Stop» is one more signature, and the rest
  * comes back to her wallet.
  *

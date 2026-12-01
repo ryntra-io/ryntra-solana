@@ -27,8 +27,7 @@ test('the menu is the core’s Menu 3: Home, then Торгівля · Автом
   )
   assert.equal(MENU_COPY.uk.menu, 'Меню')
   assert.equal(MENU_COPY.en.menu, 'Menu')
-  // The words are the core's own, so the phone and the web name every row alike — «Perps» as the web says it since
-  // PERP-1, until the core's own words say it too.
+  // The words are the core's own, so the phone and the web name every row alike.
   for (const locale of ['en', 'uk']) {
     assert.deepEqual(MENU_COPY[locale].items, { ...coreNav.words[locale].items, futures: 'Perps' })
     assert.deepEqual(MENU_COPY[locale].groups, coreNav.words[locale].groups)
@@ -60,7 +59,7 @@ test('the phone draws only what lives in it: a row without the phone’s door, a
 
 test('the phone is Ryntra on Solana alone: no network row, no «Інші продукти», no row into another product', () => {
   // «в солані писати, що мережа солана і інші продукти не потрібно»; Ф'ючерси are
-  // Phoenix's inside Ryntra on Solana — «Торгівля»'s own segment (decision 56, C4); so are Прогнози (decisions 57, 58, M12).
+  // Phoenix's inside Ryntra on Solana — «Торгівля»'s own segment; so are Прогнози.
   assert.deepEqual(MENU_DESTINATIONS.futures, { kind: 'screen', path: '/(tabs)/markets?seg=futures' })
   assert.equal(rowLives('futures'), true)
   assert.deepEqual(MENU_DESTINATIONS.predictions, { kind: 'screen', path: '/(tabs)/markets?seg=predictions' })

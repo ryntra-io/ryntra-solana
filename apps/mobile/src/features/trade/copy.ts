@@ -31,7 +31,7 @@ export type TradeCopy = Readonly<{
   review: string
   needSol: string
   assetBlocked: string
-  /** A swap leg's mark for a token that takes a stock's ticker or name — the list's own word (ST-5 r7). */
+  /** A swap leg's mark for a token that takes a stock's ticker or name — the list's own word. */
   notTheStock: string
   /* the recovery card */
   signedTx: string
@@ -69,7 +69,7 @@ export type TradeCopy = Readonly<{
     jupiterFee: string
   }>
   none: string
-  /** A swap's two dollar figures apart by more than 1 %, said quietly under the rate (ST-5 r9): «Втрата на ціні ≈ 6%». */
+  /** A swap's two dollar figures apart by more than 1 %, said quietly under the rate: «Втрата на ціні ≈ 6%». */
   priceLoss: (pct: string) => string
   warnings: Readonly<Record<ReviewWarningKey, string>>
   /* the receipt */
@@ -93,7 +93,7 @@ export type TradeCopy = Readonly<{
   seenWithoutReceipt: string
   failures: Readonly<Record<TradeFailureKey, string>>
   /**
-   * A price that could not be had (ST-5): nothing was being sent, so the line never says «Nothing was sent» — only
+   * A price that could not be had: nothing was being sent, so the line never says «Nothing was sent» — only
    * that the price is missing and what to do. Keys not named here say their `failures` line.
    */
   quoteFailures: Readonly<Partial<Record<TradeFailureKey, string>>>

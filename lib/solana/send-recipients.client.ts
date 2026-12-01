@@ -1,5 +1,5 @@
 /**
- * The addresses this wallet sent money to from this browser, newest first (B18): the three chips under «Кому».
+ * The addresses this wallet sent money to from this browser, newest first: the three chips under «Кому».
  *
  * Only an address a transfer actually reached — written once the chain was read back, never on typing — so a chip is
  * never an address somebody pasted at the page, and never one learned from incoming transactions (the way address
@@ -37,7 +37,7 @@ export function rememberSendRecipient(storage: StringStorage, owner: string, rec
 }
 
 /**
- * No transfer from this browser has reached this address yet (SEC-2) — the phone's rule, the same list
+ * No transfer from this browser has reached this address yet — the phone's rule, the same list
  * (`isNewRecipient`, `apps/mobile/src/features/money/recipients.ts`). It is asked of the recipients only: the wallet's
  * own address is not a recipient, and a transfer to it is refused before this is read.
  */

@@ -3,14 +3,14 @@
  * «Partners» window read them from.
  *
  * He chose option B of `docs/positioning/PARTNER-PROGRAMME-OPTIONS.md`
- * on 31 October 2026, night — decision 93. A change is a new decision: the numbers change here,
+ * on 31 October 2026, night. A change is a new decision: the numbers change here,
  * `decided` names it, and the next deploy prints them — nowhere else holds a copy. `registry.test.mjs` refuses a number
  * without its decision. The creator-partner share of the creators' network (D-P1) is still open and is not printed.
  *
- * Whatever the numbers, three rules are fixed by decision 88 and printed as they are: a partner's share is a share of
+ * Whatever the numbers, three rules are fixed and printed as they are: a partner's share is a share of
  * Ryntra's own fee, never of the person's money; it is paid from one revenue ledger, and every payout together is never
  * more than Ryntra received; the share is visible on the signing line and in a public table. Payouts start when the
- * revenue ledger (PRT-2) runs; until then the page says so.
+ * revenue ledger runs; until then the page says so.
  *
  * The friend's discount is taken off trades only where the deployment's switch is on (`./discount.ts`); off,
  * the rows say it is coming, and on they say where it reaches.

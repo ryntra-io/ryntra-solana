@@ -39,8 +39,7 @@ import { TEAM_LAUNCH_WORDS, teamLaunchWords, type TeamLaunchWordKey } from "./te
  * 03 Розподіл → 04 Крива → 05 Ліквідність → 06 Права → 07 Автоматика ринку → 08 Симуляція, комісії, підпис`.
  *
  * The whole draft is one object held here, so back and forward never lose what was typed, and a step already passed
- * opens again with a press. Every step says which TEAM-1 rights it needs and what the connected wallet holds of them;
- * recording a step writes one EXE-2 action and the page shows its `actionId`.
+ * opens again with a press. Every step says which TEAM-1 rights it needs and what the connected wallet holds of them.
  *
  * Nothing is signed from this page. Step 08 counts the simulation, lays out every fee as its own row, shows the
  * market's budget, the Constitution's fields with their enforcement grades and the chronicle the market will write —
@@ -201,7 +200,7 @@ export function TeamLaunchWizard({ locale, plan, cluster, presets }: { locale: W
     }
     setBusy(true);
     setFailure(null);
-    /* A wallet proven only by its link to the account signs before it writes (decision 62): asked here, not refused
+    /* A wallet proven only by its link to the account signs before it writes: asked here, not refused
        with the server's `UNAUTHORIZED` eight times over. */
     if (!(await ensureWalletActs())) {
       setBusy(false);

@@ -117,7 +117,7 @@ test("SEO locale registry is exact and every public surface has canonical hrefla
  *
  * Asserted by name rather than by count so a route cannot join the sitemap without someone deciding it should be
  * indexed. Until 2026-10-31 it named 103 addresses and 102 were pages of the old site, drawn in the old interface
- * nobody is to see (decision 75); each comes back here when the city takes it over at its own address.
+ * nobody is to see; each comes back here when the city takes it over at its own address.
  */
 const ADVERTISED_PATHS = ["/", "/launches", "/roadmap", "/partners", "/docs", ...DOC_IDS.map((id) => `/docs/${id}`), "/developers", "/connector", "/support", "/about", "/legal/terms", "/legal/privacy"];
 
@@ -389,7 +389,7 @@ test("the Handbook and structured data consume the product's own facts without i
      feature list is «Працює зараз», which `(home)/landing.test.mjs` ties item
      by item to the code that does it, so the graph can claim no more than the
      page — the property the registry helper of the landing before it held. */
-  /* `/` is Ryntra City since decision 70: the city's words, no landing feature list. */
+  /* `/` is Ryntra City: the city's words, no landing feature list. */
   assert.match(landing, /buildCityMetadata\(\)/);
   assert.doesNotMatch(landing, /featureList|landingJsonLdScript|cookies\(\)/);
   for (const [route, locale] of [[localizedLanding, "uk"]]) {
@@ -404,8 +404,7 @@ test("the Handbook and structured data consume the product's own facts without i
   assert.doesNotMatch(graphCode, /InternalCapabilityEvidence|evidence:\s*\{/);
   /* The share card used to stage a mock risk panel, which is why it carried
      "NOT A LIVE VERDICT" and "planned, not shipped" — disclaimers for a
-     fabricated example. Since 21.11 it is the terminal's home card (decision
-     105): a real frame of the Market, the mark and the first rule's line, with
+     fabricated example. Since 21.11 it is the terminal's home card: a real frame of the Market, the mark and the first rule's line, with
      no verdict to disclaim and no city. */
   assert.match(og, /sectionCard\(\{ id: "home", lang: "en" \}\)/);
   assert.match(og, /shareCardAlt\("home", "en"\)/);

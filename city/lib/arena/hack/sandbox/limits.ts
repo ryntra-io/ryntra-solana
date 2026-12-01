@@ -23,7 +23,7 @@ export type SandboxLimits = {
   readonly costMicroUsd?: number;
 };
 
-/** The highest any order may set: 20 steps (decision 72), Solana's 1.4M CU per transaction, two minutes. */
+/** The highest any order may set: 20 steps, Solana's 1.4M CU per transaction, two minutes. */
 export const LIMIT_CAPS = { steps: 20, cuPerStep: 1_400_000, cuTotal: 20 * 1_400_000, ms: 120_000, costMicroUsd: 50_000_000 } as const;
 
 export const DEFAULT_LIMITS: SandboxLimits = { steps: 20, cuPerStep: 1_400_000, cuTotal: 6_000_000, ms: 30_000 };

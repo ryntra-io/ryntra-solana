@@ -3,8 +3,11 @@
  * (`../vault.client.ts` — AES-GCM under a key the browser keeps to itself). Nothing here goes to a server.
  *
  * - The recipient keeps each invoice they made: the invoice itself with «what it is for», the slot it was made at (a
- *   payment before it pays nothing), its link, and — once their private history shows it — the payment that settled it.
- * - The payer keeps a mark of each invoice paid from this browser, so the page says «Paid» instead of asking again.
+ *   payment before it pays nothing), its link, and — once the payer's mark names it (`mark.ts`) — the payment
+ *   that settled it, with the wallet that signed the mark. A record sealed as paid before the mark existed carries
+ *   neither and reads as it always did.
+ * - The payer keeps a note of each invoice paid from this browser, so the page says «Paid» instead of asking again —
+ *   and, once their wallet signed it, the confirmation they hand the recipient, so it is signed once.
  *
  * Clearing the site's data clears them; the invoice itself still stands whole in the link the recipient sent.
  */
@@ -24,8 +27,20 @@ type StoredInvoice = Readonly<{
   invoice: Readonly<{ id: string; to: string; mint: string; amount: string; forWhat: string | null; createdAt: number; expiresAt: number }>;
   sinceSlot: string;
   fragment: string;
-  paid: Readonly<{ signature: string; slot: string; key: string }> | null;
+  /** `by` and `payer` — sealed by the payer's mark; absent on a record from before the mark. */
+  paid: Readonly<{ signature: string; slot: string; key: string; by?: 'mark'; payer?: string }> | null;
 }>;
+
+/** A stored payment as the page holds it; the mark's two fields only when the record carries both, whole. */
+function paidFrom(stored: NonNullable<StoredInvoice['paid']>): Paid {
+  const base = { signature: stored.signature, slot: BigInt(stored.slot), key: stored.key };
+  return stored.by === 'mark' && typeof stored.payer === 'string' ? { ...base, by: 'mark', payer: stored.payer } : base;
+}
+
+function paidTo(paid: Paid): NonNullable<StoredInvoice['paid']> {
+  const base = { signature: paid.signature, slot: paid.slot.toString(), key: paid.key };
+  return paid.by === 'mark' && paid.payer ? { ...base, by: 'mark', payer: paid.payer } : base;
+}
 
 /** A kept invoice and the part of its link after `#`. */
 export type KeptInvoice = Kept & Readonly<{ fragment: string }>;
@@ -37,7 +52,7 @@ function fromStored(stored: StoredInvoice): KeptInvoice | null {
       invoice: Object.freeze({ ...invoice, amount: BigInt(invoice.amount) }),
       sinceSlot: BigInt(stored.sinceSlot),
       fragment: stored.fragment,
-      paid: stored.paid ? { signature: stored.paid.signature, slot: BigInt(stored.paid.slot), key: stored.paid.key } : null,
+      paid: stored.paid ? paidFrom(stored.paid) : null,
     };
   } catch {
     return null;
@@ -50,7 +65,7 @@ function toStored(kept: KeptInvoice): StoredInvoice {
     invoice: { id: invoice.id, to: invoice.to, mint: invoice.mint, amount: invoice.amount.toString(), forWhat: invoice.forWhat, createdAt: invoice.createdAt, expiresAt: invoice.expiresAt },
     sinceSlot: kept.sinceSlot.toString(),
     fragment: kept.fragment,
-    paid: kept.paid ? { signature: kept.paid.signature, slot: kept.paid.slot.toString(), key: kept.paid.key } : null,
+    paid: kept.paid ? paidTo(kept.paid) : null,
   };
 }
 
@@ -72,20 +87,33 @@ export async function keepInvoice(owner: string, invoice: PrivateInvoice, sinceS
 }
 
 /** Seals a payment found for an invoice; one already sealed is never replaced. */
-export async function markPaid(owner: string, id: string, paid: Paid): Promise<void> {
-  const stored = await unseal<StoredInvoice>(keptId(owner, id));
-  const kept = stored ? fromStored(stored) : null;
-  if (!kept || kept.paid) return;
-  await seal(keptId(owner, id), toStored({ ...kept, paid }));
+/**
+ * Seals an invoice as paid by `paid` — and says whether it did. One payment pays one invoice: the kept invoices are read
+ * again at the very moment of sealing, and a payment that already stands under another invoice seals nothing (the
+ * review: two marks naming one transaction, checked side by side, would each have found both unpaid). Where
+ * the browser has locks, the read and the seal run under one, so two tabs cannot both pass that check.
+ */
+export async function markPaid(owner: string, id: string, paid: Paid): Promise<boolean> {
+  const sealIt = async (): Promise<boolean> => {
+    const all = await keptInvoices(owner);
+    const kept = all.find((one) => one.invoice.id === id);
+    if (!kept || kept.paid) return false;
+    if (all.some((one) => one.invoice.id !== id && one.paid?.key === paid.key)) return false;
+    await seal(keptId(owner, id), toStored({ ...kept, paid }));
+    return true;
+  };
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? locks.request(`ryntra-invoice-seal:${NETWORK}:${owner}`, sealIt) : sealIt();
 }
 
 export async function forgetInvoice(owner: string, id: string): Promise<void> {
   await forget(keptId(owner, id));
 }
 
-export type PaidHere = Readonly<{ signature: string; payer: string; at: number }>;
+/** `confirmation` — the signed mark of this payment (`mark.ts`), kept once the payer's wallet signed it. */
+export type PaidHere = Readonly<{ signature: string; payer: string; at: number; confirmation?: string }>;
 
-/** The payer's mark: this browser paid this invoice, with this transaction. */
+/** The payer's note: this browser paid this invoice, with this transaction. */
 export async function rememberPayment(id: string, mark: PaidHere): Promise<void> {
   await seal(paidHereId(id), mark);
 }

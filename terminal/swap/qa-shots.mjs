@@ -133,7 +133,7 @@ for (const size of SIZES) {
     const want = (name) => !ONLY || ONLY.has(name);
 
     try {
-      // B1: a sale with no wallet — the price for any pair.
+      // A sale with no wallet — the price for any pair.
       if (want("b1")) {
         holdings = null;
         await go("/swap");
@@ -161,7 +161,7 @@ for (const size of SIZES) {
         await shot("m15-picker-search-jup");
         await page.keyboard.press("Escape");
       }
-      // m1: the flip keeps the amount; B1: a sale above the balance shows its price and its own line.
+      // m1: the flip keeps the amount; a sale above the balance shows its price and its own line.
       if (want("m1")) {
         holdings = RICH;
         refusal = "ORDER_BUILD_FAILED";

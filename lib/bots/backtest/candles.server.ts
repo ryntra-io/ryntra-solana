@@ -1,5 +1,5 @@
 /**
- * One period of candles from the market-data gateway (CH-10), server side:
+ * One period of candles from the market-data gateway, server side:
  * the same gateway address (`MD_GATEWAY_URL`) and the same page check the
  * prediction pages read it with. Without the address, or with a gateway that
  * does not answer, the candles are **not read** — a backtest is never run on

@@ -183,6 +183,7 @@ function Overview({ w, onNew }: { w: Words; onNew: () => void }) {
             <li>{w.how1}</li>
             <li>{w.how2}</li>
             <li>{w.how3}</li>
+            <li>{w.howPaid}</li>
             {PRIVATE_TEST ? <li>{w.how4}</li> : null}
           </ul>
         </ExplainBox>
@@ -281,16 +282,17 @@ function MadeInvoice({ made, w, onDone }: { made: Readonly<{ kept: KeptInvoice; 
   );
 }
 
-const TONE: Readonly<Record<InvoiceState, 'ok' | 'warn' | 'plain'>> = { paid: 'ok', waiting: 'warn', expired: 'plain' };
+const TONE: Readonly<Record<InvoiceState, 'ok' | 'warn' | 'plain'>> = { paid: 'ok', came: 'warn', waiting: 'warn', expired: 'plain' };
 
 /** How often the private history is read again while an invoice waits and the page is seen. */
 const CHECK_MS = 30_000;
 
 /**
  * «My invoices»: every private invoice this wallet made in this browser — waiting first, soonest to end on top — each
- * with its state: waiting (and how long is left, and its link to copy), paid (the transaction, where the payer stands),
- * expired. «Paid» comes only from the person's own private history, read when the list opens, every half minute while
- * something waits, and on «Check payments».
+ * with its state: waiting (and how long is left, and its link to copy), came in (a payment of the same sum with no
+ * confirmation — its transaction, never «paid»), paid (the transaction, where the payer stands), expired. «Paid» comes
+ * only from the payer's confirmation (`lib/privacy/invoices/mark.ts`); what came in is read from the person's
+ * own private history when the list opens, every half minute while something waits, and on «Check payments».
  */
 export function PrivateInvoiceList({ owner }: { owner: string }) {
   const w = useWords(PRIVATE_INVOICE_WORDS);
@@ -325,7 +327,7 @@ export function PrivateInvoiceList({ owner }: { owner: string }) {
 
   const when = (at: number) => dateText(at, { day: 'numeric', month: 'short' }, lang);
   const now = Date.now();
-  const stateWord: Readonly<Record<InvoiceState, string>> = { waiting: w.stateWaiting, paid: w.statePaid, expired: w.stateExpired };
+  const stateWord: Readonly<Record<InvoiceState, string>> = { waiting: w.stateWaiting, came: w.stateCame, paid: w.statePaid, expired: w.stateExpired };
 
   let body;
   if (!loaded)
@@ -344,7 +346,10 @@ export function PrivateInvoiceList({ owner }: { owner: string }) {
           const got = settled.get(invoice.id);
           const state = got?.state ?? 'waiting';
           const sum = sumOf(invoice, lang);
-          const under = state === 'waiting' ? leftText(timeLeft(invoice, now), w) : state === 'expired' ? w.endedOn(when(invoice.expiresAt)) : w.madeOn(when(invoice.createdAt));
+          const under =
+            state === 'waiting' ? leftText(timeLeft(invoice, now), w) : state === 'came' ? w.cameUnder : state === 'expired' ? w.endedOn(when(invoice.expiresAt)) : w.madeOn(when(invoice.createdAt));
+          // The transaction a state stands on: the one the payer's confirmation named, or the one that came in unnamed.
+          const seen = state === 'paid' ? got?.paid : state === 'came' ? got?.came : null;
           return (
             <li key={invoice.id} className={p.item} data-private-invoice={state}>
               <span className={p.itemNames}>
@@ -363,8 +368,8 @@ export function PrivateInvoiceList({ owner }: { owner: string }) {
                     {copied === keptUrl(one) ? w.copied : w.copy}
                   </Quiet>
                 ) : null}
-                {state === 'paid' && got?.paid ? (
-                  <a className={p.txLink} href={explorerUrl('tx', got.paid.signature)} target="_blank" rel="noreferrer">
+                {seen ? (
+                  <a className={p.txLink} href={explorerUrl('tx', seen.signature)} target="_blank" rel="noreferrer">
                     {w.tx}
                     <Icon name="arrow" size="s" />
                   </a>

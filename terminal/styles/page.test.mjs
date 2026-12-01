@@ -23,10 +23,19 @@ const read = (path) => readFileSync(join(REPO, path), "utf8");
 
 /* A screen's category decides its page:
    - a form — one coin, one action, no chart (Swap, Bridge, a launch) — the page «action»;
-   - a cabinet — the person's own and a section's catalogue (Agents, Portfolio, Rewards) — the page «action»;
+   - a cabinet — the person's own and a section's catalogue (Portfolio, Rewards, a wallet looked at) — the page
+     «cabinet»: wider than a form, its main column all the side one leaves (one system of widths, 29.11 — the Portfolio
+     on the form's 720 stood as a narrow strip with the screen empty around it);
    - a terminal with a chart — the price chart is the screen's main part (the Spot, every bot) — the page «desk»;
    - a list — a table of the market — the page «desk». */
-const KIND_OF = { form: "action", cabinet: "action", chart: "desk", list: "desk" };
+const KIND_OF = { form: "action", cabinet: "cabinet", chart: "desk", list: "desk" };
+
+/* The cabinets still on the form's page. The Agents' cabinets share their section with the Trader's desk and stand on
+   its line (`head="desk"`): their bodies already run the working width. The list only gets shorter. */
+const CABINET_ON_ACTION = new Set(["terminal/agents/AgentsScreen.tsx", "terminal/agents/scout/ScoutScreen.tsx", "terminal/agents/drive/XScreen.tsx"]);
+
+/** The page a screen of this category mounts. */
+const kindOf = (path, category) => (category === "cabinet" && CABINET_ON_ACTION.has(path) ? "action" : KIND_OF[category]);
 
 /** Every section's screen and its category. */
 const SCREENS = {
@@ -67,7 +76,7 @@ const code = (path) => read(path).replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}
 test("every section's screen mounts the page of its kind; an action page with its head and its body", () => {
   const wrong = [];
   for (const [path, category] of Object.entries(SCREENS)) {
-    const kind = KIND_OF[category];
+    const kind = kindOf(path, category);
     if (!kind) {
       wrong.push(`${path}: no category «${category}» — a form, a cabinet, a chart or a list`);
       continue;
@@ -85,11 +94,11 @@ test("every section's screen mounts the page of its kind; an action page with it
     const pages = [...source.matchAll(/<Page(\s[^>]*)?>/g)].map((m) => m[1] ?? "");
     if (pages.length !== 1) wrong.push(`${path}: ${pages.length} pages — a screen is one page`);
     for (const props of pages) {
-      if (/\bkind=\{/.test(props)) wrong.push(`${path}: the page's kind is said in words — kind="desk" or none`);
-      const said = /\bkind="desk"/.test(props) ? "desk" : "action";
+      if (/\bkind=\{/.test(props)) wrong.push(`${path}: the page's kind is said in words — kind="desk", kind="cabinet" or none`);
+      const said = props.match(/\bkind="(desk|cabinet)"/)?.[1] ?? "action";
       if (said !== kind) wrong.push(`${path}: a «${said}» page, the template says «${kind}»`);
     }
-    if (kind === "action") {
+    if (kind === "action" || kind === "cabinet") {
       // An action page names its section at its head and lays its content in the page's columns.
       if (!/<PageHead[\s>]/.test(source)) wrong.push(`${path}: its page has no <PageHead>`);
       if (!/<ActionBody[\s>]/.test(source)) wrong.push(`${path}: its page lays nothing in <ActionBody>`);
@@ -108,11 +117,11 @@ test("a section whose tabs mix a desk and action pages holds its head on the des
   const sections = new Map();
   for (const [path, category] of Object.entries(SCREENS)) {
     const dir = posix.dirname(path);
-    sections.set(dir, [...(sections.get(dir) ?? []), { path, kind: KIND_OF[category] }]);
+    sections.set(dir, [...(sections.get(dir) ?? []), { path, kind: kindOf(path, category) }]);
   }
   const wrong = [];
   for (const screens of sections.values()) {
-    const mixed = new Set(screens.map((screen) => screen.kind)).size > 1;
+    const mixed = screens.some((screen) => screen.kind === "desk") && screens.some((screen) => screen.kind !== "desk");
     for (const { path, kind } of screens) {
       if (kind !== "action") continue;
       const props = code(path).match(/<Page(\s[^>]*)?>/)?.[1] ?? "";
@@ -173,16 +182,20 @@ test("a screen that draws the price chart is a terminal with a chart — a desk;
   assert.deepEqual(wrong, []);
 });
 
-test("each bot's page is its category's: every bot a desk with its chart — the grid's own, the others the section's", async () => {
+test("each bot's page is its category's: every bot of a coin a desk with its chart — the grid's own, the others the section's; the pool keeper a list on that desk", async () => {
   const { BOT_PAGE } = await import("../bots/kinds.ts");
   const frame = read("app/(terminal)/bots/grid/page.tsx");
   assert.match(frame, /<GridScreen \/>/, "the grid's address draws the grid's desk");
   for (const [bot, category] of Object.entries(BOT_PAGE)) {
     const page = read(`app/(terminal)/bots/${bot}/page.tsx`);
-    assert.equal(category, "chart", `${bot}: every bot stands on the terminal's chart`);
+    // The pool keeper works on a pool, not on a coin — the pools it looks after, a list; the price chart
+    // stands on each pool's own page. A list is a desk too (`KIND_OF`), so the section's head never moves.
+    assert.equal(category, bot === "keeper" ? "list" : "chart", `${bot}: every bot of a coin stands on the terminal's chart`);
+    assert.equal(KIND_OF[category], "desk", `${bot}: on the section's desk`);
     const screen = bot === "grid" ? "GridScreen" : "BotsScreen";
     assert.match(page, new RegExp(`<${screen}[\\s/>]`), `${bot}: a «${category}» bot is drawn by ${screen}`);
   }
+  assert.doesNotMatch(code("terminal/bots/Keeper.tsx"), /BotChart|CoinChart/, "the keeper's list draws no price chart of its own");
 });
 
 function walk(dir, out = []) {

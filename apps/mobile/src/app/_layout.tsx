@@ -14,7 +14,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined)
 SplashScreen.setOptions({ fade: true, duration: 350 })
 
 /**
- * The app is the city and nothing else (decision 75): one route, `index` — Ryntra City on ryntra.io, full screen.
+ * The app is the city and nothing else: one route, `index` — Ryntra City on ryntra.io, full screen.
  * Every link the app is opened with lands there (`+native-intent`); an address it does not know does too (`+not-found`).
  */
 export default function RootLayout() {

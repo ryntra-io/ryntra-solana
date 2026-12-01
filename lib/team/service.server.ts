@@ -5,13 +5,13 @@
  *
  * Every right is checked here, against the stored list, on every request: nothing is cached, so a member removed or
  * demoted holds nothing from the next request on. A high-risk right is allowed only as a proposal on the team's Squads
- * treasury through a multisig row of the EXE-1 matrix, and only for a wallet the treasury itself holds as a member
+ * treasury through a multisig row of the matrix, and only for a wallet the treasury itself holds as a member
  * with the Squads permission the right needs, read on chain — the program then holds the threshold. Ryntra signs
  * nothing here and moves nothing.
  *
  * Entry points for the tasks built on a team — TEAM-2 (treasury ledger and payouts), DROP-2 (vesting and Merkle-claim
  * campaigns), DEV-2 (developer console), MOS-2 (Team Launch): call `authorizeTeamAction` with the right the action
- * needs and the EXE-1 row it runs through, before anything is built; refuse on `allowed: false` with its `refusal`.
+ * needs and the row it runs through, before anything is built; refuse on `allowed: false` with its `refusal`.
  *
  * Server only.
  */
@@ -345,7 +345,7 @@ async function viewFor(deps: TeamDeps, state: TeamState, wallet: string): Promis
 /* --------------------------------------------------------------- treasury */
 
 /**
- * The team's treasury: a Squads v4 multisig (SOL-4) an Owner links once — only an active Owner, and only a multisig
+ * The team's treasury: a Squads v4 multisig an Owner links once — only an active Owner, and only a multisig
  * whose members on chain include that Owner's own wallet. Once linked it is fixed here: changing or dropping it is a
  * change of the rules money obeys, the multisig's own (TEAM-2). The link names where high-risk rights are proposed; it
  * gives nobody a key: the multisig's members and threshold are the chain's.

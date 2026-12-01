@@ -1,4 +1,4 @@
-// SOL-L3 «Proof-of-Launch»: on a token's page every statement about the token — supply, distribution, the LP lock, the
+// «Proof-of-Launch»: on a token's page every statement about the token — supply, distribution, the LP lock, the
 // mint and freeze rights, the creator's activity, the fees, the move to the DEX — comes with its link to the chain; no
 // badge says «Safe» and no line promises an absence of risk; the survival of Ryntra's markets at 7, 30 and 90 days is
 // public; the metadata and the picture name their immutable IPFS address.
@@ -35,7 +35,7 @@ test("every topic, statement and link of the proof has its words in both languag
     assert.ok(LAUNCH_WORDS[`proofTopic_${topic}`], topic);
   }
   for (const code of PROOF_CODES) {
-    /* The program rules and the creator's lock are said by the marks above the rows; the rule program's governance by «Правила ринку» (SOL-L8). */
+    /* The program rules and the creator's lock are said by the marks above the rows; the rule program's governance by «Правила ринку». */
     if (["MINT_REVOKED", "NO_FREEZE", "METADATA_FIXED", "NO_TRANSFER_HOOK", "TRANSFER_FEE_UNTIL_DEX", "CURVE_RULES_UNTIL_DEX", "CURVE_RULES_PROGRAM_GOVERNED", "CURVE_HOLDS_FUNDS", "LP_LOCKED", "CREATOR_LOCK"].includes(code)) continue;
     assert.ok(LAUNCH_WORDS[`proof_${code}`], code);
   }
@@ -60,7 +60,7 @@ test("no badge says «Safe» and no line promises the absence of risk", () => {
 test("the survival at 7, 30 and 90 days is on the public board, by its definition, with each market's proof", () => {
   assert.match(BOARD, /<SurvivalBlock locale=\{locale\} network=\{network\} \/>/, "drawn whatever the board shows");
   assert.match(SURVIVAL, /fetch\("\/api\/v1\/launch\/survival"/);
-  assert.match(SURVIVAL, /survival\.markets\.filter\(\(market\) => !market\.own\)/, "people's markets only on the public board (B15)");
+  assert.match(SURVIVAL, /survival\.markets\.filter\(\(market\) => !market\.own\)/, "people's markets only on the public board");
   assert.match(SURVIVAL, /explorerUrl\(network, "tx", outcome\.proof\.signature\)/, "each market that lived, with its trade");
   assert.match(SURVIVAL, /word\("survDef"\)/, "the definition beside the figures");
   assert.match(LAUNCH_WORDS.survDef.uk, /ніколи не рахуємо тишею/);

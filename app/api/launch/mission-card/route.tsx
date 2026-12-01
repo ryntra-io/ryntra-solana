@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `/api/launch/mission-card?mint=…` — the card older posts of a mission name (MC-0). Mission Control is
+ * `/api/launch/mission-card?mint=…` — the card older posts of a mission name. Mission Control is
  * retired: a mint gets its coin's card (`terminal/share/coin.server.tsx`, the same as `/c/<mint>`), and the address
  * without one home's card. `moment` is read no more; an address that is not a mint is not found.
  */

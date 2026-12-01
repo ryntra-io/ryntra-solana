@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/app/portfolio-value.test.mjs
 //
-// «Вартість портфеля» (B2b, огляд B13 п. 3): one rule for Home and Portfolio — the wallet, plus its Meteora pools,
+// «Вартість портфеля»: one rule for Home and Portfolio — the wallet, plus its Meteora pools,
 // plus what waits in its open limit orders. Adding liquidity moves money, it does not lose it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -86,7 +86,7 @@ test("Home and Portfolio draw the same number", () => {
   assert.match(portfolio, /portfolio\.phase === "ready" && portfolio\.total !== null \? \(portfolio\.total < 0n \? `−\$\{usdValueIn\(-portfolio\.total, locale\)\}` : usdValueIn\(portfolio\.total, locale\)\)/);
 });
 
-// SOL-C6 (UX-600): collateral on Phoenix is the person's money — read as «Your Phoenix account» reads it, a part of its own.
+// Collateral on Phoenix is the person's money — read as «Your Phoenix account» reads it, a part of its own.
 const collateral = (usd, sol = null, status = "ready", state = usd === null && sol === null ? "none" : "active") => ({ collateral: { status, state, usd, sol } });
 
 test("the value includes Phoenix collateral as a part of its own: wallet + pools + orders + collateral", () => {

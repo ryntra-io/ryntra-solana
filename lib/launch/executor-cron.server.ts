@@ -6,7 +6,7 @@
  * names each step the pass took and the transactions it sent, nothing of the key. Two minutes that overlap never act on
  * one token together: each act holds a lease on its token.
  *
- * After the pass (SOL-L6): what failed is said to the operator in Telegram — a market paused by its risk limits,
+ * After the pass: what failed is said to the operator in Telegram — a market paused by its risk limits,
  * transactions failing in a row, the executor's SOL low, the main node not answering, the queue lagging, the switch not
  * read, the passes silent (`./engine.server.ts`).
  */

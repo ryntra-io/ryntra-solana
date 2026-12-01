@@ -112,7 +112,7 @@ function OnOpen({ onOpen }: { onOpen: () => void }) {
 }
 
 /**
- * «Нагляд» in the wallet's panel (Menu 3, NAV-1: nothing stands above the page): a row to its page with the unread
+ * «Нагляд» in the wallet's panel (Menu 3, nothing stands above the page): a row to its page with the unread
  * count beside it once the surface is read — never a zero it did not read.
  */
 export function NotificationsRow({ locale, label, onOpen }: { locale: WorkspaceLocale; label: string; onOpen: () => void }) {

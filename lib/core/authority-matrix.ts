@@ -1,5 +1,5 @@
 /**
- * The capability and authority matrix (EXE-1; spec §17.3 PR-1, §5.3, §6.1, §13.4): one row per venue × action on
+ * The capability and authority matrix: one row per venue × action on
  * Solana, and for each the five things a person and a client are owed before they trust it —
  *
  * - **provider** — what the venue itself offers today (`MAINNET`, `BETA`, `DEVNET`, `NOT_OFFERED`);
@@ -101,8 +101,15 @@ export const AUTHORITY_SURFACES = ["trade", "perps", "pools", "bots", "launch", 
 export type AuthoritySurface = (typeof AUTHORITY_SURFACES)[number];
 
 /** The three-state gates: `CLOSED` (the default, and any other value) · `CANARY` (one wallet) · `OPEN`. */
-export const TRIAD_GATE_KEYS = ["RYNTRA_LIQUIDITY_ACTIONS", "RYNTRA_PHOENIX_COLLATERAL", "RYNTRA_PHOENIX_ORDERS", "RYNTRA_TEAM_LAUNCH"] as const;
+export const TRIAD_GATE_KEYS = ["RYNTRA_LIQUIDITY_ACTIONS", "RYNTRA_PHOENIX_COLLATERAL", "RYNTRA_PHOENIX_ORDERS"] as const;
 export type TriadGateKey = (typeof TRIAD_GATE_KEYS)[number];
+
+/**
+ * The emergency stops: open is the state the row is built in — unset, empty and any other value —, and
+ * only the one word `closed` shuts it. Team Launch reads its switch this way (`teamLaunchGate`).
+ */
+export const STOP_GATE_KEYS = ["RYNTRA_TEAM_LAUNCH"] as const;
+export type StopGateKey = (typeof STOP_GATE_KEYS)[number];
 
 /** The network a surface is served on: `mainnet` · `devnet` · unset (not served). */
 export const NETWORK_GATE_KEYS = ["NEXT_PUBLIC_RYNTRA_TREASURY_NETWORK", "NEXT_PUBLIC_RYNTRA_ALLOWANCES_NETWORK"] as const;
@@ -119,6 +126,8 @@ export type AuthorityGate =
   | Readonly<{ kind: "LANES"; lanes: readonly [SolanaLane, SolanaLane] }>
   /** A three-state gate. */
   | Readonly<{ kind: "TRIAD"; key: TriadGateKey }>
+  /** An emergency stop: open unless the deployment says `closed`. */
+  | Readonly<{ kind: "STOP"; key: StopGateKey }>
   /** The network the surface is served on. */
   | Readonly<{ kind: "NETWORK"; key: NetworkGateKey }>
   /** A pilot for named wallets. */
@@ -168,6 +177,7 @@ const seven = (present: Partial<AutomationElements>): AutomationElements => Obje
 
 const lane = (name: SolanaLane): AuthorityGate => ({ kind: "LANE", lane: name });
 const triad = (key: TriadGateKey): AuthorityGate => ({ kind: "TRIAD", key });
+const stop = (key: StopGateKey): AuthorityGate => ({ kind: "STOP", key });
 const served = (key: NetworkGateKey): AuthorityGate => ({ kind: "NETWORK", key });
 const NO_GATE: AuthorityGate = { kind: "NONE" };
 
@@ -520,7 +530,7 @@ export const AUTHORITY_MATRIX: readonly AuthorityRow[] = Object.freeze([
     signer: "MULTISIG",
     runsAlone: "VENUE",
     network: "mainnet",
-    gate: triad("RYNTRA_TEAM_LAUNCH"),
+    gate: stop("RYNTRA_TEAM_LAUNCH"),
     automation: NONE_OF_SEVEN,
     evidence: null,
     notCovered: "The team's own wallets launching the same token outside Ryntra are not covered.",
@@ -845,6 +855,7 @@ export function gatePosition(gate: AuthorityGate, env: Readonly<Record<string, s
   if (gate.kind === "LANE") return resolveSolanaLaneState(gate.lane, env) === "OPEN" ? "OPEN" : "CLOSED";
   if (gate.kind === "LANES") return gate.lanes.every((name) => resolveSolanaLaneState(name, env) === "OPEN") ? "OPEN" : "CLOSED";
   const value = env[gate.key]?.trim();
+  if (gate.kind === "STOP") return value?.toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
   if (gate.kind === "NETWORK") {
     const network = value?.toLowerCase();
     return network === "mainnet" || network === "mainnet-beta" ? "OPEN" : network === "devnet" ? "DEVNET" : "CLOSED";
@@ -915,6 +926,7 @@ const RowSchema = z
       z.object({ kind: z.literal("LANE"), lane: z.enum(SOLANA_LANES) }).strict(),
       z.object({ kind: z.literal("LANES"), lanes: z.tuple([z.enum(SOLANA_LANES), z.enum(SOLANA_LANES)]) }).strict(),
       z.object({ kind: z.literal("TRIAD"), key: z.enum(TRIAD_GATE_KEYS) }).strict(),
+      z.object({ kind: z.literal("STOP"), key: z.enum(STOP_GATE_KEYS) }).strict(),
       z.object({ kind: z.literal("NETWORK"), key: z.enum(NETWORK_GATE_KEYS) }).strict(),
       z.object({ kind: z.literal("PILOT"), key: z.enum(PILOT_GATE_KEYS) }).strict(),
       z.object({ kind: z.literal("NONE") }).strict(),

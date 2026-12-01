@@ -1,5 +1,5 @@
 /**
- * «Комісія за переказ» on the server (SOL-L10): a launch's withheld cycle read from the chain, and the creator's two steps
+ * «Комісія за переказ» on the server: a launch's withheld cycle read from the chain, and the creator's two steps
  * of it built for their wallet alone to sign.
  *
  * The token program keeps a transfer's fee in the receiving account. «Зібрати» (harvest) moves what holders' accounts hold

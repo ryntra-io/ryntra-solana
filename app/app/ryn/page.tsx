@@ -9,7 +9,7 @@ import styles from "./ryn.module.css";
 
 export const dynamic = "force-dynamic";
 /* The assistant is Ryntra wherever a person reads; the route id stays internal. */
-/* The tab says the page's own name: «Ryntra assistant · Ryntra» (the audit's pair 20, UX-976), not a second name for
+/* The tab says the page's own name: «Ryntra assistant · Ryntra» (the audit's pair 20), not a second name for
    the one assistant. Found by the live-word guard on the page. */
 export const metadata = { title: "Ryntra assistant" };
 
@@ -21,7 +21,7 @@ export const metadata = { title: "Ryntra assistant" };
  * first question in `?q=`. The proof of the wallet is asked for on the page,
  * not at arrival.
  *
- * AI-06b: the heading with its explanation behind
+ * The heading with its explanation behind
  * «?», the credits as one large figure beside it with «Поповнити», then one
  * conversation in the middle of the page; the morning brief and the credits'
  * prices, history and purchases are tabs beside it, not a stack of folds.
@@ -32,11 +32,11 @@ export default async function RynPage({ searchParams }: { searchParams: Promise<
   const word = rynWordsFor(locale);
   const context = parseContextParam(typeof params.context === "string" ? params.context : null);
   const question = typeof params.q === "string" && params.q.trim().length > 0 ? params.q.trim().slice(0, 2000) : null;
-  /* AI-10: a brief's note and its Telegram button land here with the brief's tab open. */
+  /* A brief's note and its Telegram button land here with the brief's tab open. */
   const briefDay = typeof params.brief === "string" && params.brief.length > 0 ? params.brief.slice(0, 16) : null;
-  /* AI-05: a watch's note and its Telegram button land here with «Стежу» open and the watch in view. */
+  /* A watch's note and its Telegram button land here with «Стежу» open and the watch in view. */
   const watchId = typeof params.watch === "string" && /^(wch_[0-9a-f]{24}|all)$/.test(params.watch) ? params.watch : null;
-  /* AI-19: a task's note lands on its conversation — every run's answer (`?task=<id>`). */
+  /* A task's note lands on its conversation — every run's answer (`?task=<id>`). */
   const taskId = typeof params.task === "string" && /^t_[0-9a-f]{12}$/.test(params.task) ? params.task : null;
   return (
     <section className={styles.page} aria-labelledby="ryn-title">

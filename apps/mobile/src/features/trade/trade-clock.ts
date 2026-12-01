@@ -1,5 +1,5 @@
 /**
- * The swap's stopwatch (ST-3): each step a person waits on — the price, «Перевірка», the wallet opening, its answer,
+ * The swap's stopwatch: each step a person waits on — the price, «Перевірка», the wallet opening, its answer,
  * «Готово» — marked with the moment it happened, so a development build's log reads how long each one took. A
  * person never sees it, a release build writes nothing, and no figure, address or secret is in a mark.
  */

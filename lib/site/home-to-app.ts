@@ -1,8 +1,6 @@
 /**
  * ryntra.io's home page and its door into the app.
  *
- * Since MC-0 (decision 68) `/` is Mission Control's Orbit, with its two scenes `/live` and
- * `/mission/<mint>`.
  * Putting rows back (`{ source, has: RYNTRA_HOST, destination, permanent: false }`) leads the home page into the app
  * again — temporarily, only on ryntra.io; `next.config.ts` puts these rows first and the sitemap stops advertising `/`
  * while any holds.

@@ -56,12 +56,15 @@ export type PoolPin = Readonly<{ venue: EarnBinsVenue; address: string; side: 'x
 export function usePoolLayer(mint: string, coinUsd: number | null, lang: Lang, pin: PoolPin | null = null): PoolLayer {
   const [on, setOnState] = useState(true);
   const [pools, setPools] = useState<readonly EarnPool[]>(() => poolsKept?.pools ?? []);
+  const pinned = pin !== null;
   useEffect(() => {
     try {
       if (window.localStorage.getItem(KEY) === '0') setOnState(false);
     } catch {
       // A browser that keeps nothing: the switch lasts the visit.
     }
+    // A pool the screen names draws its own liquidity: the whole catalogue is not read for it.
+    if (pinned) return;
     let live = true;
     void readPools().then((read) => {
       if (live) setPools(read);
@@ -69,7 +72,7 @@ export function usePoolLayer(mint: string, coinUsd: number | null, lang: Lang, p
     return () => {
       live = false;
     };
-  }, []);
+  }, [pinned]);
   const setOn = (next: boolean) => {
     setOnState(next);
     try {

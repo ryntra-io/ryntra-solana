@@ -88,7 +88,7 @@ export function ungroup(text: string | null | undefined): number | null {
 }
 
 /**
- * A count of points the server printed («1 000» in its own shape), said in the language's (ST-5 r8): «1,000» in
+ * A count of points the server printed («1 000» in its own shape), said in the language's: «1,000» in
  * English, «1 000» in Ukrainian. Anything that is not a whole count is left as it came.
  */
 export function pointsFigure(text: string, locale: Locale): string {

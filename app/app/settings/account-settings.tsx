@@ -206,7 +206,7 @@ export function AccountSettings() {
   }, [telegramState]);
 
   /* Not signed in: what a sign-in keeps, in one line, and the sign-in itself — secondary, the page's one orange action
-     is the wallet's (UX-015). */
+     is the wallet's. */
   if (!signedIn) {
     return (
       <div className="ry-account-settings-block">

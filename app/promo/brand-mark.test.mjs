@@ -30,7 +30,7 @@ const PAGES = FILES.filter((path) => /page\.tsx$/.test(path));
 
 test("the Growth line has public pages under /r and /promo, and each draws the public header", () => {
   assert.ok(PAGES.length >= 2, PAGES.join(", "));
-  for (const page of PAGES) assert.match(strip(read(page)), /<PublicHeader\b/, `${page} draws the header that carries the brand`);
+  for (const page of PAGES) assert.match(strip(read(page)), /<PublicHeader\b|<RyntraMark\b/, `${page} draws the header or mark that carries the brand`);
 });
 
 test("the header's logo is the brand's own artwork — the same files `app/brand` names", () => {

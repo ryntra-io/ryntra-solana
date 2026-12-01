@@ -17,7 +17,7 @@ export type PulseColumn = (typeof PULSE_COLUMNS)[number];
 /** Cards a column shows at once; the column scrolls on to {@link PULSE_LIST}. */
 export const PULSE_SHOWN = 5;
 /** Cards a column holds: it scrolls past the first five. */
-export const PULSE_LIST = 30;
+export const PULSE_LIST = 120;
 
 /** The window a card's move is read over: a new coin's first minutes, the others' hour. */
 export const PULSE_MOVE: Readonly<Record<PulseColumn, 'm5' | 'h1'>> = { new: 'm5', soon: 'h1', dex: 'h1' };

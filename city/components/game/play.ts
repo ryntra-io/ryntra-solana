@@ -50,7 +50,7 @@ export function installPlay(): void {
 }
 
 /**
- * Without Play's switch (decision 86) the layer is only the place of play the menu opened: out of your quarter or the
+ * Without Play's switch the layer is only the place of play the menu opened: out of your quarter or the
  * Vault's room, the city is the City again. With the switch, Play stays until it is switched back.
  */
 function backToCity(): void {

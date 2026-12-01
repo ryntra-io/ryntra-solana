@@ -41,12 +41,12 @@ export type AdvancedChoice = Readonly<{
   poolStartFeeBps: number;
   poolEndFeeBps: number;
   /**
-   * «Комісія за переказ» (SOL-L10): the token's fee on every transfer until the DEX, basis points; absent or 0 — none, and
+   * «Комісія за переказ»: the token's fee on every transfer until the DEX, basis points; absent or 0 — none, and
    * the config passes no transfer-fee parameters at all. Offered only where the bounds carry `transferFeeMaxBps`.
    */
   transferFeeBps?: number;
   /**
-   * The pair currency the curve runs in (SOL-L11): a mint of the checked register (`./quote-asset.ts`) instead of the
+   * The pair currency the curve runs in: a mint of the checked register (`./quote-asset.ts`) instead of the
    * network's own pair. Absent — the network's pair, as every other launch. The mint is checked on chain before anything
    * is built; the market caps of the choice stay in dollars and are converted at the pair's price then.
    */
@@ -56,9 +56,10 @@ export type AdvancedChoice = Readonly<{
 type Range = Readonly<{ min: number; max: number }>;
 
 /**
- * The bounds the operator approves once. On mainnet they come from `RYNTRA_LAUNCH_ADVANCED_BOUNDS` and without it
- * «Розширений» is not offered; the devnet stand has its own below. The fee of the move to the DEX and the creator's
- * first-purchase cap are not the creator's to choose: they are the bounds' own.
+ * The bounds a choice stays inside.
+ * The fee of the move to the DEX, the creator's
+ * first-purchase cap and the ceiling of the creator's share are not the creator's to choose: they are fee logic, the
+ * operator's (`mainnetAdvancedBounds`).
  */
 export type AdvancedBounds = Readonly<{
   supplies: readonly number[];
@@ -79,26 +80,55 @@ export type AdvancedBounds = Readonly<{
   transferFeeMaxBps?: number;
 }>;
 
-/** The devnet stand's bounds: wide enough to rehearse every edge, inside what the programs accept. */
-export const DEVNET_ADVANCED_BOUNDS: AdvancedBounds = Object.freeze({
-  supplies: [...ADVANCED_SUPPLIES],
-  startMarketCapUsd: { min: 1_000, max: 50_000 },
-  graduationMarketCapUsd: { min: 10_000, max: 1_000_000 },
-  multiple: { min: 5, max: 50 },
-  creatorTradingFeePct: { min: 0, max: 50 },
-  snipers: [...SNIPER_STRENGTHS],
-  poolStartFeeBps: { min: 25, max: 500 },
-  poolEndFeeBps: { min: 10, max: 100 },
-  graduationFee: { pct: 2, creatorPct: 40 },
-  firstBuyCapBps: 200,
-});
-
-/** What the programs themselves allow — no bounds of the operator's may pass them. */
+/** What the programs themselves allow — no bounds may pass them. */
 const PROGRAM_LIMITS = Object.freeze({
   creatorTradingFeePct: { min: 0, max: 100 },
   /* DAMM v2's own: a graduated pool's fee from 0.1 % to 10 %. */
   poolFeeBps: { min: 10, max: 1_000 },
   migrationFeePct: { min: 0, max: 99 },
+});
+
+/**
+ * The creator's share of the curve's fee people may choose on mainnet: up to 40 %.
+ */
+export const MAINNET_CREATOR_SHARE_MAX_PCT = 40;
+
+/**
+ * The programs' own bounds — what DBC and DAMM v2 take, with nothing narrower of Ryntra's on
+ * top:
+ * - the market caps and the multiple are any the curve can be built for: DBC asks only that the curve ends above
+ *   where it starts and raises more than nothing (`migrationQuoteThreshold > 0`); numbers the program's arithmetic
+ *   cannot make a curve of are refused when the config is built, in one line;
+ * - the graduated pool's fee is DAMM v2's 0.1 % … 10 %;
+ * - both snipers' fees.
+ * The supplies stay the four every wallet and explorer reads well (6 decimals each). The move's fee, the first-purchase
+ * cap and the creator's share are fee logic and stay as they were.
+ */
+export const PROGRAM_ADVANCED_BOUNDS: AdvancedBounds = Object.freeze({
+  supplies: [...ADVANCED_SUPPLIES],
+  startMarketCapUsd: { min: 1, max: 1_000_000_000 },
+  graduationMarketCapUsd: { min: 2, max: 10_000_000_000 },
+  multiple: { min: 1.01, max: 1_000_000 },
+  creatorTradingFeePct: { min: 0, max: MAINNET_CREATOR_SHARE_MAX_PCT },
+  snipers: [...SNIPER_STRENGTHS],
+  poolStartFeeBps: { ...PROGRAM_LIMITS.poolFeeBps },
+  poolEndFeeBps: { ...PROGRAM_LIMITS.poolFeeBps },
+  graduationFee: { pct: 2, creatorPct: 40 },
+  firstBuyCapBps: 200,
+});
+
+/**
+ * What a curve must raise for Meteora's keeper to move it to the DEX by itself, in the pair's dollars. A curve
+ * that raises less fills and stands still until somebody pays for its move by hand, so «Розширений» builds no such
+ * config: the creator is told in one line to raise the DEX market cap. Not a bound of Ryntra's on the market caps — a
+ * $500 start with a $2M exit raises far more —, the protocol's floor on what moves on its own.
+ */
+export const KEEPER_FLOOR_USD = 750;
+
+/** The devnet stand's bounds: the programs' own, and a creator's share up to a half so every edge of it is rehearsed. */
+export const DEVNET_ADVANCED_BOUNDS: AdvancedBounds = Object.freeze({
+  ...PROGRAM_ADVANCED_BOUNDS,
+  creatorTradingFeePct: { min: 0, max: 50 },
 });
 
 /** The default choice the section opens on: Захищений's numbers. */
@@ -139,9 +169,10 @@ export function advancedProblems(choice: AdvancedChoice, bounds: AdvancedBounds)
   if (!bounds.snipers.includes(choice.sniper)) problems.push("SNIPER");
   if (!Number.isInteger(choice.poolStartFeeBps) || !within(choice.poolStartFeeBps, bounds.poolStartFeeBps)) problems.push("POOL_START_FEE");
   if (!Number.isInteger(choice.poolEndFeeBps) || !within(choice.poolEndFeeBps, bounds.poolEndFeeBps)) problems.push("POOL_END_FEE");
-  if (choice.poolEndFeeBps > choice.poolStartFeeBps) problems.push("POOL_FEE_ORDER");
+  /* The graduated pool's fee falls: DBC refuses a schedule that does not start above where it ends. */
+  if (choice.poolEndFeeBps >= choice.poolStartFeeBps) problems.push("POOL_FEE_ORDER");
   if (transferFeeChosen(choice) && (!bounds.transferFeeMaxBps || transferFeeBpsProblems(choice.transferFeeBps!, bounds.transferFeeMaxBps).length > 0)) problems.push("TRANSFER_FEE");
-  /* Whether this deployment carries the pair currency, and what its mint says now, is read on the server (SOL-L11). */
+  /* Whether this deployment carries the pair currency, and what its mint says now, is read on the server. */
   if (choice.quoteMint !== undefined && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(choice.quoteMint)) problems.push("QUOTE_ASSET");
   return problems;
 }
@@ -193,6 +224,28 @@ export function parseAdvancedBounds(raw: string | undefined): AdvancedBounds | n
   if (Object.values(bounds).some((part) => part === null)) return null;
   if (bounds.multiple!.min <= 1 || bounds.startMarketCapUsd!.min <= 0) return null;
   return Object.freeze(bounds) as AdvancedBounds;
+}
+
+/** The one word of `RYNTRA_LAUNCH_ADVANCED_BOUNDS` that stops «Розширений» on mainnet — its emergency stop. */
+export const ADVANCED_CLOSED = "closed";
+
+/**
+ * Mainnet's bounds: «Розширений» is offered by default, inside the programs' own bounds;
+ * `RYNTRA_LAUNCH_ADVANCED_BOUNDS=closed` is its emergency stop and returns null. The operator's JSON no longer narrows what
+ * a creator may choose — only its fee logic is still read from it, exactly as it was in force: the fee of the move to
+ * the DEX and the creator's part of it, the first-purchase cap, and the range of the creator's share of the curve's
+ * fee. Without a JSON those are the presets' own (2 % with 40 % to the creator, a 2 % first purchase, a share up to 40 %).
+ */
+export function mainnetAdvancedBounds(raw: string | undefined): AdvancedBounds | null {
+  if (raw?.trim().toLowerCase() === ADVANCED_CLOSED) return null;
+  const owned = parseAdvancedBounds(raw);
+  if (!owned) return PROGRAM_ADVANCED_BOUNDS;
+  return Object.freeze({
+    ...PROGRAM_ADVANCED_BOUNDS,
+    creatorTradingFeePct: { ...owned.creatorTradingFeePct },
+    graduationFee: { ...owned.graduationFee },
+    firstBuyCapBps: owned.firstBuyCapBps,
+  });
 }
 
 /**

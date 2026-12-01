@@ -35,7 +35,7 @@ export function AgentInspector() {
   const sourceLabel=(kind:string)=>({REGISTRY:uk?"Реєстрація":"Registration",SEARCH:uk?"Профіль":"Profile",MANIFESTS:uk?"Протоколи":"Protocols"})[kind]??kind;
   const availability=(state:string)=>state==="AVAILABLE"?(uk?"Дані отримано":"Available"):state==="PARTIAL"?(uk?"Частково":"Partial"):state==="NOT_FOUND"?(uk?"Не знайдено":"Not found"):(uk?"Недоступно":"Unavailable");
   const description=passport?.providerClaims.find(f=>f.field==="description");
-  /* A form: the core's action column in the middle of the canvas, the way back above it (SOL-C19). */
+  /* A form: the core's action column in the middle of the canvas, the way back above it. */
   return <Page kind="action" className={styles.actionPage} title={uk?"Перегляд агента":"Inspect an agent"} lang={uk?"uk":"en"}>
     <Link className={styles.back} href="/app/agents">← {uk?"До агентів":"Back to agents"}</Link>
     <form className={styles.form} onSubmit={e=>{e.preventDefault();void inspect(address);}}><label htmlFor="agent-address">{uk?"Адреса в Agentverse":"Agentverse address"}</label><div><input id="agent-address" value={address} onChange={e=>{request.current?.abort();request.current=null;setAddress(e.target.value);setPassport(null);setError(null);setBusy(false);}} placeholder="agent1…" autoComplete="off" spellCheck={false}/><button className="rw-btn rw-btn--primary" disabled={busy} type="submit">{busy?(uk?"Перевірка…":"Reading…"):(uk?"Переглянути":"Inspect")}</button></div></form>

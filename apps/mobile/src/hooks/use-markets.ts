@@ -75,10 +75,10 @@ export function useWatchlistMarkets(mints: readonly string[]) {
 /**
  * The venue's catalogue for a typed query; the previous answer is kept while the next one loads — as the previous
  * query's, never this one's: while `isPlaceholderData` holds, a screen shows no count for it and keeps only its rows
- * that hold the typed words (`catalogueMatches`, ST-5 r6: «bonk» under the rows for «b»). The first
+ * that hold the typed words. The first
  * search after Search opens can meet a cold route: one quick second ask keeps the query pending («Шукаємо…») rather
- * than showing a part of the answer under «Catalogue search unavailable» (ST-5: «tesla» → 2, a moment later 21).
- * The answer's prices are read again quietly every 60 s while it is on screen, as the lists' (ST-7).
+ * than showing a part of the answer under «Catalogue search unavailable» («tesla» → 2, a moment later 21).
+ * The answer's prices are read again quietly every 60 s while it is on screen, as the lists'.
  */
 export function useMarketSearch(query: string) {
   const needle = query.trim()

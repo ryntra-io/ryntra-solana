@@ -89,7 +89,7 @@ export function AgentPanel() {
             <PlainStat value={usage.month.calls} label={`викликів моделі за місяць · ${usage.month.month}`} />
             <PlainStat value={usage.byDay.reduce((sum, row) => sum + row.calls, 0)} label="квитанцій за 14 днів" />
             <PlainStat value={usage.byDay.reduce((sum, row) => sum + row.tokens, 0)} label="токенів за 14 днів" />
-            {/* AI-02: dollars from the priced receipts; the calls with no price are counted apart, never as free. */}
+            {/* Dollars from the priced receipts; the calls with no price are counted apart, never as free. */}
             <PlainStat value={Number(usage.byDay.reduce((sum, row) => sum + (row.costUsd ?? 0), 0).toFixed(4))} label="доларів витрачено за 14 днів" />
           </div>
           <p className={styles.cardNote}>

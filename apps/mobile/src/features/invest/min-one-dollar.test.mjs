@@ -276,7 +276,7 @@ test('the words, in both languages: the reserve apart, the company’s own minim
     BUY_COPY.en.reserveFirst('≈ $1.20', '$1'),
     /^≈ \$1\.20 in SOL stays in your wallet — more than the purchase itself \(\$1\)/,
   )
-  // What the reserve is sits behind «?» (ST-4): it stays the person's and is not a cost.
+  // What the reserve is sits behind «?»: it stays the person's and is not a cost.
   assert.match(BUY_COPY.en.reserveHelp, /not a cost/)
   assert.match(BUY_COPY.uk.reserveHelp, /не є витратою/)
   assert.equal(BUY_COPY.uk.routeMinimum('$1', 'IREN', '$5'), 'На $1 зараз не купити. IREN — від $5.')

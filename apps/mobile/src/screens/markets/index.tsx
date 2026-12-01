@@ -96,7 +96,7 @@ function oldest(...times: readonly (string | null | undefined)[]): string | null
  * «Усі» and «Обране» a meme's row says «Мем». The
  * order is the person's own — «У тренді» first, then «Зростають», «Падають», «Ліквідність», and «До біржі» for stocks.
  * Every list carries the time it was read; its prices stand and are read again quietly — every 60 s and when the screen
- * opens — with no «Ціни не оновлюються» bar over them (ST-7); a list that never answered is «Ринки не завантажилися» with
+ * opens — with no «Ціни не оновлюються» bar over them; a list that never answered is «Ринки не завантажилися» with
  * «Спробувати ще». The place's head — the segments and
  * search — is «Торгівля»'s own (`screens/trade-place`).
  */
@@ -182,7 +182,7 @@ export function MarketsScreen() {
     }
   }, [tab, kinds, watched.data, crypto.data, memes.data, stocks.data, wantsCrypto, wantsMemes, wantsStocks, nameOf])
 
-  /* On «Акції» one session for every stock (the exchange's hours are one) is said once in the head, not on each row (ST-4). */
+  /* On «Акції» one session for every stock (the exchange's hours are one) is said once in the head, not on each row. */
   const sharedPeriod = useMemo(() => {
     if (tab !== 'stocks') return null
     const periods = list.rows.flatMap((row) => (row.kind === 'stock' && row.period !== null ? [row.period] : []))
@@ -207,10 +207,10 @@ export function MarketsScreen() {
   const refetch = () => {
     for (const read of reads) void read.refetch()
   }
-  // The tab's lists are read again, quietly, when «Ринки» opens and when the app comes back (ST-7).
+  // The tab's lists are read again, quietly, when «Ринки» opens and when the app comes back.
   useRefreshOnOpen(reads)
   /* The spinner is the person's own pull, not every read in the background: a list refreshed on its own is not covered
-     by it (ST-5 r5). While it spins the list stands a spinner's height lower, so the first row is never under it. */
+     by it. While it spins the list stands a spinner's height lower, so the first row is never under it. */
   const [pulled, setPulled] = useState(false)
   const pull = () => {
     setPulled(true)
@@ -245,7 +245,7 @@ export function MarketsScreen() {
   /* The list's time and age. The prices stand and are read again quietly: no «Ціни не оновлюються» bar is drawn for the
      server's `stale` flag, nor for a refresh that did not answer while the last read is on screen — its age says how old
      it is.
-     Where the favourites are kept (the device, the wallet) and their sync are not drawn (ST-4): the list is the person's. */
+     Where the favourites are kept (the device, the wallet) and their sync are not drawn: the list is the person's. */
   // A list that never answered says so once, in its own screen below — not again in the head.
   const subtitle =
     emptyWatchlist || (rows.length === 0 && failed.length > 0)
@@ -325,7 +325,7 @@ export function MarketsScreen() {
       stocksFailed ? words.stocksDown : null,
     ].filter((notice): notice is string => notice !== null)
     // Under «Меми», a meme's risk — one sentence that guards money. What a tokenized stock is sits behind «?» in the
-    // head (ST-4). In «Усі» a meme's row says «Мем» instead, so the default list opens on the assets, not on a warning.
+    // head. In «Усі» a meme's row says «Мем» instead, so the default list opens on the assets, not on a warning.
     const line = tab === 'memes' ? words.memesRisk : null
     body = (
       <FlatList

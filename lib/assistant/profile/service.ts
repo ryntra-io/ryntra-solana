@@ -1,5 +1,5 @@
 /**
- * «Знайомство» (AI-06) — five questions in a minute, asked once: the goal,
+ * «Знайомство» — five questions in a minute, asked once: the goal,
  * the experience, the risk per trade (0.5 / 1 / 2 %, 1 % unless picked), the
  * horizon, and where notes go with quiet hours (23:00–08:00 unless changed).
  *

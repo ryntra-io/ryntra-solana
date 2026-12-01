@@ -1,5 +1,5 @@
 /**
- * Which tokens a news item is about, and what kind of news it is (AI-09).
+ * Which tokens a news item is about, and what kind of news it is.
  *
  * Two steps, and the second can only narrow the first. The words find the
  * candidates: a token is a candidate of an item when its headline or

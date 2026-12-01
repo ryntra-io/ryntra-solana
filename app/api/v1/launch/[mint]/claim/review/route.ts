@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `GET /api/v1/launch/{mint}/claim/review?wallet=` (contract 1.73.0, SOL-L12) — «Забрати все»: the Review before the
+ * `GET /api/v1/launch/{mint}/claim/review?wallet=` — «Забрати все»: the Review before the
  * signature. Every pocket of the creator's side of the launch with what it holds and whether the claim takes it, the
  * transactions the wallet will sign and what each takes, the exit position as an NFT and who holds it, the surplus as
  * Meteora splits it and the creator's lock. Built from the same claim `…/claim/build` builds; nothing is kept and nothing

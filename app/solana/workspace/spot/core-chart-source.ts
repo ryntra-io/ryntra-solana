@@ -1,7 +1,7 @@
 /**
- * The candles Solana already has, as the core chart's source (contract `ryntra.chart/2.2`, CH-17): GeckoTerminal's
+ * The candles Solana already has, as the core chart's source (contract `ryntra.chart/2.2`): GeckoTerminal's
  * OHLCV of the market's deepest pool, read by the spot page (`useSpotCandles`), its last bar closed at the page's one
- * last price — the header's and the ticket's (B15). Seconds and history from Ryntra's own gateway come with CH-17a.
+ * last price — the header's and the ticket's.
  *
  * The page puts each read in (`put`) and the live price (`live`); the chart asks history and listens through
  * `source`. A timeframe the page has not read yet is waited for: the chart's interval switch is the page's, so the

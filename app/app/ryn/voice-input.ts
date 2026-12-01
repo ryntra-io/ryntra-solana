@@ -6,15 +6,14 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 import type { AssistantCredits, AssistantVoiceResponse } from "@/lib/api/v1/contract";
 
 /**
- * AI-06c: the microphone of the question field — voice is input only
+ * The microphone of the question field — voice is input only
  * (decision AI-Р9). The browser's own recognition (Web Speech API: Chrome,
  * Edge, Safari; not Firefox) writes what it heard into the field, live, where
  * the person reads and corrects it; nothing is sent without the press of
  * «Спитати». Chrome sends the sound to Google to recognise it — the field
  * says so while the microphone is in use. Where the browser does not
  * recognise speech, or its recognition failed, a proven wallet records
- * instead and Ryntra's server hears it at the price shown (AI-08,
- * `useRecording` below); a browser that can do neither gets no button.
+ * instead and Ryntra's server hears it at the price shown; a browser that can do neither gets no button.
  */
 
 type Alternative = { transcript: string };
@@ -207,7 +206,6 @@ export function useDictation(locale: WorkspaceLocale, text: string, setText: (va
   return { supported, listening, used, problem, toggle, stop, clear };
 }
 
-/* ── AI-08: the paid fallback — a recording heard on Ryntra's server ─────── */
 
 /** The longest recording, as the server hears it (contract `ASSISTANT_VOICE_MAX_SECONDS`). */
 export const RECORDING_MAX_SECONDS = 120;
@@ -326,7 +324,7 @@ function endRun(run: Run): void {
 }
 
 /**
- * The paid fallback of the field's microphone (AI-08): a recording made in
+ * The paid fallback of the field's microphone: a recording made in
  * the browser, sent to Ryntra's server only by «Розпізнати · N кредитів» —
  * the price shown before anything is sent — and heard there. What comes back
  * is written after the field's words for the person to correct; nothing is

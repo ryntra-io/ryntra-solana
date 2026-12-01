@@ -5,7 +5,7 @@
  *
  * - `closed` (the default, and any value it does not know): the Shelf keeps its calm card; no route builds an order;
  * - `canary`: one wallet — named only in the server's environment, compared character for character — may place; to
- *   everyone else it looks closed (the operator tries it first, decision 92);
+ *   everyone else it looks closed;
  * - `open`: everyone the engine admits.
  *
  * No sum of Ryntra's on an order in either state: an order is

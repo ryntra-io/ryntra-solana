@@ -1,5 +1,5 @@
 /**
- * The action and budget ledger (EXE-2; spec §3.2–§3.3, §14.1–§14.2, §17.3 PR-2).
+ * The action and budget ledger.
  *
  * Every step of an action is one call here and one atomic write: the head moves to its next version, one event is
  * inserted at the next sequence number, and — where the step touches money — the budget and the reservation move in
@@ -12,8 +12,7 @@
  * the migration makes the database refuse it as well. `status` changes only by an event, with the history kept.
  *
  * What the ledger never does: sign, send, or hold a key. It refuses a bounded signer (`BOUNDED_SIGNER_OPEN`) and an
- * autonomous action under a row the authority matrix does not call automatic — so until EXE-3 and EXE-4, every action
- * it records is signed by the person's own wallet.
+ * autonomous action under a row the authority matrix does not call automatic.
  */
 
 import { ZodError } from "zod";

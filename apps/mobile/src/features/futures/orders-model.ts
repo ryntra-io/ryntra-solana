@@ -457,7 +457,7 @@ export function parseOrderReview(raw: unknown): OrderReview | null {
 }
 
 /**
- * AG-2b, one press: is an order built again — its bytes aged before the wallet opened — the one the person pressed on,
+ * One press: is an order built again — its bytes aged before the wallet opened — the one the person pressed on,
  * and no worse? The same act, side, type and size, the same TP/SL; a limit at the same price; a market order's worst
  * price no further against the person; no higher fee of Ryntra's and no more SOL for the network. Then the wallet opens
  * on the fresh bytes by itself; otherwise the fresh «Перевірка» is shown to be read again.

@@ -1,5 +1,5 @@
 /**
- * The Perps terminal's panels on the core's terminal (PERP-2): which panels the page has, what each is for the core's
+ * The Perps terminal's panels on the core's terminal: which panels the page has, what each is for the core's
  * presets, and the page's own «Стандарт» — the perpetual's working place, as every serious perps terminal lays it out:
  * the chart wide on the left with the order book beside it, the positions and the orders under both across their width;
  * on the right the order ticket and, under it, the account with its collateral — deposit and withdraw beside the order. Dragging, resizing, splitting, closing, bringing back, the
@@ -13,13 +13,13 @@ import type { BlockSpec, LayoutStore, PageLayout } from "@ryntra/core/ui";
 export type PerpsPanelId = "chart" | "book" | "ticket" | "positions" | "orders" | "trades" | "funding" | "history" | "account" | "markets";
 
 /**
- * The bottom dock's tabs in the order the spec puts them (PERP-5, spec §11.1): the positions first where there are
+ * The bottom dock's tabs in the order the spec puts them: the positions first where there are
  * any, then the open orders, the trades, the funding and the order history.
  */
 export const PERPS_DOCK_TABS: readonly PerpsPanelId[] = Object.freeze(["positions", "orders", "trades", "funding", "history"]);
 
 /**
- * The widths the terminal is laid out for (PERP-6, spec §2): a desk from 1200 px; under it the book turns into a tab
+ * The widths the terminal is laid out for: a desk from 1200 px; under it the book turns into a tab
  * beside the chart and the ticket keeps its column («narrow»); under 900 px — a tablet's two columns, the account among
  * the tables and the ticket the whole height; under 768 px — a phone, where the panels stand one under another and an
  * order is made on a screen of its own. The window's width, as the spec measures it; a phone's edge is the core's.
@@ -37,12 +37,11 @@ export function perpsWidthOf(width: number): PerpsWidth {
 }
 
 /**
- * The page the desk's layout is kept under. `v3` (PERP-6): each width keeps its own arrangement (spec §14, «окремо для
+ * The page the desk's layout is kept under. `v3`: each width keeps its own arrangement (spec §14, «окремо для
  * desktop/tablet»), so a laptop's narrower window never squeezes the desk's into it; a layout kept under `v2` — one for
  * every width — moves to the desk's once ({@link perpsLayoutStore}).
  */
 export const PERPS_LAYOUT_PAGE = "solana/perps.v3";
-/** Where the layout lived from 22.10 to PERP-6: read once, to move to the desk's page; never written again. */
 export const PERPS_LAYOUT_LEGACY = "solana/perps.v2";
 
 /** The page each width keeps its layout under. */

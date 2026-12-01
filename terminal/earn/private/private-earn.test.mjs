@@ -27,15 +27,29 @@ test("the words say «private», never what it is not, and nothing technical, in
   assert.deepEqual(Object.keys(UK).sort(), Object.keys(EN).sort());
 });
 
-test("the band's one line is honest: the pool and the position are seen; what stays hidden is the rest of the private balance", () => {
-  assert.match(EN.addSeen, /pool and your position are seen/);
-  assert.match(UK.addSeen, /Пул і позицію видно/);
-  assert.match(UK.addSeen, /Решту приватного балансу — ні/);
-  assert.match(UK.backSeen, /Пул і позицію видно/);
+test("the band's one line is honest: the pool and the position are seen; the rest is called hidden only once a private transfer blurred it", () => {
+  // A balance that only went in and came out is counted by anyone, so the line promises nothing hidden.
+  assert.equal(EN.addSeen, "The pool, your position and the amount going out are seen, as always.");
+  assert.equal(UK.addSeen, "Пул, позицію й суму на виході видно, як завжди.");
+  assert.equal(UK.backSeen, "Пул, позицію й суму на вході видно, як завжди.");
+  for (const line of [EN.addSeen, UK.addSeen, EN.backSeen, UK.backSeen]) assert.doesNotMatch(line, /isn’t|hidden|— ні|сховано/i, `nothing promised hidden: ${line}`);
+  assert.match(EN.addSeenRest, /pool and your position are seen/);
+  assert.match(UK.addSeenRest, /Пул і позицію видно/);
+  // After the review: not «isn't seen» outright — a transfer to one's own link, taken to a wallet, shows its sum.
+  assert.match(UK.addSeenRest, /Решту із самого входу й виходу вже не скласти/);
+  assert.match(EN.addSeenRest, /no longer adds up from money in and out/);
+  for (const line of [EN.addSeenRest, UK.addSeenRest, EN.backSeenRest, UK.backSeenRest]) assert.doesNotMatch(line, /isn’t\.|— ні\./, line);
+  assert.match(UK.backSeenRest, /Пул і позицію видно/);
+  assert.match(UK.addHow2, /сховано лише після приватних переказів/);
+  assert.match(EN.addHow2, /hidden only after private transfers/);
+  const part = readFileSync(new URL("./PrivateEarn.tsx", import.meta.url), "utf8");
+  assert.match(part, /useSeenNow\(\(st\) => st\.balance\) === 'blurred'/, "the line follows the person's own state");
+  assert.match(part, /\{blurred \? w\.addSeenRest : w\.addSeen\}/);
+  assert.match(part, /\{blurred \? w\.backSeenRest : w\.backSeen\}/);
   // The amount on its way out is said behind «i», not hidden.
   assert.match(UK.addHow2, /Видно: суму на виході/);
   assert.match(EN.addHow2, /Seen: the amount on its way out/);
-  for (const line of [EN.addSeen, UK.addSeen, EN.backSeen, UK.backSeen]) assert.ok(line.length < 110, `one line: ${line}`);
+  for (const line of [EN.addSeen, UK.addSeen, EN.backSeen, UK.backSeen, EN.addSeenRest, UK.addSeenRest, EN.backSeenRest, UK.backSeenRest]) assert.ok(line.length < 110, `one line: ${line}`);
   // Wrapped SOL is said as it is, not as a coin the private balance does not take.
   assert.match(UK.staysWrapped('1'), /загорнутим/);
 });
@@ -102,7 +116,7 @@ test("Pro tickets: the same private parts and the same amber button as Earn's po
   assert.match(pro, /if \(fromPrivate\) return void usePrivateEarn\.getState\(\)\.addPro\(/);
   assert.match(pro, /part=\{<PrivateAddEnd pool=\{pier\.address\} \/>\}/);
   const position = read("terminal/earn/PositionTicket.tsx");
-  assert.match(position, /const fromPrivate = privateOn && act !== 'compound';/);
+  assert.match(position, /const fromPrivate = privateOn && act !== 'compound' && act !== 'reposition';/);
   assert.match(position, /usePrivateEarn\.getState\(\)\.backPro\(connection, act, boat, pier\)/);
   assert.match(position, /\{fromPrivate \? <PrivateBackPart position=\{privTarget\} name=\{names\} \/> : null\}/);
   const store = read("terminal/earn/private/usePrivateEarn.ts");

@@ -1,5 +1,5 @@
 /**
- * Ryntra Launch's executor at scale (SOL-L6) — what it keeps between passes in the store: each phase's queue, the
+ * Ryntra Launch's executor at scale — what it keeps between passes in the store: each phase's queue, the
  * words it said to the operator, and the operator's switch of the budget and the ladder on people's Micro markets.
  *
  * **People's markets.** On a Micro market a person launched,

@@ -8,7 +8,7 @@ import { WORDMARK_BOX } from "./generated/wordmark-box";
 import { WORDMARK_DARK_UI_DATA_URI } from "./generated/wordmark-dark-ui";
 import { RYNTRA_COLORS } from "./mark";
 
-/** X's large card (decision 68: 1200 × 675, not the brandbook's 1200 × 630). */
+/** X's large card. */
 export const MISSION_CARD_SIZE = { width: 1200, height: 675 } as const;
 
 const SKY = "#04070B";
@@ -16,9 +16,8 @@ const GOLD = "#F5B544";
 const INFO = "#4FB8FF";
 
 /**
- * The mission's ship from its genome, flat: the same hull and trim as on the sky — and grown as far as the chain says
- * (MC-2): a booster ring at each quarter of the curve it stands past, solar wings once in orbit — and a day ring for
- * each check it passed (MC-3): blue for days 7 and 30, gold for the star's day 90.
+ * The mission's ship from its genome, flat: the same hull and trim as on the sky — and grown as far as the chain says: a booster ring at each quarter of the curve it stands past, solar wings once in orbit — and a day ring for
+ * each check it passed: blue for days 7 and 30, gold for the star's day 90.
  */
 function Ship({ mission, size }: { mission: SceneMission; size: number }) {
   const { base, accent, fins, length } = mission.ship;
@@ -55,7 +54,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * A moment of a mission as a card a person posts to X (MC-0): the moment's title, the mission's ship and its numbers
+ * A moment of a mission as a card a person posts to X: the moment's title, the mission's ship and its numbers
  * as the chain gave them when the card was drawn. A figure not read is left off; nothing on it promises a price.
  * Without a mission it is Mission Control's own card — the home page's preview.
  */

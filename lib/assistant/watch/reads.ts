@@ -1,5 +1,5 @@
 /**
- * One read of the market for every watched token of a pass (AI-05): Jupiter
+ * One read of the market for every watched token of a pass: Jupiter
  * Price v3 in batches of 50, DexScreener `tokens/v1` in batches of 30 — so
  * a thousand rules on SOL are one request to each, and a hundred tokens are
  * two and four. Each request is bounded in time; a source that fails leaves

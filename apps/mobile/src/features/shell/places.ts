@@ -1,5 +1,5 @@
 /**
- * What the places hold a tap deeper, pure — beside Menu 3 (`menu.ts`, decision 55):
+ * What the places hold a tap deeper, pure — beside Menu 3:
  *
  * - **Головна** — its account, «Усього», four actions and the person's
  *   blocks; «Вхідні» there holds «Що змінилося», the command-centre Home of
@@ -75,7 +75,7 @@ export type PlacesCopy = Readonly<{
   onWeb: string
   /** …and on a door to a site opened in the browser. */
   inBrowser: string
-  /** The asset's door to its purchase-and-sale sheet (`/trade`) — named by what it does, not «Spot» (ST-4). */
+  /** The asset's door to its purchase-and-sale sheet (`/trade`) — named by what it does, not «Spot». */
   openInSpot: string
   createPlan: string
   watchAdd: string

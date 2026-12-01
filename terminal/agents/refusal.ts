@@ -2,8 +2,7 @@ import { digits, words } from '../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
 
 /**
- * Why the engine stopped a bot's budget before the wallet, in the person's language (Recurring buys is a bot —
- * decision 109 — so the lines say «the bot», whatever the engine's English calls it). The engine judges the budget
+ * Why the engine stopped a bot's budget before the wallet, in the person's language. The engine judges the budget
  * and the coin before anything is signed (`lib/mandate/service.server.ts` `reviewEnable`, `coinForBudget`; the coin's
  * features in `lib/mandate/token-2022.ts`) and answers with a coarse code and a sentence in English; the code alone does
  * not say why. So the screen reads the engine's own sentence — its fixed wording, not a guess — and says it in English

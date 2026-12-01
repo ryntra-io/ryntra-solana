@@ -38,7 +38,7 @@
  *
  * Nothing here names an issuer, an underlying company or a kind of asset, and the public view of a record carries the
  * mint, the symbol and the decimals and nothing else: a launch on such a pair reads on its page exactly as a launch on
- * any other pair. The limits on issuers live in the documents (decision 38), never in a surface.
+ * any other pair. The limits on issuers live in the documents, never in a surface.
  *
  * Pure and client-safe. The mints are never written here: the operator names them (O-03, O-04) and a deployment carries
  * them in its own configuration.
@@ -274,7 +274,7 @@ const sameNumber = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
 export function quoteAssetProblems(
   record: QuoteAssetRecord,
   observed: QuoteAssetObservation,
-  /** `stock` — the rule, present only while the stock-pair flag is open; absent, the rule is SOL-L11's as it was. */
+  /** `stock` — the rule, present only while the stock-pair flag is open. */
   options: Readonly<{ nowMs: number; sdk: string; stock?: QuoteStockShelf }>,
 ): readonly QuoteAssetRefusal[] {
   const problems: QuoteAssetRefusal[] = [];
@@ -291,14 +291,17 @@ export function quoteAssetProblems(
   if (!sameKeys(record.extensions, facts.extensions)) problems.push("EXTENSIONS_CHANGED");
   /* Not the issuer's powers as such — those are read and recorded — but the two a market could not live with. */
   const hookLive = Boolean(facts.transferHook?.program);
+  const hookNamed = facts.extensions.some((extension) => FORBIDDEN_QUOTE_EXTENSIONS.includes(Number(extension)));
   /* With the stock-pair flag open, a hook's extension with no program in it runs nothing and passes. */
-  const forbidden = options.stock ? hookLive : facts.extensions.some((extension) => FORBIDDEN_QUOTE_EXTENSIONS.includes(Number(extension))) || hookLive;
+  const forbidden = options.stock ? hookLive : hookNamed || hookLive;
   if (forbidden || facts.defaultAccountState === "frozen") problems.push("EXTENSION_FORBIDDEN");
   if (options.stock) {
     /* A paused mint moves for nobody: the curve could neither take the pair currency in nor pay it out. */
     if (facts.pausable?.paused) problems.push("PAIR_PAUSED");
-    /* Whatever DBC would take only with a badge carries an issuer's powers: such a mint must be a stock of the shelf. */
-    if (quoteBadgeRequired(facts, epoch)) {
+    /*
+     * Opening the stocks closes no pair that was open.
+     */
+    if (hookNamed && quoteBadgeRequired(facts, epoch)) {
       if (options.stock.onShelf === null) problems.push("SHELF_NOT_READ");
       else if (!options.stock.onShelf) problems.push("STOCK_NOT_ON_SHELF");
     }
@@ -417,9 +420,12 @@ export function quoteAssetRecords(raw: string | undefined): readonly QuoteAssetR
   return Object.freeze(out);
 }
 
-/** Whether the format is offered on this deployment at all: the flag open and at least one checked record. */
+/**
+ * Whether the format is offered on this deployment at all: at least one checked record, unless the deployment says
+ * `closed`.
+ */
 export function quoteAssetsOffered(env: Readonly<Record<string, string | undefined>>): readonly QuoteAssetRecord[] {
-  if ((env[QUOTE_ASSET_FLAG] ?? "").trim() !== "open") return [];
+  if ((env[QUOTE_ASSET_FLAG] ?? "").trim().toLowerCase() === "closed") return [];
   return quoteAssetRecords(env[QUOTE_ASSET_REGISTRY_ENV]);
 }
 

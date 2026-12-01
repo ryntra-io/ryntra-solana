@@ -43,7 +43,7 @@ function writeSaved(network: Chain, wallet: string, rows: readonly Saved[]): voi
 type Mode = "home" | "create" | "agent";
 
 /**
- * «Казна» (SOL-4): the person's own Squads v4 multisig — created by their wallet, with the roles, threshold and delay
+ * «Казна»: the person's own Squads v4 multisig — created by their wallet, with the roles, threshold and delay
  * they choose; payouts in one proposal; spending limits as a mandate with their recipients; an agent's own small
  * multisig. Devnet first; mainnet is the operator's canary.
  */
@@ -54,7 +54,7 @@ type Mode = "home" | "create" | "agent";
  *
  * The audit found it beside «Create a treasury» with no agent to put in it: Solana agents are a plan, their rows are
  * written and not started, and a second orange-adjacent action offering a spending limit for a product that does not
- * exist teaches a person that half the page is broken (audit UX-703, «Реєстр зайвого» M10-automation). The form keeps
+ * exist teaches a person that half the page is broken. The form keeps
  * working behind the flag, and a treasury already created as an agent's still opens from the list.
  */
 const AGENT_WALLET_IN_TREASURY = process.env.NEXT_PUBLIC_RYNTRA_TREASURY_AGENT === "on";

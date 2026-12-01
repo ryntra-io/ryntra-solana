@@ -76,7 +76,7 @@ function Stars({ sky }: { sky: Sky | null }) {
 }
 
 /**
- * The Day 90 sky with its crews' names (MC-3), beside the scene that draws it: on the home page a section under the
+ * The Day 90 sky with its crews' names, beside the scene that draws it: on the home page a section under the
  * acts, in a Control Room a button beside «Post to X». The names are the sky's own — the creator and the vault's rows
  * by short address; a handle nobody checked is never shown. Words only, no action of its own.
  */

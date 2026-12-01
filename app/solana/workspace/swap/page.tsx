@@ -36,7 +36,7 @@ export async function generateMetadata() {
  * *Route unavailable*, and nothing quietly becomes a cross-chain operation
  * behind the person's back.
  *
- * SOL-C13: the core's page, as wide as the canvas like the terminals — the converter where Spot keeps its ticket, the
+ * The core's page, as wide as the canvas like the terminals — the converter where Spot keeps its ticket, the
  * pair beside it where Spot keeps its chart (`SwapCard`); named once, its purpose behind the «?».
  *
  * ## Old links still land somewhere true

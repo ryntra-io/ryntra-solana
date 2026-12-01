@@ -1,5 +1,5 @@
 /**
- * «Стеження за гаманцями» (SOL-R4) by the honest standard (DSC-2, `lib/core/pnl/honest.ts`): the wallet's trades read
+ * «Стеження за гаманцями» by the honest standard (`lib/core/pnl/honest.ts`): the wallet's trades read
  * from the chain, in SOL, with the network's fee of each transaction; what it holds valued at the price it would leave
  * at now — the pool's depth (half the token's liquidity, Jupiter's) against the sale, Ryntra's fee by fee policy v2
  * and the network's fee on the way out.

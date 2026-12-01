@@ -79,7 +79,7 @@ const BLOCKED = [
   'android.permission.WRITE_EXTERNAL_STORAGE',
   'android.permission.USE_BIOMETRIC',
   'android.permission.USE_FINGERPRINT',
-  // The city app (decision 75) has no camera, microphone or push of its own.
+  // The city app has no camera, microphone or push of its own.
   'android.permission.CAMERA',
   'android.permission.RECORD_AUDIO',
   'android.permission.POST_NOTIFICATIONS',
@@ -163,7 +163,7 @@ check(
 )
 
 /* ---- the code as shipped ---- */
-// The app is the city and nothing else (decision 75): its routes are the city, its links and its fallback.
+// The app is the city and nothing else: its routes are the city, its links and its fallback.
 const routes = tracked.filter((file) => file.startsWith('src/app/')).sort()
 check(
   'the only routes are the city',
@@ -189,7 +189,7 @@ check(
   /^\d+\.\d+\.\d+$/.test(pin.contractVersion ?? '') && /^[0-9a-f]{8,}$/.test(pin.commit ?? ''),
   `${pin.contractVersion} @ ${pin.commit}`,
 )
-/* The professional chart's page (CH-21) is what the core's archive on `origin/master` and `chart-page/` build — a page
+/* The professional chart's page is what the core's archive on `origin/master` and `chart-page/` build — a page
    built from another core, or a hand edit, does not ship. */
 let chartPage = ''
 try {

@@ -260,7 +260,7 @@ export function signOf(value: number | null | undefined): 'up' | 'down' | 'flat'
 
 /**
  * Direction of a percentage as `formatPercent` writes it: a move that rounds to «0,00%» is neutral, never a red or
- * green zero (ST-5 r4: BONK's −0.004% read as a red «0,00%»).
+ * green zero.
  */
 export function percentSignOf(value: number | null | undefined): 'up' | 'down' | 'flat' {
   if (!isFinite_(value)) return 'flat'

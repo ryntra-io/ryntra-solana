@@ -26,7 +26,7 @@ const WHAT: Readonly<Record<GuardianState, FuturesWordKey>> = Object.freeze({
 const MARKED: ReadonlySet<GuardianState> = new Set(["raised", "critical", "liquidation"]);
 
 /**
- * Risk Guardian (PERP-7; spec §12): the account's state as one compact scale — «Здоровий · Підвищений ризик ·
+ * Risk Guardian: the account's state as one compact scale — «Здоровий · Підвищений ризик ·
  * Критичний · Дані застаріли · Ліквідація» — with Phoenix's own grade and the room left as the reason, «Що це
  * означає?» beside it, and the actions the state calls for. In the critical state and under a liquidation
  * «Зменшити» and «Закрити» stand first, before anything that could add risk.

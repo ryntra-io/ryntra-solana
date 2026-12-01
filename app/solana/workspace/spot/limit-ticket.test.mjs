@@ -11,7 +11,7 @@ const core = read("./core-ticket.ts");
 const orders = read("./my-orders.tsx");
 const state = read("./trading-state.tsx");
 
-test("the ticket's order types are the core's Market · Limit, «Регулярно» one press beside them (B16 on SOL-T1)", () => {
+test("the ticket's order types are the core's Market · Limit, «Регулярно» one press beside them", () => {
   assert.match(ticket, /from "@ryntra\/core\/ui"/);
   assert.match(ticket, /<TradeTicket\b/);
   assert.match(ticket, /limit=\{limitFlag\}/);
@@ -38,7 +38,7 @@ test("the venue that a pair cannot use is grey with its reason, never hidden", (
 });
 
 test("«My orders» is the account's panel, a core Table with one action per row", () => {
-  /* B16: «Ордери (n)» in the account's tabs — a panel of its own on a desk, «Мої» on a phone. */
+  /* «Ордери (n)» in the account's tabs — a panel of its own on a desk, «Мої» on a phone. */
   assert.match(state, /\{ id: "orders", label: `\$\{text\("Orders"\)\}/);
   assert.match(state, /<MyOrders /);
   assert.match(orders, /<Table\b/);
@@ -63,7 +63,7 @@ test("the amount is the core's one line from nothing to everything the wallet ca
   assert.match(ticket, /text\("This price is already the market: use a market order\."\)/);
 });
 
-test("an answer the core cannot call final offers the transaction, and a new start once it is known (critic round 4; SOL-C12, UX-256)", () => {
+test("an answer the core cannot call final offers the transaction, and a new start once it is known (critic round 4)", () => {
   /* A limit the chain has not confirmed is «sent» in the core, which then draws no «again»; nor does a settled trade
      the classifier could not name. The ticket's own row keeps the transaction and a read again; «again» stands only
      once the wallet's history or its orders name the signature (`knownOutcome`). */

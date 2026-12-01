@@ -74,7 +74,7 @@ function Earner({ card }: { card: EarnerCard }) {
 }
 
 /**
- * The home page below Mission Control's scene (MC-0), in the scene's own language: the same sky carried on without a
+ * The home page below Mission Control's scene, in the scene's own language: the same sky carried on without a
  * seam, the same gutters, glass and mono labels as its HUD, the flight path the three acts sit on, the split of every
  * fee as telemetry, Meteora's engine as modules and the planet's horizon at the end. Server-rendered words — a reader
  * and the index get them without the 3D; every share is the Classic preset's (`lib/mission-control/home-facts.ts`).
@@ -215,7 +215,7 @@ export function MissionSections({ launchOpen = false }: { launchOpen?: boolean }
             ))}
           </ol>
         </div>
-        {/* MC-3: the Day 90 sky the scene above draws, with its crews' names — from the scene's live snapshots. */}
+        {/* The Day 90 sky the scene above draws, with its crews' names — from the scene's live snapshots. */}
         <div data-reveal>
           <StarSky scene="orbit" variant="section" />
         </div>

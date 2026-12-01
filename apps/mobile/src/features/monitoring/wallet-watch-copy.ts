@@ -1,7 +1,7 @@
 import type { Copy } from '../../lib/i18n.ts'
 
 /**
- * The words around a followed wallet's note (SOL-R4, 1.63.0) on the phone: the note itself is the server's; these
+ * The words around a followed wallet's note on the phone: the note itself is the server's; these
  * say how the wallet's trades are told and let it go. The phone has no list of followed wallets — the web's
  * «Гаманці» keeps it.
  */

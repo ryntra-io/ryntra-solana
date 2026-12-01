@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { walletSignsV1 } from '../../../lib/solana/wallet.client.ts';
 import { citySigner } from '../app-bridge/route.ts';
 import { createEngine, type Engine } from '../trade/engine.ts';
 import { confirmTrade, prepareOrder, recoverTrade, type AttemptStore, type FlowDeps, type FlowPhase, type Intent, type SignResult, type TradeOutcome } from '../trade/flow.ts';
@@ -104,12 +105,20 @@ export const useSaver = create<SaverState>((set, get) => {
     const choice = current();
     return choice.amountRaw ? { side: 'buy', inputMint: choice.inputMint, outputMint: choice.outputMint, amountRaw: choice.amountRaw, taker: connection.address } : null;
   };
+  const swapFormatFor = (walletName: string): 'v1' | undefined => {
+    try {
+      return walletSignsV1(walletName) ? 'v1' : undefined;
+    } catch {
+      return undefined;
+    }
+  };
   const deps = (connection: Connection): FlowDeps => ({
     engine: env.engine,
     sign: (wire) => env.sign(connection, wire),
     attempts: env.attempts,
     now: env.now,
     sleep: env.sleep,
+    format: swapFormatFor(connection.wallet),
     onPhase: (phase: FlowPhase) => {
       set({ phase });
       useEarn.getState().setBusy(SAVER_BUSY.has(phase));

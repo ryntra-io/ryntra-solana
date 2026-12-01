@@ -74,7 +74,7 @@ function randomBytes(bytes: Uint8Array): Uint8Array {
 }
 
 /**
- * The paid fallback of the field's microphone (AI-08, 1.64.0): a recording made on the phone, sent to Ryntra's server
+ * The paid fallback of the field's microphone: a recording made on the phone, sent to Ryntra's server
  * only by «Розпізнати · N кредитів» — the price shown before anything is sent, `prices.voice` for each started 30 s —
  * and heard there. What comes back is written after the field's words for the person to correct; nothing is asked
  * without «Спитати». `onCredits` gets the credits after a recording was sent (null — read them again).

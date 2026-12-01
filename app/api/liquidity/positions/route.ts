@@ -78,7 +78,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const owner = params.get("owner") ?? "";
   /*
-   * `fresh=1` — the page acted on a position a moment ago (B10's grids act in place): the answer kept for this wallet may
+   * `fresh=1` — the page acted on a position a moment ago (the grids act in place): the answer kept for this wallet may
    * be from before the action, in this instance or another, so the chain is read again — and charged like any scan.
    */
   const fresh = params.get("fresh") === "1";

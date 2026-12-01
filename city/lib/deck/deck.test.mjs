@@ -6,7 +6,7 @@ import { DECK } from "../../components/deck/words.ts";
 
 const ALL_SHUT = { launch: false, earn: false, guard: false, money: false, trade: false, spot: false, futures: null, hangar: false, bots: false, garage: false, ring: false, hack: false, vault: false };
 
-test("seven places on fixed spots (decision 86): Launch · Spot · Earn, Agents in the middle, Arena · Guard · Money", () => {
+test("seven places on fixed spots: Launch · Spot · Earn, Agents in the middle, Arena · Guard · Money", () => {
   assert.deepEqual(PLACES, ["launch", "spot", "earn", "agents", "arena", "guard", "money"]);
   assert.equal(PLACES.length, 7);
   assert.equal(CENTER, "agents");

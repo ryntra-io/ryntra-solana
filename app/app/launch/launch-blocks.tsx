@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * Launch's pages on the core's blocks (B4): the few pieces every one of them draws the same way — a link that looks
+ * Launch's pages on the core's blocks: the few pieces every one of them draws the same way — a link that looks
  * like the core's button, a read still coming, and a read that failed with its one way to try again.
  */
 

@@ -4,7 +4,7 @@
 import { classifyTelegramSend, type PlainDelivery } from "./delivery.ts";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-/* AI-07: a stand points the bot at a fake Telegram (`scripts/assistant/telegram-stand-ai07.mjs`) — no message reaches anyone; unset, Telegram itself. */
+/* A stand points the bot at a fake Telegram (`scripts/assistant/telegram-stand-ai07.mjs`) — no message reaches anyone; unset, Telegram itself. */
 const API = (process.env.VERCEL_ENV !== "production" && process.env.TELEGRAM_API_BASE?.trim() ? process.env.TELEGRAM_API_BASE.trim() : "https://api.telegram.org").replace(/\/$/, "");
 
 export type InlineButton = { text: string; url?: string; callback_data?: string };
@@ -116,13 +116,13 @@ export function editMessage(chatId: number, messageId: number, text: string, key
   });
 }
 
-/** «Ryntra друкує…» while an answer is composed (AI-07). */
+/** «Ryntra друкує…» while an answer is composed. */
 export function sendTyping(chatId: number) {
   return tg("sendChatAction", { chat_id: chatId, action: "typing" });
 }
 
 /**
- * A file the person sent, by its id (AI-07: a voice message) — refused past
+ * A file the person sent, by its id (a voice message) — refused past
  * `maxBytes` before and after the download. The token rides only in the
  * request to Telegram, never in a log.
  */

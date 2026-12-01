@@ -38,7 +38,7 @@ export function AccountMark({ size = 40 }: { size?: number }) {
 }
 
 /**
- * «Тримати під’єднаним» (ST-2): one row — 1 год · 2 год · доба · поки не вийду
+ * «Тримати під’єднаним»: one row — 1 год · 2 год · доба · поки не вийду
  * — with what it means and when the wallet disconnects one tap deep, behind «?».
  */
 function KeepRow({ words }: { words: PlaceHomeCopy }) {
@@ -54,14 +54,14 @@ function KeepRow({ words }: { words: PlaceHomeCopy }) {
         <Txt variant="ui" className="flex-1">
           {words.keepConnected}
         </Txt>
-        {/* When the chosen time ends is a status: said beside the row, not only behind «?» (ST-4) — with its day, as
+        {/* When the chosen time ends is a status: said beside the row, not only behind «?»  — with its day, as
             Settings says «Вхід до завтра 00:00»: «до завтра 01:00», never a bare «до 01:00» that reads as now. */}
         {until !== null ? (
           <Txt variant="ui" tone="faint" tabular>
             {words.keepUntil(formatMoment(new Date(until).toISOString(), now, locale))}
           </Txt>
         ) : null}
-        {/* What staying connected means and how the sign-in renews: the same words as Settings' «?» (ST-5). */}
+        {/* What staying connected means and how the sign-in renews: the same words as Settings' «?». */}
         <HelpDot
           title={words.keepConnected}
           body={
@@ -97,7 +97,7 @@ function KeepRow({ words }: { words: PlaceHomeCopy }) {
 /**
  * «Профіль» (NEW-LOOK §3): the account — its address with a copy, whether
  * the wallet is signed in — and the wallet («Змінити»), how long it stays
- * connected («Тримати під’єднаним», ST-2), the settings and «Відключити гаманець». The wallet's `.skr` name is the
+ * connected, the settings and «Відключити гаманець». The wallet's `.skr` name is the
  * account's name when it has one, else the address; a signed-in wallet holding a Seeker Genesis Token reads
  * «Перевірено Seeker» beside «Вхід виконано» (M41.2) — a mark, never a permission.
  */
@@ -125,7 +125,7 @@ export function ProfileSheet({ visible, onClose }: { visible: boolean; onClose: 
         <View className="gap-4 pb-2">
           <View className="items-center gap-2 pt-1">
             <AccountMark size={64} />
-            {/* The name — the `.skr` one, else the address — once, with the address's copy beside it (ST-4: not twice). */}
+            {/* The name — the `.skr` one, else the address — once, with the address's copy beside it (not twice). */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${words.copyAddress}: ${address}`}

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `GET /api/solana/treasury/state/{multisig}` (SOL-4) — a Squads multisig as the chain holds it: members and roles,
+ * `GET /api/solana/treasury/state/{multisig}` — a Squads multisig as the chain holds it: members and roles,
  * threshold and delay, the vault's SOL and USDC, the latest proposals and the spending limits.
  */
 export async function GET(request: Request, context: { params: Promise<{ address: string }> }) {

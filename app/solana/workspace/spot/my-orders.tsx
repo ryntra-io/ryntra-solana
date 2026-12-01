@@ -48,12 +48,12 @@ const STATE_TONE: Record<LimitOrderState, "live" | "done" | "quiet" | "bad"> = {
 };
 
 /**
- * «Мої ордери» (B3): every limit order of the wallet at Jupiter and on DLMM —
+ * «Мої ордери»: every limit order of the wallet at Jupiter and on DLMM —
  * the ones waiting first, with «Скасувати», a converted DLMM order with
  * «Забрати», then what filled, was cancelled or expired, each with its
  * transaction. The orders are the Spot workspace's one read
  * (`use-limit-orders.ts`), the same the chart draws and the ticket counts.
- * «Скасувати» and «Забрати» open the core's Review first (SOL-C14); only its
+ * «Скасувати» and «Забрати» open the core's Review first; only its
  * «Підписати в гаманці» builds the cancellation and asks the wallet.
  */
 export function MyOrders({ limits, marketMint, onRefresh }: { limits: LimitOrdersRead; marketMint: string | null; onRefresh?: () => void }) {

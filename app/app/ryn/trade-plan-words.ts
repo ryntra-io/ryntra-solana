@@ -1,13 +1,13 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * «План угоди й критик» (AI-11) in the assistant's words — English and
+ * «План угоди й критик» in the assistant's words — English and
  * Ukrainian, each line one block of at most two lines on a phone. The plan
  * is the person's: these words say what was planned, what the critic found
  * and what a press does — never what to trade.
  */
 const WORDS = {
-  /* AI-20: in «Боти», the plans Ryntra composed that are not yet the person's own; the plan page's critic column. */
+  /* In «Боти», the plans Ryntra composed that are not yet the person's own; the plan page's critic column. */
   waitingTitle: ["Composed with Ryntra — waiting for your word", "Складено з Ryntra — чекають твого слова"],
   reviewLabel: ["Fees and the critic", "Комісії й критик"],
   withRyntra: ["Plans with Ryntra", "Плани з Ryntra"],

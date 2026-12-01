@@ -1,5 +1,5 @@
 /**
- * «Стеження за гаманцями» (SOL-R4) — the pure half: a wallet's trades read
+ * «Стеження за гаманцями» — the pure half: a wallet's trades read
  * from the chain's own record of each transaction, what they made or lost,
  * and the labels a wallet earns on a token.
  *
@@ -63,7 +63,7 @@ export type WalletTrade = Readonly<{
   paidBy: string | null;
   /**
    * The network's fee the wallet paid for this trade, SOL — the transaction's fee shared between its trades; 0 when
-   * another paid it. Absent on trades read before the honest standard (DSC-2): estimated there, and said.
+   * another paid it. Absent on trades read before the honest standard: estimated there, and said.
    */
   feeSol?: number;
 }>;

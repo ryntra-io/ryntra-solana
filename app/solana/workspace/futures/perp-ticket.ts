@@ -1,7 +1,7 @@
 /**
- * Phoenix's perpetual's units for the ticket and the position's actions (B6b): the market's tick and lot when Phoenix
+ * Phoenix's perpetual's units for the ticket and the position's actions: the market's tick and lot when Phoenix
  * sent them whole, and a share of a position in lots. The ticket itself is the terminal's (`perp-ticket-form.tsx`, its
- * model `perp-order-model.ts`, PERP-2).
+ * model `perp-order-model.ts`).
  *
  * Pure.
  */

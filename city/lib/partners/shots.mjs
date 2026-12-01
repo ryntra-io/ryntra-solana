@@ -4,7 +4,7 @@
 // No wallet and no keys: a stub wallet registers through the Wallet Standard events and comes back silently, as a wallet
 // this site was granted does; it signs nothing. «Мій район» reads `/api/rewards` answered with a fixture in the Growth
 // engine's own shape, so every figure on its screens is a fixture under no mark of «demo» — the live pass with a real
-// wallet is the owner's on production. The terms are decision 93's, read from `lib/decks/partner-terms.ts`.
+// wallet is the owner's on production.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import path from "node:path";

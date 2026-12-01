@@ -9,6 +9,8 @@ import { useAgentsData } from '@/terminal/agents/useAgentsData';
 import { Tabs } from '@/terminal/ui';
 import { BOTS_PATH, botDoors, botHref, botsOpen, type BotId } from './kinds';
 import { rowBot } from './budget-bots';
+import { useStockKeepers } from './keeper-read';
+import { keptRows, keptWorking } from './keeper-rows';
 import { netOf, useGrid } from './grid-store';
 import { ladderRows, paperWorking } from './rows';
 import { BOTS } from './words';
@@ -18,7 +20,8 @@ import b from './bots.module.css';
 
 /**
  * How many bots of each kind work for the person now: the budget's from the engine's read, the ladders from the chain's
- * read of this browser's own, the grids and the paper ones from this browser.
+ * read of this browser's own, the grids and the paper ones from this browser, the pools the keeper looks after from the
+ * care's and the stock keeper's own reads.
  */
 export function useWorking(): Readonly<Partial<Record<BotId, number>>> {
   const { rows, owner, views } = useAgentsData();
@@ -52,7 +55,11 @@ export function useWorking(): Readonly<Partial<Record<BotId, number>>> {
   useEffect(() => {
     if (owner && useCopies.getState().owner !== owner) void useCopies.getState().follow(owner);
   }, [owner]);
-  return useMemo(() => ({ ...counts, copy: copies ? copiesWorking(copies) : 0 }), [counts, copies]);
+  // «Pool keeper»: the pools under the care, and the stock pools' keepers as its own page read them — the tabs
+  // ask for nothing of their own.
+  const stock = useStockKeepers(owner, false);
+  const keeper = useMemo(() => keptWorking(keptRows(rows, stock)), [rows, stock]);
+  return useMemo(() => ({ ...counts, copy: copies ? copiesWorking(copies) : 0, keeper }), [counts, copies, keeper]);
 }
 
 /** The bots that stand on this deployment, in the menu's order. */

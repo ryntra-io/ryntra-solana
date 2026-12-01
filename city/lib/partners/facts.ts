@@ -3,8 +3,8 @@ import { presetTerms } from '../../../lib/core/launch/preset-terms.ts';
 import { PARTNER_TERMS, type PartnerTerms } from './terms.ts';
 
 /**
- * «Ryntra Partners» as the city reads it. The partner's terms are the operator's — decision 93, in
- * `city/lib/partners/terms.ts`, the one place the partner page `/partners` reads them from too — so the city and the
+ * «Ryntra Partners» as the city reads it. The partner's terms are the operator's
+ * so the city and the
  * page never say two different numbers. Ryntra's fees come from the fee policy, a creator's share from the launch
  * preset's terms; nothing here is typed by hand and nothing here pays. The creator partner's share (D-P1) is still the
  * operator's to decide and is not drawn. No React, no three.js: the tests run it in Node.
@@ -44,7 +44,7 @@ export function offerOf(terms: PartnerTerms): Offer | null {
 export const OFFER: Offer | null = offerOf(PARTNER_TERMS);
 
 /**
- * Where payouts stand. A partner's share is counted from today and paid once the revenue ledger runs (PRT-2): until
+ * Where payouts stand. A partner's share is counted from today and paid once the revenue ledger runs: until
  * then nothing is claimable. The day it runs this turns `open` in the same change as that row.
  */
 export const PAYOUTS: 'counting' | 'open' = 'counting';
@@ -123,7 +123,7 @@ export type GuildRole = (typeof GUILD_ROLES)[number];
 
 /* -------------------------------------------------------------- products */
 
-/** The products a partner's share comes from (decision 93: launches and swaps): counted today, or still being built. */
+/** The products a partner's share comes from: counted today, or still being built. */
 export type ProductState = 'counting' | 'coming';
 export type ProductId = 'swap' | 'launch';
 

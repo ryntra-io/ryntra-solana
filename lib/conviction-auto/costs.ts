@@ -5,7 +5,7 @@
  * - the vault's SOL for the pool's rent, where the agent has to make the pool — it stays with the pool for ever, as
  *   every pool's does — and for the ladder's position: its NFT, its head, its ranges — back when the position is
  *   closed after the lock; whatever is not spent comes back at the stop;
- * - SOL for the agent's network fees — spent, the person pays the agent's way (decision 95);
+ * - SOL for the agent's network fees — spent, the person pays the agent's way;
  * - the policy's rent — back when it is removed;
  * - the vault's two token accounts — back at the stop;
  * - the smart account where the person has none: its settings' rent and the program's own creation fee.

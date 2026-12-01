@@ -20,7 +20,7 @@ import { pctOfBps, proLead, proListRows } from '@/terminal/pool/pool-view';
 import { useProPools } from '@/terminal/pool/usePro';
 import { DAY_ROWS, useProDays } from '@/terminal/pool/useProTape';
 import { POOL } from '@/terminal/pool/words';
-import { Action, Cell, Chip, Columns, Figure, Info, Kick, Page, PageHead, Panel, Quiet, QuietLink, Segment, Table, TableHead, TableRow, Tabs, Tile, Title, cx, useColumnSet, usdText } from '@/terminal/ui';
+import { scaleOf, Action, Cell, Chip, Columns, Figure, Info, Kick, Page, PageHead, Panel, Quiet, QuietLink, Segment, Table, TableHead, TableRow, Tabs, Tile, Title, cx, useColumnSet, usdText } from '@/terminal/ui';
 import { useTabInAddress } from '../shell/address';
 import { openPanel } from '../shell/frame';
 import { PRO_PATH } from '../shell/shelves';
@@ -59,8 +59,8 @@ const ROWS_SHOWN = 30;
 const CATALOG_AGAIN_MS = 60_000;
 /** A DLMM Pro pool counts as «with liquidity» from a dollar of it up: the program holds many pools made and left empty. */
 const DEEP_USD = 1;
-/** The DLMM Pro card above the tabs names a pool a person can use today: verified coins and this much liquidity at least. */
-const PRO_CARD_USD = 100;
+/** The DLMM Pro card above the tabs names a pool a person can use today: verified coins and meaningful liquidity ($1K+). */
+const PRO_CARD_USD = 1_000;
 /** A sentence for the agent waits for a list that did not come: asked again this many times. */
 const ASK_TRIES = 3;
 
@@ -237,11 +237,11 @@ export function EarnDesk() {
   const coins = useMemo(() => topCoins(rows), [rows]);
   const poolsRead: 'reading' | 'ready' | 'failed' = rows.length || (catalog.status === 'ready' && figures.poolsRead !== 'reading') ? 'ready' : catalog.status === 'failed' && figures.poolsRead !== 'reading' ? 'failed' : 'reading';
 
-  // Staking, best rate first, with each coin's own facts; lending — only the markets the city's ticket puts coins in.
-  const stakes = useMemo(() => [...figures.stakes].sort((a, b) => b.apyPct - a.apyPct), [figures.stakes]);
+  // Staking, best read rate first (coins whose SOL worth was read without a live APY follow honestly with «—»); lending — only the markets the city's ticket puts coins in.
+  const stakes = useMemo(() => [...figures.stakes].sort((a, b) => (b.apyPct ?? -1) - (a.apyPct ?? -1)), [figures.stakes]);
   const stakeFacts = useCallback(
     (row: StakeRow): StakeFacts => {
-      const read = feed.status === 'ready' ? feed.value.lsts.find((entry) => entry.id === row.lst.id) : undefined;
+      const read = feed.status === 'ready' ? feed.value.lsts.find((entry) => entry.id === row.lst.id || entry.mint === row.lst.mint) : undefined;
       return { worthSol: read ? solPerToken(read.rate, row.lst.decimals) : null, keepsPct: read?.rewardsFeePct ?? null };
     },
     [feed],
@@ -351,7 +351,7 @@ export function EarnDesk() {
     if (!box || box === document.body || box === document.documentElement) return;
     const from = box.getBoundingClientRect();
     const at = tab.getBoundingClientRect();
-    box.scrollLeft += at.left + at.width / 2 - (from.left + from.width / 2);
+    box.scrollLeft += (at.left + at.width / 2 - (from.left + from.width / 2)) / scaleOf(box);
   }, [view, narrow, w.sections, tabsWide]);
 
   // A sentence for the agent that leads here: lending opens on the coin, the side and the amount said.
@@ -409,7 +409,26 @@ export function EarnDesk() {
   // The agent's mark stands while its ticket is the one in front: a list read again without the pool takes the mark with it.
   const agentFilled = filledBy !== null && front !== null && front.kind === filledBy.kind && 'address' in front && front.address === filledBy.address;
 
+  // «stake 1 SOL», «earn on SOL» → «Stake SOL» — staking's best coin in the ticket once the list is read, the
+  // amount said written; the person signs in the ticket. A ticket mid-signature is never moved.
+  const [stakeAsk, setStakeAsk] = useState<Readonly<{ amount: string | null }> | null>(null);
+  useEffect(() => {
+    if (!stakeAsk || !figures.stakes.length) return;
+    setStakeAsk(null);
+    if (ticketHeld() || SAVER_BUSY.has(useSaver.getState().phase)) return;
+    const stake = bestStake(figures.stakes);
+    if (!stake) return;
+    go('staking');
+    if (!pick({ kind: 'stake', lst: stake.lst.id }, 'staking')) return;
+    if (stakeAsk.amount) useSaver.getState().setTyped(stakeAsk.amount);
+  }, [stakeAsk, figures.stakes, go]);
+
   useAskHere((ask) => {
+    if (ask.intent?.kind === 'stake') {
+      go('staking');
+      setStakeAsk({ amount: ask.intent.amount });
+      return;
+    }
     if (ask.command.kind === 'pool') {
       const said = ask.command;
       go(said.pro ? 'pro' : 'pools');
@@ -745,7 +764,7 @@ export function EarnDesk() {
 
   // Under staking and lending, the pools the same coins earn fees in (G6, fault 41 — two rows over half an empty desk):
   // staked SOL's pools, and the pools of USDC; a tap opens the pool's ticket on the pools' tab.
-  const lstMints = useMemo(() => new Set(LSTS.map((lst) => lst.mint)), []);
+  const lstMints = useMemo(() => new Set(figures.stakes.length ? figures.stakes.map((row) => row.lst.mint) : LSTS.map((lst) => lst.mint)), [figures.stakes]);
   const lstRows = useMemo(() => sortRows(rows.filter((row) => row.coins.some((coin) => lstMints.has(coin.mint))), { key: 'tvl', dir: 'desc' }, '24h').slice(0, NEAR_ROWS), [rows, lstMints]);
   const usdcRows = useMemo(() => sortRows(rows.filter((row) => row.coins.some((coin) => coin.mint === DOLLAR_MINT.USDC)), { key: 'tvl', dir: 'desc' }, '24h').slice(0, NEAR_ROWS), [rows]);
   const nearPools = (list: readonly ChooseRow[], title: string): ReactNode =>

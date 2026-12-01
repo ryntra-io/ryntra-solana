@@ -33,18 +33,20 @@ export function resetHoldersDas(): void {
 }
 /** Accounts a page lists: DAS's own ceiling. */
 export const DAS_PAGE_LIMIT = 1_000;
-export const DAS_PAGES = 2;
+export const DAS_PAGES = 5;
 /** A coin with more holders than this is not read whole: its largest twenty come from the node. */
 export const DAS_MAX_HOLDERS = DAS_PAGE_LIMIT * DAS_PAGES;
 const CALL_TIMEOUT_MS = 6_000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+const CLOSED_VALUES = new Set(["closed", "off", "false", "0"]);
 
 type Env = Readonly<Record<string, string | undefined>>;
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-/** The node's URL when the switch is on and the node is Helius's from the environment; null otherwise. */
+/** The node's URL when Helius is configured from the environment and not explicitly closed via emergency switch; null otherwise. */
 export function holdersDasEndpoint(env: Env = process.env, endpoints: readonly SolanaEndpoint[] = resolveEndpoints("mainnet")): string | null {
-  if (env[TOKEN_HOLDERS_ENV]?.trim().toLowerCase() !== TOKEN_HOLDERS_ON) return null;
+  const switchValue = env[TOKEN_HOLDERS_ENV]?.trim().toLowerCase();
+  if (switchValue && CLOSED_VALUES.has(switchValue)) return null;
   const helius = endpoints.find((endpoint) => endpoint.fromEnv && /(^|\.)helius-rpc\.com$/iu.test(endpoint.host));
   return helius?.url ?? null;
 }

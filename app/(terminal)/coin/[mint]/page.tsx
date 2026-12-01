@@ -49,11 +49,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+const SSR_CARD_MS = 450;
+
 /* One coin's own screen: its price, its chart, the ticket to buy or sell it, the facts and the person's own under the
-   chart. Any Solana mint opens it; an address that is not one is not a coin. */
+   chart. Any Solana mint opens it; an address that is not one is not a coin. A fast bounded card read lets Pulse and
+   shared-link coins paint their name and logo on the first frame without stalling slow lookups. */
 export default async function Page({ params }: Props) {
   const { mint } = await params;
   const coin = mintOf(mint);
   if (!shelfOn("market") || !coin) notFound();
-  return <CoinScreen key={coin} mint={coin} creator={creatorOpen()} />;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const card = await Promise.race([
+    readCoinCard(coin).catch(() => null),
+    new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), SSR_CARD_MS);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+  const initialCard = card
+    ? { mint: coin, symbol: card.symbol, name: card.name, icon: card.icon, verified: card.verified }
+    : null;
+  return <CoinScreen key={coin} mint={coin} creator={creatorOpen()} initialCard={initialCard} />;
 }

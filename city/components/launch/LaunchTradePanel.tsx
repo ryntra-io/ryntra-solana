@@ -48,7 +48,7 @@ export type LaunchTradePanelProps = Readonly<{
   fallback: Progress;
   /** Told when a trade starts and ends, so the window holding the panel is not closed under a signature. */
   onBusy?: (busy: boolean) => void;
-  /** A coin Ryntra took down (MC-1): its holders can still sell, nobody is offered to buy it. */
+  /** A coin Ryntra took down: its holders can still sell, nobody is offered to buy it. */
   sellOnly?: boolean;
   /** The launch's time as the city's feed has it: a buy in its first minutes was bought «at birth». */
   launchedAt?: string | null;
@@ -242,7 +242,7 @@ export function LaunchTradePanel({ token, symbol, fallback, onBusy, sellOnly = f
   const address = connection?.address ?? null;
   const sale = sold ? phase.done.signature : null;
   const round = useMemo(() => {
-    /* A coin Ryntra took down (MC-1) is sold, never shared. */
+    /* A coin Ryntra took down is sold, never shared. */
     if (!sale || !market || !address || sellOnly) return null;
     const born = launchedAt ? Date.parse(launchedAt) : NaN;
     const extra = [...fillsOf(address, token), ...(fresh ? [fresh] : [])];

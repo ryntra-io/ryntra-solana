@@ -21,11 +21,11 @@ export type AssetRowAsset = Readonly<{
   note?: string | null
   /** The issuer has halted trading — the one state a stock row must say. */
   halted?: boolean
-  /** The company whose ticker or name this token borrows while it is not that stock (ST-5 r4). */
+  /** The company whose ticker or name this token borrows while it is not that stock. */
   lookalikeOf?: string | null
   /**
    * A stock token whose pool price stands far from the issuer's reference for the share, by the row's own deviation and
-   * reference (ST-5 r8: «SGOVx · $2 090,43» right under «SGOVon · $100,75») — never claimed where the row has none.
+   * reference — never claimed where the row has none.
    */
   poolFar?: boolean
 }>
@@ -55,7 +55,7 @@ export type AssetRowProps = {
   onPress?: () => void
   /** The last row of a group draws no hairline. */
   last?: boolean
-  /** A row that only names what pays (the pay-from picker): no price column, never a «—» read as unknown (ST-5 r9). */
+  /** A row that only names what pays (the pay-from picker): no price column, never a «—» read as unknown. */
   bare?: boolean
 }
 
@@ -68,7 +68,7 @@ const LONG_WORD = /\S{22,}/
  * hairlines, not cards. The marks and the figures speak the person's language.
  * The left column gives way and its marks wrap, the figures never move: «Не акція»
  * says more than «Не підтверджено», so the second is not drawn beside it — a screen
- * reader still says both (ST-5 r5), and every part of the line under the name (ST-5 r7).
+ * reader still says both, and every part of the line under the name.
  */
 export function AssetRow({ asset, onPress, last, bare = false }: AssetRowProps) {
   const locale = useLocale()
@@ -93,7 +93,7 @@ export function AssetRow({ asset, onPress, last, bare = false }: AssetRowProps) 
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
       // Everything the row shows, in its order — the issuer and the session too («SPCX, SpaceX, Backpack, Біржа зачинена,
-      // …»), as a screen reader says it (ST-5 r7).
+      // …»), as a screen reader says it.
       accessibilityLabel={spoken([
         asset.symbol,
         ...subtitleParts,
@@ -114,7 +114,7 @@ export function AssetRow({ asset, onPress, last, bare = false }: AssetRowProps) 
           {asset.halted ? <Chip label={words.halted} tone="danger" /> : null}
           {asset.suspicious ? <Chip label={words.flagged} tone="warning" /> : null}
           {asset.lookalikeOf ? <Chip label={rowWords.notTheStock} tone="warning" /> : null}
-          {/* In sentence case, wrapping under the ticker — a long mark never pushes the figures (ST-5 r8). */}
+          {/* In sentence case, wrapping under the ticker — a long mark never pushes the figures. */}
           {asset.poolFar ? <Chip label={rowWords.poolFar} tone="warning" caps={false} /> : null}
           {asset.verified === false && !asset.lookalikeOf ? <Chip label={words.unverified} /> : null}
         </View>

@@ -33,7 +33,7 @@ function shortAddress(address: string): string {
 }
 
 /**
- * A followed wallet's note on the phone (SOL-R4, 1.63.0): the phone has no «Гаманці», so the note is shown here with
+ * A followed wallet's note on the phone: the phone has no «Гаманці», so the note is shown here with
  * its own words, its token and its time — never the site — and how the wallet's trades are told: every trade, only
  * sales, or none; «Не стежити» lets it go. Nothing here trades.
  */

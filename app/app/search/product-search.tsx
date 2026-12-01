@@ -114,7 +114,7 @@ export type ProductSearchHandle = Readonly<{ show: () => void }>;
 
 /**
  * Given a `handle`, the search is the dialog alone: the frame that holds the handle draws the button and owns the
- * shortcut (the core's header since B1), so this component neither draws its own field nor listens for ⌘K.
+ * shortcut (the core's header), so this component neither draws its own field nor listens for ⌘K.
  */
 export function ProductSearch({ locale, handle }: { locale: WorkspaceLocale; handle?: Ref<ProductSearchHandle> }) {
   const router = useRouter();
@@ -192,7 +192,7 @@ export function ProductSearch({ locale, handle }: { locale: WorkspaceLocale; han
   const searching = query.trim().length > 0;
 
   /* The rows in the order they are drawn, so the arrows walk what the eye sees: a pasted address first, then the groups in
-     the order of their best match (`results.order`), so Enter opens the best answer — «SOL» opens Solana (UX-002). */
+     the order of their best match (`results.order`), so Enter opens the best answer — «SOL» opens Solana. */
   const groups: readonly Readonly<{ id: string; title: string; rows: readonly Result[] }>[] = [
     {
       /* A pasted contract address is a token: its page finds whether it is a company's, a launch's or a coin's. */
@@ -307,7 +307,7 @@ export function ProductSearch({ locale, handle }: { locale: WorkspaceLocale; han
     setQuery("");
     setActive(0);
     restoreRef.current = null;
-    /* «Налаштування» is the menu's own panel, not a page: opened where it lives (UX-013). */
+    /* «Налаштування» is the menu's own panel, not a page: opened where it lives. */
     if (row.href === CUSTOMIZE_HREF) {
       openCustomize();
       return;

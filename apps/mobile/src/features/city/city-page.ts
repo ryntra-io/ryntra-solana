@@ -6,7 +6,7 @@
 
 import { isHttpsUrl } from './bridge.ts'
 
-/** The app's one route: the city (decision 75 — the app is the city and nothing else). */
+/** The app's one route: the city. */
 export const CITY_PATH = '/'
 
 /** The city's own site. */

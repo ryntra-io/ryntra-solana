@@ -12,7 +12,7 @@ import { launchWords, type LaunchWordKey } from "../launch-words";
 import styles from "../launch.module.css";
 
 /**
- * The formats of «Розширені параметри» on a token's page (SOL-L5): the creator's bonus for buyers (Launch Boost), read
+ * The formats of «Розширені параметри» on a token's page: the creator's bonus for buyers (Launch Boost), read
  * before a purchase — its rules as the creator set them and where its budget is locked —, and «Розширений»'s own numbers
  * with what makes its tokenomics unusual. Both from the launch's own records; the chain's word is a link away.
  */

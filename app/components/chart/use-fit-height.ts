@@ -49,7 +49,7 @@ export function useFitHeight(
         const box = element.getBoundingClientRect();
         const after = tail ? root.querySelector<HTMLElement>(tail)?.getBoundingClientRect() : null;
         const below = after ? Math.max(0, after.bottom - box.bottom) : 0;
-        /* The phone's bottom bar the core pins below 1024 px (SOL-C11): the screen ends above it. Measured, not read off
+        /* The phone's bottom bar the core pins below 1024 px: the screen ends above it. Measured, not read off
            `--shell-bottom`, which may still be a `calc()` before the core has measured it; a desk draws none. */
         const bar = document.querySelector<HTMLElement>(".ryntra-shell__bar")?.getBoundingClientRect().height ?? 0;
         const next = fitHeight({ innerHeight: window.innerHeight, top: box.top + window.scrollY, below, bar, margin, min, max });

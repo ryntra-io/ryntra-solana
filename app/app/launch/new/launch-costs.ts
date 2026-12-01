@@ -1,5 +1,5 @@
 /**
- * What the launch's review says it costs, and whether the wallet holds it (SOL-C10: UX-400, UX-402). Pure and
+ * What the launch's review says it costs, and whether the wallet holds it. Pure and
  * client-safe: numbers only, read by the form and held by `../sol-c10.test.mjs`.
  *
  * - **The network's cost**, in SOL: before the build, the rent and fee as measured on devnet (05.10–06.10); the build

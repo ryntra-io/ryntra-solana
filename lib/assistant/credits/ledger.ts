@@ -1,12 +1,12 @@
 /**
- * The credits ledger (AI-04) — durable, in the Guard store, one holder at a
+ * The credits ledger — durable, in the Guard store, one holder at a
  * time: a wallet (`wallet:<address>`) or, once the wallet is linked, its
  * account (`account:<uuid>`), into which the wallet's credits merge.
  *
  * - **One balance record per holder**, advanced by compare-and-set: the free
  *   credits of the UTC day, the welcome credits (`bonus`), the bought ones
  *   (`paid`), the reservations still open, the day's spend against its cap and
- *   the per-scope limits (a paid watch, AI-05).
+ *   the per-scope limits (a paid watch).
  * - **Entries only append.** Every change writes one entry per effect, keyed
  *   by the holder's sequence, in the same atomic write as the balance — so the
  *   entries replay to the balance and none is ever rewritten.
@@ -52,7 +52,7 @@ export const accountHolder = (accountId: string): string => {
 
 /** Open reservations per holder; one more is refused rather than queued. */
 export const HOLDS_MAX = 16;
-/** Per-scope limits kept on the balance (a paid watch each, AI-05). */
+/** Per-scope limits kept on the balance (a paid watch each). */
 export const SCOPES_MAX = 64;
 const AMOUNT_MAX = 1_000_000_000;
 /** Compare-and-set rounds before an honest «try again»: a holder's own calls rarely race, a burst of them may. */
@@ -117,7 +117,7 @@ const EntrySchema = z
     seq: z.number().int().min(1),
     kind: z.enum(ENTRY_KINDS),
     action: z.enum(CREDIT_ACTIONS).nullable(),
-    /** Why a grant was made: `welcome`, `purchase` (AI-12), `adjust` (the operator's correction). */
+    /** Why a grant was made: `welcome`, `purchase`, `adjust` (the operator's correction). */
     reason: z.enum(["welcome", "purchase", "adjust"]).nullable(),
     holdId: z.string().regex(/^crh_[0-9a-f]{16}$/).nullable(),
     /** The other holder of a merge. */
@@ -300,8 +300,7 @@ async function operate<R extends Readonly<{ ok: boolean }>>(store: GuardStore, h
 export type GrantResult = Readonly<{ ok: true; credits: number; repeat?: boolean }> | Refusal<"CLAIM_TAKEN" | "UNAVAILABLE">;
 
 /**
- * Credit a holder: the welcome credits (`bonus`) or bought ones (`paid`,
- * AI-12). `claims` are keys no second grant may make (the welcome per wallet
+ * Credit a holder: the welcome credits (`bonus`) or bought ones. `claims` are keys no second grant may make (the welcome per wallet
  * and per account): written in the same atomic write, so two grants at once
  * make one.
  */
@@ -329,7 +328,7 @@ export async function grantCredits(store: GuardStore, holder: string, input: Rea
 }
 
 /**
- * AI-12: bought credits granted in the same atomic write as the order's own
+ * Bought credits granted in the same atomic write as the order's own
  * records — its compare-and-set and the claims of the payments it counts. One
  * attempt: a lost race writes nothing and says `lost`, and the caller reads
  * its order again; `repeat` — this key was written, so the order has moved on.
@@ -358,7 +357,7 @@ export type ReserveInput = Readonly<{
   /** What the person was shown before the action; `null` when the client showed none — then only free credits may go. */
   acceptCredits: number | null;
   idem: string;
-  /** A paid watch's own limits (AI-05): credits per UTC day and in all, beside the holder's day cap. */
+  /** A paid watch's own limits: credits per UTC day and in all, beside the holder's day cap. */
   scope?: Readonly<{ id: string; daily: number; total: number }>;
   config: CreditsConfig;
   nowMs: number;

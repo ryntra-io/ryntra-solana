@@ -332,7 +332,7 @@ test("1.36.0: the markets launched on Ryntra, one market's card, its health and 
   assert.ok(calls.every((call) => call.init.headers.authorization === undefined), "a public read carries no bearer");
 });
 
-test("AI-13 (request 68): the assistant's surfaces are the web's own routes behind the bearer — the client adds no price, no field and no route of its own", async () => {
+test("the assistant's surfaces are the web's own routes behind the bearer — the client adds no price, no field and no route of its own", async () => {
   const at = "2026-10-21T21:00:00.000Z";
   const credits = {
     unit: "credits", balance: 120, welcome: 0, bought: 0, free: { used: 2, left: 3, daily: 5, resetsAt: "2026-10-22T00:00:00.000Z" }, reserved: 0,
@@ -499,7 +499,7 @@ test("AI-13 (request 68): the assistant's surfaces are the web's own routes behi
   assert.equal("push" in api.assistant, false, "Web Push is a browser's; the phone's push is its device registration");
 });
 
-test("AI-13: without a session every assistant call refuses before the network", async () => {
+test("without a session every assistant call refuses before the network", async () => {
   const { fetch, calls } = fakeFetch({});
   const api = createRyntraApiClient({ baseUrl: "https://ryntra.io", fetch, token: () => null });
   for (const run of [() => api.assistant.credits.get(), () => api.assistant.watches.list(), () => api.assistant.plans.list(), () => api.assistant.tasks.list(), () => api.assistant.memory.get(), () => api.assistant.brief(), () => api.assistant.voice({ id: "x", audio: "", mime: "audio/ogg", seconds: 1, acceptCredits: 6 })]) {

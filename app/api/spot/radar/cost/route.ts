@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * Market Radar's card (SOL-R1): the total fees of a buy before the person
+ * Market Radar's card: the total fees of a buy before the person
  * opens its Review — `?mint=&usd=`, the sum paid in USDC — split into
  * Ryntra's, Jupiter's and the network's, with the route's price impact and a
  * new token account's deposit beside them (`lib/spot/radar-cost.ts`).

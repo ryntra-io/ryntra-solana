@@ -595,7 +595,7 @@ test("the Agents screen — the one action always lit, no small grey line over t
   assert.match(screen, /<CoinFocus tower=\{focus\} \/>/u);
   const words = source("./words.ts");
   assert.doesNotMatch(words, /analystKick/u);
-  // The stock's example names no ticker and no sum (decision 108).
+  // The stock's example names no ticker and no sum.
   assert.match(words, /sayStockWeekly: 'Buy a stock every week'/u);
   assert.match(words, /sayStockWeekly: 'Купуй акцію щотижня'/u);
 });

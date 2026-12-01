@@ -35,13 +35,13 @@ function categoryChip(market: SpotMarket, text: (english: string) => string): { 
 }
 
 /**
- * The instrument strip (B16; SOL-C12, the clean standard) — as a trader's terminal reads it: who this is, what it costs
+ * The instrument strip (the clean standard) — as a trader's terminal reads it: who this is, what it costs
  * now and how old that price is, what it moved over the day, the market's figures — first, wrapping to a second line
- * rather than hidden behind a scroll (UX-152) — and one «⋯» at the end with everything else: the assistant's three
+ * rather than hidden behind a scroll — and one «⋯» at the end with everything else: the assistant's three
  * presses, the watch, a trade's card and the layout's presets. Everything printed is the provider's figure; a stat the
  * provider did not state is a dash, never a zero. Who this is — the icon, the symbol and the arrow beside it — is the
  * one press that opens the markets; the chips beside it are facts, not part of the press, and none of them a verdict:
- * «Перевірено Jupiter» in a quiet chip, the minting and the freezing right each a chip of its own (UX-151). One interval
+ * «Перевірено Jupiter» in a quiet chip, the minting and the freezing right each a chip of its own. One interval
  * switch on the page — the chart's: the strip's change and volume are the day's. What the token says about itself and
  * its details stand in «Про токен» (`TokenAbout`); the sources are named once, under the chart.
  */
@@ -71,9 +71,9 @@ export function MarketHeader({
   facts?: TokenFacts | null;
   /** The market chosen, known before its read answers: the strip says it is loading rather than «Pick a market». */
   selectedMint?: string | null;
-  /** The workplace's own controls, under «⋯» (B16 on a desk: the terminal's presets). */
+  /** The workplace's own controls, under «⋯». */
   tools?: ReactNode;
-  /** The market is a token launched on Ryntra: a line under the strip leads to its launch page (SOL-C10). */
+  /** The market is a token launched on Ryntra: a line under the strip leads to its launch page. */
   launched?: boolean;
 }) {
   const { text, locale } = useSolanaI18n();
@@ -92,7 +92,7 @@ export function MarketHeader({
   const age = market ? marketAgeDays(market, Date.now()) : null;
   const priceAge = usePriceAge(state.status === "ready" ? state.observedAt : null);
   /* The issuer's rights as facts beside the name — not for SOL, which has none, nor for a tokenized stock, whose issuer
-     mints by design and whose own line says so (SOL-C4), nor for a token Ryntra no longer supports. */
+     mints by design and whose own line says so, nor for a token Ryntra no longer supports. */
   const rights = market !== null && market.category !== "stock" && market.mint !== WRAPPED_SOL_MINT && !isUnsupportedMarket(market);
 
   const stat: Readonly<Record<StatKey, { label: string; value: string } | null>> = market
@@ -125,10 +125,9 @@ export function MarketHeader({
         </span>
       </button>
 
-      {/* The facts beside the name — never a verdict, never the colour of «good» (UX-151); on a phone a line of their
-          own under the name, so no press lies over them (UX-153). A token Ryntra no longer supports carries one state,
-          not a chip beside it; nor does a token its issuer set a swap deadline for — its red line stands by «Купити»
-          (UX-504). The catalogue's word stays under the asset's details. */}
+      {/* The facts beside the name — never a verdict, never the colour of «good»; on a phone a line of their
+          own under the name, so no press lies over them. A token Ryntra no longer supports carries one state,
+          not a chip beside it; nor does a token its issuer set a swap deadline for — its red line stands by «Купити». The catalogue's word stays under the asset's details. */}
       {market ? (
         <span className={styles.chips} data-header-chips>
           {market.verified && !isUnsupportedMarket(market) && !lifecycleEventFor(market.mint) ? (
@@ -156,8 +155,8 @@ export function MarketHeader({
       ) : null}
 
       <div className={styles.priceRow}>
-        {/* The page's one last price, with its age and its source (UX-254) — the chart's last bar closes at the same
-            figure while it is fresh (B15); the ticket prints none of its own. */}
+        {/* The page's one last price, with its age and its source — the chart's last bar closes at the same
+            figure while it is fresh; the ticket prints none of its own. */}
         <span className={styles.price} aria-live="polite" data-last-price>
           {market?.price == null ? "—" : `$${formatTerminalPrice(market.price, locale)}`}
         </span>
@@ -173,7 +172,7 @@ export function MarketHeader({
         ) : null}
       </div>
 
-      {/* The market's figures — first, in one strip that wraps rather than scrolls (UX-152). */}
+      {/* The market's figures — first, in one strip that wraps rather than scrolls. */}
       {market ? (
         <dl className={styles.stats} data-header-stats>
           {order.map((key) => {
@@ -188,10 +187,10 @@ export function MarketHeader({
         </dl>
       ) : null}
 
-      {/* Everything else under one «⋯» (UX-152, UX-153). */}
+      {/* Everything else under one «⋯». */}
       {mint ? (
         <MoreMenu label={text("More actions")}>
-          {/* AI-06a: what moved this token's price, «Стежити» and «План» — the assistant's side panel (the Assistant line). */}
+          {/* What moved this token's price, «Стежити» and «План» — the assistant's side panel (the Assistant line). */}
           <ExplainMove mint={mint} symbol={market?.symbol ?? fallback?.symbol ?? null} locale={locale} className={styles.moreItem} />
           <button type="button" className={styles.moreItem} aria-pressed={starred} onClick={onStar} data-more-close>
             <Star size={14} weight={starred ? "fill" : "bold"} aria-hidden="true" />
@@ -273,7 +272,7 @@ function MoreMenu({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * «Про токен» — under the ticket (B16): who the token is, what its creator says about it with its own addresses, and
+ * «Про токен» — under the ticket: who the token is, what its creator says about it with its own addresses, and
  * Asset details one disclosure down. It was the header's second half; the strip keeps one line for the price and the
  * figures, and the facts a person reads before an order stand beside the order.
  */

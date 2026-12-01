@@ -62,6 +62,14 @@ function coinOf(coin: Coin | null | undefined): PlannedCoin | null {
 /** The plan of one reading: what opens and with which of the sentence's figures. */
 export function planOfRow(row: AskRow): Plan {
   const screen = askHref(row.target, "live");
+  if (row.intent?.kind === "scout") {
+    return {
+      opens: "The Scout, which screens new launches and trades on your rules; open it and review before signing.",
+      kind: "scout",
+      screen,
+      fields: {},
+    };
+  }
   const command: Command = row.command;
   const plan = (opens: string, fields: Record<string, unknown>): Plan => ({ opens, kind: command.kind, screen, fields });
   switch (command.kind) {
@@ -152,10 +160,11 @@ export function planSentence(raw: unknown, origin: string, deps: PlanDeps): Plan
   const first = rows[0] ?? null;
   // The page opens a link's sentence only where the line's own rules read it in full (`terminal/shell/LinkSay.tsx`):
   // a sentence only the model could place would stand in the line, so no link is written for it.
-  if (!first || first.command.kind === "ask" || modelWanted(sentence, first)) {
+  const liveScout = first?.intent?.kind === "scout";
+  if (!first || (!liveScout && first.command.kind === "ask") || modelWanted(sentence, first)) {
     return { ok: false, code: "NOT_UNDERSTOOD", message: `The agent's line does not read this as something to do. Say it like: ${SENTENCE_EXAMPLES.slice(0, 4).map((s) => `«${s}»`).join(", ")}.` };
   }
-  if (!opensFromLink(first.command.kind)) {
+  if (!liveScout && !opensFromLink(first.command.kind)) {
     return {
       ok: false,
       code: "NOT_FROM_A_LINK",

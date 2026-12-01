@@ -6,6 +6,7 @@ import type { LaunchMarketRow } from '@/lib/api/v1/contract';
 import { num } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { launchEngine } from '@/city/lib/launch/district';
+import { allMarkets } from '@/city/lib/launch/engine';
 import { pct } from '@/city/lib/launch/format';
 import { coinHref } from '@/terminal/shell/shelves';
 import { Kick, Panel, usdText } from '@/terminal/ui';
@@ -39,8 +40,8 @@ export function useRyntraLaunches(): readonly LaunchMarketRow[] | null {
   useEffect(() => {
     let live = true;
     const late = setTimeout(() => live && setRows((was) => was ?? []), RYNTRA_WAIT_MS);
-    void launchEngine()
-      .markets()
+    // Every launch, a page after a page: the list has no end, and none Ryntra took down may slip past it.
+    void allMarkets(launchEngine())
       .then((answer) => {
         if (live) setRows((was) => (answer.ok ? answer.data.markets : (was ?? [])));
       });

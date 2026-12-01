@@ -74,7 +74,7 @@ export type LandingCopy = Readonly<{
   }>;
   faq: Readonly<{ eyebrow: string; title: string; items: readonly Question[] }>;
   /**
-   * The market tape (`market-tape.tsx`, SOL-T4): its name for a screen reader, and the words of a day's line — the
+   * The market tape (`market-tape.tsx`): its name for a screen reader, and the words of a day's line — the
    * tape is Ryntra's own, on the core's sparkline, with Solana's prices.
    */
   tape: Readonly<{ label: string; day: string }>;

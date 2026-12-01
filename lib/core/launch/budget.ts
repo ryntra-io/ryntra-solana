@@ -70,7 +70,7 @@ export const BUDGET_RULE = Object.freeze({
 export const CREATOR_WATCH_GRACE_SECONDS = 15 * 60;
 
 /**
- * Whether a person's market had its creator watched from its launch (SOL-L6): the executor's first read of the creator's
+ * Whether a person's market had its creator watched from its launch: the executor's first read of the creator's
  * wallet within `CREATOR_WATCH_GRACE_SECONDS` of it. A sale in the first week stops new money for good, so a market whose
  * first week was not watched is one Ryntra does not keep a budget for — its fees wait in Meteora's pools.
  */

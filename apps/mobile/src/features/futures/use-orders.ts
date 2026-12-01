@@ -37,7 +37,7 @@ export function useOrderStates(owner: string | null): OrderStates {
 
 /**
  * The gate before it is read: no order is open on a guess, and Ryntra's fee is «in Review», never 0 — production routes
- * orders through the builder (B6b).
+ * orders through the builder.
  */
 export const ORDERS_UNREAD_STATES: OrderStates = { ...ORDERS_CLOSED_STATES, builder: true, builderBps: null }
 

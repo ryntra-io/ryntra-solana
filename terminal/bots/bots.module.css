@@ -767,3 +767,26 @@
   color: var(--dim);
   font-weight: 500;
 }
+
+/* ── the pool keeper ────────────────────────────────────────── */
+
+/* Stacked — a narrow desk, a phone — what the keeper does and its one action stand over the pools it looks after. */
+@media (max-width: 1099px) {
+  .keeperBody > [data-page-side] {
+    order: -1;
+  }
+}
+
+/* The list while its first read is on its way: one row's place is kept, so the rows' coming moves nothing. */
+.keeperBone {
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+}
+
+/* A row's steps from the column's own start: «Open the pool» stands on one line down the list, whatever follows it —
+   «Stop», «Withdraw» or nothing. */
+.keeperSteps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

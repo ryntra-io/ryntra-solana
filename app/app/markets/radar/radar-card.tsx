@@ -23,7 +23,7 @@ import { radarWords } from "./radar-words";
 import r from "./radar.module.css";
 
 /**
- * A token's card in Market Radar (SOL-R1): opened from a row's name, a sheet
+ * A token's card in Market Radar: opened from a row's name, a sheet
  * from the foot of a phone and a panel in the middle of a desk. Its chart (the
  * core's compact line over the pool's candles, with its source and age), the
  * facts against it and beside it, and the total fees of a buy for one of the
@@ -109,7 +109,7 @@ function CardBody({ row, now, locale, titleId, watched, onToggleWatch, onClose }
   /* A market launched on Ryntra is bought on its launch page, at its own curve's terms; a dollar sum does nothing there unless its pair is a dollar. */
   const launch = row.ryntra !== null;
   const quick = !launch || row.ryntra?.dollarPair === true;
-  /* No price or no stated pool: nothing to quote yet, so no «Купити на …» — the token's page stays (UX-165, as its row). */
+  /* No price or no stated pool: nothing to quote yet, so no «Купити на …» — the token's page stays. */
   const unpriced = !launch && (row.price === null || row.liquidityUsd === null);
 
   return (
@@ -208,7 +208,7 @@ function CardBody({ row, now, locale, titleId, watched, onToggleWatch, onClose }
   );
 }
 
-/** The token's own address, short, and one press to copy it whole: the way to tell a copy from the original (UX-154). */
+/** The token's own address, short, and one press to copy it whole: the way to tell a copy from the original. */
 function MintCopy({ mint, locale }: { mint: string; locale: WorkspaceLocale }) {
   const word = radarWords(locale);
   const [copied, setCopied] = useState(false);

@@ -68,8 +68,8 @@ export function PickStockScreen() {
     router.replace({ pathname: '/plans/new', params: { mint: row.mint, symbol: row.symbol } })
   }
 
-  /* The prices listed carry their time, as the Swap and Buy pickers say it (ST-5 r8); a refresh that did not answer
-     leaves them standing under it, with no «Ціни не оновлюються» line (ST-7). */
+  /* The prices listed carry their time, as the Swap and Buy pickers say it; a refresh that did not answer
+     leaves them standing under it, with no «Ціни не оновлюються» line. */
   const freshness =
     universe.data && rows.length > 0
       ? pricesLine(markets, universe.data.fetchedAt, (iso) => formatAt(iso, now, locale))
@@ -110,7 +110,7 @@ export function PickStockScreen() {
                     ? null
                     : sessionWord(item.period, locale),
               halted: item.halted,
-              // The chip Markets and Search carry (ST-5 r10): a pool price far from the share.
+              // The chip Markets and Search carry: a pool price far from the share.
               poolFar: stockPoolFar(item),
             }}
             onPress={() => pick(item)}

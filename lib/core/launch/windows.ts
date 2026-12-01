@@ -1,13 +1,12 @@
 /**
- * Launch windows (MC-2, decision 68): missions lift off together on a published schedule — a small window every hour
+ * Launch windows: missions lift off together on a published schedule — a small window every hour
  * and a big one every evening — so people come to the start the way they come to a match.
  *
  * A window is only a time: Ryntra holds nothing and signs nothing for it. A creator who picks a window signs their
  * own launch once it opens; a launch is in a window when its launch time — the one Ryntra's record keeps, taken when
  * its creation is sent — falls while the window is open; never a creator's claim. The equal start inside a window is the curve's own anti-sniper fee (DBC's fee
  * scheduler, `presets.ts` `sniperFee`): every curve opens high and falls to its base in its first minutes, whoever
- * buys. Alpha Vault is not used here — Meteora documents it for DLMM and DAMM, not for DBC (MC-5 takes it for teams
- * on DAMM v2).
+ * buys. Alpha Vault is not used here — Meteora documents it for DLMM and DAMM, not for DBC.
  *
  * Pure and client-safe: UTC only, no clock unless given.
  */

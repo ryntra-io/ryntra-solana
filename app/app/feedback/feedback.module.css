@@ -197,7 +197,7 @@
   .topic { border-radius: var(--radius-sm); }
 }
 
-/* The same fields in a page's own block, not a dialog: «Поскаржитися на токен» (MC-1). */
+/* The same fields in a page's own block, not a dialog: «Поскаржитися на токен». */
 .form {
   display: grid;
   gap: var(--rt-space-md);

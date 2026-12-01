@@ -652,7 +652,7 @@ test("the receipt follows the signature: the chain's word and Phoenix's fills me
   assert.equal(still, pending)
 })
 
-test('AG-2b: an order built again opens the wallet by itself only when it is the same and no worse', () => {
+test('an order built again opens the wallet by itself only when it is the same and no worse', () => {
   const shown = parseOrderReview(SAMPLE_OPEN_MARKET)
   assert.equal(sameOrderNoWorse(shown, parseOrderReview({ ...SAMPLE_OPEN_MARKET, priceUsd: 104.4 })), true)
   assert.equal(sameOrderNoWorse(shown, parseOrderReview({ ...SAMPLE_OPEN_MARKET, priceUsd: 104.5 })), false)
@@ -712,7 +712,7 @@ test("the critic's cases: an unknown Phoenix fee is a dash and the total says so
   assert.equal(parseOrderReview(noUnits), null)
 })
 
-test('AG-2b: a rebuilt open with its liquidation nearer the mark, or a higher Phoenix fee, is shown again — never signed blind', () => {
+test('a rebuilt open with its liquidation nearer the mark, or a higher Phoenix fee, is shown again — never signed blind', () => {
   const shown = parseOrderReview(SAMPLE_OPEN_MARKET)
   const nearer = { ...SAMPLE_OPEN_MARKET, priceUsd: 104.4, after: { ...SAMPLE_OPEN_MARKET.after, liquidationUsd: 62 } }
   assert.equal(sameOrderNoWorse(shown, parseOrderReview(nearer)), false)

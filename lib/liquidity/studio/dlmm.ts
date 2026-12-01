@@ -39,6 +39,7 @@ import {
   type RemoveLiquidityRequest,
   type RentCost,
 } from "./contract.ts";
+import { afterFee, coinFeeOf } from "./coin.ts";
 import { amountOf, assertBinRange, assertBps, assertSidesFit, binRangeState, driftBps, parseUnits, percentToBps, shareOf, wholeUnits } from "./math.ts";
 
 export const DLMM_PROGRAM = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
@@ -122,6 +123,16 @@ export function createDlmmVenue(deps: DlmmVenueDeps): LiquidityVenueAdapter {
   const tokenOf = (reserve: TokenReserve): LiquidityToken => ({ mint: reserve.publicKey.toBase58(), decimals: reserve.mint.decimals, program: reserve.owner.toBase58() });
 
   const hasTransferFee = (reserve: TokenReserve): boolean => reserve.owner.equals(TOKEN_2022_PROGRAM_ID) && getTransferFeeConfig(reserve.mint) !== null;
+
+  /**
+   * What reaches the wallet of an amount the pool pays out: a coin that takes its own fee on every transfer of
+   * it (Token-2022) takes it on the way out too, so what a person «gets» is counted after it, by the mint's own figures
+   * for the epoch the chain is in (`./coin.ts`). A coin without one arrives whole.
+   */
+  const arrives = (dlmm: Dlmm, side: "x" | "y", units: bigint): bigint => {
+    const reserve = side === "x" ? dlmm.tokenX : dlmm.tokenY;
+    return afterFee(units, coinFeeOf(reserve.mint, reserve.owner, dlmm.clock.epoch.toNumber()));
+  };
 
   /** Y per one X at a bin, in whole tokens, to ten significant digits. */
   const binPrice = (binId: number, binStep: number, x: LiquidityToken, y: LiquidityToken): string =>
@@ -383,9 +394,9 @@ export function createDlmmVenue(deps: DlmmVenueDeps): LiquidityVenueAdapter {
       venue: "meteora-dlmm",
       pool: pool.address,
       request: { ...request, close },
-      expected: { x: amountOf(pool.tokenX, shareOf(totalX, shareBps)), y: amountOf(pool.tokenY, shareOf(totalY, shareBps)) },
+      expected: { x: amountOf(pool.tokenX, arrives(held.dlmm, "x", shareOf(totalX, shareBps))), y: amountOf(pool.tokenY, arrives(held.dlmm, "y", shareOf(totalY, shareBps))) },
       minimum: null,
-      feesClaimed: { x: amountOf(pool.tokenX, close ? feeX : 0n), y: amountOf(pool.tokenY, close ? feeY : 0n) },
+      feesClaimed: { x: amountOf(pool.tokenX, close ? arrives(held.dlmm, "x", feeX) : 0n), y: amountOf(pool.tokenY, close ? arrives(held.dlmm, "y", feeY) : 0n) },
       rewardsClaimed: close ? rewards : [],
       closesPosition: close,
       fees: [],
@@ -417,7 +428,7 @@ export function createDlmmVenue(deps: DlmmVenueDeps): LiquidityVenueAdapter {
       venue: "meteora-dlmm",
       pool: pool.address,
       request,
-      claimed: { x: amountOf(pool.tokenX, feeX), y: amountOf(pool.tokenY, feeY) },
+      claimed: { x: amountOf(pool.tokenX, arrives(held.dlmm, "x", feeX)), y: amountOf(pool.tokenY, arrives(held.dlmm, "y", feeY)) },
       fees: [],
       rent: [],
       transactions: Math.max(1, Math.ceil((data.upperBinId - data.lowerBinId + 1) / maxBins)),

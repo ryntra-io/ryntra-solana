@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `GET /api/solana/allowances/state/{wallet}` (SOL-7) — every spending limit the wallet gave and was given on the
+ * `GET /api/solana/allowances/state/{wallet}` — every spending limit the wallet gave and was given on the
  * Subscriptions program: who may take what now, how much was taken, until when; «unknown» wherever a read failed.
  */
 export async function GET(request: Request, context: { params: Promise<{ wallet: string }> }) {

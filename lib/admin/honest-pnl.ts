@@ -5,7 +5,7 @@ import type { SolanaWalletAction } from "../solana/action-ledger.ts";
 import { executedUsd, movementUsdMicros } from "../solana/action-value.ts";
 
 /**
- * The platform's honest metric (DSC-2) from Ryntra's own record of its swaps (`solanaWalletActions`): each wallet that
+ * The platform's honest metric from Ryntra's own record of its swaps (`solanaWalletActions`): each wallet that
  * traded through Ryntra, by the honest standard in dollars, and each month's share of those wallets in the plus after
  * fees. For the admin first.
  *

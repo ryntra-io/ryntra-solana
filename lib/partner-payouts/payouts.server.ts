@@ -6,7 +6,7 @@
  *   The treasury that pays is `RYNTRA_PARTNER_PAYOUTS_MULTISIG` (a Squads v4 multisig whose vault 0 holds USDC) on the
  *   payout's own network, `RYNTRA_PARTNER_PAYOUTS_NETWORK` (`mainnet` | `devnet`, server-only) — never the treasury
  *   page's public switch, which would open the old page; the page's network only where none is named.
- * - **The proposal.** The treasury's own payout batch (`buildTreasury`, kind `payouts`, SOL-4): one USDC transfer per
+ * - **The proposal.** The treasury's own payout batch (`buildTreasury`, kind `payouts`): one USDC transfer per
  *   partner from vault 0, a partner's USDC account opened by the vault where there is none, the operator's wallet the fee
  *   payer and the proposer, and also a vote «for» when it votes. The operator signs in the wallet; the payout's admin route
  *   sends the signed bytes by the treasury's own submit (`submitTreasury`); the server never signs nor holds a key.

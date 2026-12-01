@@ -27,7 +27,25 @@ export { KEEPER_RIGHTS, MAX_KEEPER_BAND_BPS, keeperRefusalOf, type KeeperBounds,
 /** What a limit order keeps of the fee on what it fills. */
 export { makerShareOf } from "../core/venues/meteora-dlmm-pro/ladder.ts";
 export type { EarnIncome, EarnOpenBuild } from "../core/venues/meteora-dlmm-pro/earn.server.ts";
-export { CUSTOM_GOAL, EARN_GOALS, EARN_STYLES, isEarnGoal, isEarnStyle, isOpenGoal, isShapeColumns, type EarnGoal, type EarnStyle, type OpenGoal } from "../core/venues/meteora-dlmm-pro/goals.ts";
+export {
+  CUSTOM_GOAL,
+  CUSTOM_MAX_RANGES,
+  EARN_GOALS,
+  EARN_STYLES,
+  GOAL_BAND_SHARE,
+  GOAL_BAND_SHARE_AT_LANDING,
+  goalBandBps,
+  isEarnGoal,
+  isEarnStyle,
+  isOpenGoal,
+  isShapeColumns,
+  openPlanOf,
+  sizedAtLanding,
+  type EarnGoal,
+  type EarnStyle,
+  type GoalPlan,
+  type OpenGoal,
+} from "../core/venues/meteora-dlmm-pro/goals.ts";
 export type { DlmmProSteps } from "../core/venues/meteora-dlmm-pro/bins.server.ts";
 export type { DlmmProPool } from "../core/venues/meteora-dlmm-pro/pools.server.ts";
 export type { DlmmProBuild, DlmmProTx } from "../core/venues/meteora-dlmm-pro/tx.server.ts";

@@ -1,6 +1,6 @@
 /**
  * The creator's cabinet in figures and the creator's public profile — the
- * server's half (SOL-L2).
+ * server's half.
  *
  * - `readLaunchStats` — one launch as the cabinet and the profile read it:
  *   the token's market read (the same read its page makes, kept a few

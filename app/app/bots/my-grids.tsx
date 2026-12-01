@@ -37,7 +37,7 @@ const STATE_WORD: Readonly<Record<GridState, BotsWord>> = {
 };
 
 /**
- * «Мої боти → Гріди» (B10): each grid the wallet placed here, read from the chain — one number, its result since it was
+ * «Мої боти → Гріди»: each grid the wallet placed here, read from the chain — one number, its result since it was
  * placed, and one action, «Зупинити»: every level and its fees out and the position closed, through the pools' Review,
  * one signature and a receipt. Fees can be collected on their own while the levels keep working. A grid stopped
  * elsewhere leaves the list once the chain no longer holds it.

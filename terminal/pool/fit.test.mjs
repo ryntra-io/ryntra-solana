@@ -12,10 +12,10 @@ const screen = read("./PoolScreen.tsx");
 const side = read("./PoolSide.tsx");
 
 test("fault 23: the pool's desk takes the window's height its one-row head leaves", () => {
-  assert.match(css, /\.deskBox > div \{\s*--desk-h: max\(600px, calc\(100dvh - var\(--top\) - 156px\)\);/);
+  assert.match(css, /\.deskBox > div \{\s*--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 156px\)\);/);
   assert.match(screen, /<div className=\{p\.deskBox\} data-pool-desk="">\s*<Desk\s/);
   // The coin's own desk keeps its two-row head's measure (terminal/coin is not this page's).
-  assert.match(read("../coin/desk.module.css"), /--desk-h: max\(600px, calc\(100dvh - var\(--top\) - 214px\)\);/);
+  assert.match(read("../coin/desk.module.css"), /--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 214px\)\);/);
 });
 
 test("fault 23: on a short desk the ticket's rows close a step, so the Limit's action stands on the first screen", () => {

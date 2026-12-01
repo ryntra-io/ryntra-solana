@@ -201,7 +201,7 @@ export function useWallet() {
 
   /**
    * Forget the authorization on this phone without opening the wallet — the
-   * end of the time the person chose (ST-2) happens on its own, so no wallet
+   * end of the time the person chose happens on its own, so no wallet
    * sheet is raised for it; the wallet's own list of apps keeps Ryntra until
    * the person removes it there or connects again.
    */

@@ -1,5 +1,5 @@
 /**
- * «Ранковий огляд» in Telegram (AI-10): the whole brief of a wallet's day,
+ * «Ранковий огляд» in Telegram: the whole brief of a wallet's day,
  * read from its record when the monitoring cron sends the note — the inbox
  * keeps one block, Telegram carries every part with its lines' sources and
  * times. Null when the record is gone (the note's own words are sent then).

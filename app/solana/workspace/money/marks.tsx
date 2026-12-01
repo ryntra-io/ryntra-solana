@@ -6,7 +6,7 @@ import { MarketIcon } from "../spot/market-list.tsx";
 import styles from "./marks.module.css";
 
 /**
- * The marks of the networks and the coins money moves in (B18, the B13 review's item 12).
+ * The marks of the networks and the coins money moves in (the review's item 12).
  *
  * The review found «B Base», «U USDC» and «S Solana» beside «S SOL» — first letters in grey circles, two networks
  * sharing a «B» and two an «A» — in the one form where picking the wrong network loses the money, while «Обмін» in the

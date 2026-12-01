@@ -1,4 +1,4 @@
-/* «План угоди й критик» (AI-11): the plans with Ryntra, the composer and one plan. Both themes through the tokens. */
+/* «План угоди й критик»: the plans with Ryntra, the composer and one plan. Both themes through the tokens. */
 .group,
 .composer,
 .critic,
@@ -193,7 +193,7 @@
   background: var(--ry-verified-soft);
 }
 
-/* AI-20: a state is said in words and a quiet tone, never in the brand's orange — that is the page's one action. */
+/* A state is said in words and a quiet tone, never in the brand's orange — that is the page's one action. */
 .state[data-state="done"] {
   color: var(--ry-text);
   border-color: var(--ry-border-strong);
@@ -330,7 +330,7 @@
   cursor: pointer;
 }
 
-/* one plan (AI-20): the core's action page — the plan, its fees and critic, then the person's word and the rest. One
+/* one plan: the core's action page — the plan, its fees and critic, then the person's word and the rest. One
    column reads in that order; from 1420 px the fees and the critic stand beside the plan as its live review, the pair
    in the middle of the canvas (form-pair.module.css gives the page its width). */
 .planPair {
@@ -529,7 +529,7 @@
   }
 }
 
-/* AI-20: in «Боти», the approved plans' way back to their critic — one quiet line, not a second list. */
+/* In «Боти», the approved plans' way back to their critic — one quiet line, not a second list. */
 .withRyntra {
   margin: 0;
   font-size: var(--ry-fs-dense);

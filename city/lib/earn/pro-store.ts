@@ -31,7 +31,11 @@ export const PRO_LOCKED: ReadonlySet<ProPhase> = new Set(['wallet', 'sending']);
 
 /** What the open card is about to do: an opening of the pier on screen, or one action on the boat on screen. */
 /** `zap` — the terminal's ticket asks an opening in one transaction: it alone says what may stay in the wallet. */
-export type ProTarget = Readonly<{ kind: 'open'; zap?: true }> | Readonly<{ kind: Exclude<ProAction, 'open'>; nftMint: string }>;
+export type ProTarget =
+  | Readonly<{ kind: 'open'; zap?: true }>
+  | Readonly<{ kind: Exclude<ProAction, 'open' | 'care_on' | 'care_off'>; nftMint: string }>
+  | Readonly<{ kind: 'care_on'; nftMint: string; pool?: string; stopPct?: ProStop }>
+  | Readonly<{ kind: 'care_off'; nftMint: string; pool?: string }>;
 
 export type ProReviewed = Readonly<{ key: string; review: ProReview; at: number }>;
 export type ProNotice = Readonly<{ tone: 'warn' | 'error'; text: string }>;
@@ -94,6 +98,8 @@ type Store = {
   typed: string;
   /** The stop a care is given, percent under the price now; 0 — none. */
   stop: ProStop;
+  /** Whether the user toggled «Your agent looks after it» on the DLMM Pro open form. */
+  wantCare: boolean;
   target: ProTarget | null;
   reviewed: ProReviewed | null;
   phase: ProPhase;
@@ -111,8 +117,14 @@ type Store = {
   setShape: (shape: readonly number[] | null) => void;
   setTyped: (text: string) => void;
   setStop: (stop: ProStop) => void;
+  setWantCare: (on: boolean) => void;
   prepare: (connection: Connection, target: ProTarget, holdings: Holdings | null) => Promise<void>;
   confirm: (connection: Connection, holdings: Holdings | null) => Promise<void>;
+  /** Prepares and immediately asks the wallet to sign a `care_on` or `care_off` approval for a position. */
+  runCare: (
+    connection: Connection,
+    target: Readonly<{ kind: 'care_on'; nftMint: string; pool: string; stopPct: ProStop }> | Readonly<{ kind: 'care_off'; nftMint: string; pool: string }>,
+  ) => Promise<void>;
   recheck: (owner: string) => Promise<void>;
   again: () => void;
   forget: () => void;
@@ -143,9 +155,19 @@ export const useProPier = create<Store>((set, get) => {
       const opening = { action: 'open', owner, pool: st.pier.address, style: st.style, lamports: choice.lamports.toString(), ...(target.zap ? { zap: true as const } : {}) } as const;
       return { key: target.zap ? `${choice.key}:zap` : choice.key, body: st.shape ? { ...opening, goal: 'custom', columns: [...st.shape] } : { ...opening, goal } };
     }
+    if (target.kind === 'care_on') {
+      const pool = target.pool ?? (st.boat?.nftMint === target.nftMint ? st.boat.pool : st.pier?.address);
+      if (!pool) return null;
+      const stopPct = target.stopPct ?? st.stop;
+      return { key: `pro:care_on:${owner}:${target.nftMint}:${stopPct}`, body: { action: 'care_on', owner, pool, nftMint: target.nftMint, stopPct } };
+    }
+    if (target.kind === 'care_off') {
+      const pool = target.pool ?? (st.boat?.nftMint === target.nftMint ? st.boat.pool : st.pier?.address);
+      if (!pool) return null;
+      return { key: `pro:care_off:${owner}:${target.nftMint}`, body: { action: 'care_off', owner, pool, nftMint: target.nftMint } };
+    }
     const boat = st.boat;
     if (!boat || boat.nftMint !== target.nftMint) return null;
-    if (target.kind === 'care_on') return { key: `pro:care_on:${owner}:${boat.nftMint}:${st.stop}`, body: { action: 'care_on', owner, pool: boat.pool, nftMint: boat.nftMint, stopPct: st.stop } };
     return { key: `pro:${target.kind}:${owner}:${boat.nftMint}`, body: { action: target.kind, owner, pool: boat.pool, nftMint: boat.nftMint } };
   };
   return {
@@ -158,6 +180,7 @@ export const useProPier = create<Store>((set, get) => {
     shape: null,
     typed: START_TEXT,
     stop: 0,
+    wantCare: false,
     target: null,
     reviewed: null,
     phase: 'idle',
@@ -200,18 +223,18 @@ export const useProPier = create<Store>((set, get) => {
     openPier: (pier) => {
       if (PRO_BUSY.has(get().phase)) return;
       ticket += 1;
-      set({ pier, boat: null, target: { kind: 'open' }, reviewed: null, phase: 'idle', outcome: null, notice: null });
+      set({ pier, boat: null, target: { kind: 'open' }, reviewed: null, phase: 'idle', outcome: null, notice: null, ...(get().pier?.address === pier.address ? {} : { wantCare: false, stop: 0 }) });
     },
     openBoat: (boat) => {
       if (PRO_BUSY.has(get().phase)) return;
       ticket += 1;
-      set({ boat, pier: null, target: null, reviewed: null, phase: 'idle', outcome: null, notice: null, stop: 0 });
+      set({ boat, pier: null, target: null, reviewed: null, phase: 'idle', outcome: null, notice: null, stop: 0, wantCare: false });
     },
     back: () => {
       if (PRO_LOCKED.has(get().phase)) return;
       ticket += 1;
       useEarn.getState().setBusy(false);
-      set({ pier: null, boat: null, target: null, reviewed: null, phase: 'idle', outcome: null, notice: null });
+      set({ pier: null, boat: null, target: null, reviewed: null, phase: 'idle', outcome: null, notice: null, wantCare: false });
     },
     setStyle: (style) => {
       if (PRO_BUSY.has(get().phase)) return;
@@ -237,6 +260,10 @@ export const useProPier = create<Store>((set, get) => {
       if (PRO_BUSY.has(get().phase)) return;
       ticket += 1;
       set({ stop, reviewed: null, phase: 'idle', notice: null });
+    },
+    setWantCare: (on) => {
+      if (PRO_BUSY.has(get().phase)) return;
+      set({ wantCare: on, notice: null });
     },
 
     prepare: async (connection, target, holdings) => {
@@ -302,6 +329,13 @@ export const useProPier = create<Store>((set, get) => {
       }
     },
 
+    runCare: async (connection, target) => {
+      if (PRO_BUSY.has(get().phase)) return;
+      await get().prepare(connection, target, null);
+      if (!get().reviewed || get().target?.kind !== target.kind) return;
+      await get().confirm(connection, null);
+    },
+
     recheck: async (owner) => {
       const outcome = get().outcome;
       if (outcome?.kind !== 'unknown' || PRO_BUSY.has(get().phase)) return;
@@ -328,7 +362,7 @@ export const useProPier = create<Store>((set, get) => {
       ticket += 1;
       // Something landed: the list says what is there now. Nothing landed: the same card, to try again.
       if (st.outcome?.kind === 'done' || st.outcome?.kind === 'partial' || st.outcome?.kind === 'unknown') {
-        set({ pier: null, boat: null, target: null, reviewed: null, phase: 'idle', outcome: null, sent: null, notice: null });
+        set({ pier: null, boat: null, target: null, reviewed: null, phase: 'idle', outcome: null, sent: null, notice: null, wantCare: false });
         return;
       }
       set({ phase: 'idle', outcome: null, sent: null, reviewed: null, notice: null });
@@ -337,7 +371,7 @@ export const useProPier = create<Store>((set, get) => {
     forget: () => {
       if (PRO_BUSY.has(get().phase)) return set({ boats: null });
       ticket += 1;
-      set({ boats: null, boat: null, reviewed: null, phase: 'idle', outcome: null, sent: null, notice: null, target: get().pier ? { kind: 'open' } : null });
+      set({ boats: null, boat: null, reviewed: null, phase: 'idle', outcome: null, sent: null, notice: null, wantCare: false, target: get().pier ? { kind: 'open' } : null });
     },
   };
 });

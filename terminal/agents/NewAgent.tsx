@@ -29,7 +29,7 @@ import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { Action, AmountField, CoinLogo, Figure, Icon, Info, Kick, Panel, Quiet, Search, Shares, Title, usdText } from '@/terminal/ui';
 import { FEE } from '@/terminal/ui/words';
-import { ExitLine, sellsOnItsOwn } from './Exit';
+import { ExitLine, sellsOnItsOwn, stockTicket } from './Exit';
 import { exitRulesOf } from '@/lib/bots/money/gates';
 import { budgetText, lamportsTyped, solPlain, usdShown } from './figures';
 import { PlusIcon, RoleBadge } from './glyphs';
@@ -148,7 +148,7 @@ function Give({ label, busy, disabled, onPress, empty = false }: { label: string
 
 /**
  * The coins the agent may buy on mainnet: the person names one. At hand — the one she picked and the two an example may
- * name, JUP and MET (decision 108: no coin advertised); «+» finds any other, the coins her wallet holds first. A coin
+ * name, JUP and MET; «+» finds any other, the coins her wallet holds first. A coin
  * that passes for a tokenized stock it is not is never offered; `apart` —
  * the coins a group of their own shows (the stocks), left out of these pills.
  */
@@ -318,7 +318,7 @@ export function Budget() {
       <AmountField label={w.budgetDay} aside={spendRaw !== null ? w.balance(solPlain(spendRaw.toString(), lang)) : undefined} value={fields.day} onChange={(day) => write({ ...fields, day })} asset={SOL_ASSET} />
       {shares.length ? <Shares label={w.shares} value={share} onPick={pickShare} options={shares.map((s) => ({ id: String(s), label: s === 100 ? w.max : digits(`${s}%`, lang) }))} /> : null}
       {/* The trade and the term follow from the day: until a day is written they say so with «—», never a 0 that reads
-          as a limit of nothing — and no sum of Ryntra's is put in (decision 108). */}
+          as a limit of nothing — and no sum of Ryntra's is put in. */}
       <div className={a.tiles}>
         <AmountField
           size="s"
@@ -376,7 +376,7 @@ export type TraderParts = Readonly<{
   terms?: ReactNode;
   apart?: ReadonlySet<string>;
   closed?: string | null;
-  /** False — this card's buys hold (a stock's regular buys): no exit line, no sale signed. */
+  /** False — this card's buys hold: no exit line, no sale signed. No card says so for a stock any more. */
   exit?: boolean;
   /** A bot of the budget's own name and line, and its rule's choices under them (the grid's, a signal's). */
   head?: TraderHead;
@@ -400,7 +400,13 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
   // A wallet that cannot hold the budget and the agent's network fees cannot sign it: the card says what is needed.
   const short = needsCoin && Boolean(owner) && shortOfFunds(spendable, budget);
   // The agent's own exit — shown in one line before the signature, and signed only when shown.
-  const sells = sellsOnItsOwn(coin?.mint ?? null, parts?.exit) && !(coin && parts?.apart?.has(coin.mint));
+  const sells = sellsOnItsOwn(parts?.exit);
+  // A stock's ticket — the book's, or the card's own shelf — is signed with the stock's rules: the stop alone,
+  // sold in the exchange's hours where the plan buys only in them. The rules shown are the rules that join the book.
+  const stock = stockTicket(coin?.mint ?? null, parts?.apart) || plan?.hours === true;
+  // A card opened from the Scout on a coin it found is signed with the Scout's own exits — the line says them.
+  // For that coin only: another coin picked on the card is the Trader's again.
+  const scout = useAutopilot((st) => st.ask?.kind === 'trade' && st.ask.by === 'scout' && st.ask.coin?.mint === coin?.mint);
   return (
     <Panel tone="hi" pad="l" gap={16} label={w.newAgent}>
       <Head role="trader" kick={w.newAgent} {...(parts?.head ? { own: parts.head } : {})}>
@@ -412,7 +418,7 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
       {line ? <span className={a.plan}>{line}</span> : null}
       {parts?.budget ?? <Budget />}
       <Terms budget={budget} />
-      {sells ? <ExitLine rules={exitRulesOf(plan)} /> : null}
+      {sells ? <ExitLine rules={exitRulesOf(plan, stock, scout)} stock={stock ? { hours: plan?.hours === true } : null} /> : null}
       {parts?.terms}
       {needsCoin && !coin && owner ? <Note>{w.pickCoin}</Note> : null}
       {short && budget ? <Note warn>{w.needSol(digits(solAbout(fundsFor(budget).about), lang))}</Note> : null}
@@ -443,7 +449,7 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
             empty={!budget && !(needsCoin && !coin) && !parts?.closed}
             onPress={(who) => {
               onAct();
-              void signTrade(who, { exit: sells });
+              void signTrade(who, { exit: sells, stock, scout });
             }}
           />
           {needsCoin ? (
@@ -545,7 +551,7 @@ function TraderPaper({ note, onAct, parts }: { note: ReactNode; onAct: () => voi
 }
 
 /**
- * «Recurring buys» (decision 109: a rule, so a bot): the card that was the Agents screen's «Trader», as it
+ * «Recurring buys»: the card that was the Agents screen's «Trader», as it
  * was — the coin, the budget a day and what follows from it, one signature; or the practice on paper.
  */
 export function Trader({ note, onAct, parts }: { note: ReactNode; onAct: () => void; parts?: TraderParts }) {
@@ -654,7 +660,7 @@ function isStarter(said: string): boolean {
 }
 
 /**
- * The sum the autopilot puts to work: the person's own — never a sum of Ryntra's (decision 108). A sentence's sum stands
+ * The sum the autopilot puts to work: the person's own — never a sum of Ryntra's. A sentence's sum stands
  * in it; a sum typed here spreads by the plan's parts as they are — the sentence's, or the city's starter ones.
  */
 function PilotSum({ shape }: { shape: PilotAsk | null }) {
@@ -724,7 +730,7 @@ export function PilotPropose({ solUsd }: { solUsd: number | null }) {
   const fee = agentFeeFigures(lang);
   const fw = useWords(FEE);
 
-  // The city's own starter plan — its parts, not its sum: the sum is the person's (decision 108).
+  // The city's own starter plan — its parts, not its sum: the sum is the person's.
   const shape = useMemo<PilotAsk | null>(() => {
     const book = bookOf(towers);
     const starter = readPilotAsk(PILOT_STARTER[lang], book) ?? readPilotAsk(PILOT_STARTER.en, book);

@@ -14,13 +14,12 @@
  *
  * On 2.0.0 a new config is made by `createConfig2` without a transfer fee (`transferFeeParameters: null`, no
  * `TransferFeeConfig` on the token); `createConfig` is deprecated there. Everything else Ryntra calls keeps its
- * signature, as the comparison test shows on the mainnet accounts of 18.10. The one exception is «Комісія за переказ»
- * (SOL-L10): a «Розширений» config may name `transferFeeParameters`, only on 2.0.0 and only under Ryntra's rule
+ * signature, as the comparison test shows on the mainnet accounts of 18.10. The one exception is «Комісія за переказ»: a «Розширений» config may name `transferFeeParameters`, only on 2.0.0 and only under Ryntra's rule
  * (`../../launch/transfer-fee.ts` — the creator collects, RevokeZeroFee at the DEX, at most the cap); 1.5.13 refuses
  * them, and anything else is refused here before a byte is built.
  *
  * A quote on a Token-2022 pair currency is 2.0.0's alone: it asks for the mint and the epoch to price the pair's own
- * transfer fee and refuses without them. No preset's pair is one (USDC, JUP); a checked pair currency (SOL-L11) is, and
+ * transfer fee and refuses without them. No preset's pair is one (USDC, JUP); a checked pair currency is, and
  * the trade path passes both there. The owner's tools that make mainnet configs (`scripts/launch/mainnet-config.mjs`)
  * and the QA scripts keep 1.5.13 directly.
  */
@@ -46,7 +45,7 @@ export function dbcSdkOf(env: Readonly<Record<string, string | undefined>> = pro
 export const DBC_PROGRAM_ID = legacy.DYNAMIC_BONDING_CURVE_PROGRAM_ID;
 
 /**
- * The account Meteora's token badge of a pair currency lives at (SOL-L11). Only Meteora's operator creates one, and the
+ * The account Meteora's token badge of a pair currency lives at. Only Meteora's operator creates one, and the
  * program needs it for every quote mint that is not permissionless; Ryntra reads the account and nothing more. Derived
  * by the SDK named — both derive the same address, which the comparison test holds.
  */
@@ -61,7 +60,7 @@ type Legacy = legacy.DynamicBondingCurveClient;
  * What Ryntra calls on a DBC client, typed as 1.5.13 writes it. Both versions fill it: 2.0.0's methods take the same
  * parameters for every call here (its required `PublicKey`s Ryntra already passes), and `createConfig` is mapped to
  * `createConfig2`. One field is 2.0.0's alone — the pair currency's mint and the epoch a quote on a Token-2022 pair
- * needs (SOL-L11); 1.5.13 cannot price such a fee and is never asked to.
+ * needs; 1.5.13 cannot price such a fee and is never asked to.
  */
 export type DbcClient = Readonly<{
   sdk: DbcSdkVersion;
@@ -71,7 +70,7 @@ export type DbcClient = Readonly<{
     swapQuote2(params: Parameters<Legacy["pool"]["swapQuote2"]>[0] & { quoteMint?: Mint; currentEpoch?: number }): ReturnType<Legacy["pool"]["swapQuote2"]>;
   };
   partner: Pick<Legacy["partner"], "claimPartnerTradingFee" | "partnerWithdrawMigrationFee" | "partnerWithdrawSurplus"> & {
-    /** A new config; `transferFeeParameters` (SOL-L10) only on 2.0.0 and only under Ryntra's rule — absent or null, none. */
+    /** A new config; `transferFeeParameters` only on 2.0.0 and only under Ryntra's rule — absent or null, none. */
     createConfig(params: Parameters<Legacy["partner"]["createConfig"]>[0] & { transferFeeParameters?: DbcTransferFeeParameters | null }): ReturnType<Legacy["partner"]["createConfig"]>;
   };
   creator: Pick<Legacy["creator"], "createPool" | "createPoolWithFirstBuy" | "claimCreatorTradingFee" | "creatorWithdrawMigrationFee" | "creatorWithdrawSurplus">;

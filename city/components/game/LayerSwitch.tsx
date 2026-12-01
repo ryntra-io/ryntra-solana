@@ -20,7 +20,7 @@ const LAYERS: readonly Layer[] = ['city', 'play'];
  * the logo is, and Play carries its glyph.
  */
 export function BrandWithLayers({ children, onHome }: { children: ReactNode; onHome: () => void }) {
-  // Play's switch waits behind its flag (decision 86): the brand alone, the way home on a phone too.
+  // Play's switch waits behind its flag: the brand alone, the way home on a phone too.
   if (!PLAY_OPEN) return children;
   return (
     <div className={g.lead}>

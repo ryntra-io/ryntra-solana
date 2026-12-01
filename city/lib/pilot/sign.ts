@@ -1,7 +1,7 @@
 import { citySigner } from '../app-bridge/route.ts';
 import { agentNetworkOf, budgetFund } from '../../../lib/mandate/budget.ts';
 import { checkUnsigned, sameMessage } from '../bots/mandate-check.ts';
-import { joinAgent, post, type Fetcher, type SignMany, type Who } from '../bots/mandate-sign.ts';
+import { joinAgent, post, proveWho, type Fetcher, type ProveWho, type SignMany, type Who } from '../bots/mandate-sign.ts';
 import { MANDATE_CHAIN, useMandate, type MandateCoin, type MandateRecord } from '../bots/mandate.ts';
 import { signatureOfWire } from '../districts/harbor/flow.ts';
 import { pierOf, pierZapBody, type Pier } from '../earn/pier.ts';
@@ -13,7 +13,6 @@ import type { PilotPlanData, PilotSplit } from '../../../lib/pilot/plan.ts';
  * «Go live · sign once» — loaded on the tap, never in the city's first frame. Every part the network moves money
  * into is built by its own engine and door, as when the person does it by hand:
  * - the trade — the mandate (`/api/bots/mandate/review`), read here from its own bytes (`checkUnsigned`);
- * - the savings — Jupiter Lend through SOL-3 (`/api/solana/earn/review`), sealed;
  * - the pool — a SOL pier's Zap (`/api/city/earn/piers/zap`), behind the Harbor's door, sealed.
  * Then one wallet prompt signs them all; each part goes to its own relay, the trade's mandate joins the agent's book with
  * her plan, and the plan joins the autopilot's book (`/api/bots/pilot`) with the signatures that landed. A part whose build
@@ -36,7 +35,8 @@ export type GoInput = Readonly<{
 
 /** `check` — the mandate's own reading of its bytes (`../bots/mandate-check.ts`); the tests hand in a stand-in. */
 type Check = Readonly<{ unsigned: typeof checkUnsigned; same: typeof sameMessage }>;
-type Deps = Readonly<{ fetch?: Fetcher; sign?: SignMany; sleep?: (ms: number) => Promise<void>; check?: Check }>;
+/** `prove` — the wallet proven before the trade's budget is built (its book takes it only from her wallet). */
+type Deps = Readonly<{ fetch?: Fetcher; sign?: SignMany; sleep?: (ms: number) => Promise<void>; check?: Check; prove?: ProveWho }>;
 
 const CHECK: Check = { unsigned: checkUnsigned, same: sameMessage };
 
@@ -105,6 +105,12 @@ export async function goLive(who: Who, input: GoInput, deps: Deps = {}): Promise
   const legs = input.split.legs;
   const live = input.network === 'mainnet';
 
+  /* The trade's budget joins the agent's book only from her proven wallet — proven before anything is built. */
+  if (input.plan.budget) {
+    const proven = await (deps.prove ?? proveWho)(who).catch(() => ({ ok: false as const, state: 'failed' as const, message: 'Unreachable.' }));
+    if (!proven.ok) return proven.state === 'declined' ? { kind: 'walletNo', reason: proven.message } : { kind: 'refused', reason: proven.message };
+  }
+
   /* 1. Every part built by its own engine at once; nothing is signed yet. */
   const [trade, saveUsdc, saveSol, pool] = await Promise.all([
     input.plan.budget ? buildTrade(who, input, fetcher, check) : Promise.resolve(null),
@@ -155,7 +161,7 @@ export async function goLive(who: Who, input: GoInput, deps: Deps = {}): Promise
 
   /* 4. The agent's book takes the mandate with her plan; the autopilot's book takes the plan. */
   if (record) {
-    await joinAgent(record, { strategy: input.tradePlan.id, plan: planText(input.tradePlan), said: input.said, coin: input.network === 'mainnet' ? (input.coin?.mint ?? null) : null }, fetcher);
+    await joinAgent(record, { strategy: input.tradePlan.id, plan: planText(input.tradePlan), said: input.said, coin: input.network === 'mainnet' ? (input.coin?.mint ?? null) : null }, fetcher, { who, ...(deps.prove ? { prove: deps.prove } : {}) });
     useMandate.getState().keep(record);
     useMandate.getState().setStatus(record.policy, { active: true, budgetLamports: null });
   }

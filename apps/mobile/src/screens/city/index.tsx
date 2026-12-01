@@ -33,7 +33,7 @@ const QUIET_RETRIES_AT_START: readonly number[] = [3000]
 const QUIET_RETRIES_AFTER_NETWORK: readonly number[] = [2000, 4000, 8000, 15000, 30000]
 
 /**
- * Ryntra City (decision 75): `https://ryntra.io` in a WebView, the whole screen вЂ” the app is the city and nothing else.
+ * Ryntra City: `https://ryntra.io` in a WebView, the whole screen вЂ” the app is the city and nothing else.
  * The page signs nothing itself: it asks the app over the bridge (`features/city/bridge.ts`, `docs/city/APP-BRIDGE.md`),
  * and the app's own wallet signs in its own window. The page knows it is in the app by `RyntraApp/<version>` in the
  * user agent and by `app.ready`.

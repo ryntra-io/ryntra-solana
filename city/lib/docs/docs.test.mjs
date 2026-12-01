@@ -222,7 +222,7 @@ test("the words stay for people: no internal word, nothing of other products, an
     assert.doesNotMatch(text, INTERNAL, `${section.id} ${lang}`);
     assert.doesNotMatch(text, OTHER, `${section.id} ${lang}`);
     assert.doesNotMatch(text, PROMISE, `${section.id} ${lang}`);
-    // Checks and receipts never lead (decisions 91, 92).
+    // Checks and receipts never lead.
     for (const heading of [section.title, section.lead, ...section.parts.map((part) => part.title), ...sectionHeadings(section).map((h) => h.title)]) {
       assert.doesNotMatch(heading, /receipt|proof|verdict|квитанц|доказ|вердикт/i, `${section.id}: ${heading}`);
     }

@@ -125,7 +125,7 @@ export function LaunchFlow({
   paused?: "all" | "launching" | null;
   /** The preset the page opens on — the demo market's own address names it. */
   initialPreset?: string | null;
-  /** Ryntra's executor claims the budget and keeps the ladder on people's Micro markets here now (SOL-L6). */
+  /** Ryntra's executor claims the budget and keeps the ladder on people's Micro markets here now. */
   peopleServed?: boolean;
 }) {
   const word = launchWords(locale);
@@ -135,7 +135,7 @@ export function LaunchFlow({
   /* The wallet's SOL and pair, read once for the header and Home — mainnet's, so a devnet stand says nothing of them. */
   const walletData = useOptionalWalletData();
   /* The balance is read again when the review opens and whenever the person comes back to this tab — from «Top up»,
-     Phantom or an exchange — so a wallet funded meanwhile is not held back by the read made before (UX-402). */
+     Phantom or an exchange — so a wallet funded meanwhile is not held back by the read made before. */
   const refreshWallet = useRef<(() => void) | null>(null);
   useEffect(() => {
     refreshWallet.current = walletData?.refresh ?? null;
@@ -153,26 +153,26 @@ export function LaunchFlow({
   const [failure, setFailure] = useState<Failure | null>(null);
   const [many, setMany] = useState(false);
   const [manyWithSplit, setManyWithSplit] = useState(false);
-  /* The launch was built a second time: the first signature came back after the bytes had aged (AG-1). */
+  /* The launch was built a second time: the first signature came back after the bytes had aged. */
   const [again, setAgain] = useState(false);
   const [covered, setCovered] = useState<string | null>(null);
-  /* «Розширений»'s config build's own cost, for the choice it was built for — never the launch's (SOL-C10). */
+  /* «Розширений»'s config build's own cost, for the choice it was built for — never the launch's. */
   const [configCovered, setConfigCovered] = useState<Readonly<{ key: string; lamports: string }> | null>(null);
   const [result, setResult] = useState<{ submit: LaunchSubmitResponse; token: LaunchTokenResponse | null; symbol: string; image: string | null } | null>(null);
   const [quote, setQuote] = useState<Quote>({ amountRaw: "0", data: null, loading: false });
   const [shares, setShares] = useState<readonly ShareRow[]>([]);
-  /* MC-2: the start — now or a launch window — and the crew, made here with each member's own yes. */
+  /* The start — now or a launch window — and the crew, made here with each member's own yes. */
   const [windowId, setWindowId] = useState<string | null>(null);
   const [crewOn, setCrewOn] = useState(false);
   const [crew, setCrew] = useState<CrewView | null>(null);
-  /* «Розширені параметри» (SOL-L5): the community token, «Розширений»'s own numbers and the config made for them, Launch Boost. */
+  /* «Розширені параметри»: the community token, «Розширений»'s own numbers and the config made for them, Launch Boost. */
   const [communityMint, setCommunityMint] = useState<string | null>(presets.communities?.[0]?.mint ?? null);
   const [advancedOn, setAdvancedOn] = useState(false);
   const [advancedDraft, setAdvancedDraft] = useState<AdvancedDraft>(ADVANCED_DRAFT);
   const [madeConfig, setMadeConfig] = useState<Readonly<{ config: string; key: string }> | null>(null);
   const [boostOn, setBoostOn] = useState(false);
   const [boostDraft, setBoostDraft] = useState<BoostDraft>(BOOST_DRAFT);
-  /* «Ранній доступ»: a launch of its own kind — no curve; its pool and vault are made instead (SOL-L5). */
+  /* «Ранній доступ»: a launch of its own kind — no curve; its pool and vault are made instead. */
   const [earlyOn, setEarlyOn] = useState(false);
   const [earlyDraft, setEarlyDraft] = useState<EarlyDraft>(EARLY_DRAFT);
   const [earlyResult, setEarlyResult] = useState<LaunchEarlyAccessSubmitResponse | null>(null);
@@ -212,7 +212,7 @@ export function LaunchFlow({
   const advancedBase = presets.presets.find((entry) => entry.id === "protected") ?? picked;
   const advancing = advancedOn && advancedBounds !== null && advancedBase !== undefined;
   const preset = advancing ? advancedPresetView(advancedChoice, advancedBounds, advancedBase) : picked;
-  /* SOL-L10: a token with a fee on transfers — the creator's lock is not offered on it until Met Lock is proven with the fee. */
+  /* A token with a fee on transfers — the creator's lock is not offered on it until Met Lock is proven with the fee. */
   const feeOnTransfers = advancing && advancedChoice.transferFeeBps !== undefined;
   const terms = !preset ? null : advancing ? termsOf(advancedPreset(advancedChoice, advancedBounds)) : presetTerms(preset.id, { peopleServed });
   /* «Спільнота»'s community token, when the network offers more than one; its pair is the preset's otherwise. */
@@ -312,7 +312,7 @@ export function LaunchFlow({
   /* A preset whose first purchase is always locked offers only the schedules long enough, and the lock is on. */
   const lockMinDays = preset?.creatorLockMinDays ?? null;
   const lockChoices = lockMinDays === null ? presets.locks : presets.locks.filter((entry) => entry.cliffDays >= lockMinDays);
-  /* MC-1: on Micro and the demo market the purchase and its lock are one v1 transaction — said here, before anything is uploaded, when the wallet does not sign v1. */
+  /* On Micro and the demo market the purchase and its lock are one v1 transaction — said here, before anything is uploaded, when the wallet does not sign v1. */
   const v1Blocked = buying && lockMinDays !== null && connection !== null && !walletSignsV1(connection.wallet);
   useEffect(() => {
     if (!buying || feeOnTransfers) setLockId(null);
@@ -357,7 +357,7 @@ export function LaunchFlow({
     if (problem === "SYMBOL_CHARS") return word("errSymbolChars");
     return word(key === "x" ? "errLinkX" : key === "telegram" ? "errLinkTelegram" : "errLink");
   };
-  /* MC-2: a crew flies where crews are open, on Classic and Protected. */
+  /* A crew flies where crews are open, on Classic and Protected. */
   const crewAllowed = crewOpenOn(presets.network === "solana:devnet" ? "devnet" : "mainnet");
   const crewWanted = crewAllowed && crewOn && isCrewPreset(preset?.id ?? "") && !earlyOn && !advancedOn;
   const crewAboard = crew ? crew.members.filter((member) => member.state === "ACCEPTED") : [];
@@ -488,9 +488,9 @@ export function LaunchFlow({
             ...(sharing ? { feeShares: withCreatorShare(connection.address, shares.map((row) => ({ address: row.address.trim(), bps: pctToBps(row.pct) ?? 0 }))) } : {}),
             ...(preset.id === "community" && community ? { pairMint: community.mint } : {}),
             ...(advancedConfig ? { advancedConfig } : {}),
-            /* MC-2: the crew's rows are read on the server from its record — only its id goes. */
+            /* The crew's rows are read on the server from its record — only its id goes. */
             ...(crewUsed ? { crew: crewUsed.id } : {}),
-            /* MC-1: on Micro and the demo market the purchase and its lock are one v1 transaction — asked for where the wallet signs v1. */
+            /* On Micro and the demo market the purchase and its lock are one v1 transaction — asked for where the wallet signs v1. */
             ...(buying && preset.creatorLockMinDays !== null && walletSignsV1(connection.wallet) ? { format: "v1" as const } : {}),
             partner: partnerChoice,
           }),
@@ -617,7 +617,7 @@ export function LaunchFlow({
       document.getElementById("launch-step-body")?.focus({ preventScroll: true });
     });
   };
-  /* Every cost as a number and their sum (UX-400): the network's in SOL — «Розширений»'s config until it is made —,
+  /* Every cost as a number and their sum: the network's in SOL — «Розширений»'s config until it is made —,
      the first buy's trading fee in the pair, out of the first buy's amount. */
   const estimateSol = networkEstimateSol({ sharing, locked: Boolean(lockId && buying) });
   /* The config for this very choice is still to be signed: a made one for other numbers is made again by the launch. */
@@ -631,13 +631,13 @@ export function LaunchFlow({
   const costsTotal = feeRaw > 0n
     ? word(sol.exact ? "reviewTotalExactWithFee" : "reviewTotalWithFee", { sol: solFigure(sol.total), fee: feeText })
     : word(sol.exact ? "reviewTotalExact" : "reviewTotal", { sol: solFigure(sol.total) });
-  /* What the wallet holds, and what it lacks for the launch (UX-402): a balance not read is «—» and blocks nothing. */
+  /* What the wallet holds, and what it lacks for the launch: a balance not read is «—» and blocks nothing. */
   const funds = fundsOf(connection && presets.network === "solana:mainnet" && walletData?.owner === connection.address ? walletData.holdings : null, pair.mint);
   const fundsShown = Boolean(connection) && presets.network === "solana:mainnet" && !earlyOn;
   const short = fundsShown ? shortfallOf(funds, { solLamports: sol.total, pairRaw: buying && buyRaw !== null ? buyRaw : 0n }) : null;
   const balanceText = (balance: Balance, decimals: number, symbol: string, digits: number) => (balance.read ? `${formatRaw(balance.raw, decimals, locale, digits)} ${symbol}` : `— ${symbol}`);
   const quoted = buying && quoteData && BigInt(quoteData.tokensOutRaw) > 0n ? quoteData.tokensOutRaw : null;
-  /* «Комісія за переказ» (SOL-L10): «Розширений» with a rate — the curve's quote is what leaves it, the wallet gets it less the fee. */
+  /* «Комісія за переказ»: «Розширений» with a rate — the curve's quote is what leaves it, the wallet gets it less the fee. */
   const transferFeeBps = preset?.id === "advanced" && advancedChoice.transferFeeBps !== undefined && Number.isInteger(advancedChoice.transferFeeBps) ? advancedChoice.transferFeeBps : null;
   const quotedNet = quoted && transferFeeBps ? transferFeeOn(BigInt(quoted), transferFeeBps).netRaw.toString() : quoted;
 
@@ -1169,7 +1169,7 @@ function Field({
 }
 
 /**
- * A preset's card (UX-406): its name and one line of what it is for, with the numbers that set it apart; «Захищений»
+ * A preset's card: its name and one line of what it is for, with the numbers that set it apart; «Захищений»
  * says it is the default. What every preset shares is one line under the cards, and every number of every preset sits in
  * «All numbers» — nothing of the terms is hidden before the review, it is only not repeated four times.
  */
@@ -1218,7 +1218,7 @@ function PresetsCommon({ presets, locale, peopleServed }: { presets: readonly La
   );
 }
 
-/** «All numbers»: every offered preset side by side, one row per term, so the difference is read in one place (UX-406). */
+/** «All numbers»: every offered preset side by side, one row per term, so the difference is read in one place. */
 function PresetsCompare({ presets, locale, peopleServed }: { presets: readonly LaunchPresetView[]; locale: WorkspaceLocale; peopleServed: boolean }) {
   const word = launchWords(locale);
   const columns = presets.map((preset) => ({ preset, terms: presetTerms(preset.id, { peopleServed }) }));
@@ -1498,7 +1498,7 @@ function BuyField({
 }: {
   locale: WorkspaceLocale;
   preset: LaunchPresetView;
-  /** The pair the curve raises — «Спільнота»'s community token where one was picked (SOL-L5). */
+  /** The pair the curve raises — «Спільнота»'s community token where one was picked. */
   pair: Readonly<{ symbol: string; decimals: number }>;
   /** The launch's supply, raw: «Розширений»'s is the creator's choice. */
   supplyRaw: bigint;
@@ -1509,7 +1509,7 @@ function BuyField({
   aboveCap: boolean;
   invalid: boolean;
   refFor: (element: HTMLElement | null) => void;
-  /** The wallet's pair, when a wallet is connected on mainnet; «—» until read (UX-402). */
+  /** The wallet's pair, when a wallet is connected on mainnet; «—» until read. */
   balance: Balance | null;
 }) {
   const word = launchWords(locale);
@@ -1562,7 +1562,7 @@ function BuyField({
 }
 
 /**
- * «Комісія за переказ» in the review (SOL-L10): the rate and whose the withheld is; the first purchase gross, withheld
+ * «Комісія за переказ» in the review: the rate and whose the withheld is; the first purchase gross, withheld
  * and net; the rate by epoch; who can do what after the DEX; and what the move to the DEX itself pays.
  */
 function transferFeeRows(bps: number, quotedRaw: string | null, symbol: string, locale: WorkspaceLocale): { label: string; value: string }[] {
@@ -1701,7 +1701,7 @@ function earlyReviewLines(draft: EarlyDraft, locale: WorkspaceLocale): readonly 
   return rules ? earlyAccessRuleLines(rules, locale) : [];
 }
 
-/** «Ранній доступ» launched (SOL-L5): what was made, and the token's page, where deposits are taken. */
+/** «Ранній доступ» launched: what was made, and the token's page, where deposits are taken. */
 function EarlySuccess({ locale, result, symbol, onAnother }: { locale: WorkspaceLocale; result: LaunchEarlyAccessSubmitResponse; symbol: string; onAnother: () => void }) {
   const word = launchWords(locale);
   return (
@@ -1722,7 +1722,7 @@ function EarlySuccess({ locale, result, symbol, onAnother }: { locale: Workspace
 }
 
 /**
- * Launch Boost after the launch (SOL-L5): the rules the creator set, from now, and the budget locked in Met Lock from
+ * Launch Boost after the launch: the rules the creator set, from now, and the budget locked in Met Lock from
  * the creator to the creator — one signature. The campaign is open, and its rules on the token's page, once it lands.
  */
 function BoostCommit({ locale, token, boost }: { locale: WorkspaceLocale; token: string; boost: NonNullable<Parameters<typeof Success>[0]["boost"]> }) {

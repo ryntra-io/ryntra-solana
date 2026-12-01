@@ -10,7 +10,7 @@ import { poolsWords } from "./pools-words";
 import styles from "./pools.module.css";
 
 /*
- * «Пули» while the server reads the chain (B15): the page's own frame — its heading, its blocks in their places, each
+ * «Пули» while the server reads the chain: the page's own frame — its heading, its blocks in their places, each
  * block's bars — from the first paint, never a bare «Завантаження…» under the tabs. Next shows these as each route's
  * `loading.tsx` the moment a link is pressed; the figures fill the same places when they come.
  */
@@ -21,7 +21,7 @@ function useWords() {
 }
 
 /** The catalogue: its heading, the toolbar and the table's rows over the whole width — the side column of positions stands
-    only beside a wallet, which is not known yet (B17). */
+    only beside a wallet, which is not known yet. */
 export function PoolsCatalogLoading() {
   const { word, lang } = useWords();
   return (

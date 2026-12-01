@@ -166,7 +166,7 @@ export function swapTradeTerms(
     quote: { readAt: order.observedAt, expiresAt: order.reviewExpiresAt, source: at },
     venue: {
       id: order.provider,
-      label: `Jupiter ${order.router}`,
+      label: order.provider === "dflow" ? "DFlow Spot" : `Jupiter ${order.router}`,
       /* A keyless lane answers, and answers slower and less often; it is not
          the lane this product runs on, and a Review says which one it got. */
       status: order.access === "production" ? "LIVE" : "RECOVERY",

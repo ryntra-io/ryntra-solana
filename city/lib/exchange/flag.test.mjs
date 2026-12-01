@@ -12,7 +12,7 @@ test("the Exchange opens only where the switch says `open`", () => {
   for (const value of [undefined, "", "closed", "OPEN", "true", "1", "canary", "paper"]) assert.equal(exchangeOpen(value), false, String(value));
 });
 
-test("`exit` closes out (decision 86): no trading, but the window stands for a wallet that holds something on Phoenix", () => {
+test("`exit` closes out: no trading, but the window stands for a wallet that holds something on Phoenix", () => {
   assert.equal(exchangeMode("exit"), "exit");
   assert.equal(exchangeMode(" exit\n"), "exit");
   assert.equal(exchangeMode("open"), "open");

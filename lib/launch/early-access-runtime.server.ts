@@ -1,5 +1,5 @@
 /**
- * What the early-access routes need (SOL-L5), from the same configuration as every Launch route (`runtime.server.ts`):
+ * What the early-access routes need, from the same configuration as every Launch route (`runtime.server.ts`):
  *
  * - `earlyAccessDeps` — building and sending a creation: the Launch lane open, this deployment writing launches on its
  *   network (a mainnet preview or a local server makes none: the mint names metadata only production serves), and on

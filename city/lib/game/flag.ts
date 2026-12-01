@@ -1,6 +1,6 @@
 /**
  * The «City / Play» switch and Play's own dock stand only where the deployment's switch says `open`
- * (`NEXT_PUBLIC_RYNTRA_CITY_PLAY`). Since decision 86 the city has one menu of seven places: the Ring and
+ * (`NEXT_PUBLIC_RYNTRA_CITY_PLAY`). The Ring and
  * the Vault stand in the Arena, the garage in Agents, and the rest of Play — the Studio's Run and the players' own
  * districts — waits. The layer itself still holds the places of play opened from the
  * menu: your quarter, the garage, the Vault's room.

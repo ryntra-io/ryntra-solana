@@ -2,7 +2,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 import type { AllowanceIssueCode, AllowanceStatus, BlockedBy } from "@/lib/solana/allowances/model";
 
 /**
- * The spending limits' words (SOL-7), in both languages. Short: a word or a number where there is one; what was not
+ * The spending limits' words, in both languages. Short: a word or a number where there is one; what was not
  * read is said so, never as a zero; what a cancelled subscription still lets a merchant take is said with its amount.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

@@ -1,4 +1,4 @@
-/* SOL-C13: the converter where Spot keeps its ticket, the pair where Spot keeps its chart — as wide as the canvas. On a
+/* The converter where Spot keeps its ticket, the pair where Spot keeps its chart — as wide as the canvas. On a
    phone and a narrow canvas the converter comes first and the pair under it, both in one column of the core's action
    width; from 1200 px they stand side by side, the converter on the right as Spot's ticket does. */
 .layout {
@@ -34,7 +34,7 @@
 }
 
 /* The converter: one block of the core's look, nothing that clips — the ticket's action is `sticky` and stays in
-   sight at the foot of the screen while the form scrolls (UX-251, UX-252, UX-901). */
+   sight at the foot of the screen while the form scrolls. */
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -60,8 +60,8 @@
   white-space: nowrap;
 }
 
-/* Direction is the legs' ⇅ (UX-259) and every swap is at the market (UX-260): the ticket's two switches are not drawn.
-   The tolerance is the route's — nothing to choose before Review, as in Spot (UX-255). */
+/* Direction is the legs' ⇅ and every swap is at the market: the ticket's two switches are not drawn.
+   The tolerance is the route's — nothing to choose before Review, as in Spot. */
 .ticketHost :global(.ryntra-ticket > .ryntra-ticket__seg),
 .ticketHost :global(.ryntra-ticket[data-stage="form"] > .ryntra-ticket__settings) {
   display: none;
@@ -120,7 +120,7 @@
   color: var(--text-dim);
 }
 
-/* «Ти сплачуєш · Ти отримуєш» in the case a sentence has, as the ticket's own labels are (UX-271). */
+/* «Ти сплачуєш · Ти отримуєш» in the case a sentence has, as the ticket's own labels are. */
 .legLabel {
   font-weight: 500;
   white-space: nowrap;

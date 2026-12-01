@@ -1,5 +1,5 @@
 /**
- * A mission's crew on the server (MC-2, decision 68): the creator's invitations, each invitee's own answer, the
+ * A mission's crew on the server: the creator's invitations, each invitee's own answer, the
  * vault's rows at liftoff and the crews already flying. The rules are `../core/launch/crew.ts`.
  *
  * A crew is made by the creator's proven wallet and answered by each invitee's proven wallet — the route proves both
@@ -13,7 +13,7 @@
  * (`releaseCrew`). A crew flies on the scene only once its vault holds the curve's creator role on chain — the launch's
  * own record says SHARED — and with the vault's own rows, by wallet.
  *
- * On mainnet every write is closed (`CREW_OWNER_WORD`).
+ * Open on mainnet (`CREW_OWNER_WORD`); the word taken back closes every write there.
  */
 
 import { randomBytes } from "node:crypto";
@@ -96,7 +96,7 @@ export type CreateCrewInput = Readonly<{
 }>;
 
 export async function createCrew(deps: CrewDeps, input: CreateCrewInput): Promise<Readonly<{ ok: true; crew: CrewRecord }> | CrewFailure> {
-  if (!crewOpenOn(deps.cluster, deps.ownerWord)) return fail("CLOSED", "Crews are not open on mainnet yet; the devnet stand has them.");
+  if (!crewOpenOn(deps.cluster, deps.ownerWord)) return fail("CLOSED", "Crews are not offered here.");
   if (!isKey(input.creator)) return fail("INVALID", "creator: not an address");
   if (!isCrewPreset(input.preset)) return fail("INVALID", "A crew flies on Classic or Protected.");
   const creatorHandle = input.creatorHandle === null ? null : handleOf(input.creatorHandle);
@@ -150,7 +150,7 @@ export type AnswerInput = Readonly<{ id: string; handle: string; wallet: string;
  * gave it (a stranger cannot answer no for anyone), and nothing changes once the crew is held for liftoff or past the week.
  */
 export async function answerCrew(deps: CrewDeps, input: AnswerInput): Promise<Readonly<{ ok: true; crew: CrewRecord }> | CrewFailure> {
-  if (!crewOpenOn(deps.cluster, deps.ownerWord)) return fail("CLOSED", "Crews are not open on mainnet yet; the devnet stand has them.");
+  if (!crewOpenOn(deps.cluster, deps.ownerWord)) return fail("CLOSED", "Crews are not offered here.");
   if (!isCrewId(input.id)) return fail("NOT_FOUND", "No such crew.");
   const handle = handleOf(input.handle);
   if (!handle) return fail("INVALID", "handle: not an X handle");
@@ -201,7 +201,7 @@ export async function crewSharesFor(
   deps: CrewDeps,
   input: Readonly<{ id: string; creator: string; preset: string; symbol: string; name: string }>,
 ): Promise<Readonly<{ ok: true; crew: CrewRecord; shares: readonly FeeShare[] }> | CrewFailure> {
-  if (!crewOpenOn(deps.cluster, deps.ownerWord)) return fail("CLOSED", "Crews are not open on mainnet yet; the devnet stand has them.");
+  if (!crewOpenOn(deps.cluster, deps.ownerWord)) return fail("CLOSED", "Crews are not offered here.");
   const crew = await readCrew(deps, input.id);
   if (!crew) return fail("NOT_FOUND", "No such crew.");
   if (crew.creator !== input.creator) return fail("WRONG_CREATOR", "This crew is another creator's.");

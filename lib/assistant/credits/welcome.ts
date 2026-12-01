@@ -1,12 +1,12 @@
 /**
- * The welcome credits (AI-04, PLAN §9): once after sign-in, with a check
+ * The welcome credits: once after sign-in, with a check
  * against farming them — the wallet has lived and acted (its first
  * transaction at least `welcomeMinAgeDays` ago, at least `welcomeMinTxs`
  * successful ones), and one welcome per wallet and per account, whichever
  * comes first. A new empty wallet gets the free credits of every day, not
  * the welcome ones. Read only: one public JSON-RPC call, nothing signed.
  *
- * The Seeker Genesis Token as a second door is the phone's (AI-13): the
+ * The Seeker Genesis Token as a second door is the phone's: the
  * maintained checker is days old, and nothing here hand-rolls it.
  */
 

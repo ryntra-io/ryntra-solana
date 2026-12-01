@@ -18,7 +18,7 @@ import { cabinetWords } from "../../mine/cabinet-words";
 import own from "../../mine/cabinet.module.css";
 
 /**
- * A creator's public profile (SOL-L2): the launches the wallet made through Ryntra, the newest first, each with its
+ * A creator's public profile: the launches the wallet made through Ryntra, the newest first, each with its
  * results — how far it went, its holders, its week's volume, its market cap — the creator's lock and what they sold.
  * Every figure from the chain, each launch read one at a time; one not read says so. No ranking, no promotion.
  */

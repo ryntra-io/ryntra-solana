@@ -151,9 +151,9 @@ export type BuySheetProps = Readonly<{
    * again in the Review's «Що це»; null where the token has none.
    */
   eventLine?: string | null;
-  /** A private company's strongest risks, said in the sheet before any sum (UX-500): a sale may not go through, the company's own word about tokens like this one. */
+  /** A private company's strongest risks, said in the sheet before any sum: a sale may not go through, the company's own word about tokens like this one. */
   riskLines?: readonly string[];
-  /** On a phone, «Купити» also stands pinned over the bottom bar while the card's own button is out of sight (UX-501). */
+  /** On a phone, «Купити» also stands pinned over the bottom bar while the card's own button is out of sight. */
   pinned?: boolean;
   /** «Купити» quiet: a holder's one orange action on the page is the swap. */
   quiet?: boolean;
@@ -285,7 +285,7 @@ export function BuySheet(props: BuySheetProps) {
   const plainNoteId = useId();
   const lang = props.locale === "uk" ? "uk" : "en";
 
-  /* On a phone the card's «Купити» sits below the chart and the company's way: while it is out of sight, the same purchase stands pinned over the bottom bar (UX-501). */
+  /* On a phone the card's «Купити» sits below the chart and the company's way: while it is out of sight, the same purchase stands pinned over the bottom bar. */
   /* The anchor is watched whenever it is drawn — it comes and goes with a reminder's purchase and a holder's quiet «Купити». */
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   const [cardInView, setCardInView] = useState(true);
@@ -826,7 +826,7 @@ function BuyFlow({
   const reserveFirst = reserve !== null && lines?.reserve?.first === true && paidUsd !== null;
   const whatLine = lines ? lines.what.truth[lang] : truth;
   const buyerEvent = lines ? (lines.what.note?.kind === "issuer-event" ? lines.what.note[lang] : null) : eventLine;
-  /* A private company's purchase: «Що це» says that a sale may not go through, as the sale's Review does (UX-500). */
+  /* A private company's purchase: «Що це» says that a sale may not go through, as the sale's Review does. */
   const saleMayFail = preIpo && lines?.what.note?.kind !== "sale-may-fail" ? SALE_MAY_FAIL[lang] : null;
 
   /* The receipt's title, as the sheet's head: what the person now holds, or what became of the order. */
@@ -1175,7 +1175,7 @@ function BuyFlow({
 /**
  * A private company's truth at the top of the sheet, before any sum, with
  * its strongest risks under it — a sale may not go through, the company's
- * own word about tokens like this one (UX-500) — and, where the issuer opened
+ * own word about tokens like this one — and, where the issuer opened
  * a swap window, the event in the same box: the token bought now must be
  * swapped by the issuer's deadline (the IPO and conversion watch).
  */

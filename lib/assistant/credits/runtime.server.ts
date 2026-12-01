@@ -1,5 +1,5 @@
 /**
- * The credits on a deployment (AI-04): on by default — `RYNTRA_ASSISTANT_CREDITS=0`
+ * The credits on a deployment: on by default — `RYNTRA_ASSISTANT_CREDITS=0`
  * is the operator's switch back to the call allowance alone — with the
  * prices from their settings and the accounts store's lookup of a wallet's
  * account, remembered for a minute per instance.

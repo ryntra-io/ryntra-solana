@@ -46,7 +46,7 @@ export function rowOf(market: FuturesMarket, words: FuturesCopy, locale: Locale)
 }
 
 /**
- * «Торгівля → Perps» (C4, decision 56, PERP-1): Phoenix's perpetual markets on Solana, the busiest first, each opening its
+ * «Торгівля → Perps»: Phoenix's perpetual markets on Solana, the busiest first, each opening its
  * own page; over them the connected wallet's Phoenix account. «View only» beside the time of the read only while the
  * server's gate keeps this wallet's orders closed (C4b) — the market's own page says the same; what it means sits behind
  * «?» in the head.

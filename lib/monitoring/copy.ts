@@ -34,7 +34,7 @@ export const MONITORING_WORDS = {
   quietOff: bi("No quiet hours", "Без тихих годин"),
   quietOn: bi("Quiet hours", "Тихі години"),
   saveQuiet: bi("Save quiet hours", "Зберегти тихі години"),
-  /* Telegram is connected on «Акаунт» (`/app/settings#account`), not in the menu's «Налаштування» (UX-713). */
+  /* Telegram is connected on «Акаунт» (`/app/settings#account`), not in the menu's «Налаштування». */
   connectTelegram: bi("Connect Telegram in Account", "Підключити Telegram в Акаунті"),
   attentionBanner: bi("Something in this plan changed. Review it on today's figures — a note is not permission to trade.", "У цьому плані щось змінилось. Переглянь його на сьогоднішніх цифрах — нотатка не є дозволом торгувати."),
   markRead: bi("Mark as read", "Позначити прочитаним"),
@@ -88,7 +88,7 @@ export function relativeTime(iso: string | null, nowMs: number, locale: Locale):
 }
 
 /**
- * A plan's note as Telegram carries it, in the language it is said in (SOL-C15: the delivery says it in the chat's
+ * A plan's note as Telegram carries it, in the language it is said in (the delivery says it in the chat's
  * own language where the note holds its words in both); a note no longer found says only that a plan needs attention.
  */
 export function telegramText(input: Readonly<{ label: string | null; reason: string | null; href: string; paper: boolean }>, locale: Locale = "en"): string {

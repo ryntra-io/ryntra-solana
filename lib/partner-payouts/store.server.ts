@@ -11,7 +11,7 @@
  * - **Settled by the chain.** Its proposal executed: PAID. Rejected or cancelled: VOID — and what it would have paid is
  *   owed again, rolled into the next statement prepared, in the same atomic write that marks it rolled.
  *
- * Nothing here signs, sends or holds a key: the proposal's bytes are the treasury's (`lib/solana/treasury`, SOL-4) and
+ * Nothing here signs, sends or holds a key: the proposal's bytes are the treasury's (`lib/solana/treasury`) and
  * the operator's wallet signs them.
  */
 

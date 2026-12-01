@@ -204,7 +204,7 @@ test("the read: a proven wallet's figures; the one signature asked for only by a
 test("the screen: one page of its kind, one amber action a tab, every word from its dictionary, no rule written here", () => {
   const screen = read("terminal/rewards/RewardsScreen.tsx");
   const parts = read("terminal/rewards/parts.tsx");
-  assert.match(screen, /<Page data-rewards-screen=""/);
+  assert.match(screen, /<Page kind="cabinet" data-rewards-screen=""/);
   assert.match(screen, /<PageHead title=\{menu\.rewards\}/);
   // Each tab's main column is one function, and each draws its one Action (or hands it to `Ask`).
   for (const name of ["PointsMain", "InviteMain", "PartnersMain"]) {

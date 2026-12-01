@@ -1,5 +1,5 @@
 {
-  "about": "Sentences said to the agent, each with an answer in the model's schema (lib/sentence/model.ts SENTENCE_SCHEMA) and what the engine keeps (lib/sentence/plan.ts readDraft). Written in the model's answer shape by hand; some answers are deliberately wrong — a number not typed, a coin not named, a word read as a number, an action the schema does not know — and the engine must drop them. Only SOL, JUP and MET in the sentences (decision 108); FAKECOIN and TRAP are traps, never coins to advertise.",
+  "about": "Sentences said to the agent, each with an answer in the model's schema (lib/sentence/model.ts SENTENCE_SCHEMA) and what the engine keeps (lib/sentence/plan.ts readDraft). Written in the model's answer shape by hand; some answers are deliberately wrong — a number not typed, a coin not named, a word read as a number, an action the schema does not know — and the engine must drop them. Only SOL, JUP and MET in the sentences; FAKECOIN and TRAP are traps, never coins to advertise.",
   "cases": [
     { "s": "знаходь нові монети", "a": { "action": "scout" }, "e": { "kind": "plan", "action": "scout", "coin": null, "strategy": "early", "perDaySol": null } },
     { "s": "find new coins and trade them for me", "a": { "action": "scout" }, "e": { "kind": "plan", "action": "scout", "strategy": "early" } },

@@ -5,7 +5,7 @@
  *
  * - `closed` (the default, and any value it does not know): the Piers read and show, and offer nothing;
  * - `canary`: one wallet — the owner's, named only in the server's environment and compared character for character —
- *   may add; to everyone else the Piers look closed (the operator tries it first, decision 92);
+ *   may add; to everyone else the Piers look closed;
  * - `open`: everyone the engine admits.
  *
  * No sum of Ryntra's on an add in either state: the add is what the
@@ -82,22 +82,41 @@ export function withinCeiling(depositUsd: number | null, ceilingUsd: number | nu
   return depositUsd !== null && Number.isFinite(depositUsd) && depositUsd > 0 && (ceilingUsd === null || depositUsd <= ceilingUsd);
 }
 
-/** SOL against USDC or an LST of the SOL Saver: the only pairs the city's SOL Pier builds. */
+/**
+ * SOL against any other coin: a pool a pier's add from SOL builds on. The coin's program, a hook, a pause or a step of its units is the Zap's and the doors' own to refuse
+ * (`lib/liquidity/studio/zap.ts`, `lib/earn-dlmm/stocks.server.ts` `dlmmCoinHold`), each in its own words.
+ */
 export function isSolPair(xMint: string, yMint: string): boolean {
+  const other = xMint === SOL_MINT ? yMint : yMint === SOL_MINT ? xMint : null;
+  return other !== null && other !== SOL_MINT;
+}
+
+/** SOL against USDC or an LST of the SOL Saver: the pairs the city's own list of piers is made of (`/api/city/earn/piers`). */
+export function isCityPair(xMint: string, yMint: string): boolean {
   const other = xMint === SOL_MINT ? yMint : yMint === SOL_MINT ? xMint : null;
   return other !== null && other !== SOL_MINT && (other === SOLANA_MAINNET_USDC_MINT || LST_BY_MINT.has(other));
 }
 
 type PricedToken = Readonly<{ mint: string; decimals: number | null; priceUsd: number | null }>;
 
-export type AddCheck = Readonly<{ ok: true; usd: number }> | Readonly<{ ok: false; code: 'PIER_PAIR' | 'PIER_UNPRICED' | 'PIER_CEILING' }>;
+export type AddCheck = Readonly<{ ok: true; usd: number | null }> | Readonly<{ ok: false; code: 'PIER_PAIR' | 'PIER_UNPRICED' | 'PIER_CEILING' }>;
 
 /**
- * Before anything is built: the pool is a SOL pier, and the add — the amounts asked, which the engine never exceeds — is
- * priced at the venue's own prices of those very mints (and within the engine's own bound, if it names one).
+ * Before anything is built: the pool is SOL against another coin, and — only where the engine names a bound of its own
+ * (`ceilingUsd`) — the add is priced at the venue's own prices of those very mints and held to it. Without a bound
+ * nothing asks for dollars: a coin the venue does not price is no reason to refuse; `usd` is the
+ * add's worth where it is priced, null where not. The price a deposit goes in at is the guards' and the engine's to check
+ * (`lib/earn-pools/first-deposit.server.ts`, the Zap's reference price and floor).
  */
 export function checkPierAdd(amounts: Readonly<{ amountX: string; amountY: string }>, pool: Readonly<{ x: PricedToken; y: PricedToken }> | null, ceilingUsd: number | null = null): AddCheck {
   if (!pool || !isSolPair(pool.x.mint, pool.y.mint)) return { ok: false, code: 'PIER_PAIR' };
+  if (ceilingUsd === null) {
+    const priced =
+      pool.x.decimals === null || pool.y.decimals === null
+        ? null
+        : depositUsd({ x: { units: amounts.amountX, decimals: pool.x.decimals }, y: { units: amounts.amountY, decimals: pool.y.decimals } }, { x: pool.x.priceUsd, y: pool.y.priceUsd });
+    return { ok: true, usd: priced };
+  }
   if (pool.x.decimals === null || pool.y.decimals === null) return { ok: false, code: 'PIER_UNPRICED' };
   const usd = depositUsd(
     { x: { units: amounts.amountX, decimals: pool.x.decimals }, y: { units: amounts.amountY, decimals: pool.y.decimals } },

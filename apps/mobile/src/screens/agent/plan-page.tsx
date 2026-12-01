@@ -52,7 +52,7 @@ import { failureLine, PlanStateChip } from './plans-panel'
 export type PlanSpent = Readonly<{ credits: number; part: boolean }>
 
 /**
- * `/ryn-plan/<id>` — one plan Ryntra composed with the person (AI-11, 1.61.0): its thesis and levels with who set each,
+ * `/ryn-plan/<id>` — one plan Ryntra composed with the person: its thesis and levels with who set each,
  * the fees and both outcomes one tap deep, the critic's findings grouped, Нагляд's line, «План проти реальності», and
  * the person's words the plan allows now. Nothing here buys: an approved plan opens as the person's own plan, where
  * the Review and the wallet's signature stay.

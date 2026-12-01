@@ -3,7 +3,7 @@ import { wordsNow } from '../i18n/dict.ts';
 import { TERMS_WORDS } from './words.ts';
 
 /**
- * The launch windows' clock on the launch sheet (`docs/research/ryntra-launch-2026-10-29/SPEC.md` §10): the
+ * The launch windows' clock on the launch sheet: the
  * engine's published schedule (`lib/core/launch/windows.ts`, the same as `GET /api/v1/launch/windows`) read on the
  * device's clock. Only a show: a launch goes out whenever its creator signs, and the clock promises no fairer start —
  * the equal start is each curve's own fee for bots.

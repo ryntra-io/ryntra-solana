@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The swap's stand clocks (ST-3): how long the phone itself keeps a person waiting at each step the device cannot show
+ * The swap's stand clocks: how long the phone itself keeps a person waiting at each step the device cannot show
  * without money — the send's answer, «Готово» after a slow or a «still pending» answer, a press made while the Review
  * renews its bytes. The real flow (`trade-flow.ts`) and the real request (`lib/api.ts`) run against doubles of the
  * server and the chain with set latencies; nothing reaches a network, a wallet or a key.

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const startedAtMs = Date.now();
   const built = await buildLimitCancel(gate.body);
   if (!built.ok) return limitFailure(built.status, built.code, built.reason, gate.rate);
-  /* AG-1: the cancellation's bytes live ~30 s; the page signs inside that or builds again. */
+  /* The cancellation's bytes live ~30 s; the page signs inside that or builds again. */
   const signableMs = await readFreshBuildWindowMs(web3ChainReader(limitsConnection()), { startedAtMs });
   return Response.json({ transactionBase64: built.transactionBase64, requestId: built.requestId, signableMs }, { headers: limitHeaders(gate.rate) });
 }

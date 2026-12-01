@@ -152,7 +152,7 @@ function useAvailable(address: string | null, asset: TradeAsset | null) {
     asset.mint === SOL_MINT ? holding.kind === 'NATIVE_SOL' : holding.mint === asset.mint,
   )
   /* No row is «none held» only where the read could see it: SOL with no lamports, a token on a read of both token
-     programs. Otherwise the balance is unknown — no «Not enough», no shares — never a zero (ST-5). */
+     programs. Otherwise the balance is unknown — no «Not enough», no shares — never a zero. */
   const seenEmpty = asset.mint === SOL_MINT ? /^0+$/.test(read.lamports) : (read.tokenRead ?? 'COMPLETE') === 'COMPLETE'
   if (!row && !seenEmpty) return null
   const decimals = row?.decimals ?? asset.decimals
@@ -280,13 +280,13 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
   const [swapPay, setSwapPay] = useState<TradeAsset | null>(SOL_ASSET)
   const [swapReceive, setSwapReceive] = useState<TradeAsset | null>(USDC_ASSET)
   const [amountText, setAmountText] = useState(arrivedField)
-  // ST-3: a share chip puts the sum in whole — it is priced at once, with no typing to wait out.
+  // A share chip puts the sum in whole — it is priced at once, with no typing to wait out.
   const [amountNow, setAmountNowState] = useState<string | null>(null)
   const setAmountNow = (text: string) => {
     setAmountNowState(text)
     setAmountText(text)
   }
-  /* The field is always in the language's shape (ST-5 r8): a sum typed «0,00001» in Ukrainian reads «0.00001» once the
+  /* The field is always in the language's shape: a sum typed «0,00001» in Ukrainian reads «0.00001» once the
      language is English — the same amount, and the keypad's «.» is its mark again (state adjusted during render). */
   const fieldMark: ',' | '.' = locale === 'uk' ? ',' : '.'
   const [markSeen, setMarkSeen] = useState(fieldMark)
@@ -403,7 +403,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
      and for a sale's dollars received in SOL where its estimate states none. */
   const solRow = useAssetRow(legs.pay?.mint === SOL_MINT || legs.receive?.mint === SOL_MINT ? SOL_MINT : null)
   const solUsd = solRow.data?.rows.find((row) => row.mint === SOL_MINT)?.price ?? null
-  /* A swap's two legs read from their market rows (ST-5 r7): Jupiter's check and flag beside each token — whatever list
+  /* A swap's two legs read from their market rows: Jupiter's check and flag beside each token — whatever list
      it was picked from — and its price for a dollar line the estimate does not give. The same query as every row here. */
   const payRead = useAssetRow(mode === 'swap' ? (legs.pay?.mint ?? null) : null)
   const receiveRead = useAssetRow(mode === 'swap' ? (legs.receive?.mint ?? null) : null)
@@ -423,7 +423,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
     // A kept Review comes back only on the surface it was made on (`reviewBelongsHere`).
     restore: (saved) =>
       reviewBelongsHere(saved.context, { mode, pay: legs.pay?.mint ?? null, receive: legs.receive?.mint ?? null }),
-    // AG-2b: this sheet says «Оновлюємо ціну…» — its Review renews itself while it is read.
+    // This sheet says «Оновлюємо ціну…» — its Review renews itself while it is read.
     renewWhileRead: true,
   })
   const { account } = trade
@@ -494,25 +494,25 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
       : null
   const receiveDecimals = legs.receive ? (trade.quote?.decimals[legs.receive.mint] ?? legs.receive.decimals) : null
   const payDecimals = legs.pay ? (trade.quote?.decimals[legs.pay.mint] ?? legs.pay.decimals) : null
-  // A sum above zero is typed: an estimate it has not got yet is a dash, never «0» (ST-5).
+  // A sum above zero is typed: an estimate it has not got yet is a dash, never «0».
   const typedSome = trade.typedRaw !== null && !/^0*$/.test(String(trade.typedRaw))
-  /* The estimate for the amount on screen (ST-5 r10): its figure, its dollars and its pool's judgement all read this one
+  /* The estimate for the amount on screen: its figure, its dollars and its pool's judgement all read this one
      quote — never the figure of one and the warning of another. While the typing settles it is «Рахуємо ціну…». */
   const shownQuote = trade.quote && trade.quote.order.inAmountRaw === trade.typedRaw ? trade.quote : null
   const settling = typedSome && shownQuote === null && trade.typedRaw !== trade.amountRaw
   const pricing = trade.quoting || settling
-  // An estimate's figure, short: a dollar to the cent, any other token to six significant digits (ST-5).
+  // An estimate's figure, short: a dollar to the cent, any other token to six significant digits.
   const receiveFigure =
     shownQuote && legs.receive && receiveDecimals !== null
       ? shortUnits(shownQuote.order.outAmountRaw, receiveDecimals, legs.receive.mint, locale)
       : null
   /* The dollars of what is paid: the estimate's own figure; while it has none and SOL pays, the typed SOL at SOL's market
-     price (ST-5) — «1 SOL» reads «≈ $…» under it, not a dash beside a known rate. Display only: nothing is decided on it.
-     Only the estimate for the amount on screen says it (ST-5 r9): while the next is awaited — the typing's pause, a
+     price — «1 SOL» reads «≈ $…» under it, not a dash beside a known rate. Display only: nothing is decided on it.
+     Only the estimate for the amount on screen says it: while the next is awaited — the typing's pause, a
      «too many requests» window — an older amount's dollars never stand under the new amount; the typed amount at the
      token's known price does, or «—». */
   const quotedInUsd = shownQuote?.order.inUsdValue ? Number(shownQuote.order.inUsdValue) : null
-  // Any other token paid is priced the same way, by its own market row or the price its list said (ST-5 r7).
+  // Any other token paid is priced the same way, by its own market row or the price its list said.
   const payPrice = legs.pay?.mint === SOL_MINT ? solUsd : (payMarket?.price ?? legs.pay?.price ?? null)
   const receivePrice = legs.receive?.mint === SOL_MINT ? solUsd : (receiveMarket?.price ?? legs.receive?.price ?? null)
   const marketInUsd =
@@ -520,14 +520,14 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
       ? quotedInUsd
       : usdAtPrice(trade.typedRaw, legs.pay?.decimals ?? null, payPrice)
   /* The dollars of what is received: the estimate's own figure; while it has none, the estimated amount at the token's
-     market price — a known price is never a «—» (ST-5 r7). Display only: nothing is decided on it. */
+     market price — a known price is never a «—». Display only: nothing is decided on it. */
   const quotedOutUsd = shownQuote?.order.outUsdValue ? Number(shownQuote.order.outUsdValue) : null
   const marketOutUsd =
     quotedOutUsd !== null && Number.isFinite(quotedOutUsd)
       ? quotedOutUsd
       : usdAtPrice(shownQuote?.order.outAmountRaw ?? null, receiveDecimals, receivePrice)
 
-  /* ---- a stock token's pool (ST-5 r9–r10): said in the ticket and in «Обмін» as the asset page says it ----
+  /* ---- a stock token's pool: said in the ticket and in «Обмін» as the asset page says it ----
      SGOVx: «Ринок $2 090,70» a token against a $100,59 share, $0,2 in its pool. The facts are the stock's own read (the
      universe's row at once, the full read for the shares a token stands for); a token that is no stock says nothing. */
   const heldRows = ownHoldings.data?.data.holdings ?? null
@@ -579,13 +579,13 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
     return ticketPoolWarning(facts, live)
   }
   const investWords = useCopy(INVEST_COPY)
-  // The Market ticket judges the pool on the very estimate its line shows (ST-5 r10: $10 of SGOVx is +47 670 %).
+  // The Market ticket judges the pool on the very estimate its line shows.
   const marketPool = judgePool(stockFacts, mode === 'sell' ? 'pay' : 'receive', false)
   const marketPoolLine = marketPool ? poolWarningText(marketPool, locale, investWords) : null
   // A limit waits on the pool's own price: judged on the pool's listed figure.
   const limitPool = ticketPoolWarning(stockFacts)
   const limitPoolLine = limitPool ? poolWarningText(limitPool, locale, investWords) : null
-  /* «Обмін» (ST-5 r10: 1,5 SOL → 0,00020892 SGOVx read «≈ $0,44», the pool's $2 090 a token; ≈ $0,02 at the share): a
+  /* «Обмін»: a
      stock leg whose pool stands far from the share is valued at the share — tokens × shares per token × the reference —
      or «—» without them, never at the pool's price; its warning is one line in the form. */
   const payPool = mode === 'swap' ? judgePool(payStock.facts, 'pay', receiveStock.facts !== null) : null
@@ -599,7 +599,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
   const swapPool = receiveFar ? receivePool : payFar ? payPool : (receivePool ?? payPool)
   const swapPoolLine = swapPool ? poolWarningText(swapPool, locale, investWords) : null
   /* What a swap loses on the price — the two dollar figures of the estimate for the amount on screen, both known, apart
-     by more than 1 % (ST-5 r9): said quietly under the rate. Display only. */
+     by more than 1 %: said quietly under the rate. Display only. */
   const priceLoss = shownQuote ? priceLossPct(inUsd, outUsd) : null
   const legsReady = legs.pay !== null && legs.receive !== null
   const payLabel = legs.pay ? words.amountIn(legs.pay.symbol) : words.amount
@@ -652,7 +652,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
   // Said once a sum is typed, never as a red line over an empty ticket (M44.6); the action stays held either way.
   const needsSolShown = needsSol && typedSome
   /* No answer from Ryntra for the price: that is the one line said — a balance judged from a read that cannot be
-     refreshed now does not add a second red line under it (ST-5). */
+     refreshed now does not add a second red line under it. */
   const connectionLost = trade.quoteFailure?.key === 'offline' || trade.quoteFailure?.key === 'tooLong'
   const quoteFailureText = trade.quoteFailure ? quoteFailureLine(words, trade.quoteFailure.key) : null
   // Too little to pay with, or no SOL for the fee: the next step is to add funds, not a button that cannot be pressed.
@@ -791,12 +791,12 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
     : ''
   const dollarPay = legs.pay !== null && DOLLAR_MINTS.has(legs.pay.mint)
   const amountShown = (ruleAsk ? ticketAmount : amountText) || '0'
-  // Drawn grouped as «Обмін» draws it (ST-5 r9): «$1 250», never «$1250»; the field itself stays as typed.
+  // Drawn grouped as «Обмін» draws it: «$1 250», never «$1250»; the field itself stays as typed.
   const amountDrawn = groupedField(amountShown, locale)
   // The figure steps down as it grows, so a long sum stays on one line.
   const amountSize = amountDrawn.length > 9 ? 32 : amountDrawn.length > 6 ? 40 : 50
   const keyMark = fieldMark
-  // A sum the sheet says in dollars takes cents only (ST-5 r9): «$5,22», never «$5,222».
+  // A sum the sheet says in dollars takes cents only: «$5,22», never «$5,222».
   const keyPlaces =
     variant === 'sheet' && dollarPay
       ? Math.min(DOLLAR_PLACES, legs.pay?.decimals ?? DOLLAR_PLACES)
@@ -817,7 +817,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
   )
   const typeValues = ORDER_TYPES.filter((value) => value !== 'recurring' || mode === 'buy')
   const typeChoices = typeValues.map((value) => ({ value, label: sheetWords.types[value] }))
-  // What each type does — one tap deep, behind «?» beside «Тип» (ST-4), never a line under an option.
+  // What each type does — one tap deep, behind «?» beside «Тип», never a line under an option.
   const typeHelp = typeValues.map(
     (value) =>
       `${sheetWords.types[value]} — ${
@@ -917,7 +917,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
         <Txt variant="ui" tone="muted">
           {settledCard?.note ?? (attemptCard ? words.attemptUnknown : words.earlierUnresolved)}
         </Txt>
-        {/* The transaction's own id is the receipt's, not a line here (ST-4): the card says when it was signed. */}
+        {/* The transaction's own id is the receipt's, not a line here: the card says when it was signed. */}
         {trade.attempt ? (
           <Txt variant="data" tone="faint">
             {formatAge(trade.attempt.recordedAt, undefined, locale)}
@@ -944,7 +944,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
       locale,
     )
     const planReview = trade.prepared.order.planReview ?? null
-    // AG-2b: while the Review renews itself its clock never reads «out of date» — fresh bytes are on their way.
+    // While the Review renews itself its clock never reads «out of date» — fresh bytes are on their way.
     const closed = !trade.keepsFresh && trade.reviewLeft !== null && trade.reviewLeft <= 0
     /* The $1 floor holds at the wallet too: a purchase whose own Review spends under a dollar (paid in SOL, the estimate
        may not have spoken in time) is said and not signed — SOL at the market's price, or the Review's own. A rule's
@@ -1097,7 +1097,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
     )
   } else {
     /* ---- the market ticket: the sum large, its chips, «Тип», what it is paid with, the keypad ---- */
-    // The estimate with its time (ST-5 r10): «≈ 0,00020509 SGOVx · о 12:04» — when the phone received it.
+    // The estimate with its time: «≈ 0,00020509 SGOVx · о 12:04» — when the phone received it.
     const sub = receiveFigure
       ? `${approxFigure(receiveFigure)} ${legs.receive?.symbol ?? ''}${
           trade.quotedAt ? ` · ${sheetWords.quotedAt(formatClock(trade.quotedAt))}` : ''
@@ -1149,7 +1149,7 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
               {dollarPay ? amountDrawn : `${amountDrawn} ${legs.pay?.symbol ?? ''}`}
             </Txt>
           </View>
-          {/* A figure in Geist Mono; a hint in words. The line keeps its height before the first digit too (ST-5): the
+          {/* A figure in Geist Mono; a hint in words. The line keeps its height before the first digit too: the
               estimate arriving never moves what is under it. */}
           <Txt
             variant={receiveFigure ? 'data' : 'ui'}
@@ -1157,13 +1157,13 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
             numberOfLines={1}
             adjustsFontSizeToFit
             className="min-h-[18px]"
-            // A blank line holds the height only: nothing for a screen reader to stop on (ST-5 r7).
+            // A blank line holds the height only: nothing for a screen reader to stop on.
             accessibilityLabel={sub ? undefined : ''}
             importantForAccessibility={sub ? 'auto' : 'no'}
           >
             {sub || ' '}
           </Txt>
-          {/* A sale says what it can sell — the same figure as «Обмін»'s and its shares' (ST-5). */}
+          {/* A sale says what it can sell — the same figure as «Обмін»'s and its shares'. */}
           {mode === 'sell' && availableText ? (
             <View className="flex-row items-center gap-1">
               <Txt variant="data" tone="muted">
@@ -1254,11 +1254,11 @@ export function TradeScreen({ variant = 'sheet' }: { variant?: 'sheet' | 'swap' 
             ) : null}
           </View>
         ) : null}
-        {/* The pool that cannot stand for the share, right over the keypad and the action (ST-5 r9). */}
+        {/* The pool that cannot stand for the share, right over the keypad and the action. */}
         {marketPoolLine ? <PoolLine text={marketPoolLine} /> : null}
       </View>
     )
-    // The keypad holds the sheet's bottom, over the action (ST-5): a line appearing above it — the estimate, a status —
+    // The keypad holds the sheet's bottom, over the action: a line appearing above it — the estimate, a status —
     // never moves a key under the finger, even when the sheet is at its full height and scrolls.
     footer = (
       <View className="gap-3">
@@ -1386,7 +1386,7 @@ function SwapPlace({
   trade: ReturnType<typeof useTrade>
   legs: TradeLegs
   amountText: string
-  /** A share chip's whole sum, priced at once (ST-3). */
+  /** A share chip's whole sum, priced at once. */
   setAmountNow: (text: string) => void
   press: (key: PadKey) => void
   keyMark: ',' | '.'
@@ -1399,13 +1399,13 @@ function SwapPlace({
   receiveFigure: string | null
   inUsd: number | null
   outUsd: number | null
-  /** The price lost between the two dollar figures, per cent, where it is more than 1 %; null otherwise (ST-5 r9). */
+  /** The price lost between the two dollar figures, per cent, where it is more than 1 %; null otherwise. */
   priceLoss: number | null
-  /** The estimate for the sum on screen is asked or the typing is settling: «Рахуємо ціну…» (ST-5 r10). */
+  /** The estimate for the sum on screen is asked or the typing is settling: «Рахуємо ціну…». */
   pricing: boolean
-  /** A stock leg's pool that cannot stand for the share, in one line (ST-5 r10); null for none. */
+  /** A stock leg's pool that cannot stand for the share, in one line; null for none. */
   poolLine: string | null
-  /** What each leg says of its token beside it — Jupiter's check, its flag, a stock's look-alike (ST-5 r7). */
+  /** What each leg says of its token beside it — Jupiter's check, its flag, a stock's look-alike. */
   payMarks: LegMarks | null
   receiveMarks: LegMarks | null
   estimate: ReturnType<typeof reviewView>
@@ -1438,7 +1438,7 @@ function SwapPlace({
   const words = useCopy(TRADE_COPY)
   const sheet = useCopy(SHEET_COPY)
   const price = estimate?.rows.find((row) => row.key === 'price')?.value ?? null
-  /* The pair's last stated fee, kept for a quote of the same pair that states none (ST-5 r8, `swapNetworkFee`): the fee
+  /* The pair's last stated fee, kept for a quote of the same pair that states none: the fee
      does not grow with the sum, so a crumb's quote does not turn it to a dash. */
   const order = trade.quote?.order ?? null
   const [lastFee, setLastFee] = useState<typeof order>(null)
@@ -1447,7 +1447,7 @@ function SwapPlace({
   // The same shares as the purchase's: 25% · 50% · 75% · 100% of what can be given.
   const shareChips = shares.map((share) => ({ key: String(share.pct), label: `${share.pct}%`, field: share.field }))
   const reviewTitle = action.title === words.review ? sheet.viewSwap : action.title
-  /* One line for the legs' marks, the strongest, in the asset page's own words (ST-5 r7): a token Jupiter has not
+  /* One line for the legs' marks, the strongest, in the asset page's own words: a token Jupiter has not
      checked never reads like any other once it is picked. */
   const assetWords = useCopy(INVEST_COPY)
   const warning = legWarning([payMarks, receiveMarks])
@@ -1503,7 +1503,7 @@ function SwapPlace({
             placeholder={words.asset}
           />
         </View>
-        {/* The rate and the network's fee are two fixed lines (ST-5), the same shape for every estimate — never one line
+        {/* The rate and the network's fee are two fixed lines, the same shape for every estimate — never one line
             for a short rate and two for a long one — and they keep their height before the first estimate too, so
             nothing under them moves while a sum is typed. Empty until an estimate answers — never a dash over an empty
             ticket. A line too long for the width shrinks to fit rather than cut its figure. */}
@@ -1511,7 +1511,7 @@ function SwapPlace({
           {estimate ? (
             <>
               {/* The rate with its time, quietly: when the phone received this estimate. None from a crumb whose
-                  rounding would be the rate (ST-5 r7, `rateIsPrecise`); the fee's line stays. */}
+                  rounding would be the rate; the fee's line stays. */}
               {price ? (
                 <Txt variant="data" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
                   {price}
@@ -1534,7 +1534,7 @@ function SwapPlace({
             </>
           ) : null}
         </View>
-        {/* One warning line (ST-5 r10): a look-alike or a flagged token first, then a stock's pool that cannot stand for
+        {/* One warning line: a look-alike or a flagged token first, then a stock's pool that cannot stand for
             the share, then a token Jupiter has not checked. */}
         {warningText && warning?.kind !== 'unverified' ? (
           <Txt variant="ui" tone="warning">
@@ -1547,7 +1547,7 @@ function SwapPlace({
             {warningText}
           </Txt>
         ) : null}
-        {/* One status line at a time (ST-5): no connection first, then what the ticket itself lacks, then the price's
+        {/* One status line at a time: no connection first, then what the ticket itself lacks, then the price's
             refusal, then the last step's. */}
         {trade.quoteFailure && connectionLost ? (
           <QuoteFailureLine text={quoteFailureText} retry={trade.quoteFailure.retryable ? trade.refreshQuote : null} />
@@ -1571,7 +1571,7 @@ function SwapPlace({
           </Txt>
         ) : null}
       </ScrollView>
-      {/* The shares and the keypad hold the bottom, over the action (ST-5): a line that appears above them — the rate,
+      {/* The shares and the keypad hold the bottom, over the action: a line that appears above them — the rate,
           the fee, a status — never moves a key under the finger. */}
       <View className="gap-3 px-4 pb-3">
         {shareChips.length > 0 && available ? (
@@ -1674,7 +1674,7 @@ function SwapField({
   /** «?» beside the corner's figure — why SOL's «Можна використати» is less than Portfolio's figure. */
   cornerHelp?: ReactNode
   asset: TradeAsset | null
-  /** The token's marks, drawn under it as the list drew them (ST-5 r7). */
+  /** The token's marks, drawn under it as the list drew them. */
   marks?: LegMarks | null
   figure: string
   figureTone: 'fg' | 'muted'
@@ -1691,7 +1691,7 @@ function SwapField({
   const marked = Boolean(marks && (marks.lookalikeOf || marks.flagged || marks.unverified))
   return (
     <View className="gap-1.5 rounded-lg border border-line bg-surface px-4 py-3">
-      {/* The corner wraps to a second line rather than cut (ST-5): «Можна використати 0,042682 SOL» keeps its figure
+      {/* The corner wraps to a second line rather than cut: «Можна використати 0,042682 SOL» keeps its figure
           and its unit whole beside a long word or a large font. */}
       <View className="flex-row items-start justify-between gap-3">
         <Txt variant="ui" tone="muted">
@@ -1699,7 +1699,7 @@ function SwapField({
         </Txt>
         {corner ? (
           <View className="shrink flex-row items-center justify-end gap-0.5">
-            {/* In its row label's face (ST-5 r7): «Можна використати 0 SOL» beside «Віддаєш», not a mono line beside a word. */}
+            {/* In its row label's face: «Можна використати 0 SOL» beside «Віддаєш», not a mono line beside a word. */}
             <Txt variant="ui" tone={cornerTone} className="shrink text-right">
               {corner}
             </Txt>
@@ -1713,10 +1713,10 @@ function SwapField({
           {figure}
         </Txt>
       </View>
-      {/* The dollars' line keeps its height whether or not it has a figure yet (ST-5), so the card never grows under
+      {/* The dollars' line keeps its height whether or not it has a figure yet, so the card never grows under
           the finger. A dollar token is its own dollar figure and an empty ticket has none: blank, and silent to a screen
           reader; any other unknown one, once a sum is typed, is a dash. A bounded figure keeps its own qualifier —
-          «<$0,01», never «≈ <$0,01» (ST-5 r7). The token's marks stand on its left, under the token. */}
+          «<$0,01», never «≈ <$0,01». The token's marks stand on its left, under the token. */}
       <View className="flex-row items-center gap-2">
         {marked && marks ? (
           <View className="shrink flex-row flex-wrap items-center gap-1">

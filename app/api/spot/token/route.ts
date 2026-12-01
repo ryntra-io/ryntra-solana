@@ -1,8 +1,9 @@
 import { consumeSolanaReadRequest } from "@/lib/agent-control/http";
 import { publicCacheHeaders, rateLimitHeaders, type RateLimitDecision } from "@/lib/http-control";
 import { retryAfterHeader } from "@/lib/spot/shared-reads";
-import { readTokenHolders, readTokenOverview, readTokenPools, readTokenRisk, readTokenTrades } from "@/lib/spot/token-page.server";
+import { readTokenHolders, readTokenOverview, readTokenPools, readTokenRisk } from "@/lib/spot/token-page.server";
 import { readTokenTraders } from "@/lib/spot/token-traders.server";
+import { sharedTokenTrades } from "@/lib/spot/warm-reads.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,8 +31,9 @@ type Part = (typeof PARTS)[number];
 
 const CACHE: Readonly<Record<Part, readonly [number, number]>> = {
   overview: [20, 60],
-  /* The tape stood minutes behind the market; the engine keeps a pool's trades 15 s for every instance. */
-  trades: [5, 15],
+  /* The tape stood minutes behind the market; the engine keeps a pool's trades 30 s (`POOL_TRADES_TTL_MS`) and
+     a coin's tape 15 s for every instance (`sharedTokenTrades`). */
+  trades: [5, 60],
   holders: [60, 180],
   risk: [60, 180],
   pools: [120, 300],
@@ -54,7 +56,8 @@ export async function GET(request: Request) {
   if (!(PARTS as readonly string[]).includes(part)) return failure(400, "VALIDATION_ERROR", `part is one of ${PARTS.join(", ")}.`, rate);
   const read =
     part === "overview" ? await readTokenOverview(mint)
-    : part === "trades" ? await readTokenTrades(mint)
+    /* One copy of a coin's trades for every instance, the main coins' kept warm by the market's cron. */
+    : part === "trades" ? await sharedTokenTrades(mint)
     : part === "holders" ? await readTokenHolders(mint)
     : part === "risk" ? await readTokenRisk(mint)
     : part === "traders" ? await readTokenTraders(mint)

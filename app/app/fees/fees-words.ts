@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * «Комісії» (SOL-X1) in both languages: what $100 costs through Ryntra against the same route without it, what every
+ * «Комісії» in both languages: what $100 costs through Ryntra against the same route without it, what every
  * trade's receipt shows, and the comparison with Pump.fun, GMGN, Axiom and Jupiter — each figure with its source and
  * the day it was read.
  */

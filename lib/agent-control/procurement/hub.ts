@@ -1,7 +1,7 @@
 /**
  * The agents' hub on Solana — Ryntra's own, assembled from configuration.
  *
- * Decision 58 settled where this lives: Solana has its own agent hub, built
+ * Solana has its own agent hub, built
  * here, with no gate in another product's way. This module is the assembly
  * point. It turns the owner's four environment values and the one sellable
  * service into the two objects the rest of the hub needs — a `ProviderRegistry`

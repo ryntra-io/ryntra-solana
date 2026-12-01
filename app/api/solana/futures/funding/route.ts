@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
 /**
- * One Phoenix market's funding rate now (PERP-4): `?symbol=SOL` — the rate as a per cent for its period, the period and
+ * One Phoenix market's funding rate now: `?symbol=SOL` — the rate as a per cent for its period, the period and
  * when Phoenix stated it. Public and read only; thirty seconds at the edge (Phoenix states a new rate once a period).
  */
 export async function GET(request: Request) {

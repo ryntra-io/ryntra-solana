@@ -64,7 +64,7 @@ const AMBIENT_MS = 26_000;
 const MOMENT_GAP_MS = 6_500;
 
 /**
- * Ryntra's home (decision 70): the bundled snapshot paints the city at once, the live read replaces it, and every
+ * Ryntra's home: the bundled snapshot paints the city at once, the live read replaces it, and every
  * minute the difference between two reads becomes the city's moments. The visitor is in the city from the first
  * frame; sound starts only from a tap.
  */

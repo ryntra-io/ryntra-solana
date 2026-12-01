@@ -20,7 +20,7 @@ const BODY_MAX = ASSISTANT_VOICE_MAX_BASE64 + 1_024;
 const limiter = new FixedWindowLimiter({ limit: 6, windowMs: 60_000, maxKeys: 5_000 });
 
 /**
- * `POST /api/v1/assistant/voice` (contract 1.64.0, AI-08) — a recording the
+ * `POST /api/v1/assistant/voice` — a recording the
  * browser made, heard on the server where its own recognition is missing or
  * failed, at the price shown (`prices.voice` for each started 30 s, up to two
  * minutes). The answer is the words for the question field, never a question

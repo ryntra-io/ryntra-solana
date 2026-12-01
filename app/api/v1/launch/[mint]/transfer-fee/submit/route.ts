@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/{mint}/transfer-fee/submit` (contract 1.72.0, SOL-L10) — the step the wallet signed: the built
+ * `POST /api/v1/launch/{mint}/transfer-fee/submit` — the step the wallet signed: the built
  * bytes with only the wallet's own fee and guard instructions added; sent once, then its receipt kept with the
  * signature. `PENDING` — sent and not confirmed in time: read the signature, never send again.
  */

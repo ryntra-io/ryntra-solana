@@ -1,5 +1,5 @@
 /**
- * The Exchange's quotes, wired to the world — server only (B9).
+ * The Exchange's quotes, wired to the world — server only.
  *
  * Resolves the two sides the person named, builds the five sources with the
  * swap lane's own calls and Ryntra's receiving addresses, asks them at once

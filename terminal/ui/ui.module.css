@@ -295,7 +295,7 @@
   right: 0;
   top: calc(100% + 8px);
   z-index: 30;
-  width: min(300px, calc(100vw - 48px));
+  width: min(300px, calc(100vw / var(--scale) - 48px));
   padding: 14px 16px;
   font-size: var(--type-small);
   font-weight: 500;
@@ -1043,6 +1043,14 @@
   margin-inline: auto;
 }
 
+/* A cabinet — the person's own (Portfolio, Agents, Rewards; one system of widths, 29.11): wider than a form, in the
+   middle of the working area as a form is; its tables get room for their columns and the side column stands beside
+   them. Never the form's narrow strip with the screen empty around it. */
+.page[data-page='cabinet'] {
+  max-width: var(--page-wide);
+  margin-inline: auto;
+}
+
 .pageHead {
   display: flex;
   flex-wrap: wrap;
@@ -1117,6 +1125,11 @@
   grid-template-columns: minmax(0, var(--page-main));
 }
 
+/* A cabinet's body: the main column takes all the side column leaves; without a side column, the whole container. */
+.page[data-page='cabinet'] > .actionBody[data-side] {
+  grid-template-columns: minmax(0, 1fr) var(--page-side);
+}
+
 .actionMain,
 .actionSide {
   display: flex;
@@ -1128,7 +1141,7 @@
 /* The one action of the page reads as one family on every section: the panel's room, and the action's height and size
    (`--act-h`, `--act-size`: the action reads them, so a screen's own measure still wins). */
 @media (min-width: 768px) {
-  .page[data-page='action'] {
+  .page:is([data-page='action'], [data-page='cabinet']) {
     --act-h: 56px;
     --act-size: var(--type-action);
   }
@@ -1142,7 +1155,7 @@
    shorter than it, so the light fades out inside the page's own box and never ends on an edge. Nothing over or under the
    frame. */
 @media (min-width: 1440px) {
-  .page[data-page='action'] {
+  .page:is([data-page='action'], [data-page='cabinet']) {
     min-height: 640px;
     background:
       radial-gradient(closest-side at 34% 42%, color-mix(in srgb, var(--violet) 22%, transparent), color-mix(in srgb, var(--violet) 6%, transparent) 55%, transparent 90%) 0 0 / 100% 640px no-repeat,
@@ -1169,7 +1182,8 @@
   }
 
   .actionBody,
-  .page[data-page='action']:not([data-head='desk']) > .actionBody:not([data-side]) {
+  .page[data-page='action']:not([data-head='desk']) > .actionBody:not([data-side]),
+  .page[data-page='cabinet'] > .actionBody[data-side] {
     grid-template-columns: minmax(0, 1fr);
   }
 }

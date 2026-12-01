@@ -12,8 +12,8 @@
   padding: 0;
 }
 
-/* No wallet: the page takes the whole width — the side column of positions would stand empty (B17, and the audit's
-   «Реєстр зайвого» row for a pool's own page, SOL-C17). */
+/* No wallet: the page takes the whole width — the side column of positions would stand empty (and the audit's
+   «Реєстр зайвого» row for a pool's own page). */
 .catalogPage :global(.ryntra-page__columns):has([data-pools-guest]),
 .page :global(.ryntra-page__columns):has([data-pools-guest]) {
   grid-template-columns: minmax(0, 1fr);
@@ -24,7 +24,7 @@
   display: none;
 }
 
-/* The catalogue's heading is for a screen reader: the menu names the page, and the first thing seen is the row of choices (B17). */
+/* The catalogue's heading is for a screen reader: the menu names the page, and the first thing seen is the row of choices. */
 .catalogPage > :global(.ryntra-page__head) {
   position: absolute;
   width: 1px;
@@ -292,7 +292,7 @@
   white-space: nowrap;
 }
 
-/* The core's row of 40 px: the pair in one line (B17). */
+/* The core's row of 40 px: the pair in one line. */
 .table td {
   height: 40px;
 }
@@ -450,7 +450,7 @@
   display: block;
   max-width: 100%;
   border-radius: var(--ry-r-btn-sm);
-  /* The core skeleton's own bar colour: visible on a card in Graphite and in Porcelain alike (B15). */
+  /* The core skeleton's own bar colour: visible on a card in Graphite and in Porcelain alike. */
   background: var(--ryntra-border, var(--ry-elevated));
   animation: pools-bone 1.4s ease-in-out infinite;
 }
@@ -614,7 +614,7 @@
   margin: 0;
 }
 
-/* The bins' bars are the core's compact bars (CH-17); their box keeps the older chart's height. */
+/* The bins' bars are the core's compact bars; their box keeps the older chart's height. */
 .chart .binsPlot {
   --ryntra-mini-height: 140px;
   min-width: 0;
@@ -1044,7 +1044,7 @@
   }
 }
 
-/* SOL-2b: a position's result, its entry and the rebalance as two signed steps. */
+/* A position's result, its entry and the rebalance as two signed steps. */
 .positionFacts [data-tone="down"] dd {
   color: var(--ry-pnl-neg);
 }
@@ -1128,7 +1128,7 @@
   }
 }
 
-/* EXE-1: pool actions' honest state, who signs and who holds the bound — one quiet line above the catalogue. */
+/* Pool actions' honest state, who signs and who holds the bound — one quiet line above the catalogue. */
 .authority {
   display: flex;
   align-items: center;

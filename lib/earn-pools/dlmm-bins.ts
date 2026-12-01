@@ -11,6 +11,7 @@
 import { PublicKey } from "@solana/web3.js";
 
 import { gapPctOf, marketPriceOf, type EarnBin, type EarnBinLedger, type EarnBinsAnswer, type EarnBinsRent } from "./bins.ts";
+import { marketSeenOf } from "./first-deposit.ts";
 import { MARKET_DEADLINE_MS } from "./market-price.ts";
 
 export type BinsRead = Readonly<{ ok: true; value: EarnBinsAnswer }> | Readonly<{ ok: false; code: "NOT_A_POOL" | "UNAVAILABLE"; reason: string }>;
@@ -101,7 +102,7 @@ export async function readDlmmBinsAnswer(address: string, half: number, deps: Dl
       activeId: active,
       price: at.price,
       bins,
-      market: { price: marketPrice, gapPct: gapPctOf(at.price, marketPrice) },
+      market: { price: marketPrice, gapPct: gapPctOf(at.price, marketPrice), seen: marketSeenOf(usd[x.mint], usd[y.mint], true) },
       rent,
       at: new Date(now()).toISOString(),
     },

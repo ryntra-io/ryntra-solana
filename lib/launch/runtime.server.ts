@@ -189,7 +189,7 @@ export function launchHealthDeps(): HealthDeps | null {
 let PEOPLE: Readonly<{ at: number; cluster: string; value: Promise<boolean> }> | null = null;
 
 /**
- * Whether Ryntra's executor claims the budget and keeps the ladder on people's Micro markets here (SOL-L6): the
+ * Whether Ryntra's executor claims the budget and keeps the ladder on people's Micro markets here: the
  * operator's switch — never flipped, open on devnet and closed on mainnet; not read, closed.
  */
 export function launchPeopleServed(network: LaunchNetwork, store: GuardStore, now: number = Date.now()): Promise<boolean> {
@@ -244,7 +244,7 @@ export function launchPresetsView(network: LaunchNetwork, options: Readonly<{ in
         configsOfPreset(network.configs, id).length > 0 &&
         network.pairs[id] &&
         (LAUNCH_PRESETS[id].audience === "people" || options.internal === true) &&
-        /* «Правила на кривій» (SOL-L8): never listed before the operator opens the format after the audit of the rule program. */
+        /* «Правила на кривій»: never listed before the operator opens the format after the audit of the rule program. */
         (LAUNCH_PRESETS[id].curveRules !== true || (network.curveRules ?? null) !== null),
     ).map((id) => {
       const preset = LAUNCH_PRESETS[id];
@@ -263,18 +263,19 @@ export function launchPresetsView(network: LaunchNetwork, options: Readonly<{ in
         graduationQuote: preset.curve.graduationQuote ?? null,
         technicalValidation: preset.audience === "internal",
         lpLockedForeverPct: 100,
-        /* «Правила на кривій» (SOL-L8): such a token runs Ryntra's rules until the DEX, so «Без правил на переказах» is not said on it. */
+        /* «Правила на кривій»: such a token runs Ryntra's rules until the DEX, so «Без правил на переказах» is not said on it. */
         ...(preset.curveRules === true ? { curveRules: true as const } : {}),
         terms: termsView(termsOf(preset)),
       };
     }),
-    /* «Спільнота»'s community tokens and the formats of «Розширені параметри» (SOL-L5): each only where it is offered. */
+    /* «Спільнота»'s community tokens and the formats of «Розширені параметри»: each only where it is offered. */
     communities: network.communities.map((pair) => ({ config: pair.config, mint: pair.mint, symbol: pair.symbol, decimals: pair.decimals })),
     formats: {
       advanced: network.advanced ? { bounds: { ...network.advanced.bounds, supplies: [...network.advanced.bounds.supplies], snipers: [...network.advanced.bounds.snipers] } } : null,
       boost: boostOffered(network),
-      earlyAccess: earlyAccessOpenFor(network) ? earlyAccessOffered(network) : null,
-      /* «Правила на кривій» (SOL-L8): the verified set with its bounds and what is forbidden; null until the operator opens it. */
+      /* Named where this deployment writes launches (as Boost is): a preview of mainnet builds none, so it offers none. */
+      earlyAccess: earlyAccessOpenFor(network) && launchWritesHere(network) ? earlyAccessOffered(network) : null,
+      /* «Правила на кривій»: the verified set with its bounds and what is forbidden; null until the operator opens it. */
       curveRules: curveRulesView(curveRulesFormat(network.curveRules ?? null)),
     },
     locks: CREATOR_LOCK_IDS.map((id) => ({ id, cliffDays: CREATOR_LOCK_SCHEDULES[id].cliffDays, vestDays: CREATOR_LOCK_SCHEDULES[id].vestDays })),
@@ -307,7 +308,7 @@ const LIMITERS = {
   tradeSubmit: new FixedWindowLimiter({ limit: 120, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
   claimBuild: new FixedWindowLimiter({ limit: 60, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
   claimSubmit: new FixedWindowLimiter({ limit: 30, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
-  /* «Забрати все»'s Review (SOL-L12): it builds and simulates the claim, so as many as the builds and a few more. */
+  /* «Забрати все»'s Review: it builds and simulates the claim, so as many as the builds and a few more. */
   claimReview: new FixedWindowLimiter({ limit: 90, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
   cabinet: new FixedWindowLimiter({ limit: 240, windowMs: 60 * 60 * 1000, maxKeys: 5_000 }),
   /* A holder's position in the pool: its quote as the amount is typed, an entry or a permission built, one sent. */
@@ -376,7 +377,7 @@ export async function consumeSharedLaunchWrite(kind: keyof typeof LIMITERS, head
   }
 }
 
-/** Launch Boost's bounds where a campaign may be opened here (SOL-L5): mainnet only with the operator's, on its production deployment. */
+/** Launch Boost's bounds where a campaign may be opened here: mainnet only with the operator's, on its production deployment. */
 function boostOffered(network: LaunchNetwork): NonNullable<NonNullable<LaunchPresetsResponse["formats"]>["boost"]> | null {
   const bounds = boostBounds(network);
   return bounds ? { bounds: { ...bounds, currencies: [...bounds.currencies], routes: [...bounds.routes], maxBudgetRaw: { ...bounds.maxBudgetRaw } } } : null;
@@ -407,7 +408,7 @@ function termsView(terms: PresetTerms): NonNullable<LaunchPresetsResponse["prese
 
 /**
  * A refusal in the contract's codes for the client that asked: `LAUNCH_BUSY` (1.50.0) reaches only a client naming
- * contract 1.50.0 or later in `X-Ryntra-API-Version`, `LAUNCH_QUOTE_PAUSED` (1.73.0, SOL-L12) only one naming 1.73.0 or
+ * contract 1.50.0 or later in `X-Ryntra-API-Version`, `LAUNCH_QUOTE_PAUSED` only one naming 1.73.0 or
  * later; an older one — a client before it — gets `LAUNCH_PAUSED`, the code it already reads as «nothing was sent»,
  * never an unknown code it would take for a lost answer.
  */

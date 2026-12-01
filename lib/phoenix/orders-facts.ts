@@ -1,5 +1,5 @@
 /**
- * Phoenix's public answers as the orders read them (B6b): one market of `GET /v1/view/exchange/markets` with its latest
+ * Phoenix's public answers as the orders read them: one market of `GET /v1/view/exchange/markets` with its latest
  * stats, the wallet's position and resting orders on it from `GET /v1/trader/state/{wallet}`, and the fills of one
  * landed signature from `GET /v1/trader/{wallet}/trades-history`. Every field is checked rather than trusted, as
  * `market-data.ts` does for the page: a field that is missing or not a number is a fact not known, never a zero.
@@ -86,7 +86,7 @@ function capable(snapshot: Json, name: string): boolean {
 /**
  * The TP/SL a position carries as Phoenix's conditional orders: each one's index in the trader's own TP/SL account
  * (1 … 191) and the triggers it holds — the facts a cancel of one of them names. Phoenix's resting order rows carry no
- * index of their own, so this is the only place an index comes from (PERP-5). A take profit and a stop loss placed
+ * index of their own, so this is the only place an index comes from. A take profit and a stop loss placed
  * together share one index, and both are gathered under it: Phoenix's cancel takes the conditional order whole.
  */
 function conditionalsOf(position: Json): ConditionalFacts[] {

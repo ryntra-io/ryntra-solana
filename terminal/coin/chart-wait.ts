@@ -32,6 +32,6 @@ export const YOUNG_BARS = 40;
  */
 export function tooYoungFor(candles: readonly Readonly<{ time: number }>[], timeframe: Timeframe, nowMs: number): boolean {
   const first = candles[0]?.time;
-  if (timeframe === '1m' || first === undefined) return false;
+  if (timeframe === '1m' || first === undefined || nowMs <= 0) return false;
   return nowMs / 1000 - first < YOUNG_BARS * SECONDS[timeframe];
 }

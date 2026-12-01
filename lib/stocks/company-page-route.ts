@@ -1,5 +1,5 @@
 /**
- * Which page a company's address opens (UX-503) — pure, so the page, the
+ * Which page a company's address opens — pure, so the page, the
  * token's address and the tests read one rule.
  *
  * A token whose issuer opened a swap window keeps a page with the deadline

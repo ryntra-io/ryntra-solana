@@ -2,7 +2,7 @@ import { publicCacheHeaders, rateLimitHeaders, type RateLimitDecision } from "@/
 import type { PhoenixRead } from "@/lib/phoenix/read.server";
 
 /**
- * The answers of «Ф'ючерси»'s reads (B7): a public read cached at the edge for its own few seconds, so everyone looking
+ * The answers of «Ф'ючерси»'s reads: a public read cached at the edge for its own few seconds, so everyone looking
  * at the same market costs Phoenix one read; a failure says whose it is — Phoenix's limit (429) or Phoenix being down
  * (503) — and is never cached.
  */

@@ -9,7 +9,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
  */
 const WORDS = {
   /* The assistant is Ryntra wherever a person reads, labelled as an AI where it speaks. */
-  /* AI-06b: the page is named as its row in the menu — the assistant Ryntra; «AI» is said by the «?» beside it. */
+  /* The page is named as its row in the menu — the assistant Ryntra; «AI» is said by the «?» beside it. */
   title: ["Ryntra assistant", "Помічник Ryntra"],
   who: ["Ryntra", "Ryntra"],
   lead: ["Ryntra is an AI: it researches and prepares; you decide and sign.", "Ryntra — ШІ: досліджує й готує, а рішення й підпис — твої."],
@@ -77,7 +77,7 @@ const WORDS = {
   you: ["You", "Ти"],
   newConversation: ["New conversation", "Нова розмова"],
   observed: ["observed", "спостережено"],
-  /* AI-02 — dates, the list of conversations, the guest. */
+  /* Dates, the list of conversations, the guest. */
   today: ["Today", "Сьогодні"],
   yesterday: ["Yesterday", "Вчора"],
   conversations: ["Conversations", "Розмови"],
@@ -95,7 +95,7 @@ const WORDS = {
   guestNote: ["As a guest, Ryntra reads market data only.", "Для гостя Ryntra читає лише ринкові дані."],
   guestSpent: ["Today's guest answers by the model are used up; answers are composed from the data.", "Відповіді моделі для гостя на сьогодні вичерпано; відповіді складаються з даних."],
   guestBudgetLine: ["guest answers by the model today", "відповідей моделі для гостя сьогодні"],
-  /* AI-09 — the news and «What moved the price?». */
+  /* The news and «What moved the price?». */
   cardNews: ["News", "Новини"],
   cardNewsMarket: ["Market news", "Новини ринку"],
   newsDay: ["in 24 h", "за 24 год"],
@@ -112,7 +112,7 @@ const WORDS = {
   markUnknown: ["Unknown", "Невідомо"],
   marksLegend: ["Fact — a figure a source states. Unverified — what a publication reports. Inference — Ryntra's reading. Unknown — what no source says.", "Факт — цифра від джерела. Неперевірено — те, що пише видання. Висновок — прочитання Ryntra. Невідомо — те, чого не каже жодне джерело."],
   marksWhat: ["What the marks mean", "Що означають позначки"],
-  /* AI-10: «Ранковий огляд». */
+  /* «Ранковий огляд». */
   brief: ["Morning brief", "Ранковий огляд"],
   briefDaily: ["daily at", "щодня о"],
   briefOff: ["off", "вимкнено"],
@@ -136,14 +136,14 @@ const WORDS = {
   briefSaving: ["Saving…", "Зберігаємо…"],
   briefFailed: ["The brief's settings could not be saved right now.", "Налаштування огляду зараз не зберегти."],
   briefLoadFailed: ["The brief could not be read right now.", "Огляд зараз не прочитати."],
-  /* AI-04: credits — what a question with the model costs, said before it is asked. */
+  /* Credits — what a question with the model costs, said before it is asked. */
   credits: ["Credits", "Кредити"],
   creditsFreeLeft: ["free today", "безкоштовно сьогодні"],
   creditsOf: ["of", "з"],
   creditsBalance: ["balance", "баланс"],
   creditsQuestion: ["A question with the model", "Питання з моделлю"],
   /* {n} placeholders are filled by the price line. */
-  /* AI-06b: the free ones in questions, as the balance at the top counts them — never «20 of 20» beside «10 questions». */
+  /* The free ones in questions, as the balance at the top counts them — never «20 of 20» beside «10 questions». */
   creditsFreeNow: ["free · {freeQ} left free today", "безкоштовно · сьогодні ще {freeQ}"],
   creditsFromBalance: ["{price} {unit} from the balance ({balance}); today's free ones are spent", "{price} {unit} з балансу ({balance}); безкоштовні на сьогодні скінчились"],
   creditsPartly: ["{price} {unit}: {free} free, {rest} from the balance ({balance})", "{price} {unit}: {free} безкоштовно, {rest} з балансу ({balance})"],
@@ -153,7 +153,7 @@ const WORDS = {
   creditMany: ["credits", "кредитів"],
   creditsSpent: ["Today's free credits are spent and the balance is short: answers come from the data Ryntra read.", "Безкоштовні на сьогодні скінчились, балансу бракує: відповіді — з прочитаних даних."],
   creditsLimit: ["The day's limit of credits is reached: until tomorrow answers come from the data Ryntra read.", "Денний ліміт кредитів досягнуто: до завтра відповіді — з прочитаних даних."],
-  /* AI-06b: in questions, as the balance at the top counts them; the number is the server's. */
+  /* In questions, as the balance at the top counts them; the number is the server's. */
   creditsWhat: ["Credits pay for the model's answers: {n} {q} free every day, then the balance.", "Кредити платять за відповіді моделі: щодня {n} {q} безкоштовно, далі — баланс."],
   creditsWhat2: ["An answer from the data Ryntra read is always free; credits are never a token and are not paid out.", "Відповідь із прочитаних даних — завжди безкоштовна; кредити — не токен і не виводяться."],
   creditsWelcome: ["Get the welcome credits", "Отримати вітальні кредити"],
@@ -183,7 +183,7 @@ const WORDS = {
   entryMergeIn: ["From the wallet", "З гаманця"],
   entrySecondWelcome: ["A second welcome — not carried to the account", "Другі вітальні — на акаунт не переносяться"],
   creditsWelcomeLater: ["The welcome credits cannot be given right now — try again in a minute.", "Вітальні зараз не видати — спробуй за хвилину."],
-  /* AI-06a: the side panel the header opens on every page, and «Пояснити рух» on a token's page and its chart. */
+  /* The side panel the header opens on every page, and «Пояснити рух» on a token's page and its chart. */
   panelLabel: ["Ryntra assistant", "Помічник Ryntra"],
   panelOpenFull: ["Full page", "На всю сторінку"],
   panelClose: ["Close", "Закрити"],
@@ -191,7 +191,7 @@ const WORDS = {
   explainMove: ["Explain the move", "Пояснити рух"],
   explainAsk: ["What moved {symbol}'s price?", "Що зрушило ціну {symbol}?"],
   explainAskThis: ["What moved this token's price?", "Що зрушило ціну цього токена?"],
-  /* AI-12: buying credits for USDC — an order paid on the payment page, credited once from the chain. */
+  /* Buying credits for USDC — an order paid on the payment page, credited once from the chain. */
   entryPurchase: ["Bought", "Куплено"],
   buyTitle: ["Buy credits", "Купити кредити"],
   buyClosed: ["Buying credits for USDC is not open here yet.", "Купівля кредитів за USDC тут ще не відкрита."],
@@ -220,9 +220,9 @@ const WORDS = {
   statusChecking: ["checking", "перевіряємо"],
   statusExpired: ["time is up", "час минув"],
   statusAwaiting: ["waiting", "чекає оплати"],
-  /* AI-06b: the page's tabs, the balance at the top, a new conversation. */
+  /* The page's tabs, the balance at the top, a new conversation. */
   tabChat: ["Chat", "Розмова"],
-  /* AI-06: the tabs of the panel and the page — Розмова · Стежу · Доручення · Плани · Огляди · Кредити (AI-20: «Доручення» its own). */
+  /* The tabs of the panel and the page — Розмова · Стежу · Доручення · Плани · Огляди · Кредити. */
   tabBrief: ["Briefs", "Огляди"],
   tabCredits: ["Credits", "Кредити"],
   topUp: ["Add funds", "Поповнити"],
@@ -240,9 +240,9 @@ const WORDS = {
   emptyTitle: ["What would you like to know?", "Що хочеш дізнатись?"],
   emptyLine: ["About a token, the market or your wallet — in your own words.", "Про токен, ринок чи свій гаманець — своїми словами."],
   emptyLineGuest: ["About a token or the market — in your own words.", "Про токен чи ринок — своїми словами."],
-  /* AI-05: «Стежу» — a token watch: the person's own threshold, judged without a model. */
+  /* «Стежу» — a token watch: the person's own threshold, judged without a model. */
   tabWatch: ["Watching", "Стежу"],
-  /* AI-20: «Доручення» — a tab of its own, beside «Стежу», not a block under the watches. */
+  /* «Доручення» — a tab of its own, beside «Стежу», not a block under the watches. */
   tabTasks: ["Tasks", "Доручення"],
   watchLead: ["Ryntra writes when your threshold on a token is crossed. Three watches are free.", "Ryntra напише, коли спрацює твій поріг на токені. Три стеження — безкоштовно."],
   watchNew: ["Watch a token", "Стежити за токеном"],
@@ -310,7 +310,7 @@ const WORDS = {
   watchNoPrice: ["The price is not read right now — set the level in «In detail».", "Ціну зараз не прочитано — задай рівень у «Детально»."],
   watchUnpriced: ["Jupiter does not price this token, so a price level cannot be watched — watch a move in %.", "Jupiter не дає ціни цього токена, тож рівень ціни не стежимо — стеж за рухом у %."],
   watchDuplicate: ["You already watch this token by this rule.", "Ти вже стежиш за цим токеном за цим правилом."],
-  /* AI-06c: a talk's questions to start with, and the microphone — voice is input only, nothing is sent without «Ask». */
+  /* A talk's questions to start with, and the microphone — voice is input only, nothing is sent without «Ask». */
   talkAsks: ["Questions to start with", "З чого почати"],
   voiceInput: ["Voice input", "Голосове введення"],
   voiceListening: ["Listening… say your question.", "Слухаю… скажи питання."],
@@ -319,7 +319,7 @@ const WORDS = {
   voiceDenied: ["The browser has no access to the microphone — allow it in the site's settings.", "Браузер не має доступу до мікрофона — дозволь доступ до мікрофона в налаштуваннях сайту."],
   voiceSilence: ["I heard nothing — try again a little closer to the microphone.", "Нічого не почула — спробуй ще, ближче до мікрофона."],
   voiceFailed: ["Voice recognition isn't available right now — type the question.", "Розпізнавання голосу зараз недоступне — напиши питання."],
-  /* AI-08: the paid fallback — a recording Ryntra's server hears, at the price on its button; the words go into the field. */
+  /* The paid fallback — a recording Ryntra's server hears, at the price on its button; the words go into the field. */
   voiceLangUk: ["Voice: Ukrainian", "Мова голосу: українська"],
   voiceLangEn: ["Voice: English", "Мова голосу: англійська"],
   voiceLangSwitchToEn: ["Voice: Ukrainian — switch to English", "Мова голосу: українська — перемкнути на англійську"],
@@ -344,15 +344,15 @@ const WORDS = {
   voiceNoCredits: ["Not enough credits to recognise it — add credits in «Credits», or type the question.", "Бракує кредитів на розпізнавання — поповни у «Кредитах» або напиши питання."],
   voicePriceChanged: ["The price has changed — check it on the button and press again.", "Ціна змінилась — перевір її на кнопці й натисни ще раз."],
   voiceServerFailed: ["The server didn't answer — press «Recognise» again: one recording is never charged twice.", "Сервер не відповів — натисни «Розпізнати» ще раз: за один запис двічі не списуємо."],
-  /* AI-06: «Стежити» and «План» beside «Пояснити рух» on a token's page and over its chart. */
+  /* «Стежити» and «План» beside «Пояснити рух» on a token's page and over its chart. */
   actWatch: ["Watch", "Стежити"],
   actPlan: ["Plan", "План"],
   actsLabel: ["Ryntra about {symbol}", "Ryntra про {symbol}"],
   actsLabelThis: ["Ryntra about this token", "Ryntra про цей токен"],
-  /* AI-06: «Плани» — the wallet's plans, a new one in the builder; Ryntra drafts one only when asked. */
+  /* «Плани» — the wallet's plans, a new one in the builder; Ryntra drafts one only when asked. */
   tabPlans: ["Plans", "Плани"],
   plansLead: ["A plan is your entry, the price where it stops holding and your limit on loss. Your plans live in Bots, and the decision is yours.", "План — твій вхід, ціна, де він перестає діяти, і межа збитку. Твої плани живуть у «Ботах», рішення — твоє."],
-  /* AI-20: the one row to «Боти», where the plans live — no second list here. */
+  /* The one row to «Боти», where the plans live — no second list here. */
   plansHome: ["My plans in Bots", "Мої плани в «Ботах»"],
   plansCount: ["Plans: {n}", "Планів: {n}"],
   plansCountOn: ["on {symbol}: {n}", "на {symbol}: {n}"],
@@ -362,7 +362,7 @@ const WORDS = {
   plansAsk: ["Ask Ryntra to draft it", "Попросити Ryntra скласти"],
   plansAskText: ["Prepare a {symbol} plan", "Підготуй план на {symbol}"],
   plansFailed: ["The plans could not be read right now.", "Плани зараз не прочитати."],
-  /* AI-06: what Ryntra sees — said beside the field, so nobody wonders what it reads. */
+  /* What Ryntra sees — said beside the field, so nobody wonders what it reads. */
   seesLabel: ["What Ryntra sees", "Що бачить Ryntra"],
   seesPage: ["This page: {what}.", "Ця сторінка: {what}."],
   seesNoPage: ["No token or plan of this page — ask about any.", "Жодного токена чи плану зі сторінки — питай про будь-який."],
@@ -373,7 +373,7 @@ const WORDS = {
   seesYou: ["Your answers: {what}.", "Твої відповіді: {what}."],
   seesChange: ["Change", "Змінити"],
   seesSkipped: ["skipped", "пропущено"],
-  /* AI-06: «Знайомство» — five questions in a minute, once; they shape only how Ryntra words an answer. */
+  /* «Знайомство» — five questions in a minute, once; they shape only how Ryntra words an answer. */
   obTitle: ["Five questions, one minute", "П'ять питань — за хвилину"],
   obLead: ["So Ryntra speaks your language. You can skip and change it later.", "Щоб Ryntra говорила твоєю мовою. Можна пропустити й змінити потім."],
   obStep: ["{n} of 5", "{n} з 5"],
@@ -408,10 +408,10 @@ const WORDS = {
   obSummaryExp: ["just starting|some experience|plenty of experience", "лише починаю|трохи досвіду|багато досвіду"],
   obSummaryHorizon: ["hours|days|weeks", "години|дні|тижні"],
   obSummaryRisk: ["{n} % a trade", "{n} % на угоду"],
-  /* AI-06: a guest pressed «Стежити» or «План» — what the wallet is for, said where they pressed. */
+  /* A guest pressed «Стежити» or «План» — what the wallet is for, said where they pressed. */
   guestWatchLead: ["To watch {symbol}, connect a wallet and confirm it with one signature — it moves nothing.", "Щоб стежити за {symbol}, підключи гаманець і підтверди його одним підписом — він нічого не переказує."],
   guestPlanLead: ["Plans are your own: connect a wallet and confirm it with one signature — it moves nothing.", "Плани — твої: підключи гаманець і підтверди його одним підписом — він нічого не переказує."],
-  /* AI-18: what Ryntra knows about the person. */
+  /* What Ryntra knows about the person. */
   seesKnows: ["What Ryntra knows about you —", "Що Ryntra знає про тебе —"],
   seesKnowsOpen: ["open", "відкрити"],
   memTitle: ["What Ryntra knows about you", "Що Ryntra знає про тебе"],
@@ -446,7 +446,7 @@ const WORDS = {
   aboutAskTitle: ["Tell me about yourself", "Розкажи про себе"],
   aboutAskLead: ["In your own words: what you trade, for how long, what you want to learn. I'll keep it in mind.", "Своїми словами: чим торгуєш, як довго тримаєш, що хочеш зрозуміти. Я це враховуватиму."],
   aboutAskLater: ["Later", "Пізніше"],
-  /* AI-19: «Доручення» and push on a computer. */
+  /* «Доручення» and push on a computer. */
   tasksTitle: ["Tasks", "Доручення"],
   tasksLead: ["Ryntra asks itself on a schedule and writes to you — also while your computer is off.", "Ryntra сама питатиме за розкладом і напише тобі — навіть коли комп'ютер вимкнений."],
   tasksNone: ["No tasks yet. E.g. «SOL news every hour».", "Доручень ще немає. Напр. «Новини SOL щогодини»."],

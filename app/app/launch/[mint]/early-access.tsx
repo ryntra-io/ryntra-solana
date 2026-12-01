@@ -24,7 +24,7 @@ import { launchWords, type LaunchWordKey } from "../launch-words";
 import styles from "../launch.module.css";
 
 /**
- * A token launched with early access (SOL-L5) on its own page: the rules a depositor reads first, where the vault
+ * A token launched with early access on its own page: the rules a depositor reads first, where the vault
  * stands — deposited against the limit, the phase —, the pool and the vault on the chain, and the wallet's own part:
  * a deposit while deposits are open, then its tokens to claim and its unspent USDC to take back. Every figure from the
  * chain, read again after each action; one not read is said so.

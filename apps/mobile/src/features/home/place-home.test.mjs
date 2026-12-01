@@ -95,7 +95,7 @@ test('an empty wallet’s Home offers «Поповнити» beside its one line
   assert.match(HOME, /<TopUpSheet\s+visible=\{toppingUp\}/)
 })
 
-test('the holdings’ change is the venue’s 24 hours: «за добу» on Home and in Portfolio, never «за день» or «сьогодні» (ST-5)', () => {
+test('the holdings’ change is the venue’s 24 hours: «за добу» on Home and in Portfolio, never «за день» or «сьогодні»', () => {
   assert.match(HOME, /\$\{portfolioWords\.overDay\}/)
   assert.doesNotMatch(HOME, /copy\.today/)
   // Since C4f the wallet's own move says so under a value that holds Phoenix's collateral: «гаманця за добу».

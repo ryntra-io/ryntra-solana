@@ -21,7 +21,7 @@ import { holdPlaces, onPlacesFree, placesHeld } from './place-hold.ts'
 
 const TABS = fileURLToPath(new URL('../../app/(tabs)/', import.meta.url))
 
-test('«Місто» first, then Menu 3’s five, the core’s own (decision 55): Головна · Торгівля · Гроші · Портфель · Меню', () => {
+test('«Місто» first, then Menu 3’s five, the core’s own: Головна · Торгівля · Гроші · Портфель · Меню', () => {
   assert.deepEqual(
     SHELL.map((entry) => TAB_TITLES.uk[entry.tab]),
     ['Місто', 'Головна', 'Торгівля', 'Гроші', 'Портфель', 'Меню'],
@@ -107,7 +107,7 @@ test('a place opens from where the person stands — never a second bar over the
   const binder = readFileSync(new URL('../notifications/notifications-binder.tsx', import.meta.url), 'utf8')
   assert.match(binder, /if \(mapped\.path\.startsWith\('\/\(tabs\)'\)\) openPlace\(mapped\.path\)/)
   // A note, a push, the assistant and the rules' doors open the places this way — never a replace or navigate into the
-  // bar. (Bots and its rules no longer open a place: their token pick is a sheet over Bots, ST-5; they never replace
+  // bar. (Bots and its rules no longer open a place: their token pick is a sheet over Bots; they never replace
   // into the bar.)
   for (const path of [
     '../../screens/monitoring/open.tsx',

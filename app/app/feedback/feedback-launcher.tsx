@@ -47,7 +47,7 @@ type SendState =
   | { status: "failed"; reason: string };
 
 /**
- * «Відгук»: one small dialog the frame holds open — the wallet's panel opens it (Menu 3, NAV-1: nothing stands above
+ * «Відгук»: one small dialog the frame holds open — the wallet's panel opens it (Menu 3, nothing stands above
  * the page, so it has no button of its own).
  */
 export function FeedbackLauncher({ open, onClose }: { open: boolean; onClose: () => void }) {

@@ -4,7 +4,7 @@
  * The order the owner's review set is deliberate — Ryntra sells before it buys,
  * because a hub whose first act is to spend has learned nothing about what a
  * paid call costs. So there is exactly one sellable service here, the deep
- * token report of AGH-1, and everything the review calls *material risk truth*
+ * token report, and everything the review calls *material risk truth*
  * is free and stays free.
  *
  * ## The free list is enforced, not promised
@@ -28,10 +28,7 @@
  *
  * ## Why nothing can be bought today
  *
- * Two things are missing and both are named by the code rather than by a
- * document: the deliverable itself is AGH-1 and is not built, and the seller's
- * network, recipient, price and facilitator are the owner's to set after this
- * merges. `sellerReadiness` returns both as a list, the route answers with it,
+ * `sellerReadiness` returns both as a list, the route answers with it,
  * and a quote is never issued for something that cannot be served — taking a
  * payment for an answer that does not exist is the `PAID_BUT_UNSERVED` case,
  * not an edge case.

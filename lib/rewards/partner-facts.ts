@@ -22,7 +22,7 @@ import { PAYOUTS_FIRST_WEEK, SHARED_PRODUCTS } from "../partner-payouts/week.ts"
  *
  * ## Two sources, never a figure typed here
  *
- * - **The programme** — the operator's terms, decision 93 (31.10.2026): 40 % of Ryntra's fee for each brought person's
+ * - **The programme**: 40 % of Ryntra's fee for each brought person's
  *   first 90 days, then 30 %, for good; 10 % off the fee for the person brought; $5 at least, USDC, weekly; one
  *   level. They live in one place, `city/lib/partners/terms.ts` (`PARTNER_TERMS`), which the partner page, its PDFs
  *   and the city's «Partners» window read too; this reads the same object, so the four can never disagree.
@@ -39,9 +39,8 @@ import { PAYOUTS_FIRST_WEEK, SHARED_PRODUCTS } from "../partner-payouts/week.ts"
  * ## The reconciliation
  *
  * The traders' rewards engine (cashback, ranks, «First $10 back») writes an inviter's share of its own under its
- * rules. It is not the programme, and it counts nothing until rewards start (`rewards.countingFrom`). Until a rules
- * version carries decision 93 into it, the two
- * differ, and the answer says where, term by term (`gaps`). Nothing is papered over.
+ * rules. It is not the programme, and it counts nothing until rewards start (`rewards.countingFrom`).
+ * Nothing is papered over.
  */
 
 /** `OPEN` — the weekly partner payouts run here; `COUNTED` — shares are counted and kept, not paid yet. */
@@ -53,7 +52,6 @@ export type ProductStatus = "live" | "pending" | "none";
 export const PARTNER_PRODUCTS = ["swap", "launch", "perps", "predictions", "pools", "agents"] as const;
 export type PartnerProduct = (typeof PARTNER_PRODUCTS)[number];
 
-/** The terms of decision 93, in the order `terms.ts` prints them, that the engine either counts or does not. */
 export const PARTNER_TERM_KEYS = ["firstShare", "afterShare", "attribution", "refereeDiscount", "levels", "minimumPayout", "payoutAsset", "cadence"] as const;
 export type PartnerTermKey = (typeof PARTNER_TERM_KEYS)[number];
 
@@ -107,13 +105,12 @@ export type EngineCounts = Readonly<{
 export type PartnerFacts = Readonly<{
   schema: 3;
   asOf: string;
-  /** The operator's programme (decision 93); null while `terms.ts` has a term without a value. */
+  /** The operator's programme; null while `terms.ts` has a term without a value. */
   programme: PartnerProgramme | null;
   /** What the accrual writes today. */
   engine: EngineCounts;
   /** Where the engine does not count the programme yet; `matches` only when there is no gap. */
   reconciliation: Readonly<{ matches: boolean; gaps: readonly PartnerTermGap[] }>;
-  /** The weekly partner payouts of decision 93. */
   payouts: Readonly<{
     paidAs: PaidAsStatus;
     /** The first week counted, `YYYY-MM-DD` (its Monday, UTC). */

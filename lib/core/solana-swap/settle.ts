@@ -40,7 +40,7 @@ import type { SwapRefusal, SwapSettleStop } from "./refusal.ts";
 
 /**
  * How long this deployment's own broadcast is read — and its same bytes sent
- * again (SOL-S1, `landing.ts`) — until an operator sees it.
+ * again (`landing.ts`) — until an operator sees it.
  *
  * The bytes' blockhash dies inside this (~30 s from the build, part of it
  * spent before the wallet answered), and the route itself may run for 60
@@ -66,7 +66,7 @@ type SettleOutcome = Readonly<{
   /** Null on the adopted lane: this deployment broadcast, not the venue. */
   report: JupiterExecuteResult | null;
   broadcastFailure: string | null;
-  /** Our own send was answered with an RPC refusal (preflight): sending the same bytes again cannot help (SOL-S1). */
+  /** Our own send was answered with an RPC refusal (preflight): sending the same bytes again cannot help. */
   broadcastRejected?: boolean;
 }>;
 
@@ -254,7 +254,7 @@ const chainStatus: PipelineStep<SwapSettleContext, SwapSettleStop> = {
      * button for an ordinary success. This is the same wait, against the
      * independent operator rather than the one that took the bytes.
      *
-     * SOL-S1: read every 0.5 s rather than 1.5 s, and on our own broadcast send
+     * Read every 0.5 s rather than 1.5 s, and on our own broadcast send
      * the same signed bytes again every 2 s until they are seen — also when the
      * first send did not answer, because the bytes may simply not have arrived;
      * not when the RPC refused them (preflight), which a same send repeats.
@@ -635,15 +635,15 @@ const rewardsAndPoints: PipelineStep<SwapSettleContext, SwapSettleStop> = {
       trader: bundle.taker,
       settledAt: observed.observation.observedAt,
       now: at,
-      price: swapFeePrice(quote, facts.fees.serviceFee),
+      price: swapFeePrice(quote, facts.fees.serviceFee) ?? undefined,
     });
-    /* Jupiter's own valuation of the input it took is the dollar figure for a
+    /* The venue's own valuation of the input it took is the dollar figure for a
        non-stablecoin input; it is the provider's measurement of this exact
        amount, never a quote of a different one. */
     if (context.swapRow?.ok) {
       await recordOperationPoints(store, {
         action: context.swapRow.action,
-        statedUsd: quote.inUsdValue ? { value: quote.inUsdValue, sourceRef: "jupiter:order:inUsdValue" } : null,
+        statedUsd: quote.inUsdValue ? { value: quote.inUsdValue, sourceRef: `${quote.provider}:order:inUsdValue` } : null,
         settledAt: observed.observation.observedAt,
         now: at,
       });

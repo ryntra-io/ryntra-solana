@@ -37,9 +37,9 @@ export type MonitorRecord = Readonly<{
 export type MonitorSubject = Readonly<{ kind: MonitorSubjectKind; id: string }>;
 
 /** A note's subject: a monitor's record, or (1.12.0) the autoinvest rule whose reminder the note is — a rule is not a monitor — or (1.13.0) the month's autoinvest budget, spent — or (1.15.0) an issuer's event about a token the wallet holds, `id` its mint: a window to swap it before the issuer's cut-off — or (1.42.0) a spot limit order Ryntra recorded, `id` its order account: «Ордер виконано» and «Квитанція готова» (`lib/solana/limits/notes.server.ts`). */
-/* 1.46.0 (AI-10): or «Ранковий огляд» of a day, `id` the person's day (`2026-10-18`) — the assistant line's note, no monitor. */
-/* 1.57.0 (AI-05): or a token watch that rang, `id` the watch (`wch_…`) — the assistant line's note, no monitor. */
-/* 1.63.0 (SOL-R4): or a trade of a wallet the person follows, `id` the wallet's address — «Стеження за гаманцями», no monitor. */
+/* 1.46.0: or «Ранковий огляд» of a day, `id` the person's day (`2026-10-18`) — the assistant line's note, no monitor. */
+/* 1.57.0: or a token watch that rang, `id` the watch (`wch_…`) — the assistant line's note, no monitor. */
+/* 1.63.0: or a trade of a wallet the person follows, `id` the wallet's address — «Стеження за гаманцями», no monitor. */
 export type InboxSubjectKind = MonitorSubjectKind | "autoinvest-rule" | "autoinvest-budget" | "issuer-event" | "limit-order" | "assistant-brief" | "launch-creator" | "token-watch" | "assistant-task" | "wallet-watch";
 export type InboxSubject = Readonly<{ kind: InboxSubjectKind; id: string }>;
 
@@ -219,28 +219,28 @@ export function isLimitOrderNote(row: InboxRecord): boolean {
   return row.subject?.kind === "limit-order";
 }
 
-/** Whether a note is «Ранковий огляд» (1.46.0, AI-10): the assistant's morning brief of a day. */
+/** Whether a note is «Ранковий огляд»: the assistant's morning brief of a day. */
 export function isAssistantBriefNote(row: InboxRecord): boolean {
   return row.subject?.kind === "assistant-brief";
 }
 
 /** The notes about plans' monitors: what plan memory and the agent's note reads are about; autoinvest's notes, the issuer's events, a position's warnings, a limit order's notes and the morning brief are none of them. */
-/** A creator's note (1.49.0, SOL-L2): a launch's news, not a plan's. */
+/** A creator's note: a launch's news, not a plan's. */
 export function isLaunchCreatorNote(row: InboxRecord): boolean {
   return row.subject?.kind === "launch-creator";
 }
 
-/** Whether a note is a token watch's (1.57.0, AI-05): a threshold the person set on a token, crossed. */
+/** Whether a note is a token watch's: a threshold the person set on a token, crossed. */
 export function isTokenWatchNote(row: InboxRecord): boolean {
   return row.subject?.kind === "token-watch";
 }
 
-/** Whether a note is a «Доручення»'s (1.59.0, AI-19): the assistant's answer to a question asked on a schedule. */
+/** Whether a note is a «Доручення»'s: the assistant's answer to a question asked on a schedule. */
 export function isAssistantTaskNote(row: InboxRecord): boolean {
   return row.subject?.kind === "assistant-task";
 }
 
-/** Whether a note is a followed wallet's trade (1.63.0, SOL-R4): what the wallet did, read from the chain. */
+/** Whether a note is a followed wallet's trade: what the wallet did, read from the chain. */
 export function isWalletWatchNote(row: InboxRecord): boolean {
   return row.subject?.kind === "wallet-watch";
 }

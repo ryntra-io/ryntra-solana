@@ -11,7 +11,7 @@ import { truthWords } from "./truth-words.ts";
 import styles from "./execution-truth.module.css";
 
 /**
- * «Правда виконання» (SOL-X1) on a receipt: what arrived, against the same route without Ryntra's fee, and every fee
+ * «Правда виконання» on a receipt: what arrived, against the same route without Ryntra's fee, and every fee
  * of the trade beside its actual cashback. Read off the signed receipt itself, so the swap card after a swap, the
  * receipts page and History say the same thing. A receipt that is not a swap or a launch trade, or whose facts are not
  * whole, draws nothing — the receipt stays as it was.

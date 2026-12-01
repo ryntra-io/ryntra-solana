@@ -5,7 +5,7 @@
  * turn the agent on with a budget (`review`), stop it and take the rest back (`stop`), and what stands now (`status`).
  * This server holds no key and signs nothing; the agent's own key and its trading are the engine's (`./run.server.ts`).
  *
- * The switch goes by the release protocol, as the ladder's does (decision 92): devnet → a release with a point to roll
+ * The switch goes by the release protocol, as the ladder's does: devnet → a release with a point to roll
  * back to → the operator tries it himself. Mainnet is this change of code, merged after the
  * audit of Squads' policy layer; before it, no value of the switch opened mainnet.
  * - `RYNTRA_AGENT_MANDATE` — `devnet` or `mainnet` opens the routes; anything else closes them (they answer 404).
@@ -30,13 +30,13 @@ import { readShelfCoin, stocksOf, type StockShelf } from "./stocks.server.ts";
 import { EXTENSION, TOKEN_2022_PROGRAM_ID, USDC_MINTS, isTokenProgram, mintExtensions, pausedNow, readCoin, type Coin } from "./token-2022.ts";
 import { agentNetworkOf, budgetFund, budgetRefusal, type AgentBudget } from "./budget.ts";
 import { heldIn } from "./result.ts";
-import { heldAccountOf, heldDailyMax, proceedsAccountOf } from "./terms.ts";
+import { HELD_SALE_WHOLE, heldAccountOf, proceedsAccountOf } from "./terms.ts";
 import { NO_TIDY, tidyIsEmpty, withTidy, type Tidy } from "./tidy.ts";
 import { names, selfShareOf, sharedAccountAtStop, vaultNeighbours, type BooksOf, type Neighbours } from "./shared-vault.server.ts";
 import { getGuardRuntime } from "../guard/runtime.ts";
 import type { GuardStore } from "../guard/store.ts";
 import { storeScreen, type CoinOrigin } from "./ryntra-coins.server.ts";
-import { mandateOf, readEntry, rememberHeldDaily } from "./book.server.ts";
+import { mandateOf, readEntry, rememberFund, rememberHeldDaily } from "./book.server.ts";
 import { termsRefusal } from "./terms.ts";
 
 export const MANDATE_ENV = "RYNTRA_AGENT_MANDATE";
@@ -132,7 +132,7 @@ export type MandateRecord = Readonly<{
   expiresAt: string;
   /**
    * The sale's own policy, the coin the agent keeps in the vault (its token program when not Token's), and the
-   * most of it the sale's policy lets out in a day, base units (`./terms.ts` `heldDailyMax`).
+   * most of it the sale's policy lets out in a day, base units (`./terms.ts` `heldDailyMax`; `HELD_SALE_WHOLE` from now on).
    */
   salePolicy?: string;
   held?: string;
@@ -204,21 +204,6 @@ type BuyDependencies = Readonly<{ sides?: (mint: string) => Promise<SideFacts | 
 export type DayCoins = (coin: PublicKey, lamports: bigint) => Promise<bigint>;
 
 /**
- * The gate's venue asked for that quote, loaded on use: Jupiter's on mainnet (SOL in, the coin out), the devnet pool's —
- * whose side sold is the other token, SOL, when the coin is named as the one bought.
- */
-const venueDayCoins =
-  (gate: Extract<MandateGate, { open: true }>, connection: Connection): DayCoins =>
-  async (coin, lamports) => {
-    if (gate.network === "mainnet") {
-      const [{ jupiterWorth }, { resolveJupiterSwapEndpoint }] = await Promise.all([import("./jupiter.server.ts"), import("../solana/quotes.ts")]);
-      return jupiterWorth({ coin: NATIVE_MINT, budgetMint: coin, amount: lamports }, resolveJupiterSwapEndpoint());
-    }
-    const { dlmmWorth } = await import("./dlmm.server.ts");
-    return dlmmWorth(connection, { pool: gate.pool, budgetMint: coin, amount: lamports });
-  };
-
-/**
  * The coin as the agent will buy it for a budget, or why it will not — asked before she signs anything, by the very
  * reading every buy goes by (`./jupiter.server.ts` `jupiterVenue`, `./agent-service.server.ts` `dlmmVenue`): the mint read
  * from the chain, a coin of the token programs with every feature on the agent's list (`./token-2022.ts`) — a stock
@@ -256,6 +241,19 @@ export async function coinForBudget(
   return { ok: true, coin: reading.coin };
 }
 
+/** How long her review waits for the fund ticket to be kept — a slow store costs her no more than this. */
+export const FUND_TICKET_WAIT_MS = 1_500;
+
+/** The promise, or — past `ms` — nothing more is waited for (it goes on, its answer unheard). */
+async function withinMs(promise: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([promise, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Turn the agent on: the person's unsigned transactions (one approval), for her own budget — the day's cap, the trade's
  * and the term she wrote (no ceiling of Ryntra's, `./budget.ts`) — on her smart account, the one she already
@@ -269,9 +267,10 @@ export async function reviewEnable(
   dependencies: Readonly<{
     receiveMint?: (connection: Connection, pool: PublicKey) => Promise<PublicKey>;
     origin?: (mint: string) => Promise<CoinOrigin>;
-    dayCoins?: DayCoins;
     /** Where the coin's day limit read here is kept for the book to check at joining (`./book.server.ts` `heldDailyKnown`). */
     remember?: (ticket: Readonly<{ policy: string; heldDaily: string }>) => Promise<void>;
+    /** Where the figure her signature moves into the vault is kept for the book to join with (`./book.server.ts` `fundTicketOf`). */
+    rememberFund?: (ticket: Readonly<{ policy: string; perTrade: string; perDay: string; expiresAt: string; fundRaw: string }>) => Promise<void>;
     /** The environment the income switch is read from (`incomeOpen`). */
     env?: Readonly<Record<string, string | undefined>>;
   }> &
@@ -326,15 +325,11 @@ export async function reviewEnable(
   if (!bought.ok) return bought;
   const receiveProgram = bought.coin.program;
   /*
-   * The sale's day — what her day's cap buys of the coin now, at the venue's own quote, twice (`heldDailyMax`):
-   * the most of it the sale's policy lets leave her vault in a day. A price not read is no sale she can sign.
+   * The agent keeps the coin in her vault and sells it on its own, under a sale's policy beside the buy's.
+   * That policy names the coin with no day's ceiling (`HELD_SALE_WHOLE`) — her stop sells the whole position at
+   * once — so no price is read for it any more: the coin is the one the agent buys (`coinForBudget`, above).
    */
-  let dailyMax: bigint | null = null;
-  if (input.exit) {
-    const coins = await (dependencies.dayCoins ?? venueDayCoins(gate, connection))(receive, budget.perDay).catch(() => null);
-    if (coins === null || coins <= 0n) return { ok: false, code: "UNAVAILABLE", reason: "The coin's price is not readable." };
-    dailyMax = heldDailyMax(coins);
-  }
+  const dailyMax: bigint | null = input.exit ? HELD_SALE_WHOLE : null;
   /*
    * Her income into her private balance by itself — her private address read from the chain, never from her
    * request. Where the switch is closed (every mainnet), where her wallet has no private balance or the ring does not take
@@ -386,6 +381,15 @@ export async function reviewEnable(
     );
     if (!kept) return { ok: false, code: "UNAVAILABLE", reason: "The agent's book is not readable." };
   }
+  /*
+   * The figure her signature moves into the vault, kept for the book to join with whenever she joins. Not kept,
+   * the book reads her numbers back at joining, as ever: nothing here stops her signature.
+   */
+  const rememberFundOf = dependencies.rememberFund ?? ((ticket: Parameters<typeof rememberFund>[2]) => rememberFund(getGuardRuntime().store, gate.network, ticket));
+  await withinMs(
+    Promise.resolve().then(() => rememberFundOf({ policy: record.policy, perTrade: record.perTrade, perDay: record.perDay, expiresAt: record.expiresAt, fundRaw: fund.toString() })),
+    FUND_TICKET_WAIT_MS,
+  ).catch(() => undefined);
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
   return {
     ok: true,
@@ -657,7 +661,8 @@ function withholds(mint: Readonly<{ owner: PublicKey; data: Uint8Array }>): bool
  * The coin the agent kept in her vault, as her stop takes it home (`./human.ts` `planWithdrawHeld`): its
  * balance, decimals and transfer fee read from the chain; null — no account to take it from, a mint not read whole, or a
  * stock whose issuer paused it with coin in the account (it stays, and comes home once the issuer lets it move: the
- * stop itself must land).
+ * stop itself must land). The same for an account its issuer froze with coin in it — a transfer out of a
+ * frozen account fails, and would fail her whole stop with it: the policies and her budget come home, the stock waits.
  */
 async function keptBalance(connection: Pick<Connection, "getMultipleAccountsInfo">, vault: PublicKey, held: Kept): Promise<HeldBalance | null> {
   const account = heldAccountOf(vault, held);
@@ -667,6 +672,8 @@ async function keptBalance(connection: Pick<Connection, "getMultipleAccountsInfo
   const paused = pausedNow(mint);
   const transferFee = withholds(mint);
   if (paused === null || transferFee === null || (paused && balance > 0n)) return null;
+  /* A token account's state stands after its delegate (byte 108): 2 — frozen. */
+  if (info.data.length > 108 && info.data[108] === 2 && balance > 0n) return null;
   return { ...held, decimals: mint.data[44]!, balance, transferFee };
 }
 
@@ -687,7 +694,9 @@ export async function reviewStop(
     agent?: PublicKey;
     /** Told once her stop's transaction is built for an agent with its own sale (`./exit.server.ts` `askedStop`): the agent holds its sales but her stop's. */
     asked?: (policy: PublicKey) => Promise<void>;
-    /** The agent's book of every budget on the shared account (`./shared-vault.server.ts` `agentBooks`); absent — nothing of a shared account comes home. */
+    /**
+     * The book of every budget on the shared account; absent — nothing of a shared account comes home.
+     */
     books?: BooksOf;
   }> = {},
 ): Promise<ReviewResult> {

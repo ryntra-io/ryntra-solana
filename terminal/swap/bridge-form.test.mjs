@@ -141,7 +141,7 @@ test("a transaction opens at the network's own explorer, as Relay lists it", () 
   assert.equal(txLink("javascript:alert(1)", "0xabc"), null);
 });
 
-/* What the page is made of (decision 105, LAYOUT 18.11). */
+/* What the page is made of. */
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("the Bridge page: one form in the action panel, «My transfers» beside it, one amber press", () => {

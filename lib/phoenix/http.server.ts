@@ -1,5 +1,5 @@
 /**
- * The collateral routes' shared door (B6), the pools' own (`lib/liquidity/studio/http.server.ts`): the site's origin
+ * The collateral routes' shared door, the pools' own (`lib/liquidity/studio/http.server.ts`): the site's origin
  * for a browser or the bearer for the phone (a bearer acts only for its own wallet), a rate limit and a bounded JSON
  * body. Whether the wallet may act at all is the gate's, asked by the action itself; the routes' own decisions are
  * `collateral-routes.ts`.

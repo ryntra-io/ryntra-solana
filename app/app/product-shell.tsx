@@ -5,7 +5,7 @@
 import "@ryntra/core/tokens.css";
 import "@ryntra/core/base.css";
 import "@ryntra/core/ui.css";
-/* The core's charts (CH-17): the big chart and the compact ones, after the tokens, base and components they read. */
+/* The core's charts: the big chart and the compact ones, after the tokens, base and components they read. */
 import "@ryntra/core/chart.css";
 import "@ryntra/core/chart/compact.css";
 import "@/app/shell/shell.css";
@@ -67,8 +67,8 @@ const APP = "/app";
 /**
  * Where the rows the core reads by a product's id open from here. The menu names Solana only: «Мережа» and «Інші продукти» are off its foot for now.
  *
- * - Perps of Торгівля are Phoenix's, inside Solana at `/app/perps` (decision 56, B7; PERP-1), the core's `futures` row;
- *   Ryntra Futures, the Hyperliquid terminal, is paused (decision 58) and is linked from nowhere here.
+ * - Perps of Торгівля are Phoenix's, inside Solana at `/app/perps`, the core's `futures` row;
+ *   Ryntra Futures, the Hyperliquid terminal, is paused and is linked from nowhere here.
  * - Прогнози on AGG are a section of Solana: the row of Торгівля opens
  *   `/app/predictions` in this cabinet, and predict.ryntra.io leads there too (`lib/predictions/predict-host.ts`).
  */
@@ -85,7 +85,7 @@ const NO_NETWORKS: readonly NetworkOption[] = [];
 
 /**
  * The tags beside a row's word in the menu ({@link MENU_TAGS}) and the word «Perps» in place of the core's for its
- * `futures` row ({@link PERPS_LABEL}, PERP-1): handed to `frame.css` as custom properties on the frame, so the words
+ * `futures` row: handed to `frame.css` as custom properties on the frame, so the words
  * stay in one place with the search's and the core's row is not forked.
  */
 function menuTagStyle(locale: "en" | "uk"): CSSProperties {
@@ -107,13 +107,12 @@ export function sectionForPath(pathname: string): MenuSectionId | null {
 const WALLET_TRIGGER = SOLANA_WALLET_TRIGGER_ID;
 
 /**
- * Ryntra on Solana's frame — the core's frame, unforked, on Menu 3 (NAV-1, decision 55).
+ * Ryntra on Solana's frame — the core's frame, unforked, on Menu 3.
  *
- * The core's `AppShell` draws the header — the logo with the network's plate «Solana Mainnet Beta» (SOL-C11, decision
- * 63; on a phone a line under the header), the search, the USDC balance, the wallet and the assistant Ryntra, nothing
+ * The core's `AppShell` draws the header — the logo with the network's plate «Solana Mainnet Beta», the search, the USDC balance, the wallet and the assistant Ryntra, nothing
  * else — and the menu in the place the person chose: Головна, then the groups Торгівля · Автоматика ·
  * Заробіток · Гроші, each opened by its arrow, with only the rows that live on Solana. At the bottom of the menu,
- * apart from the groups: «Налаштування» and «Допомога» («Мережа» and «Інші продукти» are off for now, SOL-C2). Every place is a row,
+ * apart from the groups: «Налаштування» and «Допомога» («Мережа» and «Інші продукти» are off for now). Every place is a row,
  * so nothing stands above the page: no tabs, no row of tools. «Запустити токен» is the Launch page's own action,
  * «Винагороди» a row of Заробіток, and the notifications and «Відгук» stand in the wallet's panel beside Settings.
  *
@@ -121,7 +120,7 @@ const WALLET_TRIGGER = SOLANA_WALLET_TRIGGER_ID;
  * wallet's panel — the address, what it holds, the account, Settings, the notifications, «Відгук» and the way out —
  * from the header's wallet button. Language, theme, density and the menu's place are «Налаштувати». The phone's bar
  * is the product's too, handed to the core as its `bottomBar`: the core pins it and keeps a page's pinned action, a
- * ticket's and a Review's above it (UX-900).
+ * ticket's and a Review's above it.
  */
 export function ProductShell({
   menuCookie,
@@ -160,7 +159,7 @@ function ProductFrame({ menuLayout, look, children }: { menuLayout?: MenuLayout 
 
   /* The wallet in the header's terms; its panel is the product's. */
   const { connection, connecting } = useSolanaConnection();
-  /* The wallet's `.skr` name in place of its shortened address (SKR-4). The core's header prints `address` as it is
+  /* The wallet's `.skr` name in place of its shortened address. The core's header prints `address` as it is
      and shortens anything past twelve characters, so a name goes there only while it fits whole; a longer one waits
      for the core's own name field, and the wallet's panel names it either way. */
   const skrName = useSkrName(connection?.address ?? null, { self: true });
@@ -253,7 +252,7 @@ function ProductFrame({ menuLayout, look, children }: { menuLayout?: MenuLayout 
   );
 
   /* The assistant Ryntra at the end of the header, with the screen as its context: its side panel beside the page
-     (AI-06a, the Assistant line's `app/app/ryn/assistant-panel.tsx`), a second press closes it. */
+     (the Assistant line's `app/app/ryn/assistant-panel.tsx`), a second press closes it. */
   const assistant = useAssistantPanel();
   const onAssistant = useCallback(() => {
     toggleAssistant(screenContext(pathname, new URLSearchParams(window.location.search)));

@@ -13,7 +13,7 @@ import { SITE, SITE_NAME, TWITTER } from "../seo";
 
 /* `/launches` and `/uk/launches` — every coin launched on Ryntra's launchpad: the city, opened on its window
    «Launched on Ryntra» (`city/components/launch/LaunchedLayer.tsx`). One address to hand anyone who asks where the
-   launches are. Its card is Launch's card of the terminal (`opengraph-image.tsx`, decision 105). */
+   launches are. Its card is Launch's card of the terminal. */
 
 export const LAUNCHES_PATH = { en: "/launches", uk: "/uk/launches" } as const;
 const OG_LOCALES = { en: "en_US", uk: "uk_UA" } as const;

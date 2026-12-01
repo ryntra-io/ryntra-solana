@@ -153,7 +153,7 @@ type SettleResponse = Readonly<{
 
 type Failure = Readonly<{ code: string | null }>;
 
-/** A `.skr` name typed in «Кому», and what the server said it points to now — or that it is still asking (SKR-4). */
+/** A `.skr` name typed in «Кому», and what the server said it points to now — or that it is still asking. */
 type Named = SkrResolve | Readonly<{ state: "RESOLVING"; name: string }>;
 
 type Phase = "IDLE" | "READING" | "REVIEWING" | "SIGNING" | "SENDING";
@@ -226,7 +226,7 @@ function isKnown(holding: Holding): boolean {
   return holding.catalog?.isVerified === true;
 }
 
-/** The amount in dollars under the field, in the page's own number language — «≈ $120,50» in Ukrainian (B18). */
+/** The amount in dollars under the field, in the page's own number language — «≈ $120,50» in Ukrainian. */
 function usdLabel(raw: string, decimals: number, usdPrice: string | null, locale: string): string {
   if (!usdPrice) return "";
   const usd = (Number(raw) / 10 ** decimals) * Number(usdPrice);
@@ -295,13 +295,13 @@ export function SendCard() {
   const [asset, setAsset] = useState("");
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
-  /* The name's address, shown and never kept: «Надіслати» reads it again right before the wallet opens (SKR-4). */
+  /* The name's address, shown and never kept: «Надіслати» reads it again right before the wallet opens. */
   const [named, setNamed] = useState<Named | null>(null);
-  /* A look-alike of a known address the person said is the one they meant — for that exact address only (SEC-2). */
+  /* A look-alike of a known address the person said is the one they meant — for that exact address only. */
   const [lookalikeAccepted, setLookalikeAccepted] = useState<string | null>(null);
-  /* An address nothing was sent to yet, checked against whoever gave it — for that exact address only (SEC-2). */
+  /* An address nothing was sent to yet, checked against whoever gave it — for that exact address only. */
   const [newAddressAccepted, setNewAddressAccepted] = useState<string | null>(null);
-  /* A pasted address's primary name, checked forward when the Review was built — Review names it only then (SKR-4). */
+  /* A pasted address's primary name, checked forward when the Review was built — Review names it only then. */
   const [reviewChecked, setReviewChecked] = useState<Readonly<{ address: string; name: string }> | null>(null);
 
   const [plan, setPlan] = useState<PlanResponse | null>(null);
@@ -318,10 +318,9 @@ export function SendCard() {
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  /* The addresses this wallet sent to from this browser — chips under «Кому» (B18). */
+  /* The addresses this wallet sent to from this browser — chips under «Кому». */
   const [recents, setRecents] = useState<readonly string[]>([]);
-  /* Whether that list has been looked at yet. Before the read, an empty list is an unknown, not an answer, and SEC-2's
-     «nothing was sent to this address yet» would be said of an address this browser has paid before. */
+  /* Whether that list has been looked at yet. */
   const [recentsRead, setRecentsRead] = useState(false);
   /* «Вставити» only where the browser lets a page read the clipboard; decided after the first paint. */
   const [canPaste, setCanPaste] = useState(false);
@@ -375,7 +374,7 @@ export function SendCard() {
       setHoldings(result.data.holdings);
       setTokenRead(result.data.tokenRead ?? "COMPLETE");
       const available = result.data.holdings.map(assetId);
-      /* The coin last sent while it is still held, else USDC, else SOL (B18: «USDC одразу, без «? Актив»»). */
+      /* The coin last sent while it is still held, else USDC, else SOL. */
       setAsset(
         typeof window === "undefined"
           ? ""
@@ -545,7 +544,7 @@ export function SendCard() {
     setAmount(plainAmount(share.toString(), chosen.decimals));
   };
 
-  /* «Кому» takes an address or a `.skr` name (SKR-4). A name counts only once the server answered where it points now. */
+  /* «Кому» takes an address or a `.skr` name. A name counts only once the server answered where it points now. */
   const recipientName = skrNameOf(recipient);
   /* An answer about another name is no answer: while the new one is read, the line says so. */
   const nameRead: Named | null = recipientName ? (named && named.name === recipientName ? named : { state: "RESOLVING", name: recipientName }) : null;
@@ -561,11 +560,11 @@ export function SendCard() {
   const sendingToSelf = recipientOk && connection?.address === recipientAddress;
   /* A pasted address that has a primary name shows it — only the one that wallet chose, never a name it was sent. */
   const typedName = useSkrName(recipientName ? null : recipientAddress);
-  /* An address that copies a known one's first and last four characters (SEC-2): the recent recipients and the wallet itself. */
+  /* An address that copies a known one's first and last four characters: the recent recipients and the wallet itself. */
   const knownAddresses = useMemo(() => (connection ? [...recents, connection.address] : recents), [connection, recents]);
   const lookalike = recipientAddress && !sendingToSelf ? lookalikeOf(knownAddresses, recipientAddress) : null;
   const lookalikeHolds = lookalike !== null && lookalikeAccepted !== recipientAddress;
-  /* The first transfer to this address from this browser (SEC-2) — its own check, asked and answered beside the
+  /* The first transfer to this address from this browser — its own check, asked and answered beside the
      look-alike one, never instead of it: a planted address is both a look-alike of a recent one and new, and the two
      say different things. An address only the chips remember is not new. */
   const newAddress = recipientAddress !== null && !sendingToSelf && recentsRead && isNewRecipient(recents, recipientAddress);
@@ -643,7 +642,7 @@ export function SendCard() {
   );
 
   /**
-   * A `.skr` name read again, never taken from the copy on screen (SKR-4): before the Review is built, before the wallet
+   * A `.skr` name read again, never taken from the copy on screen: before the Review is built, before the wallet
    * opens and once more before the signed bytes leave. `null` when it still points where the transaction pays; else the
    * failure code — and the screen learns the new answer.
    */
@@ -701,7 +700,7 @@ export function SendCard() {
     const revision = reviewRevision.current;
 
     try {
-      /* A `.skr` name is read again right before the wallet opens, never taken from the Review's copy (SKR-4): a name
+      /* A `.skr` name is read again right before the wallet opens, never taken from the Review's copy: a name
          can change hands between the two, and the money goes to whoever owns it now. */
       if (recipientName) {
         setPhase("REVIEWING");
@@ -881,7 +880,7 @@ export function SendCard() {
       setPlan(null);
       authorized.current = null;
       setFailure(null);
-      /* The chain was read back: this address really got the money, so it becomes a chip under «Кому» (B18). */
+      /* The chain was read back: this address really got the money, so it becomes a chip under «Кому». */
       if (result.data.observation && typeof window !== "undefined") {
         setRecents(rememberSendRecipient(window.localStorage, connection.address, bundle.plan.recipient));
       }
@@ -992,7 +991,7 @@ export function SendCard() {
   let ctaLabel = text("Send");
   let ctaDisabled = true;
   if (!connection) {
-    /* A guest sees `ConnectWalletButton` in this button's place (B14). */
+    /* A guest sees `ConnectWalletButton` in this button's place. */
     ctaLabel = text("Connect wallet");
     ctaDisabled = connecting;
   } else if (phase === "READING") {
@@ -1146,7 +1145,7 @@ export function SendCard() {
               spellCheck={false}
               autoComplete="off"
               placeholder="0"
-              /* A guest may type the amount already (B18); a wallet whose balances are still being read may not. */
+              /* A guest may type the amount already; a wallet whose balances are still being read may not. */
               disabled={busy || (Boolean(connection) && !chosen)}
               onChange={(event) => {
                 invalidateReview();
@@ -1174,7 +1173,7 @@ export function SendCard() {
             </button>
           </div>
           {/* Under the amount: what it is worth, and the shares of what is available — one line, so the amount stays in
-              the top third of a phone's screen (B18). */}
+              the top third of a phone's screen. */}
           <div className={styles.amountFoot}>
             <span className={styles.usdLine} translate="no">
               {chosen && amountOk
@@ -1228,7 +1227,7 @@ export function SendCard() {
               ))}
             </div>
           ) : null}
-          {/* What a name points to now, or why it points nowhere; a pasted address's own primary name (SKR-4). */}
+          {/* What a name points to now, or why it points nowhere; a pasted address's own primary name. */}
           {recipientName ? (
             <p className={styles.nameLine} data-state={nameRead?.state ?? "RESOLVING"} aria-live="polite">
               {nameRead?.state === "FOUND" ? (
@@ -1252,7 +1251,7 @@ export function SendCard() {
       {/* The recipient check: once the address is a real one and the person has stopped typing, what an external security source knows about it — one line, the details a press away, never a block. Not asked for the person's own wallet. */}
       {recipientOk && !sendingToSelf ? <RecipientCheck address={recipientAddress} locale={locale} /> : null}
 
-      {/* SEC-2: an address that copies a known one's edges — the poisoning trick — holds the action until the person says it is the one they meant. */}
+      {/* An address that copies a known one's edges — the poisoning trick — holds the action until the person says it is the one they meant. */}
       {lookalike && recipientAddress ? (
         <div className={styles.lookalike} role="alert" data-held={lookalikeHolds ? "true" : undefined}>
           <span>
@@ -1269,7 +1268,7 @@ export function SendCard() {
         </div>
       ) : null}
 
-      {/* SEC-2: the first transfer to this address from this browser — its own block, so a planted address that is both
+      {/* The first transfer to this address from this browser — its own block, so a planted address that is both
           a look-alike and new is answered twice, and each answer is about the thing it names. */}
       {newAddress && recipientAddress ? (
         <div className={styles.newAddress} role="alert" data-held={newAddressHolds ? "true" : undefined}>
@@ -1336,7 +1335,7 @@ export function SendCard() {
                 </b>
               </span>
             ) : null}
-            {/* Review always shows the whole address the transaction pays, and the name beside it only when it is that address's (SKR-4). */}
+            {/* Review always shows the whole address the transaction pays, and the name beside it only when it is that address's. */}
             <span className={styles.reviewTo}>
               {text("To")}
               {reviewName ? <b translate="no">{reviewName}</b> : null}
@@ -1368,7 +1367,7 @@ export function SendCard() {
               ))}
             </ul>
           ) : null}
-          {/* SEC-2: the one standing fact of every Review — the wallet signs, and nothing here can sign for it. Not a
+          {/* The one standing fact of every Review — the wallet signs, and nothing here can sign for it. Not a
               warning: it is true of every transfer, and it reads where the signature is about to be given. */}
           <p className={styles.reviewKeys}>{text("Ryntra never sees your keys.")}</p>
         </section>
@@ -1435,8 +1434,8 @@ export function SendCard() {
         </div>
       ) : null}
 
-      {/* The form's one action: in the card on a desk, pinned above the bottom bar on a phone (B18). A guest's is the
-          same on every page (B14): it opens the header's wallet panel. */}
+      {/* The form's one action: in the card on a desk, pinned above the bottom bar on a phone. A guest's is the
+          same on every page: it opens the header's wallet panel. */}
       <MoneyAction>
         {!connection ? (
           <ConnectWalletButton block />

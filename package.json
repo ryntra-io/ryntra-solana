@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Ryntra — say it, your agent does the rest: a trading terminal for Solana with your own AI agent, working inside a budget the chain holds. Built on Jupiter and Meteora, Meteora DLMM Pro included. The web app, the terminal, the engine and the Android app.",
+  "description": "Ryntra — say it, your agent does the rest: a trading terminal for Solana with your own AI agent, working inside a budget the chain holds. Built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix, Helius and Relay. The web app, the terminal, the engine and the Android app.",
   "engines": {
     "node": ">=22 <25"
   },

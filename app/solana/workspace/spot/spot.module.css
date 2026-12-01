@@ -15,7 +15,7 @@
 }
 
 .workspace {
-  /* B16 — the workplace on one screen: the strip across, the chart and under it the bottom panel (≈ 270 px, seen on
+  /* The workplace on one screen: the strip across, the chart and under it the bottom panel (≈ 270 px, seen on
      the first screen), the ticket's column on the right with «Про токен» under the ticket. The chart takes what the
      first screen leaves above the panel (`--spot-fit`, measured by the page); a phone keeps its own height. Measured
      on laptops (2026-10-09): the chart is the widest panel; the ticket 340 px, more on a wide screen. */
@@ -431,7 +431,7 @@
   font-size: var(--ry-fs-label);
 }
 
-/* ── Instrument strip (B16) ─────────────────────────────────────────── */
+/* ── Instrument strip ─────────────────────────────────────────── */
 
 /* One line as a terminal reads it: the market's name (the press that opens the markets) and its chips, the price, the
    change over the chosen window, the market's figures, the watch — 56 px. A canvas too narrow for the figures gives
@@ -538,7 +538,7 @@
   color: var(--ry-env-tx);
 }
 
-/* «Перевірено Jupiter» is a fact about the catalogue, not a verdict: quiet, never the colour of «good» (UX-151). */
+/* «Перевірено Jupiter» is a fact about the catalogue, not a verdict: quiet, never the colour of «good». */
 .chip[data-tone="plain"] {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--ry-border);
@@ -564,7 +564,7 @@
   color: var(--ry-risk);
 }
 
-/* «⋯» at the strip's end (SOL-C12, UX-152): one quiet button, and under it what were five. */
+/* «⋯» at the strip's end: one quiet button, and under it what were five. */
 .more {
   position: relative;
   flex: 0 0 auto;
@@ -748,7 +748,7 @@
 }
 
 
-/* The market's figures, each a small label over its number, side by side in the strip and before «⋯» (UX-152): where
+/* The market's figures, each a small label over its number, side by side in the strip and before «⋯»: where
    the line has no room for all of them, they move whole to a line of their own — and wrap there only if even that is
    too narrow — rather than scroll out of reach: nothing a person reads before an order is hidden behind a scroll. */
 .stats {
@@ -1078,8 +1078,7 @@
 }
 
 /* The core's chart grows with its own bar, which wraps to as many rows as its words need in each language and at each
-   width: the candles keep the measured height and nothing under them — the chart's foot, the sources — is cut
-   (CH-17 on a phone; B16 at every width). */
+   width: the candles keep the measured height and nothing under them — the chart's foot, the sources — is cut. */
 .chartCanvas:has(:global(.ryntra-chart)) {
   height: auto;
 }
@@ -1089,13 +1088,13 @@
   height: var(--spot-chart-h);
 }
 
-/* The core's chart fills its box: its bar, the candles and the line of the source and age (CH-17). */
+/* The core's chart fills its box: its bar, the candles and the line of the source and age. */
 .coreChart {
   height: 100%;
   min-height: 0;
 }
 
-/* SOL-C12, the clean standard: one interval switch — the core's row of quick intervals; its list of every interval only
+/* The clean standard: one interval switch — the core's row of quick intervals; its list of every interval only
    where the chart is too narrow for the row (the core's own 640 px). */
 @container (min-width: 641px) {
   .coreChart :global(.ryntra-chart__select--frames) {
@@ -1297,7 +1296,7 @@
 }
 
 /* «Ціна · Капіталізація» beside the look on a wide chart; on a narrow one (a phone) in the look's menu, so the chart's
-   tools keep one row (SOL-C12). */
+   tools keep one row. */
 .chartLookMenu > .seriesInMenu {
   display: none;
 }
@@ -1326,7 +1325,7 @@
   padding: var(--ry-s4);
 }
 
-/* The page's sources, named once, at the end of the chart's line of its source and age (B16; SOL-C12). */
+/* The page's sources, named once, at the end of the chart's line of its source and age. */
 .chartSources[data-chart-sources="chart"] {
   position: absolute;
   inset-inline-end: var(--ry-s3);
@@ -2257,7 +2256,7 @@
   text-align: center;
 }
 
-/* A token its issuer set a swap deadline for: one red line under the action, the swap one press away (UX-504). */
+/* A token its issuer set a swap deadline for: one red line under the action, the swap one press away. */
 .deadlineLine {
   display: flex;
   flex-wrap: wrap;
@@ -2604,7 +2603,7 @@
     padding-bottom: 64px;
   }
 
-  /* A swap deadline over the pinned buttons makes the bar taller: the page's last lines keep clear of it (UX-504). */
+  /* A swap deadline over the pinned buttons makes the bar taller: the page's last lines keep clear of it. */
   :global(body:has([data-trade-bar] [data-risk-line])) .workspace {
     padding-bottom: 96px;
   }
@@ -2614,7 +2613,7 @@
   }
 
   /* The strip in four short lines: the name and «⋯», the facts beside the name on a line of their own — no press lies
-     over them (UX-153) — the price, the figures as chips that wrap. */
+     over them — the price, the figures as chips that wrap. */
   .header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2637,7 +2636,7 @@
   .header > .retiredState,
   .header > .stockLine { grid-column: 1 / -1; }
 
-  /* The figures in three columns, each its label over its number: two short lines, every figure in view (UX-152). */
+  /* The figures in three columns, each its label over its number: two short lines, every figure in view. */
   .stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2688,7 +2687,7 @@
   }
 
   /* The sheet covers the frame's bottom bar: the ticket's pinned action stands at the sheet's foot, not a bar higher
-     (the core's `--shell-bottom`, SOL-C11). */
+     (the core's `--shell-bottom`). */
   .tradeSheet[data-open="true"] {
     --shell-bottom: 0px;
     display: block;
@@ -2861,7 +2860,7 @@
 .stockLine b { font-weight: 600; color: var(--ry-text); }
 .stockLine a { color: var(--ry-text); font-weight: 600; text-decoration: none; }
 .stockLine a:hover { color: var(--ry-accent); }
-/* A token launched on Ryntra: where it was launched, its price from its launch page's read, and the way there (SOL-C10). */
+/* A token launched on Ryntra: where it was launched, its price from its launch page's read, and the way there. */
 .launchLine { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 0.8125rem; color: var(--ry-muted); }
 .launchLine a { color: var(--ry-text); font-weight: 600; text-decoration: none; }
 .launchLine a:hover { color: var(--ry-accent); }
@@ -3233,7 +3232,7 @@
 }
 
 /* The chosen window and filter, by the state the button states — `.on` is a literal class a CSS module renames, so it
-   never matched and nothing looked chosen (B15). */
+   never matched and nothing looked chosen. */
 .tokenFilters button[aria-pressed="true"] {
   color: var(--ry-text);
   background: var(--ry-elevated);
@@ -3873,20 +3872,20 @@
   display: none;
 }
 
-/* SOL-C12, UX-254: paid in dollars, the ticket's head prints no price of its own — the strip's one last price, with
+/* Paid in dollars, the ticket's head prints no price of its own — the strip's one last price, with
    its age and its source, is the page's; the ticket counts with the same figure. Paid in SOL, its price in SOL stays:
    a price of its own unit, the one a limit is typed in. */
 .ticketHost[data-quote-usd="true"] :global(.ryntra-ticket__ref) {
   display: none;
 }
 
-/* UX-253: in a narrow column the ticket's lines wrap rather than run past its edge — the amount's head, its unit. */
+/* In a narrow column the ticket's lines wrap rather than run past its edge — the amount's head, its unit. */
 .ticketHost :global(.ryntra-ticket__field-head) {
   flex-wrap: wrap;
   row-gap: var(--ry-s1);
 }
 
-/* The token's risk in one line by «Купити» (UX-156): the facts, the issuer's rights in the caution colour, no verdict. */
+/* The token's risk in one line by «Купити»: the facts, the issuer's rights in the caution colour, no verdict. */
 .riskLine {
   margin: 0;
   padding: var(--ry-s1) var(--ry-s3);
@@ -3985,7 +3984,7 @@
   gap: var(--ry-s1);
 }
 
-/* A column too narrow for the four sums takes them on two lines, each whole (UX-253). */
+/* A column too narrow for the four sums takes them on two lines, each whole. */
 .dockBody .ticket :global(.ryntra-ticket__chip) {
   flex: 1 1 60px;
   min-width: 0;

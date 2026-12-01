@@ -116,7 +116,7 @@ export type SpotQuote = Readonly<{
   check?: SwapCheck | null;
 }>;
 
-/** How long from arriving an order's bytes may still be signed; a server from before AG-1 sent no figure. */
+/** How long from arriving an order's bytes may still be signed. */
 function signableMsOfOrder(order: SpotOrder): number {
   return typeof order.signableMs === "number" && Number.isFinite(order.signableMs) ? order.signableMs : MAX_SIGNABLE_WINDOW_MS;
 }
@@ -130,7 +130,7 @@ export type SpotOrder = Readonly<{
   proof: Readonly<{ status: "SIGNED" | "UNSIGNED"; digest?: string }>;
   preSign: Readonly<{ ready: boolean; code: string; reason: string }>;
   expiresAt: string;
-  /** AG-1: how long from arriving these bytes may still be signed. */
+  /** How long from arriving these bytes may still be signed. */
   signableMs?: number;
   /** The Strategy block, when the order was made under a plan; null on a plain order. */
   planReview?: PlanReview | null;
@@ -254,7 +254,7 @@ export function useSpotTicket(input: SpotTicketInput) {
   const quoteTicket = useRef(0);
   const actionTicket = useRef(0);
   /* When the Review on screen arrived, and the order request that built it: the bytes' signable window counts from
-     here, and fresh bytes at the moment of signing are asked with the same request (AG-1). */
+     here, and fresh bytes at the moment of signing are asked with the same request. */
   const preparedAt = useRef(0);
   const orderRequest = useRef<unknown>(null);
   const chasedQuotes = useRef(0);
@@ -460,7 +460,7 @@ export function useSpotTicket(input: SpotTicketInput) {
   }, [amount, attempt, baseMint, baseSymbol, connection, inputDecimals, inputMint, outputDecimals, outputMint, planBinding, quote, rememberAttempt, ruleBinding, side]);
 
   /**
-   * AG-1 — fresh bytes at the moment of signing, as the swap card does (`swap-card.tsx`, `refreshReviewedBytes`): the
+   * Fresh bytes at the moment of signing, as the swap card does (`swap-card.tsx`, `refreshReviewedBytes`): the
    * issued Review is released once the chain says its blockhash is gone, the same order is asked again, and the wallet
    * opens on it only when the minimum and every fee are no worse; otherwise — and when the wallet answered late — the
    * fresh Review is shown instead of the network's refusal.
@@ -566,7 +566,7 @@ export function useSpotTicket(input: SpotTicketInput) {
     setPhase("SIGNING");
     const signedContext = preparedContext;
     attemptContext.current = { requestId: prepared.order.requestId, context: signedContext };
-    /* AG-1: the bytes' own signable window, never longer than the Review's. */
+    /* The bytes' own signable window, never longer than the Review's. */
     const bytesSignableMs = signableMsOfOrder(prepared);
     const signingDeadlineMs = Math.max(0, Math.min(Date.parse(prepared.expiresAt), preparedAt.current + bytesSignableMs) - Date.now()) + 5_000;
     let walletTimedOut = false;
@@ -617,7 +617,7 @@ export function useSpotTicket(input: SpotTicketInput) {
       setPhase("REVIEW");
       return;
     }
-    /* AG-1: the bytes aged out while the wallet was open — never sent; the person reads a fresh Review instead. */
+    /* The bytes aged out while the wallet was open — never sent; the person reads a fresh Review instead. */
     if (signableWindowClosed({ receivedAtMs: preparedAt.current, signableMs: bytesSignableMs })) {
       await refreshReviewedBytes(prepared, "review");
       return;
@@ -683,7 +683,7 @@ export function useSpotTicket(input: SpotTicketInput) {
       }
       const unknown = transitionSwapClientAttempt(pending, { kind: "FAILURE" });
       rememberAttempt(unknown);
-      /* SOL-R2: a signed order whose execute answer is lost is unknown, not refused — the failure's own sentence
+      /* A signed order whose execute answer is lost is unknown, not refused — the failure's own sentence
          («Nothing was sent — try again») would say the opposite of the truth beside «Sent · Checking». The recovery
          line below is the one thing said, as on the Swap card. */
       setActionFailure(null);
@@ -704,7 +704,7 @@ export function useSpotTicket(input: SpotTicketInput) {
     if (recorded.state === "SETTLED") onSettled?.();
   }, [attempt, bytesChanged, connection, forgetAttempt, onRefresh, onSettled, onSigned, preparedContext, recordSettlement, refreshReviewedBytes, rememberAttempt, reviewInvalidated, text]);
 
-  /** Sign pressed: bytes about to die are fetched fresh first (AG-1); the rest go to the wallet as they are. */
+  /** Sign pressed: bytes about to die are fetched fresh first; the rest go to the wallet as they are. */
   const sign = useCallback(async () => {
     if (!connection || !prepared || attempt) return;
     if (!(reviewInvalidated || bytesChanged) && !mayOpenWallet({ receivedAtMs: preparedAt.current, signableMs: signableMsOfOrder(prepared) })) {

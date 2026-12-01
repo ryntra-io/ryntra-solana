@@ -22,13 +22,13 @@ import { solText } from "./sol-text";
 import styles from "./wallet-watch.module.css";
 
 /**
- * «Ринки» → «Гаманці» (SOL-R4, Smart Wallet Watch): paste a wallet's address — or a token's, for its creator — and see
+ * «Ринки» → «Гаманці» (Smart Wallet Watch): paste a wallet's address — or a token's, for its creator — and see
  * the wallet's trades and what it made or lost, read from the chain, with the labels it earned (creator, sniper,
  * bundle); follow it, and Ryntra tells you of its trades through the assistant's engine — the inbox, Telegram and
  * push as Нагляд is set. On a token it holds, one press starts the assistant's «liquidity −30 %» watch.
  *
  * Read-only: nothing here buys or sells, and no follow trades — a token opens its own page, where the wallet signs
- * or nothing happens. Under the wallet, before any copying (SOL-R3): what a follower would have kept of its trades,
+ * or nothing happens. Under the wallet, before any copying: what a follower would have kept of its trades,
  * and copying it on paper (`follower-reality.tsx`).
  */
 
@@ -391,7 +391,7 @@ function WalletDetail({
   const narrow = useNarrow();
   useEffect(() => setName(follow?.name ?? ""), [follow?.name]);
 
-  /* The result by the honest standard (DSC-2): after fees, what is held at its exit price — null when not known enough, never 0. */
+  /* The result by the honest standard: after fees, what is held at its exit price — null when not known enough, never 0. */
   const whole = view.honest.pnl.whole;
   const total = whole.result;
   const assets = new Map(view.honest.pnl.assets.map((row) => [row.asset, row]));

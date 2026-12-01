@@ -543,7 +543,7 @@
   color: var(--ry-muted);
 }
 
-/* A known brand's or person's name on a token Jupiter has not verified (SOL-C5): the caution colour, never cut off. */
+/* A known brand's or person's name on a token Jupiter has not verified: the caution colour, never cut off. */
 /* «?» beside a count: a figure nobody stated, apart from the number so «4 ?» never reads as «maybe 4». */
 .riskUnread {
   margin-left: 3px;
@@ -809,7 +809,7 @@
   }
 
   /* One row of feeds that scrolls sideways, the filters beside it: two rows of tabs and a third for the filters
-     pushed the feed off a phone's first screen (B2b). */
+     pushed the feed off a phone's first screen. */
   .toolbar {
     flex-wrap: nowrap;
   }
@@ -830,7 +830,7 @@
   }
 }
 
-/* A line from 600 px too — Pulse in Home's main column (B2b): the token and its age, the market cap, the volume, the
+/* A line from 600 px too — Pulse in Home's main column: the token and its age, the market cap, the volume, the
    change and the facts. The price, the liquidity and the quick sums wait for a wider card or the token's page. */
 @container pulse (min-width: 600px) and (max-width: 959px) {
   .columns,

@@ -1,6 +1,5 @@
 /**
- * The words of «Ранковий огляд» as the note, Telegram and push carry them
- * (AI-10). Pure. The brief is the model's blocks over the server's lines;
+ * The words of «Ранковий огляд» as the note, Telegram and push carry them. Pure. The brief is the model's blocks over the server's lines;
  * a part without words is its lines alone — never a sentence of the
  * server's written in the model's place. What could not be read is said as
  * not read, never as «nothing changed».

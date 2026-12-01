@@ -4,12 +4,17 @@ import { pl, words } from '../../city/lib/i18n/dict.ts';
  * The kit's private parts: the header's one switch «Private» with its «i», the quiet «Public here»,
  * the band «others see» and the ring's counter behind its «i». «Private», never «anonymous»: on the current ring the parties are seen, and so are the way in and the
  * way out. Nothing here promises more than the band's facts (`lib/privacy/exposure.ts`).
+ *
+ * What private hides is said by the person's own state (`lib/privacy/seen-state.ts`): `hides` — nobody has
+ * sent them money privately and they have sent none, so their balance is the sum of what went in less what came out,
+ * and anyone counts it; `hidesMore` — a private transfer has blurred it. Neither says «balance hidden» outright.
  */
 export const PRIVATE_KIT = words(
   {
     open: 'Public',
     private: 'Private',
-    hides: 'Balance hidden; in transfers, coin and amount too. What others see — before you sign.',
+    hides: 'A transfer hides its coin and amount. Money in and out is seen, so your balance can be counted.',
+    hidesMore: 'A transfer hides its coin and amount — money in and out alone no longer adds up to your balance. Both are seen.',
     hidesLabel: 'What private hides',
     openHere: 'Public here',
     openHereLine: 'This screen works in public; private is coming.',
@@ -28,6 +33,7 @@ export const PRIVATE_KIT = words(
     countTitle: 'In the ring now',
     countSol: (sol: string) => `${sol} SOL`,
     countPeople: (n: number) => `${n} private ${n === 1 ? 'balance' : 'balances'}`,
+    countCoins: (n: number) => `${n} ${n === 1 ? 'coin' : 'coins'}`,
     countNone: '—',
     countTest: 'Test network',
     countHonest: 'The fewer people in the ring, the easier it is to guess whose money it is.',
@@ -43,7 +49,8 @@ export const PRIVATE_KIT = words(
   {
     open: 'Відкрито',
     private: 'Приватно',
-    hides: 'Баланс сховано, у переказах — монету й суму. Що бачать інші — перед підписом.',
+    hides: 'У переказі сховано монету й суму. Вхід і вихід видно — баланс можна порахувати.',
+    hidesMore: 'У переказі сховано монету й суму — із самого входу й виходу баланс уже не скласти. Їх видно.',
     hidesLabel: 'Що ховає приватний режим',
     openHere: 'Тут відкрито',
     openHereLine: 'Цей екран працює відкрито; приватно — скоро.',
@@ -62,6 +69,7 @@ export const PRIVATE_KIT = words(
     countTitle: 'У кільці зараз',
     countSol: (sol: string) => `${sol} SOL`,
     countPeople: (n: number) => `${n} ${pl(n, 'приватний баланс', 'приватні баланси', 'приватних балансів')}`,
+    countCoins: (n: number) => `${n} ${pl(n, 'монета', 'монети', 'монет')}`,
     countNone: '—',
     countTest: 'Тестова мережа',
     countHonest: 'Що менше людей у кільці, то легше вгадати, чиї це гроші.',

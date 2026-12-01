@@ -48,5 +48,16 @@ export async function stateOf(deps: AnswerDeps): Promise<Pick<GateAnswer, 'pause
 /** The answer for these addresses: the state and a mark for each. */
 export async function answerFor(addresses: readonly string[], deps: AnswerDeps): Promise<GateAnswer> {
   const [state, marks] = await Promise.all([stateOf(deps), screen(deps.source, addresses, { testNetwork: deps.testNetwork, deadlineMs: deps.deadlineMs })]);
-  return { ...state, marks };
+  // A list past its age is said as such — only when it is why an address has no mark.
+  const stale = Object.values(marks).some((mark) => mark === 'unchecked') && staleOf(deps.source);
+  return stale ? { ...state, marks, stale: true } : { ...state, marks };
+}
+
+/** Whether a source says its list is past its age; a source that throws says nothing. */
+export function staleOf(source: ListSource): boolean {
+  try {
+    return source.stale?.() === true;
+  } catch {
+    return false;
+  }
 }

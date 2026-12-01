@@ -1,5 +1,5 @@
 /**
- * A note in Telegram in the language the person reads Telegram in (SOL-C15): the audit found «Time for your
+ * A note in Telegram in the language the person reads Telegram in: the audit found «Time for your
  * purchase» in English among Ukrainian messages. A reminder is written in the language of the screen its rule was
  * made on, a plan's note in the language of the tick that found it (English, from the cron), while the person talks
  * to Ryntra's bot in the chat's own language (`ChatRecord.locale`: Telegram's own at the binding, then the chat's

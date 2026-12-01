@@ -1,6 +1,7 @@
 import { digits } from '../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
 import type { DepthCoin, DepthKind, DepthList, DepthStats, DepthVenue, DepthWindow } from '../../lib/market-depth/model.ts';
+import { nyseRegularOpen } from '../../lib/stocks/us-holidays.ts';
 import { rudeName } from '../launch/rude.ts';
 
 /**
@@ -59,15 +60,11 @@ export function companyOf(name: string): string {
 }
 
 /**
- * Whether the New York Stock Exchange is open: Monday to Friday, 9:30 to 16:00 in New York. Its holidays are not counted —
- * the mark says «by the exchange's hours», and the token trades on Solana either way.
+ * Whether the New York Stock Exchange is in its regular session: Monday to Friday, 9:30 to 16:00 ET, accounting for
+ * official US market holidays and 13:00 ET early closes. Tokenized stocks trade on Solana either way.
  */
 export function exchangeOpen(now: number): boolean {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(now));
-  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  if (part('weekday') === 'Sat' || part('weekday') === 'Sun') return false;
-  const minutes = Number(part('hour')) * 60 + Number(part('minute'));
-  return minutes >= 9 * 60 + 30 && minutes < 16 * 60;
+  return nyseRegularOpen(now);
 }
 
 export const WINDOWS: readonly DepthWindow[] = ['5m', '1h', '6h', '24h'];
@@ -89,14 +86,14 @@ export type Filters = Readonly<{
   /** Younger than. */
   age: AgeBound;
   venue: Venue;
-  /** A coin nobody verified with a fact against it stands hidden (decision 109: on by default). */
+  /** A coin nobody verified with a fact against it stands hidden. */
   hideRisky: boolean;
   verified: boolean;
 }>;
 
 const ANY: Range = { min: null, max: null };
 
-/** Decision 109: «Hide risky» on, «Verified only» off. */
+/** «Hide risky» on, «Verified only» off. */
 export const DEFAULT_FILTERS: Filters = { liquidity: ANY, mcap: ANY, volume: null, holders: null, age: 'any', venue: 'all', hideRisky: true, verified: false };
 
 export const AGES: readonly AgeBound[] = ['any', '1h', '24h', '7d'];
@@ -221,7 +218,7 @@ export function withTwin<T extends Pick<DepthCoin, 'verified' | 'copyOf' | 'symb
 
 /** A coin's age in milliseconds, or null when Jupiter did not say when it was born. */
 export function ageMs(coin: Pick<DepthCoin, 'bornAt'>, now: number): number | null {
-  if (!coin.bornAt) return null;
+  if (!coin.bornAt || now <= 0) return null;
   const at = Date.parse(coin.bornAt);
   return Number.isFinite(at) ? Math.max(0, now - at) : null;
 }

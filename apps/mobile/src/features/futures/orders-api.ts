@@ -1,6 +1,5 @@
 /**
- * The phone's calls to the order routes of «Ф'ючерси» — the same four the web's order panel calls (B6b,
- * `app/solana/workspace/futures/orders-api.ts` on line A): whether the wallet may place orders now, the Review, the
+ * The phone's calls to the order routes of «Ф'ючерси» — the same four the web's order panel calls: whether the wallet may place orders now, the Review, the
  * relay of the wallet's signed bytes, and the chain's word with Phoenix's record of the fills. The routes live outside
  * `/api/v1` as the futures reads (C4) and the limits (C3) do, so they are carried here rather than by the pinned v1
  * client; the server's contract is read as it is, never changed. The routes take the site's origin from a browser and

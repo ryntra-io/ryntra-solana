@@ -32,7 +32,7 @@ export function WalletAccountIdentity() {
   const { connection, paused } = useSolanaConnection();
   const proof = useWalletProof();
   const address = connection?.address ?? null;
-  /* «Перевірено Seeker» (SKR-3): the server's read of the signed-in wallet's Seeker Genesis Token. */
+  /* «Перевірено Seeker»: the server's read of the signed-in wallet's Seeker Genesis Token. */
   const seeker = useSeekerVerified(signedIn, walletAddress, address);
 
   if (signedIn) {

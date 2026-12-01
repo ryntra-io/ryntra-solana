@@ -114,8 +114,11 @@ test("the Pro pools stand in the same table: depth in dollars at the venue's SOL
   assert.equal(lamportsUsd(2_000_000_000n, 150), 300);
 });
 
-test("staking: only a staked coin whose rate and worth were read is offered", () => {
-  assert.deepEqual(stakeRows(FEED_ROWS).map((row) => [row.lst.symbol, row.apyPct]), [["JupSOL", 5.05], ["JitoSOL", 4.91]]);
+test("staking: every verified staked coin whose worth in SOL was read is offered, keeping unread APY honest as null", () => {
+  assert.deepEqual(
+    stakeRows(FEED_ROWS).map((row) => [row.lst.symbol, row.apyPct]),
+    [["JupSOL", 5.05], ["INF", null], ["JitoSOL", 4.91]],
+  );
   assert.deepEqual(stakeRows(FEED_ROWS.map((row) => ({ ...row, rate: null }))), []);
   assert.deepEqual(stakeRows([]), []);
 });

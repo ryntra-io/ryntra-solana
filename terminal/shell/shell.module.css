@@ -4,13 +4,39 @@
 
 .app {
   display: flex;
-  min-height: 100dvh;
+  /* The whole frame at its scale (one system of widths, 29.11): a bigger screen draws the same picture bigger. Its own
+     window's height is divided back by it. */
+  zoom: var(--scale);
+  min-height: calc(100dvh / var(--scale));
   /* Violet light from above, a warm one from the right, and the terminal's faint rules on the deepest ground. */
   background:
     radial-gradient(1200px 600px at 60% -300px, rgba(153, 69, 255, 0.28), rgba(153, 69, 255, 0) 70%),
     radial-gradient(600px 400px at 85% 10%, rgba(255, 178, 63, 0.08), rgba(255, 178, 63, 0) 70%),
     linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px) 0 0 / 100% 32px,
     var(--ground);
+}
+
+/* The frame's scale steps. A pixel of a 27-inch 2560 screen at 100 % is already bigger to
+   the eye than a laptop's (≈109 per inch against ≈130 at 125 %), and the screen is looked at from further away: the
+   picture grows a little, never as much as the screen. Up to 2400 — as drawn; a 27-inch 2560 — ×1.125; a 4K window
+   from 3200 — ×1.25, from 3840 — ×1.5 (a 32-inch 4K at 100 % has small pixels). The widths do the rest: the forms
+   and the cabinets stand in the middle, the desks run the whole width. A window made narrower takes a smaller step. */
+@media (min-width: 2400px) and (min-height: 1100px) {
+  .app {
+    --scale: 1.125;
+  }
+}
+
+@media (min-width: 3200px) and (min-height: 1500px) {
+  .app {
+    --scale: 1.25;
+  }
+}
+
+@media (min-width: 3840px) and (min-height: 1800px) {
+  .app {
+    --scale: 1.5;
+  }
 }
 
 /* ── the one mode «Private»: a thin violet light along the window's top and violet edges on the frame —
@@ -47,7 +73,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  height: 100dvh;
+  height: calc(100dvh / var(--scale));
   padding: 22px 14px 16px;
   border-right: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(20, 16, 34, 0.9), rgba(10, 8, 18, 0.9));
@@ -664,6 +690,48 @@
   font-weight: 500;
 }
 
+/* The line's own answer under the field — one line and the ready sentences, each one press. */
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px;
+}
+
+.answerLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 6px 2px;
+  font-size: var(--type-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ice);
+}
+
+.answerLine > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--lilac);
+}
+
+.answerSays {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A phone's line is narrow: its answer spans the screen under the header, each ready sentence whole. */
+@media (max-width: 767px) {
+  .answerRows {
+    position: fixed;
+    top: calc(var(--top) + 4px);
+    right: 16px;
+    left: 16px;
+  }
+}
+
 /* The home page has the agent's field in its own first line (`data-terminal='hero'`): the header's steps aside there,
    so a screen never shows two. Ctrl K goes to the field that is on the screen (AgentLine.tsx). */
 .app:has([data-terminal='hero']) .top .say {
@@ -804,7 +872,7 @@
   flex-direction: column;
   gap: 12px;
   width: 320px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw / var(--scale) - 32px);
   padding: 16px;
   background: var(--panel-up);
   border: 1px solid var(--glass-edge);
@@ -1023,7 +1091,7 @@
 
 .events {
   width: 380px;
-  max-height: min(70dvh, 560px);
+  max-height: min(calc(70dvh / var(--scale)), 560px);
   overflow-y: auto;
   gap: 4px;
 }
@@ -1969,7 +2037,7 @@
     bottom: 0;
     width: auto;
     max-width: none;
-    max-height: calc(100dvh - 64px);
+    max-height: calc(100dvh / var(--scale) - 64px);
     overflow-y: auto;
     padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
     background: linear-gradient(180deg, rgb(28, 22, 48), rgb(14, 11, 26));

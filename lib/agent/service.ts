@@ -14,7 +14,7 @@
  * and prepared for Review; a request for a secret is refused and nothing
  * else runs.
  *
- * AI-02: one exchange for two askers. A wallet's question goes into its
+ * One exchange for two askers. A wallet's question goes into its
  * durable session under the wallet's allowance; a guest's (`handleGuestMessage`)
  * is answered on the market alone, stored nowhere, under a guest's
  * allowance (`lib/assistant/guest.ts`). Either way a question the parser
@@ -23,7 +23,7 @@
  * reservation covers both calls of a question, and every call leaves a
  * priced receipt.
  *
- * AI-06c: a talk — a greeting, a thanks, «who are you», a general question,
+ * A talk — a greeting, a thanks, «who are you», a general question,
  * and whatever the parser and the model's read still could not place — is
  * answered by the everyday model in Ryntra's voice over no reads (`talk.ts`),
  * under the same reservation and price as any question; without the model, a
@@ -66,7 +66,7 @@ export type AgentDeps = Readonly<{
   /** The configured model, or null: every answer is then deterministic and nothing is spent. */
   model: AgentModel | null;
   budget: AgentBudgetConfig;
-  /** AI-04: the credits a question that reaches the model is paid in, and how a wallet's account is found; absent, the call allowance alone meters. */
+  /** The credits a question that reaches the model is paid in, and how a wallet's account is found; absent, the call allowance alone meters. */
   credits?: Readonly<{ config: CreditsConfig; lookup: AccountLookup | null }> | null;
   now?: () => number;
   newSessionId?: () => string;
@@ -95,21 +95,21 @@ export function planTools(intent: Intent, context: AgentContext | null): readonl
   switch (intent.class) {
     case "market":
     case "stock": {
-      /* AI-03: the market as a whole — Pulse's movers over the hour or the day; AI-09: and its news, when the words ask for news. */
+      /* The market as a whole — Pulse's movers over the hour or the day; and its news, when the words ask for news. */
       if (!first) return [...(intent.marketWide ? [{ name: "movers_read", input: { window: intent.marketWide } }] : []), ...(intent.news ? [{ name: "news_read", input: {} }] : [])];
       const calls: ToolCall[] = queries.slice(0, 2).map((query) => ({ name: "market_read", input: { query } }));
       if (calls.length === 0) calls.push({ name: "market_read", input: { query: first } });
-      /* AI-03: the DEX's own figures beside the catalogue's — volume and trades over four windows, from DexScreener. */
+      /* The DEX's own figures beside the catalogue's — volume and trades over four windows, from DexScreener. */
       calls.push({ name: "dex_pairs_read", input: { query: first } });
       /* Why it moves: the day's range and the week's move from the candles, and the day's flows — one evidence read, through the layer's own budget. */
       if (intent.movement) calls.push({ name: "candles_read", input: { query: first, timeframe: "1h" } });
-      /* AI-09: the token's news, when the words ask for news and not for the move (the move's lines carry its news already). */
+      /* The token's news, when the words ask for news and not for the move (the move's lines carry its news already). */
       if (intent.news && !intent.movement) calls.push({ name: "news_read", input: { query: first } });
       if (intent.liquidity) calls.push({ name: "meteora_pools_read", input: { query: first } });
       calls.push({ name: "launch_health_read", input: { query: first } });
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(first)) calls.push({ name: "plan_read", input: { symbol: first } });
       if (intent.movement) calls.push({ name: "evidence_read_by_query", input: { query: first, window: "24h" } });
-      /* AI-09: «what moved the price?» — the move, the market beside it and the news of that window, every line marked; last, so the reads it stands on are said first. */
+      /* «what moved the price?» — the move, the market beside it and the news of that window, every line marked; last, so the reads it stands on are said first. */
       if (intent.movement) calls.push({ name: "price_move_read", input: { query: first, window: intent.moveWindow ?? "24h" } });
       return calls;
     }
@@ -117,7 +117,7 @@ export function planTools(intent: Intent, context: AgentContext | null): readonl
       if (!first) return [];
       return [
         { name: "market_read", input: { query: first } },
-        /* AI-03: RugCheck's report, the Meteora pools and, for a Ryntra launch, Market Health — keyless, for anyone. */
+        /* RugCheck's report, the Meteora pools and, for a Ryntra launch, Market Health — keyless, for anyone. */
         { name: "token_report_read", input: { query: first } },
         { name: "meteora_pools_read", input: { query: first } },
         { name: "launch_health_read", input: { query: first } },
@@ -126,7 +126,7 @@ export function planTools(intent: Intent, context: AgentContext | null): readonl
       ];
     }
     case "portfolio":
-      /* AI-03: the watchlist is read when the words ask about it — the list and each token's market. */
+      /* The watchlist is read when the words ask about it — the list and each token's market. */
       if (intent.watchlist) return [{ name: "watchlist_read", input: {} }];
       return [{ name: "holdings_read", input: {} }, { name: "plans_read", input: {} }, { name: "activity_read", input: { limit: 5 } }];
     case "plans":
@@ -221,7 +221,7 @@ async function runCall(call: ToolCall, ctx: ToolContext, intent: Intent): Promis
 }
 
 /**
- * AI-03: one exchange's readers, each read made once — the tools resolve
+ * One exchange's readers, each read made once — the tools resolve
  * the same asset and a warm-up asks the same sources, and every one of them
  * gets the first call's answer. Readers only read, so nothing here can repeat
  * a write; the memo lives for one question and is dropped with it.
@@ -250,13 +250,13 @@ const WARM: Readonly<Record<string, (readers: AgentReaders, mint: string, input:
   candles_read: (readers, mint, input) => readers.candles(mint, input.timeframe === "4h" || input.timeframe === "1d" ? input.timeframe : "1h"),
   meteora_pools_read: (readers, mint) => readers.pools(mint),
   launch_health_read: (readers, mint) => readers.launchHealth(mint),
-  /* AI-09: the move's market beside it and both digests — the news reads are the store's, the pairs DexScreener's. */
+  /* The move's market beside it and both digests — the news reads are the store's, the pairs DexScreener's. */
   price_move_read: (readers, mint) => Promise.all([readers.dexPairs(mint), readers.dexPairs(mint === SOL_MINT ? CBBTC_MINT : SOL_MINT), readers.news(mint), readers.news(null)]),
   news_read: (readers, mint) => readers.news(mint),
 };
 
 /**
- * AI-03: the planned calls' public sources asked at once, before the tools
+ * The planned calls' public sources asked at once, before the tools
  * run one by one — through the exchange's memo, so each tool then takes the
  * answer already on its way and a question waits on its slowest source, not
  * on their sum. The paid evidence layer is never warmed: it is read only by
@@ -275,7 +275,7 @@ function warmReads(calls: readonly ToolCall[], ctx: ToolContext): void {
     .catch(() => null);
 }
 
-/** AI-03: Market Health speaks only of a Ryntra launch; for any other token its read is not part of the answer at all. */
+/** Market Health speaks only of a Ryntra launch; for any other token its read is not part of the answer at all. */
 function silentWhenEmpty(run: ToolRun): boolean {
   return !(run.tool === "launch_health_read" && run.outcome !== "ok");
 }
@@ -320,11 +320,11 @@ function refusalTurnNotes(klass: "secret" | "execute", locale: Locale, hasDraft:
       { section: "meaning", cites: [], text: hasDraft ? w(locale, "What Ryntra can do is prepare the trade for the Review — and it has, below.", "Ryntra може підготувати угоду для Review — і підготувала, нижче.") : w(locale, "Name the asset and, if you like, the sum, and Ryntra prepares the trade for the Review.", "Назви актив і, за бажання, суму — і Ryntra підготує угоду для Review.") },
     ];
   }
-  /* AI-06c: «help» and an unplaced question are a talk (`talk.ts`) and never reach here. */
+  /* «help» and an unplaced question are a talk (`talk.ts`) and never reach here. */
   return [];
 }
 
-/* ------------------------------------------------------------ the credits (AI-04) */
+/* ------------------------------------------------------------ the credits */
 
 /** Whose credits this wallet spends now — its own, or its account's (moving its own there at the first call after the link). */
 export async function creditsContextFor(deps: Pick<AgentDeps, "store" | "credits">, owner: string, nowMs: number): Promise<CreditsContext | null> {
@@ -367,7 +367,7 @@ export type MessageResult = Readonly<{ ok: true; response: AgentMessageResponse 
 
 /**
  * One question's allowance: reserved once, at the first call that needs the
- * model; both calls of a question ride on it. AI-04: the question's price in
+ * model; both calls of a question ride on it. The question's price in
  * credits is held with it under the key `idem`, kept only when the model's
  * words were used (`charge`), given back otherwise (`forgive`, or `refund`
  * with the call when the provider was never reached).
@@ -388,15 +388,15 @@ type Exchange = Readonly<{
   context: AgentContext | null;
   guest: boolean;
   meter: Meter;
-  /** AI-06c: the conversation's last lines, for a talk to answer in place — a wallet's session only; a guest's is kept nowhere. */
+  /** The conversation's last lines, for a talk to answer in place — a wallet's session only; a guest's is kept nowhere. */
   recent?: readonly Readonly<{ role: "person" | "ryntra"; text: string }>[];
-  /** AI-06: the wallet's answers to «Знайомство», as the model is told them; a guest has none. */
+  /** The wallet's answers to «Знайомство», as the model is told them; a guest has none. */
   reader?: Reader | null;
-  /** AI-18: «Про мене» and the notes the person's own words left — untrusted words about how to talk to them; a guest has none. */
+  /** «Про мене» and the notes the person's own words left — untrusted words about how to talk to them; a guest has none. */
   memory?: ReaderMemory | null;
-  /** AI-18: the person typed the words — «запам'ятай» is a talk only then (the route keeps the note only then). */
+  /** The person typed the words — «запам'ятай» is a talk only then (the route keeps the note only then). */
   typed?: boolean;
-  /** AI-18: whether Ryntra keeps what the person says about themselves (the memory's switch); absent — it does. */
+  /** Whether Ryntra keeps what the person says about themselves (the memory's switch); absent — it does. */
   noticing?: boolean;
 }>;
 
@@ -469,11 +469,11 @@ async function runExchange(deps: AgentDeps, input: Exchange): Promise<ExchangeRe
   try {
     let intent = parseIntent(text, input.context);
     steps.push(`question_class:${intent.class}`);
-    /* AI-06c: a greeting, a thanks, «who are you» or a definition is a talk from the words alone — no read of its class is needed. */
-    /* On a token, a plan, a note or the portfolio a bare question is about that subject (AI-06c critic). */
+    /* A greeting, a thanks, «who are you» or a definition is a talk from the words alone — no read of its class is needed. */
+    /* On a token, a plan, a note or the portfolio a bare question is about that subject. */
     const onSubject = input.context !== null && input.context.kind !== "page";
     /*
-     * AI-18: «запам'ятай…» from a wallet is kept by the message route; here it is answered as a talk, never read as a
+     * «запам'ятай…» from a wallet is kept by the message route; here it is answered as a talk, never read as a
      * market question. A sentence about oneself with no question in it («я торгую мемкоїнами й не люблю плече») is
      * kept the same way while the noticing is on — and answered as a person would, not with a card of the market.
      */
@@ -495,12 +495,12 @@ async function runExchange(deps: AgentDeps, input: Exchange): Promise<ExchangeRe
       } else if (refused?.code === "AGENT_BUSY" && !input.guest) return { ok: false, code: "AGENT_BUSY", reason: refused.reason };
     }
 
-    /* AI-06c: «що ти думаєш про BONK?» reads as help by its words, but names a token: the reads answer it, as on a token's own page. */
+    /* «що ти думаєш про BONK?» reads as help by its words, but names a token: the reads answer it, as on a token's own page. */
     if (spoken === null && intent.class === "help" && (intent.symbols.length > 0 || intent.mints.length > 0 || input.context?.kind === "asset")) {
       intent = { ...intent, class: "market" };
       steps.push("help_names_a_token");
     }
-    /* AI-06c: what no tool answers is a talk — «who are you» as the model read it, and anything still unplaced. */
+    /* What no tool answers is a talk — «who are you» as the model read it, and anything still unplaced. */
     const talk: TalkKind | null = spoken ?? (intent.class === "help" ? "about" : intent.class === "unknown" ? "chat" : null);
     if (talk !== null) {
       steps.push(`talk:${talk}`);
@@ -549,7 +549,7 @@ async function runExchange(deps: AgentDeps, input: Exchange): Promise<ExchangeRe
           } else steps.push(`model_${said.outcome}`);
         } else {
           if (refused?.code === "AGENT_BUSY" && !input.guest) return { ok: false, code: "AGENT_BUSY", reason: refused.reason };
-          /* «Spent» only for the guest's own day, or the wallet's free credits with no shown price the balance could pay — never a busy hold or the deployment's ceiling (AI-06a). */
+          /* «Spent» only for the guest's own day, or the wallet's free credits with no shown price the balance could pay — never a busy hold or the deployment's ceiling. */
           const spent = refused?.code === "AGENT_BUDGET_EXHAUSTED" && (input.guest ? refused.reason.startsWith("A guest's") : refused.credits === "PRICE_NOT_SHOWN" || refused.credits === "CREDITS_EXHAUSTED");
           why = spent ? "spent" : "absent";
         }
@@ -596,7 +596,7 @@ async function runExchange(deps: AgentDeps, input: Exchange): Promise<ExchangeRe
     if (input.guest && klass === "evidence" && runs.length > 0) extra.push(GUEST_EVIDENCE_NOTE(locale));
     if (!needsWallet && klass === "prepare_monitoring" && runs.length === 0) extra.push({ section: "meaning", cites: [], text: w(locale, "A monitoring rule needs a measurable figure — a 24h volume, a share of the top ten holders, a holder count, an authority — and the asset or plan it stands on. Say, for example: alert me when BONK's 24h volume drops below $1M.", "Правилу Нагляду потрібна вимірювана цифра — обсяг за 24 год, частка десяти найбільших тримачів, кількість тримачів, право емісії — і актив чи план, на якому воно стоїть. Скажи, наприклад: сповісти мене, коли обсяг BONK за 24 год впаде нижче $1M.") });
     if (!needsWallet && klass === "prepare_plan" && runs.length === 0) extra.push({ section: "meaning", cites: [], text: w(locale, "A plan needs an asset: name a token or a stock (SOL, BONK, NVDAx) with the most you are willing to lose, and Ryntra drafts it.", "Плану потрібен актив: назви токен чи акцію (SOL, BONK, NVDAx) і скільки ти готовий втратити — і Ryntra складе чернетку.") });
-    /* The service's own sentences first: the plan's bound against the market (two reads met) outranks any one tool's in a section that fills up (AI-09). */
+    /* The service's own sentences first: the plan's bound against the market (two reads met) outranks any one tool's in a section that fills up. */
     if (extra.length > 0) runs.unshift({ tool: "service", kind: "research", outcome: "ok", state: null, facts: [], notes: extra, cards: [], handoffs: [], draft: null });
     if (runs.some((run) => run.kind === "research" && run.outcome === "ok" && run.facts.length > 0)) steps.push("research_returned");
     for (const draft of drafts) steps.push(draft.kind === "planDraft" ? "plan_draft_prepared" : draft.kind === "monitoringDraft" ? "monitoring_draft_prepared" : "trade_draft_prepared");
@@ -678,11 +678,11 @@ export async function handleAgentMessage(deps: AgentDeps, input: Readonly<{ owne
       return taken.ok ? { ok: true, refund: taken.refund, release: taken.release, charge: taken.charge, forgive: taken.forgive } : taken;
     },
   };
-  /* AI-06c: the last lines of this conversation, for a talk — the person's words and Ryntra's first sentence, never a card. */
+  /* The last lines of this conversation, for a talk — the person's words and Ryntra's first sentence, never a card. */
   const recent = session.turns.slice(-4).map((turn) => ({ role: turn.role === "person" ? ("person" as const) : ("ryntra" as const), text: turn.role === "person" ? turn.text : [turn.text, ...(turn.answer?.observation ?? []).slice(0, 2).map((sentence) => sentence.text)].join(" ") }));
-  /* AI-06: «Знайомство» shapes the words only; a store that does not answer leaves the answer as it was for anyone. */
+  /* «Знайомство» shapes the words only; a store that does not answer leaves the answer as it was for anyone. */
   const reader = readerOf(profileOf(await readProfileRecord(deps.store, input.owner).catch(() => null)));
-  /* AI-18: what the person told Ryntra about themselves — the same «only the words» as the reader; a store that does not answer leaves it out. */
+  /* What the person told Ryntra about themselves — the same «only the words» as the reader; a store that does not answer leaves it out. */
   const kept = await readMemoryRecord(deps.store, input.owner).catch(() => null);
   const memory = readerMemory(kept);
   const exchange = await runExchange(deps, { payer: input.owner, owner: input.owner, sessionId: session.id, text: input.text, locale: input.locale, context: session.context, guest: false, meter, recent, reader, memory, typed: input.typed === true, noticing: kept?.noticing ?? true });

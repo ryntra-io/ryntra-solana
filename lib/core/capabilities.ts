@@ -26,7 +26,7 @@
  * a different question — how mature a claim on a page is — and stays as it is.
  *
  * **What a person may do, and who holds its bound, is the authority matrix**
- * (`./authority-matrix.ts`, EXE-1): one row per venue × action with its honest
+ * (`./authority-matrix.ts`): one row per venue × action with its honest
  * state. Each row here names the matrix rows it routes (`authority`), and a
  * row here is `LIVE` only where one of them has a live ceiling
  * (`authority-matrix.test.mjs`). `PLANNED` here means «not on the core's
@@ -155,7 +155,7 @@ export const CAPABILITY_REGISTRY: readonly CapabilityRow[] = Object.freeze([
     network: "solana",
     venue: "meteora-dbc",
     capability: "launch",
-    /* Open to people on mainnet since 2026-10-06: creating, trading on the curve and in the pool, the creator's claim — behind the Launch lane's stop. The partner's claim on the treasury multisig is not built (SOL-L1d). */
+    /* Open to people on mainnet since 2026-10-06: creating, trading on the curve and in the pool, the creator's claim — behind the Launch lane's stop. The partner's claim on the treasury multisig is not built. */
     state: "LIVE",
     lane: "LAUNCH",
     fee: { kind: "NONE", reason: "The curve's own fee: Ryntra earns inside it as the config's partner, with no fee of its own on top." },

@@ -1,5 +1,5 @@
 /**
- * AI-08 — a recording's own length, read from it before anything is paid:
+ * A recording's own length, read from it before anything is paid:
  * the browser's `seconds` is its word, and the provider bills what it hears.
  * Every container says a length, and a sender can write any number there —
  * so the length is the most of what the container declares and what its

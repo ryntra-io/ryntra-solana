@@ -1,5 +1,5 @@
 /**
- * «Розширений лаунч» on the server (SOL-L5): the config of one launch, made from the creator's choice.
+ * «Розширений лаунч» on the server: the config of one launch, made from the creator's choice.
  *
  * A DBC config cannot be changed once made, and every token on it carries its numbers for ever; «Розширений» makes one
  * for each launch. It is the creator's own transaction, signed before the launch's: the creator pays its rent, a fresh
@@ -19,12 +19,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { getBase58Decoder } from "@solana/kit";
 import { Keypair, PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 
-import { advancedChoiceOf, advancedPreset, advancedProblems, advancedTermsOf, type AdvancedChoice, type AdvancedTerms } from "../core/launch/advanced.ts";
+import { KEEPER_FLOOR_USD, advancedChoiceOf, advancedPreset, advancedProblems, advancedTermsOf, type AdvancedChoice, type AdvancedTerms } from "../core/launch/advanced.ts";
 import { quoteAssetRefusalWords, quoteLaunchFigures, type QuoteLaunchFigures } from "../core/launch/quote-asset.ts";
 import { stockPairOpen } from "../core/launch/stock-pair.ts";
-import { LaunchRefusal, createMeteoraDbcLaunchVenue } from "../core/venues/meteora-dbc/launch.server.ts";
+import { LaunchRefusal, createMeteoraDbcLaunchVenue, presetCurve } from "../core/venues/meteora-dbc/launch.server.ts";
 import type { LaunchPreset, PresetQuote } from "../core/venues/meteora-dbc/presets.ts";
-import { dbcSdkOf, dbcTokenBadgeAddress } from "../core/venues/meteora-dbc/sdk.server.ts";
+import { dbcSdkOf, dbcTokenBadgeAddress, type DbcSdkVersion } from "../core/venues/meteora-dbc/sdk.server.ts";
 import { openCosigners, reviewedDigest, sealCosigners, ticketKeyConfigured, withoutSignaturesOf } from "../liquidity/studio/ticket.ts";
 import { readBuildWindows, web3ChainReader } from "../solana/blockhash-life.ts";
 import { launchPair } from "./config.server.ts";
@@ -80,7 +80,7 @@ export type PreparedAdvancedConfig = Readonly<{
   /** The creator's SOL the config takes: its rent and the fee of its signatures, as the network simulates them; null when not simulated. */
   creatorCostLamports: string | null;
   /**
-   * A config on a checked pair currency (SOL-L11): the pair as any page says it — the mint, the symbol, the decimals —
+   * A config on a checked pair currency: the pair as any page says it — the mint, the symbol, the decimals —
    * the DBC version its fee made this config, and the figures of its curve in the pair's own units and in dollars.
    * Absent on the network's own pair.
    */
@@ -99,7 +99,7 @@ export async function prepareAdvancedConfig(deps: LaunchDeps, input: Readonly<{ 
   const env = deps.env ?? {};
   if (!ticketKeyConfigured(env)) return fail("BUILD_FAILED", "Launching is paused; nothing was built.");
   /*
-   * The pair the curve runs in: the network's own, or — SOL-L11 — a mint of the checked register, read on chain now
+   * The pair the curve runs in: the network's own, or a mint of the checked register, read on chain now
    * (its badge, its program, its extensions, its fee, its authorities, its unit) with the price of this moment. A single
    * difference from what was checked closes the launch here, before any byte is built: the creator pays no rent for a
    * config no launch could follow, and a figure of a fee that moved is not a figure to sign on.
@@ -111,9 +111,41 @@ export async function prepareAdvancedConfig(deps: LaunchDeps, input: Readonly<{ 
     return fail("QUOTE_PAUSED", `A launch in this pair is closed: ${why}. Nothing was built.`);
   }
   const pair = asset ? { mint: asset.record.mint, decimals: asset.record.decimals, usdPrice: asset.priceUsd! } : launchPair(deps.network, "advanced");
-  /* SOL-L12: a config on a pair whose issuer changed its mint would serve no launch: the creator pays no rent for it. */
+  /* A config on a pair whose issuer changed its mint would serve no launch: the creator pays no rent for it. */
   if (await quotePaused(deps.store, deps.network.cluster, pair.mint)) return fail("QUOTE_PAUSED", "The pair currency's issuer changed its token's rules; launches on it wait for Ryntra's check. Nothing was built.");
-  return buildOneLaunchConfig(deps, { creator: input.creator, terms: advancedTermsOf(choice, advanced.bounds), preset: advancedPreset(choice, advanced.bounds), quote: pair, asset });
+  const preset = advancedPreset(choice, advanced.bounds);
+  /* The bounds are the programs' own, so numbers DBC's arithmetic makes no curve of are met here — and said in one line, before any byte is built. */
+  const curve = curveRefusal(preset, pair, dbcSdkOf(env));
+  if (curve) return fail("ADVANCED_INVALID", curve);
+  return buildOneLaunchConfig(deps, { creator: input.creator, terms: advancedTermsOf(choice, advanced.bounds), preset, quote: pair, asset });
+}
+
+/**
+ * Why «Розширений» builds no config of a preset's numbers, in one plain line; null — it builds one.
+ * - DBC's arithmetic needs the supply to reach from the start price to the DEX price: a DEX market cap too far above
+ *   what the supply can carry leaves it nothing to sell on the way («Not enough liquidity», a price out of range).
+ * - Meteora's keeper moves a curve to the DEX by itself only from `KEEPER_FLOOR_USD` raised: a smaller curve would fill
+ *   and stand still, and nobody is launched into that.
+ * - Anything else the builder says is said as it is — never dressed as advice about the market caps.
+ */
+export function curveRefusal(preset: LaunchPreset, quote: PresetQuote, sdk: DbcSdkVersion = "1.5.13"): string | null {
+  let thresholdRaw: bigint;
+  try {
+    thresholdRaw = BigInt(presetCurve(preset, quote, sdk).migrationQuoteThreshold.toString());
+  } catch (error) {
+    const said = error instanceof Error ? error.message : "";
+    /* The SDK's own words for a curve its arithmetic cannot close: «Not enough liquidity, migrationThreshold: …», a square-root price out of range. */
+    if (/not enough liquidity|sqrt/i.test(said)) {
+      return "The curve cannot be built from these market caps: at this supply the price at the DEX is beyond what the program takes. Lower the DEX market cap or pick a larger supply. Nothing was built.";
+    }
+    return `The curve could not be built${said ? `: ${said.slice(0, 160)}` : ""}. Nothing was built.`;
+  }
+  if (thresholdRaw <= 0n) return "The curve would raise nothing before the DEX. Raise the DEX market cap. Nothing was built.";
+  const raisedUsd = (Number(thresholdRaw) / 10 ** quote.decimals) * quote.usdPrice;
+  if (raisedUsd < KEEPER_FLOOR_USD) {
+    return `This curve would raise about $${Math.max(1, Math.round(raisedUsd))} before the DEX, and Meteora moves a curve to the DEX by itself only from $${KEEPER_FLOOR_USD}: it would fill and stand still. Raise the DEX market cap. Nothing was built.`;
+  }
+  return null;
 }
 
 /**

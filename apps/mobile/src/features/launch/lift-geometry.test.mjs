@@ -22,7 +22,7 @@ test('the page scrolls so the button clears the keyboard, to an absolute place, 
   assert.equal(liftAim({ ...at, topY: 200 }), 200 - EDGE)
 })
 
-test('a scroll the page could not finish is sent again — only the very place already sent to is skipped (ST-5 r7)', () => {
+test('a scroll the page could not finish is sent again — only the very place already sent to is skipped', () => {
   const at = { offset: 0, frameTop: 100, keyboardTop: 542, topY: 400, bottomY: 700, bottomHeight: 52 }
   const aim = liftAim(at)
   // Nothing sent yet: the aim stands.

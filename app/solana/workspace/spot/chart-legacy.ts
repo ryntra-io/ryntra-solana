@@ -1,8 +1,7 @@
 /**
- * What a person set on the older spot chart (ProChart on Lightweight Charts), brought to the core chart once (CH-17):
+ * What a person set on the older spot chart (ProChart on Lightweight Charts), brought to the core chart once:
  * the drawings — by the keys the core's `importLegacy` reads, the price's and the market cap's apart — the indicators,
- * and the look: the candles' type and palette, the scale and the clock of the time labels. The older keys are only read,
- * never removed: CH-17a takes the older chart away, and with it whatever is still left of its keys.
+ * and the look: the candles' type and palette, the scale and the clock of the time labels.
  */
 import type { PriceBasis } from "@ryntra/core/adapters";
 

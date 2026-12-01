@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const result = await handleAgentMessage(deps, { owner: proof.address, sessionId: read.body.sessionId, text: read.body.text, locale: read.body.locale, acceptCredits: read.body.acceptCredits ?? null, typed: read.body.typed === true });
   if (!result.ok) return apiFailure(result.code, result.reason);
   /*
-   * AI-18: what the person typed about themselves is kept in their memory — their own words only: never a link's `?q=`,
+   * What the person typed about themselves is kept in their memory — their own words only: never a link's `?q=`,
    * a starter's or a task's, and never a message the assistant refused (a secret asked for). A store that cannot write
    * now loses only this note.
    */

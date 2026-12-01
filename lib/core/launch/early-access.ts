@@ -1,5 +1,5 @@
 /**
- * «Пресейл і ранній доступ» — early access before public trading (SOL-L5), the rules a launch carries and a buyer reads.
+ * «Пресейл і ранній доступ» — early access before public trading, the rules a launch carries and a buyer reads.
  *
  * Why it is a launch of its own, not a DBC preset: Meteora's Alpha Vault works with DLMM, DAMM v1 and DAMM v2 only —
  * never with a bonding curve —, and Meteora's Presale Vault hands the money raised to the creator, who must make the
@@ -129,6 +129,20 @@ export const DEVNET_EARLY_ACCESS_BOUNDS: EarlyAccessBounds = Object.freeze({
   minStartMarketCapUsd: 1_000,
   maxStartMarketCapUsd: 10_000_000,
   maxPresaleBps: 5_000,
+});
+
+/**
+ * Mainnet's bounds: early access is open by default, inside the bounds the Alpha Vault and
+ * DAMM v2 were rehearsed on — the stand's windows and vesting, the validator's own floor of twenty minutes of deposits
+ * —, with no ceiling of Ryntra's on how much a creator's people bring (the vault's cap is a u64) and up to nine
+ * tenths of the supply for them, the most the validator takes.
+ */
+export const MAINNET_EARLY_ACCESS_BOUNDS: EarlyAccessBounds = Object.freeze({
+  ...DEVNET_EARLY_ACCESS_BOUNDS,
+  maxCapRaw: "18446744073709551615",
+  minStartMarketCapUsd: 1,
+  maxStartMarketCapUsd: 1_000_000_000,
+  maxPresaleBps: 9_000,
 });
 
 const RAW = /^(0|[1-9]\d{0,19})$/;

@@ -71,7 +71,7 @@ export const HANDLES: readonly Handle[] = [
     status: 'needs-check',
     checkedAt: null,
     checkedBy: null,
-    source: 'candidate: seen on its live profile (logged out) in the X research of 2026-10-27 (docs/research/x-marketing-2026-10-27/RESEARCH.md, 1.1); not yet checked against meteora.ag',
+    source: 'candidate: seen on its live profile (logged out) (public profile read of 2026-10-27); not yet checked against meteora.ag',
   },
   {
     key: 'jupiter',
@@ -82,7 +82,7 @@ export const HANDLES: readonly Handle[] = [
     status: 'needs-check',
     checkedAt: null,
     checkedBy: null,
-    source: 'candidate: seen on its live profile (logged out) in the X research of 2026-10-27 (docs/research/x-marketing-2026-10-27/RESEARCH.md, 1.1); not yet checked against jup.ag',
+    source: 'candidate: seen on its live profile (logged out) (public profile read of 2026-10-27); not yet checked against jup.ag',
   },
   {
     key: 'solana',
@@ -93,7 +93,7 @@ export const HANDLES: readonly Handle[] = [
     status: 'needs-check',
     checkedAt: null,
     checkedBy: null,
-    source: 'candidate: seen on its live profile (logged out) in the X research of 2026-10-27 (docs/research/x-marketing-2026-10-27/RESEARCH.md, 1.1); not yet checked against solana.com',
+    source: 'candidate: seen on its live profile (logged out) (public profile read of 2026-10-27); not yet checked against solana.com',
     note: 'Tag only for an ecosystem moment (a milestone, an event Ryntra takes part in), never on routine posts.',
   },
   {
@@ -105,7 +105,7 @@ export const HANDLES: readonly Handle[] = [
     status: 'needs-check',
     checkedAt: null,
     checkedBy: null,
-    source: 'candidate: seen on its live profile (logged out) in the X research of 2026-10-27 (docs/research/x-marketing-2026-10-27/RESEARCH.md, 1.1); not yet checked against phantom.com',
+    source: 'candidate: seen on its live profile (logged out) (public profile read of 2026-10-27); not yet checked against phantom.com',
     note: 'Tag only in a post about Phantom specifically; a post about wallets in general tags no wallet.',
   },
   {

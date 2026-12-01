@@ -1,5 +1,5 @@
 /**
- * «Стеження за гаманцями» (SOL-R4) — what is kept, in one Guard collection
+ * «Стеження за гаманцями» — what is kept, in one Guard collection
  * (`walletWatch`, no DDL):
  * - `follow:solana:mainnet:<owner>` — the wallets one person follows, with a
  *   name, what to be told of and since when; versioned, so two tabs never

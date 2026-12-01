@@ -1,6 +1,5 @@
 /**
- * «Торгівля → Прогнози» as values — pure (M12; decisions 56, 57 and 58: on the phone Predictions are a section of Ryntra
- * on Solana, never a door to another product). The web's routes under `/api/predictions/*` (the Predictions line, AGG)
+ * «Торгівля → Прогнози» as values — pure. The web's routes under `/api/predictions/*` (the Predictions line, AGG)
  * answer the events, one event with its markets, and an outcome's price over time; the phone reads the same answers the
  * web's hub reads.
  *

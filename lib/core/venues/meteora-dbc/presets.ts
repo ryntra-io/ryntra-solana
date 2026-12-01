@@ -2,8 +2,7 @@
  * Ryntra Launch presets on Meteora DBC — Класичний · Захищений · Спільнота ·
  * Micro, the demo market Ryntra uses for its own technical validation,
  * «Розширений» — a creator's own numbers within the bounds the operator approves
- * once (SOL-L5), its config made for that one launch — and «Правила на кривій»
- * (SOL-L8), the one preset whose token carries Ryntra's verified transfer-hook
+ * once, its config made for that one launch — and «Правила на кривій», the one preset whose token carries Ryntra's verified transfer-hook
  * rules until the DEX (`../../launch/curve-rules.ts`).
  *
  * A preset is the whole shape of a launch that a creator picks by name: the
@@ -72,7 +71,7 @@ export type PresetFeeClaimer = "multisig" | "executor";
 
 /**
  * What the pair is quoted in: USDC, «Спільнота»'s own community token, or — «Розширений» on a mint of the checked
- * register (SOL-L11) — a pair currency whose price is read rather than taken for a dollar.
+ * register — a pair currency whose price is read rather than taken for a dollar.
  */
 export type PairCurrency = "USDC" | "COMMUNITY_TOKEN" | "QUOTE_ASSET";
 
@@ -131,12 +130,12 @@ export type LaunchPreset = Readonly<{
   /** A creation fee paid by the person who launches; zero — launching costs only the network's rent. */
   poolCreationFeeLamports: 0;
   /**
-   * «Комісія за переказ» (SOL-L10): the token's fee on every transfer until the DEX, basis points — «Розширений» only,
+   * «Комісія за переказ»: the token's fee on every transfer until the DEX, basis points — «Розширений» only,
    * and only when the creator chose it; absent on every preset, whose configs pass no transfer-fee parameters at all.
    */
   transferFeeBps?: number;
   /**
-   * «Правила на кривій» (SOL-L8): this preset's launches carry Ryntra's verified transfer-hook rules until the DEX, so
+   * «Правила на кривій»: this preset's launches carry Ryntra's verified transfer-hook rules until the DEX, so
    * the mark «Без правил на переказах» is never drawn on them. Absent on every other preset. The rules a creator picked
    * live in the launch's own record, never here: a preset only says that it has them.
    */
@@ -310,10 +309,10 @@ export const LAUNCH_PRESETS: Readonly<Record<LaunchPresetId, LaunchPreset>> = Ob
     poolCreationFeeLamports: 0,
   },
   /*
-   * «Правила на кривій» (SOL-L8): Захищений's shape with Ryntra's verified transfer-hook rules on top — the wallet's
+   * «Правила на кривій»: Захищений's shape with Ryntra's verified transfer-hook rules on top — the wallet's
    * cap, the anti-bundle, the creator's vesting until the DEX, the ceiling for the first minutes
    * (`../../launch/curve-rules.ts`). A preset of its own, because «Без правил на переказах» would be a lie on its
-   * token. Offered to nobody until the independent audit of the rule program (SEC-3) and the flag
+   * token. Offered to nobody until the independent audit of the rule program and the flag
    * `RYNTRA_LAUNCH_CURVE_RULES=open`.
    */
   rules: {
@@ -340,7 +339,7 @@ export const LAUNCH_PRESETS: Readonly<Record<LaunchPresetId, LaunchPreset>> = Ob
 /**
  * The presets a person may pick in the form: every one but the demo market, «Розширений», whose numbers are the
  * creator's own, and «Правила на кривій», which no deployment offers before the audit of its rule program opens it
- * (SOL-L8, `../../launch/curve-rules.ts`).
+ * (`../../launch/curve-rules.ts`).
  */
 export const PEOPLE_PRESET_IDS: readonly LaunchPresetId[] = LAUNCH_PRESET_IDS.filter((id) => LAUNCH_PRESETS[id].audience === "people" && id !== "advanced" && id !== "rules");
 
@@ -429,7 +428,7 @@ export function presetCurveInput(preset: LaunchPreset, quote: PresetQuote) {
  * stores them (`PoolConfig`), read back from the chain, numbers as numbers.
  */
 export type HonestConfigFields = Readonly<{
-  /** True for a `ConfigWithTransferHook`: a hook config is a preset only for «Правила на кривій» (SOL-L8). */
+  /** True for a `ConfigWithTransferHook`: a hook config is a preset only for «Правила на кривій». */
   hasTransferHook: boolean;
   /** `ConfigWithTransferHook.transferHookProgram` — the program the config fixes for ever; absent or null on every other config. */
   transferHookProgram?: string | null;
@@ -452,7 +451,7 @@ export type HonestConfigFields = Readonly<{
   /** The supply before and after graduation, raw: equal — graduation mints nothing. */
   preMigrationTokenSupply: string;
   postMigrationTokenSupply: string;
-  /** The base token's transfer fee (DBC 0.2.2, SOL-L10); null or absent — none, or a config read by an SDK that has no such fields. */
+  /** The base token's transfer fee; null or absent — none, or a config read by an SDK that has no such fields. */
   transferFee?: ConfigTransferFee | null;
 }>;
 
@@ -461,7 +460,7 @@ export type HonestConfigFields = Readonly<{
  * list means the config keeps every rule. Checked before the mainnet config
  * is offered for signature and again on the config read back from the chain.
  *
- * `curveRules` — «Правила на кривій» (SOL-L8): the audited rule program this deployment runs. Only with it, and only
+ * `curveRules` — «Правила на кривій»: the audited rule program this deployment runs. Only with it, and only
  * for that exact program, is a `ConfigWithTransferHook` a Ryntra config; without it a hook config is refused as it
  * always was, because any other program could do anything on a transfer.
  */

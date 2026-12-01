@@ -14,11 +14,11 @@ import { devAskOf, invitationOf } from "./landing.ts";
 import { streetPoints, streetsTo } from "./streets.ts";
 import { setPartnersEnv, usePartners } from "./store.ts";
 
-// «Ryntra Partners»: the operator's terms (decision 93, `lib/decks/partner-terms.ts`), the fees from
+// «Ryntra Partners»: the operator's terms, the fees from
 // the fee policy and the launch preset, the referrer's calculator, «Мій район» from `/api/rewards`, the friend's landing.
 // No network: the engine is a stub with its shape.
 
-test("the offer is decision 93, read from the partner terms — never typed in the city", () => {
+test("the offer is read from the partner terms — never typed in the city", () => {
   assert.equal(PARTNER_TERMS.decided, "93");
   assert.deepEqual(OFFER, { firstPercent: 40, firstDays: 90, afterPercent: 30, lifetime: true, discountPercent: 10, minimumUsd: 5, asset: "USDC", levels: 1 });
   assert.equal(OFFER.firstPercent, PARTNER_TERMS.share.firstBps / 100);
@@ -32,7 +32,7 @@ test("the offer is decision 93, read from the partner terms — never typed in t
 });
 
 test("the city holds none of the old programme's numbers, and no number of its own", () => {
-  // The rows of rules 2.2.0 the operator replaced with decision 93: 50 % back, 10–30 % by rank, «First $10», a second level.
+  // 50 % back, 10–30 % by rank, «First $10», a second level.
   const dir = new URL("./", import.meta.url);
   const components = new URL("../../components/partners/", import.meta.url);
   const sources = [
@@ -159,7 +159,7 @@ test("«Мій район» reads the engine on one level: the partner's share o
   assert.equal(v.claimable, "0.00", "COUNTED: nothing claimable, whatever is available");
   assert.equal(v.paid, "2.00");
   assert.equal(v.brought, 6);
-  assert.equal("rank" in v, false, "no rank: decision 93 has none");
+  assert.equal("rank" in v, false, "no rank: partner terms have none");
   assert.deepEqual(v.funnel, { clicks: null, wallets: 6, firstTrade: null, active: null }, "only what the engine counts");
   assert.deepEqual(v.receipts.map((r) => r.kind), ["REFERRAL_L1", "CLAIM"], "newest first; the partner's lines only; no unreadable date");
   assert.equal(v.receipts[0].coin, "BONK");
@@ -227,7 +227,7 @@ test("the network's streets run on the city's roads: out along an avenue, round 
   assert.equal(streetsTo([]).length, 0);
 });
 
-test("the words exist in both languages, key for key, and every term in them is decision 93's", () => {
+test("the words exist in both languages, key for key, and match every partner term", () => {
   assert.deepEqual(Object.keys(PARTNERS.uk).sort(), Object.keys(PARTNERS.en).sort());
   assert.equal(PARTNERS.en.youLine(90, percent(30, "en")), "of Ryntra's fee for each person's first 90 days · then 30%, for good");
   assert.equal(PARTNERS.uk.youLine(90, percent(30, "uk")), "комісії Ryntra перші 90 днів кожної людини · далі 30\u00a0%, назавжди");

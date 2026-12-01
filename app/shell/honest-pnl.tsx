@@ -5,7 +5,7 @@ import { HONEST_PNL_METHOD, HONEST_PNL_VERDICT_WORDS, PNL_PERIOD_DAYS, VERDICT_M
 import styles from "./honest-pnl.module.css";
 
 /**
- * «Чесний результат» (DSC-2) — one way of showing a result by the honest standard, the same wherever Ryntra shows one:
+ * «Чесний результат» — one way of showing a result by the honest standard, the same wherever Ryntra shows one:
  * the result after fees (or «Невідомо» — never 0, never a plus), realized and unrealized apart, the fees inside it, the
  * completeness of the data, the drawdown, 7 · 30 · 90 days, and the method one disclosure down. No hooks: it renders
  * on the server (the Journal) and in the browser («Гаманці») alike. Publishes nothing.

@@ -87,7 +87,7 @@ function PlanCard({ plan, copy, now, locale }: { plan: AssistantPlan; copy: Plan
   )
 }
 
-/** «Плани» — trade plans Ryntra composes with the person, with the critic (AI-11, 1.61.0). */
+/** «Плани» — trade plans Ryntra composes with the person, with the critic. */
 export function PlansPanel({ session, token, onTopUp }: PlansPanelProps) {
   const locale = useLocale()
   const copy = useCopy(PLAN_COPY)

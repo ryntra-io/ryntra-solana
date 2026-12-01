@@ -1,10 +1,9 @@
 /**
- * What a mint's issuer can still do, read from the mint account's own bytes (SOL-L12) — the classic token program's
+ * What a mint's issuer can still do, read from the mint account's own bytes — the classic token program's
  * two authorities, and on Token-2022 every extension that lets the issuer act on holders after the fact: the transfer
  * fee and its schedule, a permanent delegate, a default frozen state, a transfer hook, the right to close the mint, a
  * pause. A badge Meteora gives a quote token does not bind its issuer (Meteora's documentation), so this profile is
- * what Launch keeps watching for every pair currency it trades against — USDC and JUP now, any Token-2022 pair later
- * (SOL-L11).
+ * what Launch keeps watching for every pair currency it trades against — USDC and JUP now, any Token-2022 pair later.
  *
  * Pure: it reads the bytes it is given. What changes on its own — the fee withheld on the mint, the supply — is not
  * part of the profile; what only the issuer changes is.

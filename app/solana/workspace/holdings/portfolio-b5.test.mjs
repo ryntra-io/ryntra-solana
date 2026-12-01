@@ -123,7 +123,7 @@ test("Portfolio holds the positions, the receipts and Rewards in one place", () 
   /* Receipts open in History, worded by History's lines. */
   assert.match(RECEIPTS, /describeAction\(row, text\)/);
   assert.match(RECEIPTS, /\/app\/activity\?action=\$\{encodeURIComponent\(row\.actionId\)\}/);
-  /* No tabs over the page (Menu 3, decision 55) and no network switch on a Solana page (decision 58). */
+  /* No tabs over the page and no network switch on a Solana page. */
   assert.doesNotMatch(HOLDINGS + REWARDS + RECEIPTS, /role="tablist"|\bArc\b|EVM/);
   /* The blocks under the holdings stand in the holdings' own column: nothing waits for the side column's height. */
   assert.match(CSS, /\.main \{[^}]*grid-area: holdings;[^}]*flex-direction: column;/);

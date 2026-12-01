@@ -262,7 +262,7 @@ function Rows({ rows, emphasisLast = false }: { rows: readonly ViewRow[]; emphas
 }
 
 /**
- * The orders of «Ф'ючерси» on the phone (C4b) — the web's order panel of B6b: a new position or an addition (market
+ * The orders of «Ф'ючерси» on the phone (C4b) — the web's order panel: a new position or an addition (market
  * or limit, TP/SL with a market order), and the acts on what the account holds — TP/SL, cut and close of a position,
  * the cancel of a resting order. Each goes through one «Перевірка» the server built and simulated — Phoenix's own view
  * of the account after the order — and one signature of the person's wallet, and ends in a receipt with what Phoenix
@@ -319,7 +319,7 @@ export function OrderSheet({
   )
   const [failure, setFailure] = useState<OrderFailure | null>(null)
   const [sent, setSent] = useState(false)
-  // The Review's bytes are being built again under it (AG-2b): its button waits.
+  // The Review's bytes are being built again under it: its button waits.
   const [renewing, setRenewing] = useState(false)
   // Late wallet answers in a row: the first builds the Review again by itself, the second tells the person.
   const lateInARow = useRef(0)
@@ -399,7 +399,7 @@ export function OrderSheet({
   const followed = sample && done ? done.result : live
 
   /*
-   * AG-2b, one press: bytes that aged before the wallet opened are built again under the Review (its button waits), and
+   * One press: bytes that aged before the wallet opened are built again under the Review (its button waits), and
    * the wallet opens on the fresh ones at once while the order is the one on screen and no worse; otherwise the fresh
    * «Перевірка» is shown with its note. Built again once per press — bytes too short even then are said, never chased.
    */
@@ -899,7 +899,7 @@ function LegFields({
 }
 
 /**
- * The perpetual's ticket (C4c, the web's PERP-2): long or short, market or limit with the cross margin and the leverage
+ * The perpetual's ticket: long or short, market or limit with the cross margin and the leverage
  * on one row, what is free, the size in USD or in the asset with its share of the most the collateral allows at that
  * leverage, reduce-only for a position here, TP/SL with each leg's result — and, before «Перевірка», what the order is:
  * the liquidation (≈), its value, the fill from the book, the margin it takes, the account's leverage after, the fees.

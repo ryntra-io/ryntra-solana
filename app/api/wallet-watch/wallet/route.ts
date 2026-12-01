@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * One wallet as «Стеження за гаманцями» (SOL-R4) shows it: its trades read from the chain, what it made or lost on each
+ * One wallet as «Стеження за гаманцями» shows it: its trades read from the chain, what it made or lost on each
  * token, the labels it earned — public, no wallet needed: a wallet's trades are on the chain for anyone. A token's
  * address answers with its creator's wallet. Each address is read once for everyone and only what is new is asked;
  * a person may ask twenty times a minute. Reads only.

@@ -184,7 +184,7 @@ export function buildCapabilities(deps: Readonly<{ env?: NodeJS.ProcessEnv; now?
       }),
       addressEvidence: "/api/v1/research/address-evidence",
       skrName: "/api/v1/research/skr-name",
-      /* 1.68.0: «Події ринку» (DSC-1). */
+      /* 1.68.0: «Події ринку». */
       events: "/api/v1/events",
     },
     /* 1.20.0: «Популярне» the server lists; «Перевірка» travels as `check` on the swap's quote and order. */
@@ -217,7 +217,7 @@ export function buildCapabilities(deps: Readonly<{ env?: NodeJS.ProcessEnv; now?
     },
     /* 1.25.0: Ryntra Launch — only where it is served (the devnet stand now), with the network it launches on. */
     ...launchCapability(env),
-    /* 1.67.0: the capability and authority matrix, resolved on this deployment (EXE-1). */
+    /* 1.67.0: the capability and authority matrix, resolved on this deployment. */
     authority: authorityCapability(env),
     observedAt: (deps.now ?? (() => new Date()))().toISOString(),
   };

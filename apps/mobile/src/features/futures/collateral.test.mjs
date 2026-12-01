@@ -70,7 +70,7 @@ function signedWire(signer, fill = 7) {
   return getBase64EncodedWireTransaction({ ...compiled, signatures: { [signer]: new Uint8Array(64).fill(fill) } })
 }
 
-/** The Review route's answer as line A's `reviewCollateral` serves it (B6): amounts as micro-dollar digits. */
+/** The Review route's answer as line A's `reviewCollateral` serves it: amounts as micro-dollar digits. */
 const REVIEW_DEPOSIT = {
   action: 'deposit',
   amount: '25000000',

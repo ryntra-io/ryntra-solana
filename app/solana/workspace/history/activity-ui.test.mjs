@@ -4,7 +4,7 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const history = read("./history-card.tsx");
-/* A row's words live in `history-lines.ts` since B2b, shared with Home's «Останні операції». */
+/* A row's words live in `history-lines.ts`, shared with Home's «Останні операції». */
 const lines = read("./history-lines.ts");
 const receipts = read("../receipts/local-receipts.tsx");
 const holdings = read("../holdings/holdings-card.tsx");

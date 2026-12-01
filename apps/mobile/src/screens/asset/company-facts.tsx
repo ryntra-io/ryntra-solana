@@ -216,7 +216,7 @@ function KeyStats({
   const rangeWords = useCopy(INVEST_COPY)
   const candles = useCandles(mint, '1d')
   const range = useMemo(
-    // The closes as the pool closed them — a past day's close never moves with the live price (ST-5).
+    // The closes as the pool closed them — a past day's close never moves with the live price.
     () => (candles.data ? yearRange(yearPoints(candles.data.candles, now), price, now) : null),
     [candles.data, price, now],
   )
@@ -263,7 +263,7 @@ function KeyStats({
               </>
             )}
           </View>
-          {/* Two equal columns that may shrink (ST-5 r4): a long Ukrainian label and date wrap under the figure, never off the card. */}
+          {/* Two equal columns that may shrink: a long Ukrainian label and date wrap under the figure, never off the card. */}
           <View className="flex-row gap-4">
             <View className="min-w-0 flex-1 gap-0.5">
               <Txt variant="ui" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -310,7 +310,7 @@ function TruthRow({ topic, company, words }: { topic: TruthTopic; company: strin
         <Txt variant="ui">{topic.title}</Txt>
         <Icon name="help-circle-outline" size={16} color="muted" />
       </Pressable>
-      {/* What the token is not — no share, no vote, selling may not work — stays on the screen: it guards money (ST-4). */}
+      {/* What the token is not — no share, no vote, selling may not work — stays on the screen: it guards money. */}
       <Txt variant="ui" tone="muted">
         {topic.short}
       </Txt>

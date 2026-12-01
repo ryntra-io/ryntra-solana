@@ -3,7 +3,7 @@
  *
  * The ring's program makes a coin's vault only when every Token-2022 extension of its mint is on its allowed list
  * (`helius-labs/privacy-rings`, `programs/shielded-pool/src/instructions/create_spl_interface/validate.rs`). The list,
- * as the research of 18–19.11 read it (`docs/research/private-payments-2026-11-19/SOLANA.md`, 1.6 and 3.6):
+ * as the research of 18–19.11 read it:
  * - in the program's main branch: interest-bearing, metadata pointer and metadata, the group extensions, scaled amount,
  *   the three confidential extensions, transfer fee, permanent delegate, mint close authority, transfer hook;
  * - on mainnet the last three are not live yet;

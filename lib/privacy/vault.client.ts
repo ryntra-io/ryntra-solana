@@ -103,7 +103,21 @@ export const copiedId = (network: string, owner: string) => `copied:${network}:$
 /** Older keys of the test network, sealed before keys came from the wallet; read, never written anew. */
 export type StoredKeys = Readonly<{ viewing: number[]; nullifier: number[]; from: 'own' }>;
 /** `funded` — the private transfer into the link landed; until then the link is half made and is finished, not listed. */
-export type StoredLink = Readonly<{ seed: number[]; lamports: string; at: number; address: string; fragment: string; funded: boolean }>;
+export type StoredLink = Readonly<{
+  seed: number[];
+  /** Smallest units carried by the link (field kept as `lamports` for compatibility with older stored links). */
+  lamports: string;
+  /** Ring mint carried by the link; absent in older records (SOL). */
+  mint?: string;
+  /** Coin symbol remembered when the link was made. */
+  symbol?: string;
+  /** Coin decimals remembered when the link was made. */
+  decimals?: number;
+  at: number;
+  address: string;
+  fragment: string;
+  funded: boolean;
+}>;
 
 /* Keys from the wallet: this tab's memory, one wallet at a time. */
 

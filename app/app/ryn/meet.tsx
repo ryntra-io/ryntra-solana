@@ -57,7 +57,7 @@ export function profileSummary(profile: AssistantProfile | null, word: Word, loc
 }
 
 /**
- * «Знайомство» (AI-06): five questions in a minute, one press each — the
+ * «Знайомство»: five questions in a minute, one press each — the
  * goal, the experience, the risk per trade (1 % unless picked), the horizon,
  * and where Ryntra writes with quiet hours 23:00–08:00 by the person's own
  * clock. Asked once; «Пропустити» is an answer too. The answers shape only how

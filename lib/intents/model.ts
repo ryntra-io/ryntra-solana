@@ -7,7 +7,7 @@
  * presses, shows the engine's own live quote, and the person's own wallet signs. Ryntra never signs for the person: the
  * swap engine accepts only the bytes it built and pinned for that wallet, and sends them once.
  *
- * Phase 1 (the engineering review of 31.10, `docs/research/ryntra-system-2026-10-31/critics/engineering.md` M1): every
+ * Phase 1: every
  * beneficiary is the signer — a swap's coins land in the signing wallet — and a transfer to another address prepared by
  * an outside client is closed (`RYNTRA_INTENTS_TRANSFER`, closed unless the owner opens it). An intent may be bound to
  * one wallet (`for`); only that wallet can confirm it. Who prepared it is a name the client chose, never verified here,

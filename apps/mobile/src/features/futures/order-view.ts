@@ -1,6 +1,6 @@
 /**
  * What a Phoenix order's Review and receipt say, from the server's answers alone — pure, so a test reads the same lines
- * the sheet draws (C4b; the web's `OrderReviewView` and `OrderReceipt` of B6b). The Review is the transaction the
+ * the sheet draws. The Review is the transaction the
  * server built and simulated: Phoenix's own view of the account after it (leverage, liquidation, collateral), the fees
  * by Phoenix's schedule and Ryntra's builder rate as the chain holds it, the funding. The receipt is Phoenix's record of
  * what the signature filled; the Review's figures never stand in for a fill. A figure the server did not send is a dash.

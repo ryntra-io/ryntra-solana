@@ -1,6 +1,6 @@
 /**
- * Mission Control's live scene from Ryntra's API (MC-0, decision 68): the markets list
- * (`GET /api/v1/launch/markets`), the survival checks of SOL-L3 (`GET /api/v1/launch/survival`) and a market's trades
+ * Mission Control's live scene from Ryntra's API: the markets list
+ * (`GET /api/v1/launch/markets`), the survival checks (`GET /api/v1/launch/survival`) and a market's trades
  * (`GET /api/v1/launch/{mint}/market`) become missions and events. Nothing here guesses: a figure the API did not give
  * stays null, an event is only what one answer changed against the last, or a trade the chain recorded.
  */
@@ -78,7 +78,7 @@ function migratedOf(row: LaunchMarketRow): boolean {
   return Boolean(row.progress?.migrated) || row.venue === "pool";
 }
 
-/* A quiet check is a lost signal wherever the mission is — on its curve too (SOL-L3 counts every launch); a star is a
+/* A quiet check is a lost signal wherever the mission is — on its curve too; a star is a
    mission that reached orbit and lived its 90 days. A curve token alive at day 90 is still in ascent: no orbit, no star. */
 function phaseOf(migrated: boolean, checks: readonly CheckState[]): MissionPhase {
   if (checks.includes("quiet")) return "lost";
@@ -87,8 +87,8 @@ function phaseOf(migrated: boolean, checks: readonly CheckState[]): MissionPhase
 }
 
 /**
- * Why the signal was lost (MC-3), calmly: the first check read whole with no trade by anyone besides the creator and
- * Ryntra in the week before it — what SOL-L3 reads, nothing more. What stays true is said too: the market is still
+ * Why the signal was lost, calmly: the first check read whole with no trade by anyone besides the creator and
+ * Ryntra in the week before it. What stays true is said too: the market is still
  * open, and what was paid stays paid. Null while no check went quiet.
  */
 export function signalLost(checks: readonly CheckState[], migrated: boolean): SignalLost | null {
@@ -163,7 +163,7 @@ export function snapshotFrom(markets: LaunchMarketsResponse, survival: LaunchSur
 type FlyingCrew = LaunchCrewsResponse["crews"][number];
 
 /**
- * A mission's crew as the vault pays it (`GET /api/v1/launch/crews`, MC-2): the creator, then each of the vault's rows,
+ * A mission's crew as the vault pays it (`GET /api/v1/launch/crews`): the creator, then each of the vault's rows,
  * by short address — a handle is nobody's proof, so the sky never names one. Only a crew of this very creator; without
  * one, the creator alone.
  */
@@ -173,8 +173,8 @@ export function withCrew(mission: SceneMission, crew: FlyingCrew | undefined, cr
 }
 
 /**
- * How far the ship has grown: a booster at each quarter of the curve it stands past, wings once in orbit (MC-2), and a
- * ring for each check of days 7, 30 and 90 it passed (MC-3) — the Day 90 ring is the star's. A ship whose signal was
+ * How far the ship has grown: a booster at each quarter of the curve it stands past, wings once in orbit, and a
+ * ring for each check of days 7, 30 and 90 it passed — the Day 90 ring is the star's. A ship whose signal was
  * lost keeps the rings it earned before.
  */
 export function shipGrowth(mission: Pick<SceneMission, "altitude" | "migrated"> & Partial<Pick<SceneMission, "checks">>): Readonly<{ boosters: 0 | 1 | 2 | 3; wings: boolean; rings: readonly CheckDay[] }> {
@@ -189,7 +189,7 @@ export function shipGrowth(mission: Pick<SceneMission, "altitude" | "migrated"> 
 export type SkyStar = Readonly<{ id: string; ticker: string; name: string; crew: readonly string[]; href: string | null; ryntraTest: boolean; launchedAt: string | null }>;
 
 /**
- * The Day 90 sky (MC-3) as people read it beside the scene: every star the snapshot draws, with its crew by the names
+ * The Day 90 sky as people read it beside the scene: every star the snapshot draws, with its crew by the names
  * the sky gives them — the creator and the vault's rows by short address, never a handle nobody checked — the oldest
  * first, as the sky grew; `more` — the stars counted beyond the missions drawn.
  */
@@ -209,7 +209,7 @@ export const COUNTDOWN_FROM_SEC = 10;
 const BEAT_LATE_MS = 2_500;
 
 /**
- * The windows' beats between two moments of the clock (MC-2): T-10 … T-1 before an opening, the opening, and the
+ * The windows' beats between two moments of the clock: T-10 … T-1 before an opening, the opening, and the
  * closing with the missions whose creation landed in it — counted from the snapshot, never assumed. The schedule is
  * published (`windows.ts`): a countdown to an event of the scene, never to a purchase.
  */

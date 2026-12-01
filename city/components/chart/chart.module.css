@@ -323,7 +323,7 @@
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 
-/* Decision 75: the core chart draws the candles only. Its toolbar, its legend, its wordmark and its status line are
+/* The core chart draws the candles only. Its toolbar, its legend, its wordmark and its status line are
    the old terminal's chrome — the window draws its own interval row, readout and «Details» instead. */
 .chart .core :global(.ryntra-chart__bar),
 .chart .core :global(.ryntra-chart__ohlc),

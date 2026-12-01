@@ -1,5 +1,5 @@
 /**
- * «Доручення» in the Guard store (AI-19) — in the collection `assistantWatches`
+ * «Доручення» in the Guard store — in the collection `assistantWatches`
  * beside the token watches, under their own key, no DDL:
  *
  * - `task:solana:mainnet:<wallet>:<id>` — what to ask, how often, where the

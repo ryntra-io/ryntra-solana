@@ -17,7 +17,7 @@ import pair from "../form-pair.module.css";
 import styles from "./trade-plan.module.css";
 
 /**
- * «План угоди й критик» (AI-11) on the assistant's page and panel: the
+ * «План угоди й критик» on the assistant's page and panel: the
  * plans Ryntra composed with the person, the composer — the token, the
  * idea, the loss limit, the levels the person knows, the price before the
  * press — and one plan: its thesis and levels, the fees and both outcomes,
@@ -263,9 +263,9 @@ export function TradePlanPage({ id, locale, spent = null }: { id: string; locale
   );
 
   /*
-   * AI-20: the core's action page in the middle of the canvas — the plan
+   * The core's action page in the middle of the canvas — the plan
    * with its critic beside it as the form's live review, a centred pair from 1420 px (`form-pair.module.css`); one column
-   * until the plan is read. «Усі плани» leads to «Боти», the one home of a trade plan (UX-704).
+   * until the plan is read. «Усі плани» leads to «Боти», the one home of a trade plan.
    */
   return (
     <Page kind="action" className={read ? pair.page : pair.column} title={w("planTitle")} help={w("composeLead")} lang={lang}>

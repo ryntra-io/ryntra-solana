@@ -1,19 +1,18 @@
 import type { LaunchPresetsResponse } from '../../../lib/api/v1/contract.ts';
 import { EARLY_ACCESS_TIMING, earlyAccessProblems, earlyAccessSchedule, type EarlyAccessBounds, type EarlyAccessRules } from '../../../lib/core/launch/early-access.ts';
 import type { Network } from './engine.ts';
+import { openUnlessClosed } from './gate.ts';
 
 /**
- * «Your people first» — early access in the city's launch, the engine's Alpha Vault format (SOL-L5,
- * `lib/launch/early-access.server.ts`): the creator's people put USDC in for an hour before anyone else can trade, the
+ * «Your people first» — early access in the city's launch, the engine's Alpha Vault format: the creator's people put USDC in for an hour before anyone else can trade, the
  * vault buys for all of them at one price, and public trading opens after. The creator says the goal — how much their
  * people may bring — and the city fills in the rest of the rules from the engine's own bounds; the engine checks them
  * again and builds every byte.
  *
- * A door behind two locks, both shut by default:
- * - the city's switch, `NEXT_PUBLIC_RYNTRA_CITY_EARLY_ACCESS=open` — closed unless a deployment opens it;
- * - the engine: it names the format's bounds only where the format is open (`formats.earlyAccess`). The city adds its own
- *   mainnet word on top (`CITY_EARLY_ACCESS_MAINNET`, false), so a mainnet engine that opened it would still find the
- *   city's door shut until the city is changed too.
+ * A door behind two locks:
+ * - the city's switch — open, and `NEXT_PUBLIC_RYNTRA_CITY_EARLY_ACCESS=closed` shuts it;
+ * - the engine: it names the format's bounds only where the format is open (`formats.earlyAccess`) — on mainnet by
+ *   default, unless its own variable says `closed`. The city's mainnet word (`CITY_EARLY_ACCESS_MAINNET`) is given.
  *
  * Pure and client-safe.
  */
@@ -26,8 +25,8 @@ export type EarlyChoice = Readonly<{ capUsd: number }>;
 /** The amounts the sheet offers; each shows only where the engine's bounds take it. */
 export const EARLY_CAPS_USD = [1_000, 5_000, 25_000] as const;
 
-/** The city's switch for people: closed unless the deployment opens it. */
-export const CITY_EARLY_ACCESS_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_CITY_EARLY_ACCESS === 'open';
+/** The city's switch for people: open; `NEXT_PUBLIC_RYNTRA_CITY_EARLY_ACCESS=closed` is its emergency stop. */
+export const CITY_EARLY_ACCESS_SWITCH = openUnlessClosed(process.env.NEXT_PUBLIC_RYNTRA_CITY_EARLY_ACCESS);
 
 /** The city's own word on mainnet: none. The engine's word is needed too; this one keeps the city shut whatever it says. */
 export const CITY_EARLY_ACCESS_MAINNET = true; // Fork 24/24, devnet 25/25

@@ -1,10 +1,10 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * The words of «Боти» (Menu 3: «Автоматика → Боти»; the name the menu gives it, SOL-C15): everything that runs on a
+ * The words of «Боти» (Menu 3: «Автоматика → Боти»; the name the menu gives it): everything that runs on a
  * person's rule — the grids, the recurring-buy rules and the plans — in one list, and what can be set up in
  * «Каталог». Only what is on production, said as it works: a recurring buy reminds, and only the person's signature
- * buys (UX-700).
+ * buys.
  */
 
 type Bi = Readonly<{ en: string; uk: string }>;
@@ -22,10 +22,10 @@ export const BOTS_WORDS = {
   plansLead: bi("A plan's result is on its card.", "Результат плану — у його картці."),
   createPlan: bi("Create a plan", "Створити план"),
   reminders: bi("Notifications", "Сповіщення"),
-  /* UX-700: where a reminder arrives, said where the rule is — and the way to Telegram, which is on «Акаунт». */
+  /* Where a reminder arrives, said where the rule is — and the way to Telegram, which is on «Акаунт». */
   remindersWhere: bi("Reminders arrive in Notifications and in Telegram once it is connected.", "Нагадування приходять у «Сповіщення», а в Telegram — коли його підключено."),
   connectTelegram: bi("Telegram — in Account", "Telegram — в Акаунті"),
-  /* UX-709: one proof for the rules and the plans together, one button. */
+  /* One proof for the rules and the plans together, one button. */
   confirmAll: bi("Confirm your wallet to see your rules and plans. One signature — it moves nothing.", "Підтверди гаманець, щоб побачити свої правила й плани. Один підпис — він нічого не переказує."),
   confirmWallet: bi("Confirm wallet", "Підтвердити гаманець"),
   confirming: bi("Confirming…", "Підтверджуємо…"),
@@ -43,11 +43,11 @@ export const BOTS_WORDS = {
   myRules: bi("My rules", "Мої правила"),
   planWhat: bi("Your own rules for one trade: entry, size, stop and target.", "Твої правила однієї угоди: вхід, розмір, стоп і ціль."),
   planName: bi("Trade plan", "План угоди"),
-  /* B16: a guest's paths, each with an example (UX-716: read as an example, never as the person's own rule), and the one button. */
+  /* A guest's paths, each with an example (read as an example, never as the person's own rule), and the one button. */
   recurringExample: bi("e.g. a reminder to buy $25 of SOL every Monday", "Напр. нагадування купити SOL на $25 щопонеділка"),
   planExample: bi("e.g. entry · stop · target", "Напр. вхід · стоп · ціль"),
   guestGate: bi("Connect a wallet to see your rules and plans here.", "Підключи гаманець, щоб бачити тут свої правила й плани."),
-  /* B10: the grid on DLMM — levels in a pool's own price steps. */
+  /* The grid on DLMM — levels in a pool's own price steps. */
   grid: bi("Grid", "Грід"),
   gridExample: bi("e.g. buy below · sell above", "Напр. купівля нижче · продаж вище"),
   gridHow: bi("The pool fills every level; you sign to place and to collect.", "Пул виконує кожен рівень; ставиш і збираєш своїм підписом."),
@@ -111,7 +111,7 @@ export const BOTS_WORDS = {
   stopPaused: bi("Ryntra's pool actions are paused. You can withdraw on Meteora's own page.", "Дії Ryntra з пулами на паузі. Забрати можна на сторінці самої Meteora."),
   meteoraPage: bi("Meteora", "Meteora"),
   stateReading: bi("Reading the chain", "Читаємо мережу"),
-  /* EXE-1: what each bot does by itself and what waits for the person — from the authority matrix, never an «automatic» it is not. */
+  /* What each bot does by itself and what waits for the person — from the authority matrix, never an «automatic» it is not. */
   truthTitle: bi("What a bot does by itself", "Що бот робить сам"),
   truthLeadNone: bi(
     "There is no automatic bot here yet — none signs for you. What each one does without you, and what waits for your signature:",

@@ -79,14 +79,14 @@ export function CoinUnder({ coin, logo, price, tab, onTab, onSell, market, extra
   const address = useWallet((st) => st.connection?.address ?? null);
   const orders = useSpot((st) => ownOrders(st.orders, address));
   const stops = useSpot((st) => (st.stopsOwner === address ? st.stops : NO_STOPS));
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
 
   // The orders of this wallet: read when the screen opens on it, and again for another wallet.
   useEffect(() => {
+    setNow(Date.now());
     if (!SPOT_OPEN || !address) return;
     void useSpot.getState().readOrders();
     useSpot.getState().loadStops();
-    setNow(Date.now());
   }, [address]);
 
   const mine = useMemo(() => (orders?.list ?? []).filter((order) => order.baseMint === coin.id), [orders, coin.id]);

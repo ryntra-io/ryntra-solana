@@ -63,10 +63,10 @@ function TicketSlot({ home }: { home: HTMLElement | null }) {
 }
 
 /**
- * Spot — one trading workspace, laid out as a trader's workplace (B16).
+ * Spot — one trading workspace, laid out as a trader's workplace.
  *
- * On a desk it is the core's terminal (decision 61): the instrument strip in one line with the layout's presets, then
- * the chart, the ticket — the core's «Купити / Продати» (SOL-T1) — the market's tabs (Угоди · Холдери · Ліквідність ·
+ * On a desk it is the core's terminal: the instrument strip in one line with the layout's presets, then
+ * the chart, the ticket — the core's «Купити / Продати» — the market's tabs (Угоди · Холдери · Ліквідність ·
  * Ризик · Аналітика), the account's (Ордери · Позиція · Історія) and «Про токен» as panels that are dragged aside, up
  * and down, split, resized, put away and brought back; «Спокійно · Щільно · Торгівля · Скальп» and the arrangement kept
  * in this browser. On a phone: the strip, the chart, the segment, and «Купити | Продати» pinned above the bottom bar,
@@ -94,7 +94,7 @@ export function SpotWorkspace({
   initialRule?: RuleBinding | null;
   /** A quick sum tapped on a Pulse card (`?buy=`): the ticket's own quick tap, once. */
   initialQuickUsd?: number | null;
-  /** The address's token when Ryntra launched it: the header links it to its launch page (SOL-C10, UX-403). */
+  /** The address's token when Ryntra launched it: the header links it to its launch page. */
   launchMint?: string | null;
 }) {
   const { text, locale } = useSolanaI18n();
@@ -255,10 +255,10 @@ export function SpotWorkspace({
   const market = useSpotMarket(selectedMint);
   /* A phone: the candles take the first screen down to the pinned «Купити | Продати» (≈ 64 px and a breath; the frame's
      bottom bar the hook takes off itself) — measured down to the chart's own foot, whatever its bar and its line of the
-     source and age come to in each language; the market's tabs follow under the fold (SOL-C12: the chart is the most of
+     source and age come to in each language; the market's tabs follow under the fold (the chart is the most of
      the first screen). A desk's terminal measures its own height. */
   /* A token with a swap deadline carries its red line over the pinned buttons, a token with risk facts their line: the
-     bar is that much taller (UX-504, UX-156). */
+     bar is that much taller. */
   const deadlineBar = hasSwapDeadline(selectedMint) ? 72 : 0;
   const riskBar = riskFactsOf(market.value, Date.now()).length > 0 ? 40 : 0;
   useFitHeight(workspaceRef, { target: ".ryntra-chart__stage, [data-chart-state]", tail: "[data-terminal-chart]", variable: "--spot-phone-fit", min: 220, max: 640, margin: 64 + 12 + deadlineBar + riskBar });
@@ -352,7 +352,7 @@ export function SpotWorkspace({
   const marketValue = market.status === "ready" || market.status === "loading" || market.status === "unavailable" ? market.value : null;
   const symbol = marketValue?.symbol ?? fallback?.symbol ?? "";
   const pool = candles.value?.pool ?? null;
-  /* The page's one last price (B15): the header prints it, the ticket counts with it, and the chart's last bar closes at
+  /* The page's one last price: the header prints it, the ticket counts with it, and the chart's last bar closes at
      it while it is fresh — never two figures for one market. */
   const livePrice = market.status === "ready" && !market.stale ? (market.value?.price ?? null) : null;
   const native = selectedMint === WRAPPED_SOL_MINT;
@@ -395,7 +395,7 @@ export function SpotWorkspace({
   const analytics = <EvidenceCard key={selectedMint} mint={selectedMint} locale={locale} planHref={marketValue?.category === "stock" ? `/app/strategies/new?mint=${encodeURIComponent(selectedMint)}` : null} />;
   const ticket = (
     <SpotTicket
-      /* B14: the sheet steps aside for the header's wallet panel, and hands the focus to the panel, not back to its opener. */
+      /* The sheet steps aside for the header's wallet panel, and hands the focus to the panel, not back to its opener. */
       onBeforeConnect={() => {
         tradeOpener.current = null;
         setTradeOpen(false);
@@ -417,7 +417,7 @@ export function SpotWorkspace({
       onRuleBuy={buyByRule}
       onLeaveRule={leaveRule}
       sideRequest={sideRequest}
-      /* What the wallet's history and orders say of a signature the ticket could not call final (UX-256). */
+      /* What the wallet's history and orders say of a signature the ticket could not call final. */
       history={fills.value}
       orders={limits.orders}
       priceObservedAt={market.status === "ready" ? market.observedAt : null}
@@ -536,13 +536,13 @@ export function SpotWorkspace({
 
       {sheetOpen ? <div className={styles.sheetBackdrop} onClick={() => setSheetOpen(false)} aria-hidden="true" /> : null}
 
-      {/* A phone: «Купити | Продати» pinned above the bottom bar, each opening the ticket on its side (B16) — the core's buttons. */}
+      {/* A phone: «Купити | Продати» pinned above the bottom bar, each opening the ticket on its side — the core's buttons. */}
       {phone && tradeOpen ? <div className={styles.tradeBackdrop} onClick={() => setTradeOpen(false)} aria-hidden="true" /> : null}
       {phone ? (
         <div className={styles.tradeBar} data-trade-bar>
-          {/* A token with a swap deadline says it over «Купити», before the ticket opens (UX-504). */}
+          {/* A token with a swap deadline says it over «Купити», before the ticket opens. */}
           <SwapDeadline mint={selectedMint} lang={locale === "uk" ? "uk" : "en"} />
-          {/* The token's risk in one line over «Купити», before the ticket opens (UX-156). */}
+          {/* The token's risk in one line over «Купити», before the ticket opens. */}
           <RiskLine market={marketValue} lang={locale === "uk" ? "uk" : "en"} />
           <Button variant="primary" lang={locale === "uk" ? "uk" : "en"} onClick={(event) => openTrade("BUY", event.currentTarget)}>
             {symbol ? `${text("Buy")} ${symbol}` : text("Buy")}

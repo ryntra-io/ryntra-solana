@@ -142,14 +142,15 @@ async function signAndRelay<R>(
   deps: FlowDeps,
   submit: (ticket: string, signed: readonly string[]) => Promise<EngineResult<R>>,
   afterSigning: (relayed: Readonly<{ ok: true; value: R }> | Readonly<{ ok: false; code: string }>, signatures: readonly string[]) => Readonly<{ ok: true; value: R }> | Readonly<{ ok: false; code: string }>,
+  payer: string = owner,
 ): Promise<Sent<R>> {
   if (!reviewFresh(review, receivedAt, deps.now())) return { kind: 'aged' };
   const signed = await deps.sign(review.transaction.wireBase64);
   if (!signed.ok) return signed.timedOut ? { kind: 'aged' } : { kind: 'refused', code: 'WALLET_REFUSED', message: null };
   // The wallet stayed open past the bytes' life: the network would refuse them, so they are not sent.
   if (signableWindowClosed({ receivedAtMs: receivedAt, signableMs: signableMsOf(review), nowMs: deps.now() })) return { kind: 'aged' };
-  // Bytes that are not a transaction, or not signed by the connected wallet as their payer, are never sent.
-  const signature = walletSignature(signed.signed, owner);
+  // Bytes that are not a transaction, or not signed by their payer — the connected wallet, or its delegate — are never sent.
+  const signature = walletSignature(signed.signed, payer);
   if (signature === null) return { kind: 'refused', code: 'NOT_SIGNED', message: null };
   deps.onSigned?.(signature);
   const relayed = await submit(review.ticket, [signed.signed]);
@@ -203,9 +204,12 @@ export async function followOrder(relay: OrderRelay, owner: string, fills: boole
   return current;
 }
 
-/** Sign an order's Review and send it once; the outcome is followed on the chain and in Phoenix's record. */
-export async function sendOrder(review: OrderReview, receivedAt: number, owner: string, deps: FlowDeps): Promise<Sent<OrderRelay>> {
-  const sent = await signAndRelay(review, receivedAt, owner, deps, deps.engine.submitOrder, orderRelayAfterSigning);
+/**
+ * Sign an order's Review and send it once; the outcome is followed on the chain and in Phoenix's record. `payer` — who
+ * signs and pays: the wallet, or the trader's delegate; the fills are always read for the wallet's account.
+ */
+export async function sendOrder(review: OrderReview, receivedAt: number, owner: string, deps: FlowDeps, payer: string = owner): Promise<Sent<OrderRelay>> {
+  const sent = await signAndRelay(review, receivedAt, owner, deps, deps.engine.submitOrder, orderRelayAfterSigning, payer);
   if (sent.kind !== 'sent') return sent;
   return { ...sent, relay: await followOrder(sent.relay, owner, expectsFills(review), deps) };
 }

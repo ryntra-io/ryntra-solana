@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * The landing's market tape (SOL-T4): eight Solana markets with their price, their day's change and a day of hourly
+ * The landing's market tape: eight Solana markets with their price, their day's change and a day of hourly
  * closes for the core's sparkline — one read for every visitor, kept by the server and at the edge for two minutes
  * (twenty seconds while a line is still to come).
  * Read-only and wallet-free. A failed read answers 503 and the tape keeps its height with nothing in it.

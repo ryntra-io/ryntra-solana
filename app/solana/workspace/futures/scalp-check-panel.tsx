@@ -34,7 +34,7 @@ function dollars(text: string): number | null {
 }
 
 /**
- * Scalp Check (PERP-7; spec §8): beside the spread in Pro, «Перевірити вартість угоди» opens what one round trip of
+ * Scalp Check: beside the spread in Pro, «Перевірити вартість угоди» opens what one round trip of
  * a typed size costs on the book as it stands — size, spread, Phoenix's fee and Ryntra's, the slippage getting in and
  * getting out, and the price move that brings the whole thing back to nothing.
  *

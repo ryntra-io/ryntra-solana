@@ -1,8 +1,7 @@
 /**
- * Payment requests — one payment on its way per request (MC-1; audit 24.10, B9).
+ * Payment requests — one payment on its way per request.
  *
- * Before MC-1 a retry after a lost answer built a second transaction with a fresh blockhash: the payer signed again and
- * could pay twice. Now a request holds one attempt, written before its bytes are broadcast, with the payer's own
+ * Now a request holds one attempt, written before its bytes are broadcast, with the payer's own
  * signature («sent, the result unknown»), the same way partner payouts arm before they send. While that attempt can
  * still land — until its bytes' last block height is behind the chain, with a margin — no other transaction is built or
  * sent for the request; the page follows the signature. A send the node refused before it took the bytes (preflight)
@@ -56,7 +55,7 @@ export async function readPaymentAttempt(store: GuardStore, requestId: string): 
 
 /**
  * Whether an attempt may still land: sent and not yet seen. Only the chain may say a sent payment is dead — block height
- * or `isBlockhashValid` on two independent nodes (`lib/solana/blockhash-life.ts`, row AG-1), not built here yet — and a
+ * or `isBlockhashValid` on two independent nodes, not built here yet — and a
  * clock never does: a slow or halted network keeps old bytes valid past any wall-clock margin, and a request payable
  * again then is a second payment. So a sent attempt stays in flight until it is seen or the node refused it (the review
  * of 25.10); `_now` stays for the chain check that will use `deadAt`.
@@ -109,8 +108,8 @@ export function sendCertainlyRefused(failure: unknown): boolean {
 }
 
 /**
- * The operator's stop for payments through Ryntra (audit 24.10, B9: there was none): `RYNTRA_PAY_STATE=PAUSED` stops
- * every build and every send; following a payment already sent goes on. Unset is open — as /pay was before MC-1.
+ * The operator's stop for payments through Ryntra (audit 24.10, there was none): `RYNTRA_PAY_STATE=PAUSED` stops
+ * every build and every send; following a payment already sent goes on.
  */
 export function payPaused(env: Readonly<Record<string, string | undefined>>): boolean {
   return env.RYNTRA_PAY_STATE?.trim().toUpperCase() === "PAUSED";

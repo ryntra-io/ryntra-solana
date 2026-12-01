@@ -1,5 +1,5 @@
 /**
- * Pool names on a company's page (UX-505, UX-954). Anyone can name a pool on
+ * Pool names on a company's page. Anyone can name a pool on
  * the venue, and the page — rendered on the server and indexed — never says a
  * hate word: a pool whose name or other token carries one is left out, never
  * masked, as Pulse leaves such a token out (`offensive-names.ts`); the counts

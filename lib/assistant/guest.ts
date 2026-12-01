@@ -1,5 +1,5 @@
 /**
- * The guest — a person asking Ryntra without a wallet (AI-02).
+ * The guest — a person asking Ryntra without a wallet.
  *
  * A guest asks about the market only: a price, a move, what an asset is, a
  * comparison. The same intent, tools, verifier and model as a conversation
@@ -21,7 +21,7 @@ import { createHmac } from "node:crypto";
 import type { AgentQuestionClass } from "../api/v1/contract.ts";
 import type { AgentReaders } from "../agent/tools/readers.ts";
 
-/** The tools a guest's question may run: the market's own reads, the keyless public sources (AI-03), the news (AI-09) and the side-by-side comparison. */
+/** The tools a guest's question may run: the market's own reads, the keyless public sources, the news and the side-by-side comparison. */
 export const GUEST_TOOLS: ReadonlySet<string> = new Set(["market_read", "stock_read", "prepare_comparison", "dex_pairs_read", "token_report_read", "candles_read", "movers_read", "meteora_pools_read", "launch_health_read", "news_read", "price_move_read"]);
 
 /** The classes a guest is answered on; the rest are someone's own and need a wallet. */
@@ -68,14 +68,14 @@ export function guestReaders(readers: AgentReaders): AgentReaders {
     watchlist: refuse,
     monitoring: refuse,
     inboxNote: refuse,
-    /* AI-03: the keyless public sources — the market's, nobody's own. */
+    /* The keyless public sources — the market's, nobody's own. */
     dexPairs: (mint) => readers.dexPairs(mint),
     tokenReport: (mint) => readers.tokenReport(mint),
     candles: (mint, timeframe) => readers.candles(mint, timeframe),
     movers: (window) => readers.movers(window),
     pools: (mint) => readers.pools(mint),
     launchHealth: (mint) => readers.launchHealth(mint),
-    /* AI-09: the news everyone reads — public headlines with their source and time. */
+    /* The news everyone reads — public headlines with their source and time. */
     news: (mint) => readers.news(mint),
   };
 }

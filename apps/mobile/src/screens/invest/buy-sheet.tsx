@@ -164,9 +164,9 @@ export function BuySheet({
   openReminder?: Readonly<{ amountUsd: number }> | null
   /** «Купувати щотижня» on a plain purchase's receipt — given only when the company has no rule. */
   onBuyWeekly?: ((amountUsd: number) => void) | null
-  /** The live estimate's price for one share, told to the page so its pool warning follows the freshest figure (ST-5 r8). */
+  /** The live estimate's price for one share, told to the page so its pool warning follows the freshest figure. */
   onLive?: ((live: LiveShareQuote) => void) | null
-  /** The sum on screen, told to the page: its warning over «Купити» is judged at this sum alone (ST-5 r9). */
+  /** The sum on screen, told to the page: its warning over «Купити» is judged at this sum alone. */
   onAmount?: ((usd: number | null) => void) | null
 }) {
   if (!visible) return null
@@ -225,9 +225,9 @@ function BuyFlow({
   const { trade } = buy
 
   /* The page's pool warning, said again over this sheet's action and judged on the freshest figure for the sum on
-     screen (ST-5 r9): the sheet's own live estimate, else a live quote the page saw for this very sum, wins over the
+     screen: the sheet's own live estimate, else a live quote the page saw for this very sum, wins over the
      pool's listed price — a quote for another sum never softens it; a larger sum seen near the share is said beside.
-     Only figures from the engine this sheet buys through count (ST-5 r10): the quote card's never feed it. */
+     Only figures from the engine this sheet buys through count: the quote card's never feed it. */
   const now = useNow(15_000)
   const pool = company.pool ?? null
   const seen = pool ? (buy.paid ? heardLive(pool.seen, buy.paid) : pool.seen) : []
@@ -450,7 +450,7 @@ function estimateOf(buy: BuyController, company: BuyCompany, words: BuyCopy): st
   if (buy.noRoute && route.state === 'found')
     return words.routeMinimum(dollarsText(buy.amountUsd, locale), company.name, dollarsText(route.minimumUsd, locale))
   if (buy.noRoute && route.state === 'finding') return words.findingMinimum
-  // The limiter held the quote back and it is being asked again by itself: pricing, not a failure (ST-5).
+  // The limiter held the quote back and it is being asked again by itself: pricing, not a failure.
   if (buy.quoteHeld) return words.pricing
   if (trade.quoteFailure) {
     // A price that could not be read is said as that — no purchase was under way to say «nothing was sent» of.
@@ -460,11 +460,11 @@ function estimateOf(buy: BuyController, company: BuyCompany, words: BuyCopy): st
   // The server's figures (1.20.0); «≈» never ends a line apart from its figure.
   if (buy.estimate?.units !== null && buy.estimate?.units !== undefined) {
     const units = keepTogether(`≈ ${unitsPhrase(buy.estimate.units, company.unit, company.name, locale)}`)
-    /* A price far from the share (ST-5 r8: SGOVx, $10 for ≈ 0,0002 of a share, «усі витрати ≈ $0,12»): the fees say
+    /* A price far from the share: the fees say
        nothing of the loss, so what the shares are worth at the share's reference is said in their place. */
     const reference = company.pool?.referencePerShare ?? null
     const worth = buy.paid ? shareWorthUsd(buy.estimate.units, reference) : null
-    // The estimate's own time, quietly at its end (ST-5 r9): a route that changes between two asks reads as two moments.
+    // The estimate's own time, quietly at its end: a route that changes between two asks reads as two moments.
     const at = trade.quotedAt ? ` · ${words.quotedAt(formatClock(trade.quotedAt))}` : ''
     if (buy.paid && worth !== null && quoteFar(deviationOf(buy.paid.perShare, reference), reference))
       return `${units} · ${words.shareWorth(keepTogether(approxUsd(worth, locale)), dollarsText(buy.paid.usd, locale))}${at}`
@@ -567,7 +567,7 @@ function EstimateLine({ buy, estimate, words }: { buy: BuyController; estimate: 
 }
 
 /**
- * Under the button: that signing in moves nothing, behind «?» (ST-4); or what the wallet holds of the paying dollars,
+ * Under the button: that signing in moves nothing, behind «?»; or what the wallet holds of the paying dollars,
  * with «Поповнити» when short.
  */
 function WalletLine({ buy, words, onTopUp }: { buy: BuyController; words: BuyCopy; onTopUp: () => void }) {
@@ -594,7 +594,7 @@ function WalletLine({ buy, words, onTopUp }: { buy: BuyController; words: BuyCop
 }
 
 /**
- * Over «Увійти гаманцем»: the wallet's balance, already read, does not cover the sum (ST-5 r6) — said before the
+ * Over «Увійти гаманцем»: the wallet's balance, already read, does not cover the sum — said before the
  * person signs in, in the words the disabled button says once signed in.
  */
 function ShortfallLine({ buy, words }: { buy: BuyController; words: BuyCopy }) {
@@ -613,7 +613,7 @@ function clockOfMs(ms: number): string {
   return formatClock(new Date(ms).toISOString())
 }
 
-/** The page's pool warning over the sheet's action (ST-5 r8): the line the page says, in a box one cannot read past. */
+/** The page's pool warning over the sheet's action: the line the page says, in a box one cannot read past. */
 function PoolWarningLine({ text }: { text: string }) {
   return (
     <View
@@ -657,7 +657,7 @@ function Compose({
   words: BuyCopy
   /** «Це звичайна купівля: нагадування правила на $20 лишиться відкритим.» while the company's reminder is open; null otherwise. */
   openLine: string | null
-  /** The page's pool warning, judged on this sheet's live estimate (ST-5 r8); null for none. */
+  /** The page's pool warning, judged on this sheet's live estimate; null for none. */
   poolLine: string | null
   onTopUp: () => void
 }) {
@@ -678,7 +678,7 @@ function Compose({
     void trade.review()
   })
   const failure = failureOf(buy, words)
-  /* The pre-filled sum is replaced by what is typed, never typed into (ST-5 r6: «2» on «$1|0» made «$120»): a tap
+  /* The pre-filled sum is replaced by what is typed, never typed into: a tap
      selects the whole sum, and after every accepted key — or a quick share — the caret stands at the sum's end, past
      the «$» the field draws in front of it. */
   const shown = buy.amountText.length > 0 ? `$${buy.amountText}` : ''
@@ -810,7 +810,7 @@ function RuleCompose({
   company: BuyCompany
   state: RuleBuyState
   condition: RuleCondition
-  /** The page's pool warning, judged on this sheet's live estimate (ST-5 r8); null for none. */
+  /** The page's pool warning, judged on this sheet's live estimate; null for none. */
   poolLine: string | null
   words: BuyCopy
   ruleWords: AutoinvestCopy
@@ -979,7 +979,7 @@ function Review({
   words: BuyCopy
   /** «За правилом · Щотижня · чт о 19:00» under a reminder; null for a plain purchase. */
   byRule: string | null
-  /** The page's pool warning, said again over the signature (ST-5 r8); null for none. */
+  /** The page's pool warning, said again over the signature; null for none. */
   poolLine?: string | null
   /** «Умова ціни · +2,1 % до оцінки PreStocks $1 000,00 · ліміт 5 % · дані 10:32» — the rule's condition as judged for this Review (1.18.0). */
   condition?: string | null
@@ -1045,7 +1045,7 @@ export function ReserveFirstLine({
   help = null,
 }: {
   line: string
-  /** What the reserve is, one tap deep (ST-4). */
+  /** What the reserve is, one tap deep. */
   help?: Readonly<{ title: string; body: string }> | null
 }) {
   return (
@@ -1082,7 +1082,7 @@ export function BuyReviewTable({ rows, words }: { rows: readonly BuyRow[]; words
         caution: row.caution,
         inlineSub: row.key === 'spend',
         tabular: row.key !== 'what',
-        // The reserve under «Усі витрати» is said as a figure; what it is sits behind «?» beside the label (ST-4).
+        // The reserve under «Усі витрати» is said as a figure; what it is sits behind «?» beside the label.
         help: row.key === 'costs' && row.sub ? { title: words.reserveTitle, body: words.reserveHelp } : null,
       }))}
     />
@@ -1101,7 +1101,7 @@ export type ReviewTableRow = Readonly<{
   /** The quieter line follows the figure on its own line's end, as what leaves the wallet does. */
   inlineSub?: boolean
   tabular?: boolean
-  /** What the row means, behind «?» beside its label (ST-4). */
+  /** What the row means, behind «?» beside its label. */
   help?: Readonly<{ title: string; body: string }> | null
 }>
 
@@ -1142,7 +1142,7 @@ export function ReviewTable({ rows }: { rows: readonly ReviewTableRow[] }) {
               </>
             )}
           </View>
-          {/* What the row's figure means sits at the row's end, never squeezing its label (ST-4). */}
+          {/* What the row's figure means sits at the row's end, never squeezing its label. */}
           {row.help ? (
             <View className="-my-1.5">
               <HelpDot title={row.help.title} body={row.help.body} size={16} />
@@ -1185,7 +1185,7 @@ export function receiptFace(
         got === null
           ? null
           : `${outcome.fromReview ? '≈ ' : ''}${unitsPhrase(got, company.unit, company.name, locale)}`,
-      // «≈» says the figure is the Review's; the receipt keeps the network's (ST-4: no line says so).
+      // «≈» says the figure is the Review's; the receipt keeps the network's (no line says so).
       note: outcome.belowMinimum ? words.belowMinimum : null,
       noteTone: outcome.belowMinimum ? 'warning' : 'faint',
     }

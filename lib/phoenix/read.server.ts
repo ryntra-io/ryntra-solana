@@ -18,7 +18,7 @@ import { marginFrom, marginWire, traderAccountOf, traderSubaccountOf, type Phoen
 import { HISTORY_LIMIT, fundingHistoryFrom, orderHistoryFrom, tradesFrom, type FuturesFundingHistory, type FuturesOrdersHistory, type FuturesTrades } from "./history.ts";
 
 /**
- * Phoenix's public API from Ryntra's server (B7): the browser asks Ryntra's routes and never Phoenix, so one edge
+ * Phoenix's public API from Ryntra's server: the browser asks Ryntra's routes and never Phoenix, so one edge
  * cache answers everyone who looks at the same market. No key, no session, no signature: only the public reads the
  * B7a audit named (§9), each under its own deadline. A 429 is passed on as such; anything else that fails is the
  * source being down, never a number made up.
@@ -64,14 +64,14 @@ async function marketUnits(now: () => number): Promise<FuturesMarkets["markets"]
   return units?.markets ?? [];
 }
 
-/** One market's book, uncut by the execution band (B7a §9: `bypassExecutionBand=true`). */
+/** One market's book, uncut by the execution band. */
 export async function readFuturesBook(symbol: string, now: () => number = Date.now): Promise<PhoenixRead<FuturesBook>> {
   const read = await getJson(`/v1/view/orderbook/${encodeURIComponent(symbol)}?bypassExecutionBand=true`);
   return read.ok ? { ok: true, value: bookFrom(read.value, symbol, now()) } : read;
 }
 
 /**
- * One market's newest funding rate (PERP-4): `GET /v1/funding/{symbol}/rates` — the newest point and the period it is
+ * One market's newest funding rate: `GET /v1/funding/{symbol}/rates` — the newest point and the period it is
  * for. A market without a recent point is not found: no rate is made up.
  */
 export async function readFuturesFunding(symbol: string, now: () => number = Date.now): Promise<PhoenixRead<FuturesFunding>> {
@@ -94,7 +94,7 @@ const historyQuery = (pda: "pdaIndex" | "traderPdaIndex", market: "marketSymbol"
   `${pda}=0&limit=${HISTORY_LIMIT}${symbol ? `&${market}=${encodeURIComponent(symbol)}` : ""}`;
 
 /**
- * A wallet's own fills, orders and funding on Phoenix (PERP-5, spec §11.1): the three public reads of the trader's
+ * A wallet's own fills, orders and funding on Phoenix: the three public reads of the trader's
  * history, each on subaccount 0 — the account Ryntra trades. Public, as the account read is: no key, no signature.
  */
 export async function readFuturesTrades(wallet: string, symbol: string | null, now: () => number = Date.now): Promise<PhoenixRead<FuturesTrades>> {
@@ -123,7 +123,7 @@ export async function readFuturesCandles(symbol: string, timeframe: FuturesTimef
 }
 
 /**
- * The margin of a wallet's trader account (B6): `GET /v1/view/trader/{traderAccount}` by the account's address — PDA
+ * The margin of a wallet's trader account: `GET /v1/view/trader/{traderAccount}` by the account's address — PDA
  * `["trader", wallet, 0, 0]` — the figures the trader state does not carry: what positions hold, what is free to
  * withdraw, how near liquidation, and whether Phoenix takes a deposit or a withdrawal now. Not found: no account.
  */
@@ -148,7 +148,7 @@ async function readMarginOf(account: () => string): Promise<PhoenixRead<PhoenixM
 const MAX_SUBACCOUNT_READS = 4;
 
 /**
- * The margin view of an isolated subaccount (SOL-C7): its positions' liquidation prices and leverage and its own risk,
+ * The margin view of an isolated subaccount: its positions' liquidation prices and leverage and its own risk,
  * which the first subaccount's view does not carry. Read only; a subaccount that does not answer is left out.
  */
 async function readSubaccountMargin(wallet: string, subaccount: number): Promise<PhoenixMargin | null> {
@@ -160,7 +160,7 @@ async function readSubaccountMargin(wallet: string, subaccount: number): Promise
 }
 
 /**
- * A wallet's trader account at PDA index 0 — the account phoenix.trade opens for the same wallet (B7a §7) — by its
+ * A wallet's trader account at PDA index 0 — the account phoenix.trade opens for the same wallet — by its
  * public address alone. A wallet Phoenix does not know is an answer, not an error: it has no account yet.
  */
 export async function readFuturesAccount(wallet: string, now: () => number = Date.now): Promise<PhoenixRead<FuturesAccount>> {

@@ -1,5 +1,5 @@
 /**
- * The survival of markets launched on Ryntra at 7, 30 and 90 days (SOL-L3, audit SOL-L0 finding З19) — public, from
+ * The survival of markets launched on Ryntra at 7, 30 and 90 days — public, from
  * the chain, by one definition said in words beside the figures:
  *
  * a market **lived to day N** when someone other than its creator and Ryntra's own wallets traded it in the week up to

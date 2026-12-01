@@ -1,6 +1,5 @@
 /**
- * Whether the person is in the wallet right now, or just came back from it
- * (ST-2). A session refresh replaces the bearer on the server; a flow that
+ * Whether the person is in the wallet right now, or just came back from it. A session refresh replaces the bearer on the server; a flow that
  * opened the wallet holding the old one sends it the moment the wallet
  * answers — a Review's submit, a send, a limit, a launch. So the session is
  * never refreshed while a wallet request is out, nor in the minute after it

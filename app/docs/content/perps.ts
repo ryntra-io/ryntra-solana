@@ -2,7 +2,7 @@ import { PERPS } from "./facts.ts";
 import { facts, list, note, p, section, steps, table, type DocPage } from "./model.ts";
 
 /**
- * Perps — Phoenix's perpetuals inside Ryntra on Solana (B7, B6, B6b; decision 56), the row «Perps» of Торгівля.
+ * Perps — Phoenix's perpetuals inside Ryntra on Solana, the row «Perps» of Торгівля.
  * Documented as it works: orders and collateral are open to every wallet since 22.10, cross margin on the wallet's
  * Phoenix account, market and limit, TP/SL on the position. The registered «perps» page stays planned in the route
  * registry for the API's sake, so this page names no `pageId`: «Open in Ryntra» leads to the row. Every bound is read

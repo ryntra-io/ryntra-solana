@@ -160,6 +160,16 @@ for (const size of SIZES) {
         await page.locator("[data-bot-stock-terms]").scrollIntoViewIfNeeded();
         await shot(`stock-${session}`);
       } else await shot(`stock-${session}`);
+      /* «Sell on a stop» turned on — the ticket then carries the agent's own exit: the stop alone, in the exchange's hours. */
+      const sellOn = page.getByRole("switch", { name: lang === "uk" ? "Продавати за стопом" : "Sell on a stop" });
+      if (await sellOn.count()) {
+        await sellOn.first().click();
+        await page.waitForSelector("[data-agent-exit]", { timeout: 10_000 }).catch(() => {});
+        if (size.mobile) await page.locator("[data-agent-exit]").first().scrollIntoViewIfNeeded().catch(() => {});
+        await shot(`stock-${session}-stop`);
+        report.push(`${tag} stop on: exit «${(await page.locator("[data-agent-exit]").first().textContent({ timeout: 2_000 }).catch(() => "—"))?.trim()}»`);
+        await sellOn.first().click();
+      } else report.push(`${tag}: no «Sell on a stop» on the ticket`);
       if (session === "closed") {
         // A week: the person writes her sum a week; the engine's budget follows.
         await page.getByRole("radio", { name: lang === "uk" ? "На тиждень" : "A week" }).click();

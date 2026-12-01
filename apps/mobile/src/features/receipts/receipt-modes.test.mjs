@@ -42,7 +42,7 @@ test('Portfolio holds Активи · Ордери · Історія: «Мої �
   assert.doesNotMatch(portfolio, /icon="pie-chart-outline"/)
 })
 
-test('«Просто» says the title once (the sheet’s head) and gives each figure its word; History’s row never cuts the money (ST-5)', () => {
+test('«Просто» says the title once (the sheet’s head) and gives each figure its word; History’s row never cuts the money', () => {
   const modes = code('screens/receipts/receipt-modes.tsx')
   assert.doesNotMatch(modes, /\{doc\.title\}/)
   assert.match(modes, /const mainWord = doc\.got\[0\] \? copy\.got : leftWord/)
@@ -55,7 +55,7 @@ test('«Просто» says the title once (the sheet’s head) and gives each f
   assert.match(code('screens/history/receipt-sheet.tsx'), /tone=\{STATUS_TONE\[row\.status\]\} caps=\{false\}/)
 })
 
-test('ST-5: «Детально» of an operation that did not happen shows no paid or received leg, and the time once', () => {
+test('«Детально» of an operation that did not happen shows no paid or received leg, and the time once', () => {
   const sheet = code('screens/history/receipt-sheet.tsx')
   assert.match(sheet, /const moved = row\.status !== 'failed'/)
   assert.match(sheet, /if \(row\.out && moved\)/)
@@ -66,7 +66,7 @@ test('ST-5: «Детально» of an operation that did not happen shows no pa
   assert.match(sheet, /facts\.push\(\{ label: copy\.time, value: formatMoment\(row\.at, now, locale\) \}\)/)
 })
 
-test('ST-5: «Тримати під’єднаним» says the end with its day, as Settings does — «до завтра 01:00»', () => {
+test('«Тримати під’єднаним» says the end with its day, as Settings does — «до завтра 01:00»', () => {
   const profile = code('screens/home/profile-sheet.tsx')
   assert.match(profile, /words\.keepUntil\(formatMoment\(new Date\(until\)\.toISOString\(\), now, locale\)\)/)
   assert.doesNotMatch(profile, /formatClock/)

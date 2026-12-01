@@ -1,5 +1,5 @@
 /**
- * The treasury routes' answers (SOL-4): JSON, never cached, a failure as `{ error: { code, message, issues? } }` — the
+ * The treasury routes' answers: JSON, never cached, a failure as `{ error: { code, message, issues? } }` — the
  * shape every Ryntra route answers with, so the page reads one.
  */
 

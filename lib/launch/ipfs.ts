@@ -1,5 +1,5 @@
 /**
- * A launch's picture and metadata on IPFS (SOL-L3, audit SOL-L0 finding З19).
+ * A launch's picture and metadata on IPFS.
  *
  * Ryntra keeps each under the sha256 of its own bytes (`metadata.server.ts`), and that sha256 already is the file's
  * IPFS address in other letters: a file of one block — the picture is at most 256 KiB, IPFS's block — added with CID v1

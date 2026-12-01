@@ -1,5 +1,5 @@
 /**
- * Watching a pool position (SOL-2b): against what went in, what the price's
+ * Watching a pool position: against what went in, what the price's
  * divergence took (impermanent loss: the position now against the same tokens
  * kept in the wallet), the net result once fees are counted, and — when the
  * price has left the range or nears its edge — what a rebalance would be.
@@ -10,7 +10,7 @@
  * loss to show and the page says so rather than guess one.
  *
  * Nothing here acts: a rebalance is a withdrawal and a new deposit, each
- * through its own Review and the person's signature. Automation is SOL-6.
+ * through its own Review and the person's signature.
  *
  * Pure and client-safe. Floats: a picture for reading, never a sum a
  * transaction is sized from.

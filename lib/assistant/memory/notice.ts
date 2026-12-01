@@ -1,5 +1,5 @@
 /**
- * What of a person's message is worth keeping about them (AI-18) — pure.
+ * What of a person's message is worth keeping about them — pure.
  *
  * Two ways in, both from the person's own words only:
  * - **asked** — «запам'ятай: …», «remember that …»: the rest of the message is kept as they wrote it;

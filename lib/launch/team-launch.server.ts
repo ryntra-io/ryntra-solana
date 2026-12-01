@@ -2,15 +2,14 @@
  * Team Launch on the server (MOS-2): the one check and the one record every step of the wizard passes through.
  *
  * A step of Team Launch happens only when three things hold, in this order, and the refusal names which one did not:
- * 1. **the deployment serves it** — `RYNTRA_TEAM_LAUNCH` is open, or a canary whose list names this wallet (D6: the
- *    owner's own canary and whitelist first). Closed is the default on every deployment and is not announced;
+ * 1. **the deployment serves it** — `RYNTRA_TEAM_LAUNCH` does not say `closed`,
+ *    and a rehearsal's whitelist, where a deployment writes one, names this wallet. A closed deployment is not announced;
  * 2. **the team's rights allow it** — `authorizeTeamAction` of TEAM-1, for every right the step needs, checked on the
  *    server on every request against the stored list; a high-risk right only as a proposal on the team's Squads
  *    treasury, with the wallet's own Squads permission read on chain;
  * 3. **the step itself holds** — the same rules the form checked (`lib/core/launch/team-launch.ts`), checked again here.
  *
- * Then, and only then, the step is recorded: one EXE-2 action, so every step of the wizard carries an `actionId` and
- * nothing in the wizard happens unrecorded. The record is keyed by the part of the draft the step owns, so pressing
+ * The record is keyed by the part of the draft the step owns, so pressing
  * «Далі» twice replays the one action instead of opening a second one.
  *
  * Nothing here builds a transaction, signs, sends or deploys: step 08 ends at the review, and what it would sign is
@@ -77,7 +76,7 @@ export function consumeTeamLaunchStep(headers: Headers) {
 
 export type TeamLaunchCommitted = Readonly<{
   ok: true;
-  /** The one `actionId` of this step in the EXE-2 journal; the same step and the same fields again replay it. */
+  /** The one `actionId` of this step in the journal; the same step and the same fields again replay it. */
   actionId: string;
   /** True when the step was already recorded with these fields: nothing was written a second time. */
   replay: boolean;
@@ -94,7 +93,7 @@ export type TeamLaunchDeps = Readonly<{
   now: () => Date;
   env?: Readonly<Record<string, string | undefined>>;
   /**
-   * Whether Ryntra's executor claims the market's budget on people's markets on this network now (SOL-L6, the
+   * Whether Ryntra's executor claims the market's budget on people's markets on this network now (the
    * operator's switch, `launchPeopleServed`). Unknown is read as «not now»: the review never promises a ladder on a guess.
    */
   peopleServed?: boolean;
@@ -138,7 +137,7 @@ export async function commitTeamLaunchStep(deps: TeamLaunchDeps, input: CommitTe
   const problems = teamLaunchStepProblems(input.step.key, input.draft);
   if (problems.length > 0) return fail("INVALID", `${input.step.key}: the step does not hold.`, { problems });
 
-  /* One EXE-2 action for the step. A draft spends nothing; step 08 names what the signature would spend, so the
+  /* A draft spends nothing; step 08 names what the signature would spend, so the
      action's bound is never open, and what it names is the pair currency of the team's own first purchase. */
   let pair;
   try {
@@ -207,7 +206,7 @@ export function withOneTreasuryRead(team: TeamDeps): TeamDeps {
   };
 }
 
-/** The EXE-1 row a high-risk right of the wizard runs through: `deploy` through Team Launch's own, the rest through the treasury's. */
+/** The row a high-risk right of the wizard runs through: `deploy` through Team Launch's own, the rest through the treasury's. */
 function authorityFor(permission: TeamPermission): string | null {
   return permission === "deploy" ? TEAM_LAUNCH_AUTHORITY : null;
 }

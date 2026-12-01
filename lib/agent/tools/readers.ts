@@ -42,7 +42,7 @@ export type HoldingsRead =
   | Readonly<{ ok: true; owner: string; holdings: readonly HoldingsRow[]; tokenRead: "COMPLETE" | "PARTIAL" | "UNAVAILABLE"; observedAt: string; sourceHost: string | null }>
   | Readonly<{ ok: false; reason: string }>;
 
-/* AI-03: the market's public sources, projected to what the tools say — never the providers' own shapes. */
+/* The market's public sources, projected to what the tools say — never the providers' own shapes. */
 
 /** A token's DEX pairs (DexScreener). */
 export type DexPairsRead = Readonly<{ ok: true; pairs: readonly DexPair[]; observedAt: string; stale: boolean }> | Readonly<{ ok: false; reason: string }>;
@@ -105,18 +105,18 @@ export type AgentReaders = Readonly<{
   watchlist(owner: string): Promise<readonly string[]>;
   monitoring(owner: string, locale: "en" | "uk"): Promise<MonitoringSurface>;
   inboxNote(owner: string, inboxId: string): Promise<InboxRecord | null>;
-  /* AI-03: public market sources — keyless, nothing of anyone's own. */
+  /* Public market sources — keyless, nothing of anyone's own. */
   dexPairs(mint: string): Promise<DexPairsRead>;
   tokenReport(mint: string): Promise<TokenReportRead>;
   candles(mint: string, timeframe: "1h" | "4h" | "1d"): Promise<CandlesRead>;
   movers(window: "h1" | "h24"): Promise<MoversRead>;
   pools(mint: string): Promise<PoolsRead>;
   launchHealth(mint: string): Promise<LaunchHealthRead>;
-  /** AI-09: the news Ryntra collected about a token (a mint) or the market (null) — the digest only; a question never starts a collection. */
+  /** The news Ryntra collected about a token (a mint) or the market (null) — the digest only; a question never starts a collection. */
   news(mint: string | null): Promise<NewsRead>;
 }>;
 
-/** AI-09: a token's or the market's news digest, as the collector last built it. */
+/** A token's or the market's news digest, as the collector last built it. */
 export type NewsRead = DigestRead;
 
 /** What a symbol or a mint turned out to be: a confirmed stock representation, a catalogue token, or nothing. */
@@ -128,7 +128,7 @@ export type ResolvedAsset =
 const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 /*
- * AI-06c, found on production 20.10: «Яка ціна BTC?» read «Big Titty Coin» at $0.0004 and «Bitcoin» a memecoin named
+ * read «Big Titty Coin» at $0.0004 and «Bitcoin» a memecoin named
  * BITCOIN — the catalogue's first exact symbol. Bitcoin and Ether by any of their names are the assets people mean:
  * on Solana, Coinbase's cbBTC (else Wrapped BTC by Portal) and Ether by Portal — read by mint, never by a look-alike
  * that borrowed the ticker. The first mint the catalogue lists answers.
@@ -175,7 +175,7 @@ export async function resolveAsset(readers: AgentReaders, query: string): Promis
   }
   const search = await readers.spotSearch(text, 12);
   if (!search.ok) return { kind: "none", query, reason: search.reason };
-  /* AI-06a: a catalogue symbol may carry its own «$» (dogwifhat is «$WIF»): «WIF» is that token, not «not listed». */
+  /* A catalogue symbol may carry its own «$» (dogwifhat is «$WIF»): «WIF» is that token, not «not listed». */
   const exact = search.rows.filter((row) => row.symbol.replace(/^\$/, "").toLowerCase() === text.toLowerCase());
   const pick = exact.find((row) => row.verified) ?? exact[0] ?? null;
   if (!pick) return { kind: "none", query, reason: "not-listed" };

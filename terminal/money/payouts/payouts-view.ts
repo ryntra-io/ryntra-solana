@@ -1,6 +1,6 @@
 import { digits } from '../../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../../city/lib/i18n/langs.ts';
-import { weightOf, type CheckedRow, type Issue } from '../../../lib/privacy/payouts/check.ts';
+import { weightOf, type CheckedRow, type Issue, type Route } from '../../../lib/privacy/payouts/check.ts';
 import { chargesFee, feePercent, type FeeRule } from '../../../lib/privacy/payouts/fee.ts';
 import { RING_SOL, privateNetwork } from '../../../lib/privacy/network.ts';
 import type { ReportWords } from '../../../lib/privacy/ledger/ledger.ts';
@@ -25,6 +25,25 @@ type FeeWords = Readonly<{ feeLine: (fee: string, rate: string, signatures: numb
  */
 export function feeText(w: FeeWords, rule: FeeRule, fee: bigint, signatures: number, fig: (units: bigint) => string, lang: Lang): string {
   return chargesFee(rule) && fee > 0n ? w.feeLine(fig(fee), digits(feePercent(rule.bps), lang), signatures) : w.noFeeLine(signatures);
+}
+
+/**
+ * What «how much» reads in a payout's «Others see», by how its people are paid — the band never says more
+ * than the way chosen gives:
+ * - `hidden` — everyone is paid into a private balance: a transfer inside the ring, its amount is not on chain;
+ * - `ifWallet` — some are paid by a link: hidden while the link is taken into a private balance, seen once it is taken
+ *   to a wallet (the chain then reads payer → link → wallet and the amount);
+ * - `partSeen` — some are paid straight to their wallet: those amounts are seen, the private ones are not;
+ * - `seen` — everyone is paid straight to a wallet.
+ * A line whose way is not read yet says nothing here: «Pay out» waits for it.
+ */
+export type PayoutAmountSeen = 'hidden' | 'ifWallet' | 'partSeen' | 'seen';
+
+export function payoutAmountSeen(routes: readonly (Route | null)[]): PayoutAmountSeen {
+  const known = routes.filter((route): route is Route => route !== null);
+  const open = known.filter((route) => route === 'open').length;
+  if (open > 0) return open === known.length ? 'seen' : 'partSeen';
+  return known.includes('link') ? 'ifWallet' : 'hidden';
 }
 
 /** What a line shows first: what stops it, then what to look at again, then what is only said. */

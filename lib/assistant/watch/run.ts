@@ -1,5 +1,5 @@
 /**
- * One pass of «Стежити за токеном» (AI-05) — what the cron runs every minute,
+ * One pass of «Стежити за токеном» — what the cron runs every minute,
  * with the reads and the clock passed in, so a test runs the whole pass on a
  * memory store with a fake market.
  *

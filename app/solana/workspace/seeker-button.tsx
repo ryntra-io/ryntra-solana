@@ -6,7 +6,7 @@ import { pageTheme, THEME_ATTRIBUTES } from "@/lib/solana/seeker-connect.client"
 
 /**
  * «Connect with Seeker» — Solana Mobile's own button, in the wallet panel on
- * Android (SKR-1).
+ * Android.
  *
  * The button is the package's `<seeker-connect-button>`: a Lit element in its
  * own shadow DOM, drawn to Solana Mobile's design (white on a dark page, black

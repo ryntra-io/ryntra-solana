@@ -30,7 +30,7 @@ export type WalletFact = Readonly<{
   /**
    * What proved it: `signin` — the wallet's sign-in; `proof` — a separate
    * signature (`prove`); `link` — a wallet linked to the account signed in by
-   * email or Google (SOL-W3), which proves it for reading only. `null` when
+   * email or Google, which proves it for reading only. `null` when
    * nothing is proven or the server did not say.
    */
   provenVia: ProvenVia | null;
@@ -233,10 +233,10 @@ export function proofStatusFor(value: WalletFact, address: string | null): Proof
  * account signs in — the one sign-in is the proof for every page after it;
  * a person signed in by another door (email, Google) links the wallet to
  * their account — one signature that proves it for as long as it stays linked
- * and the account stays signed in, with no daily proof (decision 62, SOL-W3);
+ * and the account stays signed in, with no daily proof;
  * a proven address asks for nothing — unless only a link proves it: a page
  * that still asks was refused (a write, or a read that does not take a link
- * yet), so it gets the wallet's own signature, as before SOL-W3, never a
+ * yet), so it gets the wallet's own signature, never a
  * silent «done» that leaves it refused.
  */
 export function proofActionFor(value: WalletFact, address: string): "none" | "signin" | "link" | "prove" {
@@ -248,7 +248,7 @@ export function proofActionFor(value: WalletFact, address: string): "none" | "si
 /**
  * Whether the wallet's own signature stands behind the proof of this address,
  * so a write, a payment request or a binding may go: a link proves a wallet
- * for reading only (decision 62), and the server refuses it for anything else.
+ * for reading only, and the server refuses it for anything else.
  */
 export function proofCanAct(value: WalletFact, address: string | null): boolean {
   return Boolean(address) && value.provenAddress === address && value.provenVia !== null && value.provenVia !== "link";
@@ -258,7 +258,7 @@ export function proofCanAct(value: WalletFact, address: string | null): boolean 
  * Which signature an action asks for: none when the wallet's own signature
  * already stands; a person with no account (or another wallet's sign-in)
  * signs in; a person signed in by another door — linked or not — signs the
- * short wallet proof (`prove`), as before SOL-W3.
+ * short wallet proof (`prove`).
  */
 export function actActionFor(value: WalletFact, address: string): "none" | "signin" | "prove" {
   if (proofCanAct(value, address)) return "none";
@@ -275,7 +275,7 @@ export function registerWalletActor(actor: () => Promise<boolean>): () => void {
 
 /**
  * Before a write: when this browser's proof is a link alone, ask the connected
- * wallet for its own signature first (one `prove`, as before SOL-W3), so the
+ * wallet for its own signature first, so the
  * write is not refused. Anything else — proven by the wallet, nothing proven,
  * no wallet hook mounted — leaves the answer to the server, as before.
  */

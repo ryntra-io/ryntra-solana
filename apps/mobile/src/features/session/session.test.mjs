@@ -297,7 +297,7 @@ test('the person closing the wallet is a cancellation, not a failure, and nothin
   })
   assert.equal(declined.ok, false)
   assert.equal(declined.failure.kind, 'cancelled')
-  // A plain decline says it was declined — no Ledger advice where no Ledger was involved (ST-5).
+  // A plain decline says it was declined — no Ledger advice where no Ledger was involved.
   assert.equal(declined.failure.message, 'You declined the sign-in in your wallet.')
   assert.equal(declined.failure.hint, undefined)
 })

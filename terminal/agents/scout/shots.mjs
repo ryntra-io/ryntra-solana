@@ -123,6 +123,8 @@ for (const size of SIZES) {
         }
       }, budget);
       await page.goto(`${base}${address}${address.includes("?") ? "&" : "?"}lang=${lang}`, { waitUntil: "domcontentloaded", timeout: 240_000 });
+      /* A stand that still compiles hydrates late: the page is shot once its reads are in, never its skeleton. */
+      await page.waitForFunction(() => !document.querySelector("[data-scout]") || document.querySelector("[data-scout-row], [data-scout] [role='row'], [data-scout] [role='status']") !== null, null, { timeout: 90_000 }).catch(() => {});
       await page.waitForTimeout(3000);
     };
 
@@ -136,6 +138,18 @@ for (const size of SIZES) {
       await info.click().catch(() => {});
       await shot("scout-details");
     }
+    /* «With money» beside a coin the Scout holds — and the trader's card it opens, with the Scout's exits. */
+    await go("/agent?ai=scout", { perDay: String(5n * SOL), perTrade: String(SOL / 2n), started: true });
+    const money = page.locator("[data-scout-money]:visible").first();
+    if (await money.count()) {
+      await money.scrollIntoViewIfNeeded().catch(() => {});
+      await shot("scout-money");
+      await money.click();
+      await page.waitForSelector("[data-agent-trader]", { timeout: 120_000 }).catch(() => {});
+      await page.waitForTimeout(2500);
+      await shot("scout-ticket");
+      report.push(`${size.name}/${lang} scout ticket: exit «${(await page.locator("[data-agent-exit]").first().textContent({ timeout: 2_000 }).catch(() => "—"))?.trim()}»`);
+    } else report.push(`${size.name}/${lang}: no «With money» on the Scout's rows`);
     await go("/agent");
     await shot("analyst-tabs");
     await go("/");

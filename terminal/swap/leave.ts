@@ -1,7 +1,7 @@
 /* The Swap screen's old tabs and where they lead now — pure and server-safe: the Swap page reads it before anything is
    drawn, so it imports nothing. */
 
-/* ── the old tabs' addresses (decision 109) ───────────────────────────── */
+/* ── the old tabs' addresses ───────────────────────────── */
 
 /**
  * Where an address of the Swap screen's old tabs leads now: the limit to the coin's

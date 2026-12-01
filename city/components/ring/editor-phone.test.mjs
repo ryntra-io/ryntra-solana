@@ -5,8 +5,7 @@ import { test } from "node:test";
 
 /* The Ring's making screen in the Arena's window. On a phone's half sheet the list of brains showed one row
    — the screen's own rows took the rest — and a name of two lines was cut by the list's edge. With «i» open on a desk
-   the script's counter stood half out of the pane. Layout only; the three rows are measured on the stand
-   (docs/research/city-239-polish). */
+   the script's counter stood half out of the pane. Layout only; the three rows are measured on the stand. */
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const css = read("./ring.module.css").replace(/\/\*[\s\S]*?\*\//g, "");

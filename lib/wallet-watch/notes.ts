@@ -1,5 +1,5 @@
 /**
- * The words of a followed wallet's note (SOL-R4): what the wallet did, with the token, the amount it paid or got and
+ * The words of a followed wallet's note: what the wallet did, with the token, the amount it paid or got and
  * where it was read — a fact, a number, a source and the time in UTC, never advice. Pure.
  */
 

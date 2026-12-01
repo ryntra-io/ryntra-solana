@@ -137,7 +137,7 @@ export async function cancelLimit(
   }>,
 ): Promise<LimitOutcome> {
   /*
-   * AG-2: the cancellation is built and signed in one press, and its bytes live ~30 s. A signature the wallet returns
+   * The cancellation is built and signed in one press, and its bytes live ~30 s. A signature the wallet returns
    * later is never relayed: the cancellation is built again and the wallet asked once more; a second late answer
    * tells the person the device must confirm within ~20 s.
    */

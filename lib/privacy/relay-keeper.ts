@@ -17,7 +17,15 @@
  * as live — every call would ask again.
  *
  * Devnet's relay does not ask for the token, so a session that is not given there changes nothing.
+ *
+ * **A private link proves itself.** A page that opens a link may have no proven wallet at all. When the relay
+ * answers «prove the wallet» and the page has named a link (`withLink`), the keeper asks the relay for a challenge for
+ * that link, has the link's own key sign it and trades both for a session that opens the read of that one link
+ * (`relay-link.ts`). A proven wallet's session is always asked first and, when given, is the one held: it opens more. A
+ * call that a link's session may not make comes back 403 and is never sent again.
  */
+
+import { LINK_CHALLENGE, linkProofMessage } from './relay-link.ts';
 
 /** The next session is asked for this long before the current one runs out — half its life, for a shorter one. */
 export const SESSION_EARLY_MS = 60_000;
@@ -33,7 +41,12 @@ export type RelayKeeperDeps = Readonly<{
   sessionUrl: string;
 }>;
 
+/** A link as the keeper needs it to prove itself: its address and «sign these bytes with the link's key». */
+export type LinkProver = Readonly<{ address: string; sign: (message: Uint8Array) => Promise<Uint8Array> }>;
+
 export type RelayKeeper = Readonly<{
+  /** The page opened a private link (or closed it: null): the link may prove itself where no wallet has. Asks afresh. */
+  withLink: (link: (() => Promise<LinkProver | null>) | null) => void;
   /** The token to carry now; null — none (the relay did not give one, and is not asked again yet). */
   token: () => Promise<string | null>;
   /** After the relay refused `used` (401): the token to send once more with, or null — do not send again. */
@@ -48,13 +61,49 @@ export function relayKeeper(deps: RelayKeeperDeps): RelayKeeper {
   let held: Readonly<{ token: string; until: number; early: number }> | null = null;
   let refusedUntil = 0;
   let asking: Promise<string | null> | null = null;
+  let link: (() => Promise<LinkProver | null>) | null = null;
+  /* Bumped whenever what is held is dropped (`forget`, `withLink`): an ask still under way then gives its token to nobody. */
+  let generation = 0;
+
+  const base64url = (bytes: Uint8Array): string => {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+
+  const post = (body: unknown): Promise<Response> =>
+    deps.fetch(deps.sessionUrl, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'same-origin' });
+
+  /** The link's own session: a challenge from the relay, signed by the link's key, traded for a token. Null — not given. */
+  async function askAsLink(): Promise<Response | null> {
+    const prover = link ? await link().catch(() => null) : null;
+    if (!prover) return null;
+    const first = await post({ link: prover.address });
+    if (!first.ok) return null;
+    const { challenge } = (await first.json()) as { challenge?: unknown };
+    // Only the relay's own shape is ever signed — letters, digits, dots — under the page's own first line.
+    if (typeof challenge !== 'string' || !LINK_CHALLENGE.test(challenge)) return null;
+    const signature = await prover.sign(linkProofMessage(challenge));
+    const second = await post({ link: prover.address, challenge, signature: base64url(signature) });
+    return second.ok ? second : null;
+  }
 
   const live = (at: number) => held !== null && held.until - at > held.early;
 
   function ask(): Promise<string | null> {
+    const mine = generation;
     asking ??= (async () => {
       try {
-        const answer = await deps.fetch(deps.sessionUrl, { headers: { accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+        let answer = await deps.fetch(deps.sessionUrl, { headers: { accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+        if (answer.status === 401 && link) {
+          // No proven wallet here, but the page holds a private link: the link proves itself for the read of it.
+          const asLink = await askAsLink();
+          if (!asLink) {
+            refusedUntil = deps.now() + RETRY_AFTER_MS;
+            return null;
+          }
+          answer = asLink;
+        }
         if (!answer.ok) {
           refusedUntil = deps.now() + (answer.status === 401 ? UNPROVEN_RETRY_MS : RETRY_AFTER_MS);
           return null;
@@ -64,6 +113,8 @@ export function relayKeeper(deps: RelayKeeperDeps): RelayKeeper {
           refusedUntil = deps.now() + RETRY_AFTER_MS;
           return null;
         }
+        // The link was closed or a wallet was proved while this ask ran: its token belongs to what was dropped.
+        if (mine !== generation) return null;
         held = { token: given.token, until: deps.now() + given.ttlMs, early: Math.min(SESSION_EARLY_MS, given.ttlMs / 2) };
         refusedUntil = 0;
         return given.token;
@@ -104,6 +155,12 @@ export function relayKeeper(deps: RelayKeeperDeps): RelayKeeper {
   function forget(): void {
     held = null;
     refusedUntil = 0;
+    generation += 1;
+  }
+
+  function withLink(next: (() => Promise<LinkProver | null>) | null): void {
+    link = next;
+    forget();
   }
 
   async function call(send: (token: string | null) => Promise<Response>, resendable: boolean): Promise<Response> {
@@ -114,5 +171,5 @@ export function relayKeeper(deps: RelayKeeperDeps): RelayKeeper {
     return next ? send(next) : answer;
   }
 
-  return { token, renew, forget, call };
+  return { withLink, token, renew, forget, call };
 }

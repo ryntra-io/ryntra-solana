@@ -1,5 +1,5 @@
 /**
- * The account's state in one scale (PERP-7; spec §12 «Ryntra Risk Guardian»): «Здоровий · Підвищений ризик ·
+ * The account's state in one scale: «Здоровий · Підвищений ризик ·
  * Критичний · Дані застаріли · Ліквідація». One compact line with a word, a reason and «Що це означає?» — never a
  * wall of red text, and never a verdict on whether a position is a good one.
  *
@@ -64,7 +64,7 @@ const ORDER: Readonly<Record<GuardianState, readonly GuardianAction[]>> = Object
   healthy: Object.freeze([]),
   raised: Object.freeze(["reduce", "deposit"] as const),
   critical: Object.freeze(["reduce", "close", "deposit", "cancelAll"] as const),
-  /* Old figures close new risk, not the way out: reducing and closing stay (PERP-4, spec §7). */
+  /* Old figures close new risk, not the way out: reducing and closing stay. */
   stale: Object.freeze(["reduce", "close"] as const),
   liquidation: Object.freeze(["reduce", "close", "deposit", "cancelAll"] as const),
 });

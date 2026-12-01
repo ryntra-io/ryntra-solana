@@ -8,7 +8,7 @@ import { PageTitle } from "@/app/app/page-title";
 import styles from "./money-page.module.css";
 
 /**
- * One frame for the four pages of «Гроші» — Поповнити, Надіслати, Отримати, Між мережами (B18, the B13 review's
+ * One frame for the four pages of «Гроші» — Поповнити, Надіслати, Отримати, Між мережами (the review's
  * item 12; `audit/2026-10/solana-web-review/critics/money.md` §5 «Каркас чотирьох вкладок»).
  *
  * The review found a 580 px card alone in the middle of a 1200 px canvas, the page's name three or four times on the

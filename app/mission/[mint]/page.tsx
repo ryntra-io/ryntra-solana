@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ mint: string }> };
 
-/* A mission's own page — its Control Room (MC-0, decision 68): the room looking through its window at the mission, its
+/* A mission's own page — its Control Room: the room looking through its window at the mission, its
    flight and checks live from the chain (`lib/mission-control/engines/control-room.js`). The page reads the mission
    once on the server for its title and its card for X; the room then reads on its own. A post goes out through X's
    web intent — the person posts it, with the card of the newest moment the mission truly reached. */

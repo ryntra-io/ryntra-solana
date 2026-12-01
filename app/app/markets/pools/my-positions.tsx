@@ -71,7 +71,7 @@ const generations = new Map<string, number>();
 
 /**
  * The connected wallet's positions, read from the chain through the server — past its kept answer (`fresh=1`) for a
- * while after the wallet acted. `reread` — a screen that acted in place (B10's grids) bumps it after `forgetPositions`
+ * while after the wallet acted. `reread` — a screen that acted in place bumps it after `forgetPositions`
  * to read again rather than keep drawing the answer from before the action.
  */
 export function usePositions(owner: string | null, reread = 0): State {
@@ -113,7 +113,7 @@ export function usePositions(owner: string | null, reread = 0): State {
  * «Мої позиції»: what the wallet holds in Meteora pools — value, unclaimed
  * fees, in range or not — each linking to its pool. Without a wallet, one
  * sentence and the way to connect one. Each position opens its own page to
- * claim or withdraw once the wallet may act. Under each (SOL-2b): its
+ * claim or withdraw once the wallet may act. Under each: its
  * divergence loss and net result against the entry, and near an edge or out of
  * range, what that asks of the person.
  */
@@ -127,7 +127,7 @@ export function MyPositions({ locale, pool, read, title: named }: { locale: Work
   const own = usePositions(read ? null : owner);
   const state = read ?? own;
   const actions = useActionStates(owner);
-  /* What went into each position, for its divergence loss and net result (SOL-2b). */
+  /* What went into each position, for its divergence loss and net result. */
   const entries = usePositionEntries(owner, state.status === "ready" && state.owner === owner ? state.answer.positions : null);
   const acting = actions.remove.status === "on" || actions.claim.status === "on";
   const { openInWallet, reach } = useWalletReach();
@@ -136,7 +136,7 @@ export function MyPositions({ locale, pool, read, title: named }: { locale: Work
 
   if (!owner) {
     /* A guest's side column stands empty whichever page it is on, so it gives its width to the content and the way in is the
-       page's own one button (B17; audit «Реєстр зайвого» M9-money, SOL-C17). The catalogue did this already and a pool's own
+       page's own one button (audit «Реєстр зайвого» M9-money). The catalogue did this already and a pool's own
        page kept the card «as the place its positions will stand» — a place for nothing, beside a column of real figures, and
        a second «Підключити гаманець» under the page's first one. One rule now, on both pages. */
     return (

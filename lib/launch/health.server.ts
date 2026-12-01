@@ -69,7 +69,7 @@ export type HealthDeps = MarketDeps &
     executorRuns: () => Promise<ExecutorRuns>;
     /** What the executor keeps on a market and the operator's stop on it; absent where no executor's records are read. */
     executorOf?: (token: string) => Promise<ExecutorFacts>;
-    /** The operator's switch of people's Micro markets (SOL-L6): open — the executor claims their budgets too. Absent — closed. */
+    /** The operator's switch of people's Micro markets: open — the executor claims their budgets too. Absent — closed. */
     peopleServed?: () => Promise<boolean>;
   }>;
 
@@ -116,7 +116,7 @@ export type MarketRead = Readonly<{
   name: string;
   symbol: string;
   image: string | null;
-  /** Ryntra took the token's picture, description and links down (MC-1). */
+  /** Ryntra took the token's picture, description and links down. */
   hidden: boolean;
   technicalValidation: boolean;
   /** Every list of Ryntra's own wallets was read: the technical validation and the holders' exclusions are whole. */
@@ -378,7 +378,7 @@ async function readBudget(deps: HealthDeps, record: LaunchRecord, ours: boolean)
   /* A locked position not looked up is a sum not read — never a smaller one. */
   const inPool = partner && !partner.lpUnread ? inPoolBudget({ curveRaw: partner.curveRaw, migrationRaw: partner.migration.withdrawn ? 0n : partner.migration.raw, surplusRaw: partner.surplus.withdrawn ? 0n : partner.surplus.raw, lpRaw: partner.lp?.pairRaw ?? null }) : null;
   const ledger: MarketBudgetRecord | null = kept?.record ?? null;
-  /* A person's market whose creator was not watched from its launch is not kept, whatever the switch says (SOL-L6). */
+  /* A person's market whose creator was not watched from its launch is not kept, whatever the switch says. */
   /* The ledger not read: whether its creator was watched is not known — not said. */
   const keeps = claims === true && !ours && !kept ? undefined : claims === true && !ours && !creatorWatchProven({ watchFrom: ledger?.creatorWatchFrom, launchedAt: Math.floor(Date.parse(record.launchedAt) / 1000) }) ? false : claims;
   if (kept && ledger && ledger.claims.length) {
@@ -390,7 +390,7 @@ async function readBudget(deps: HealthDeps, record: LaunchRecord, ours: boolean)
   return { budget: { kind: "IN_POOL", inPool, claims: keeps }, risks: ledger ? { codes: ledger.risks, at: ledger.riskAt } : NO_RISKS };
 }
 
-/** Whether the executor claims a budget market's budget: Ryntra's own, or a person's while the switch is open (SOL-L6). */
+/** Whether the executor claims a budget market's budget: Ryntra's own, or a person's while the switch is open. */
 export async function budgetClaimed(deps: Pick<HealthDeps, "peopleServed">, ours: boolean): Promise<boolean | undefined> {
   if (ours) return true;
   /* The switch not read: whether the executor claims here is not said — never «no longer kept» by not knowing. */
@@ -756,7 +756,7 @@ export function marketHealth(read: MarketRead, network: HealthDeps["network"], v
       migrated: basics.migrated,
       tokenMarks: receipt?.marks ?? [],
       transferFeeBps: receipt?.transferFee?.bps ?? null,
-      /* «Правила на кривій» (SOL-L8): the receipt's own block — the program read from the mint and the launch's set. */
+      /* «Правила на кривій»: the receipt's own block — the program read from the mint and the launch's set. */
       curveRules: receipt?.curveRules ?? null,
       config: read.record.config,
       curve: read.record.pool,
@@ -765,7 +765,7 @@ export function marketHealth(read: MarketRead, network: HealthDeps["network"], v
       lockedPositions: lockedPositions(read, network, view).map((position) => ({ position: position.position, owner: position.owner })),
       creatorLock: read.lock,
       feeVault: feeVault(read, view),
-      /* «Розширений»: the cap its own terms named (SOL-L5). */
+      /* «Розширений»: the cap its own terms named. */
       firstBuyCapBps: read.record.advanced?.firstBuyCapBps ?? preset?.creatorFirstBuyCapBps ?? null,
       executor: acts && !stopped ? read.executor : null,
       ladderPool: ladderMoves ? ladder.pool : null,

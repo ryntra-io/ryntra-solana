@@ -68,7 +68,7 @@ export type Part = Readonly<{
 export const GROUP_IDS = ['start', 'terminal', 'meteora', 'trust'] as const;
 export type GroupId = (typeof GROUP_IDS)[number];
 
-export const SECTION_IDS = ['start', 'say', 'market', 'trade', 'spot', 'stocks', 'launch', 'bots', 'agent', 'earn', 'portfolio', 'money', 'rewards', 'meteora', 'keys', 'help'] as const;
+export const SECTION_IDS = ['start', 'say', 'market', 'trade', 'spot', 'futures', 'predictions', 'stocks', 'launch', 'bots', 'agent', 'earn', 'portfolio', 'money', 'private', 'rewards', 'meteora', 'keys', 'help'] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export type Section = Readonly<{
@@ -276,10 +276,10 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Ticker', line: 'A coin’s short name, like SOL, JUP or MET.' },
       ],
       more: [
-        { title: 'More sentences that work', text: ['“Sell MET” opens MET’s page on the sell side.', '“Find new coins” opens the newest launches on the market.', '“Show my portfolio” opens your portfolio; “Send 1 SOL” opens Money.'] },
-        { title: 'Tips', text: ['Name the coin by its ticker and give an amount — the agent fills in the rest.', 'One action per sentence works best.'] },
+        { title: 'More sentences that work', text: ['“Sell MET” opens MET’s page on the sell side.', '“Find new coins” opens the Scout; “Launch a token about a space cat” drafts a name, ticker and bio.', '“Show my portfolio” opens your portfolio; “Send 1 SOL privately” opens Money in private mode.'] },
+        { title: 'Tips', text: ['Name the coin by its ticker or company name and give an amount — the agent fills in the rest.', 'One action per sentence works best.'] },
       ],
-      coming: ['Sentences with a condition', 'Agents that act on their own'],
+      coming: ['Your own AI'],
     },
     uk: {
       title: 'Скажи агентові',
@@ -304,10 +304,10 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Тікер', line: 'Коротка назва монети: SOL, JUP чи MET.' },
       ],
       more: [
-        { title: 'Ще речення, що працюють', text: ['«Продай MET» відкриває сторінку MET на боці продажу.', '«Знайди нові монети» відкриває найсвіжіші запуски ринку.', '«Покажи мій портфель» відкриває твій портфель; «Надішли 1 SOL» — «Гроші».'] },
-        { title: 'Поради', text: ['Називай монету тікером і давай суму — решту агент заповнить сам.', 'Найкраще працює одна дія в одному реченні.'] },
+        { title: 'Ще речення, що працюють', text: ['«Продай MET» відкриває сторінку MET на боці продажу.', '«Знайди нові монети» відкриває Скаута; «Запусти токен про кота-космонавта» готує назву, тікер і опис.', '«Покажи мій портфель» відкриває твій портфель; «Надішли 1 SOL приватно» — «Гроші» в приватному режимі.'] },
+        { title: 'Поради', text: ['Називай монету тікером чи назвою компанії й давай суму — решту агент заповнить сам.', 'Найкраще працює одна дія в одному реченні.'] },
       ],
-      coming: ['Речення з умовою', 'Агенти, що діють самі'],
+      coming: ['Свій AI'],
     },
   },
   {
@@ -399,7 +399,7 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Bridge', line: 'A way to move money between two blockchains.' },
       ],
       more: [
-        { title: 'Where the price comes from', text: ['Swaps go through Jupiter, which looks for the best route across Solana.'] },
+        { title: 'Where the price comes from', text: ['Swaps route through DFlow first and Jupiter as a second independent route across Solana.', 'Bridge moves assets between EVM networks and Solana through Relay.'] },
         { title: 'What it costs', text: ['Ryntra’s fee shows on one line before you sign. A bridge transfer shows its own cost before you send.'] },
         { title: 'A chart or a limit order?', text: ['Swap is one form with no chart. For a chart, limit and stop orders, open the coin’s page — see Spot.'] },
       ],
@@ -426,7 +426,7 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Міст', line: 'Спосіб переказати гроші між двома блокчейнами.' },
       ],
       more: [
-        { title: 'Звідки ціна', text: ['Обмін іде через Jupiter — він шукає найкращий маршрут у Solana.'] },
+        { title: 'Звідки ціна', text: ['Обмін іде спершу через DFlow, а другим незалежним маршрутом — через Jupiter по всій Solana.', 'Міст переказує активи між EVM-мережами й Solana через Relay.'] },
         { title: 'Скільки це коштує', text: ['Комісію Ryntra видно одним рядком до підпису. Переказ мостом показує свою вартість до відправки.'] },
         { title: 'Графік чи лімітка?', text: ['Обмін — одна форма без графіка. Графік, лімітні й стоп-ордери — на сторінці монети, див. «Спот».'] },
       ],
@@ -495,6 +495,106 @@ export const SECTIONS: readonly Section[] = [
     },
   },
   {
+    id: 'futures',
+    group: 'terminal',
+    shot: null,
+    href: null,
+    en: {
+      title: 'Futures',
+      line: 'Perpetual futures on Solana via Phoenix: open long or short directly from your wallet with a stop guard.',
+      open: 'Futures',
+      does: [
+        { title: 'One signature from your wallet', line: 'Fund margin from your wallet and open the trade in one signature.' },
+        { title: 'Guard', line: 'Set a protective stop price before liquidation in the same flow, and move it anytime.' },
+        { title: 'Say it to the agent', line: 'Type the market, side, leverage and margin in the agent bar; check the ticket and sign.' },
+        { title: 'Live order book', line: 'See depth, funding, liquidation price and open positions on one desk.' },
+      ],
+      how: [
+        'Open Futures from the menu and pick a market.',
+        'Choose Long or Short, your leverage and the margin you put in.',
+        'Optionally set Guard — the stop price before liquidation.',
+        'Read the liquidation price and fee, then sign in your wallet.',
+      ],
+      honest: 'Leverage magnifies losses as fast as gains; if the price reaches liquidation, your margin is lost.',
+      words: [
+        { title: 'Margin', line: 'The collateral your wallet puts up to hold a perpetual position.' },
+        { title: 'Liquidation', line: 'The price where the exchange closes the position because margin ran out.' },
+      ],
+      more: [
+        { title: 'Where trades settle', text: ['Perpetual markets run on Phoenix on Solana. Your wallet keeps control of its account and margin.'] },
+      ],
+    },
+    uk: {
+      title: 'Ф’ючерси',
+      line: 'Безстрокові ф’ючерси в Solana на Phoenix: відкривай лонг чи шорт просто з гаманця із захисним стопом.',
+      open: 'Ф’ючерси',
+      does: [
+        { title: 'Один підпис із гаманця', line: 'Застава з гаманця й відкриття позиції проходять одним підписом.' },
+        { title: 'Guard', line: 'Постав захисний стоп до ліквідації в тому ж вікні й пересувай його будь-коли.' },
+        { title: 'Скажи агентові', line: 'Напиши ринок, бік, плече й заставу в рядку агента; перевір квиток і підпиши.' },
+        { title: 'Живий стакан', line: 'Глибина ринку, фандінг, ціна ліквідації й відкриті позиції на одному екрані.' },
+      ],
+      how: [
+        'Відкрий «Ф’ючерси» в меню й обери ринок.',
+        'Обери Лонг чи Шорт, плече й заставу.',
+        'За бажанням постав Guard — захисну ціну до ліквідації.',
+        'Перевір ціну ліквідації та комісію — і підпиши в гаманці.',
+      ],
+      honest: 'Плече так само швидко множить збитки; коли ціна доходить до ліквідації, застава згорає.',
+      words: [
+        { title: 'Застава', line: 'Кошти з твого гаманця, які тримають відкриту ф’ючерсну позицію.' },
+        { title: 'Ліквідація', line: 'Ціна, на якій біржа закриває позицію, бо застави більше не вистачає.' },
+      ],
+      more: [
+        { title: 'Де проходять угоди', text: ['Безстрокові ринки працюють на Phoenix у Solana. Твій гаманець контролює рахунок і заставу.'] },
+      ],
+    },
+  },
+  {
+    id: 'predictions',
+    group: 'terminal',
+    shot: null,
+    href: null,
+    en: {
+      title: 'Predictions',
+      line: 'Event markets on Solana: pick an outcome, see the implied chance and trade straight from your wallet.',
+      open: 'Open Ryntra',
+      does: [
+        { title: 'Event markets', line: 'Binary and multi-outcome questions priced live by the market.' },
+        { title: 'Your wallet', line: 'Clear payout terms before you sign; positions settle on Solana.' },
+      ],
+      how: [
+        'Browse live questions and check the rules of how each market resolves.',
+        'Pick an outcome and check what your position pays if it wins.',
+        'Confirm in your wallet once live trading opens.',
+      ],
+      honest: 'If your outcome does not resolve as true, the stake on that position goes to zero.',
+      more: [
+        { title: 'Status', text: ['Prediction markets are being wired with external market partners and are not yet open for real money.'] },
+      ],
+      coming: ['Live event markets on Solana'],
+    },
+    uk: {
+      title: 'Прогнози',
+      line: 'Ринки подій у Solana: обери результат, побач оцінку ринку й торгуй просто зі свого гаманця.',
+      open: 'Відкрити Ryntra',
+      does: [
+        { title: 'Ринки подій', line: 'Питання з чіткими умовами вирішення й живою ціною ринку.' },
+        { title: 'Твій гаманець', line: 'Прозорі умови до підпису; розрахунок позицій у Solana.' },
+      ],
+      how: [
+        'Обери подію й прочитай точні умови її вирішення.',
+        'Обери результат і подивись, скільки принесе позиція в разі перемоги.',
+        'Підписуй у гаманці, щойно відкриється жива торгівля.',
+      ],
+      honest: 'Якщо обраний результат не справдиться, ставка за цією позицією обнуляється.',
+      more: [
+        { title: 'Стан', text: ['Ринки прогнозів підключаються разом із зовнішніми партнерами й поки не відкриті на реальні гроші.'] },
+      ],
+      coming: ['Живі ринки подій у Solana'],
+    },
+  },
+  {
     id: 'stocks',
     group: 'terminal',
     shot: 'stocks',
@@ -526,9 +626,9 @@ export const SECTIONS: readonly Section[] = [
         { title: 'When the exchange is closed', text: ['The token keeps trading on Solana at night and on weekends, but the exchange does not. Its price can drift away from the share’s until the exchange opens.', 'In a pool the price stands still outside exchange hours and may jump at the open.'] },
         { title: 'The issuer’s rights', text: ['Each issuer keeps rights over its tokens. They are written in the issuer’s own terms; read them before you buy.'] },
         { title: 'Lookalikes', text: ['Anyone can launch a coin with a stock’s ticker. Buy the token from a known issuer — open it from the Stocks tab, not from a search.'] },
-        { title: 'Stocks in pools', text: ['A position works only in the DLMM Pro pool of a verified stock paired with SOL. Regular DLMM pools with stocks do not take positions yet.', 'Before you sign, a line says the issuer can pause the token and take it back, even from the pool.'] },
+        { title: 'Stocks in pools', text: ['Verified stocks work in both DLMM Pro and regular DLMM pools on Meteora.', 'Before you sign, a line says the issuer can pause the token and take it back, even from the pool.'] },
       ],
-      coming: ['Stocks at the exchange price', 'Stocks in regular DLMM pools', 'A coin paired with a stock'],
+      coming: ['Stocks at the exchange price', 'A coin paired with a stock'],
     },
     uk: {
       title: 'Акції',
@@ -537,7 +637,7 @@ export const SECTIONS: readonly Section[] = [
       does: [
         { title: 'Знайти', line: 'Вкладка «Акції» на Ринку — кожна токенізована акція з ціною й обігом і позначка, чи відкрита біржа.' },
         { title: 'Купити й продати', line: 'Обміняй SOL чи USDC на токен акції або відкрий сторінку акції з графіком.' },
-        { title: 'Пули Meteora', line: 'У пулі DLMM Pro перевіреної акції додай позицію або постав лімітку, що отримує бонус пулу.' },
+        { title: 'Пули Meteora', line: 'Додай позицію у пулі DLMM чи DLMM Pro перевіреної акції або постав лімітку з бонусом.' },
         { title: 'Pre-IPO', line: 'Токени компаній, яких ще немає на біржі, — на своїй вкладці.' },
       ],
       how: [
@@ -557,9 +657,9 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Коли біржа зачинена', text: ['Токен торгується в Solana й уночі, і на вихідних, а біржа — ні. До її відкриття ціна токена може відійти від ціни акції.', 'У пулі ціна поза годинами біржі стоїть, а на відкритті може стрибнути.'] },
         { title: 'Права емітента', text: ['Кожен емітент лишає собі права над токенами. Вони записані в його власних умовах — прочитай їх до покупки.'] },
         { title: 'Підробки', text: ['Монету з тікером акції може запустити будь-хто. Купуй токен відомого емітента — відкривай його з вкладки «Акції», а не з пошуку.'] },
-        { title: 'Акції в пулах', text: ['Позиція працює лише в пулі DLMM Pro перевіреної акції в парі з SOL. Звичайні пули DLMM з акціями позицій поки не приймають.', 'Перед підписом рядок каже: емітент може зупинити токен і забрати його, навіть із пулу.'] },
+        { title: 'Акції в пулах', text: ['Перевірені акції працюють і в пулах DLMM Pro, і у звичайних пулах DLMM на Meteora.', 'Перед підписом рядок каже: емітент може зупинити токен і забрати його, навіть із пулу.'] },
       ],
-      coming: ['Акції за ціною біржі', 'Акції у звичайних пулах DLMM', 'Монета в парі з акцією'],
+      coming: ['Акції за ціною біржі', 'Монета в парі з акцією'],
     },
   },
   {
@@ -573,9 +673,10 @@ export const SECTIONS: readonly Section[] = [
       open: 'Launch a coin',
       does: [
         { title: 'Quick start', line: 'Everyone buys on the same Meteora launch curve; the coin trades from the first second.' },
-        { title: 'Own pool', line: 'Or open the coin in a Meteora DLMM Pro pool, with trading at the time you pick.' },
-        { title: 'See it first', line: 'A preview shows how people will see your coin on the Market.' },
-        { title: 'My coins and New', line: 'The coins you launched, and the newest launches on the market, each on its tab.' },
+        { title: 'Own pool', line: 'Open in a Meteora DLMM Pro pool at your chosen time, with optional pool rewards and ladder.' },
+        { title: 'Your people first', line: 'Early access via Alpha Vault so your community enters at one fair price before open trading.' },
+        { title: 'Team and Hold & believe', line: 'Split creator fees with your team and lock your coins on an upward selling ladder.' },
+        { title: 'One-sentence draft', line: 'Tell the agent your idea — it drafts a name, ticker, bio and picture for you to edit and sign.' },
       ],
       how: [
         'Open Launch, or say “Launch me a token”.',
@@ -600,9 +701,10 @@ export const SECTIONS: readonly Section[] = [
       open: 'Запустити монету',
       does: [
         { title: 'Швидкий старт', line: 'Усі купують на тій самій кривій запуску Meteora; монета торгується з першої секунди.' },
-        { title: 'Свій пул', line: 'Або відкрий монету в пулі Meteora DLMM Pro — торги почнуться тоді, коли обереш.' },
-        { title: 'Подивись наперед', line: 'Прев’ю показує, як люди побачать твою монету на Ринку.' },
-        { title: 'Мої монети й Нові', line: 'Монети, які ти запустив, і найсвіжіші запуски ринку — кожне на своїй вкладці.' },
+        { title: 'Свій пул', line: 'Відкрий у пулі Meteora DLMM Pro на обраний час — з нагородами ліквідності й драбиною.' },
+        { title: 'Спершу свої', line: 'Ранній доступ через Alpha Vault, щоб твоя спільнота зайшла за однією ціною до торгів.' },
+        { title: 'Команда й «Тримаю й вірю»', line: 'Діли комісії творця з командою й замикай свої монети на висхідній драбині продажу.' },
+        { title: 'Запуск з одного речення', line: 'Опиши ідею агентові — він підготує назву, тікер, опис і картинку для твого підпису.' },
       ],
       how: [
         'Відкрий Запуск або скажи «Запусти мені токен».',
@@ -633,10 +735,10 @@ export const SECTIONS: readonly Section[] = [
       open: 'Open Bots',
       does: [
         { title: 'Recurring buys', line: 'Buys a coin by itself on your budget a day, for as many days as you set.' },
-        { title: 'Grid', line: 'Buys lower and sells higher in your price band, as orders in the coin’s Meteora pool, drawn on the chart.' },
-        { title: 'Order ladder', line: 'Several limit orders at once, with one signature.' },
-        { title: 'Money autopilot', line: 'Write one sum; the bot spreads it over trading, staking and lending, and pools.' },
-        { title: 'Signals', line: 'Buys as the trend turns up and sells as it turns down — on paper, with no money.' },
+        { title: 'Grid and Order ladder', line: 'Buy lower and sell higher in your price band on Meteora, with optional auto-grid and stop.' },
+        { title: 'Copy a wallet', line: 'Follow another wallet’s trades inside your budget and stop-loss, on paper or with money.' },
+        { title: 'Pool keeper', line: 'Collects pool fees and exits on stop inside the bounds you signed.' },
+        { title: 'Money autopilot and Signals', line: 'Spread one sum across pools, staking and trading, or test Signals on paper.' },
       ],
       how: [
         'Open Bots and pick one — or say “Trade JUP every day”.',
@@ -652,9 +754,9 @@ export const SECTIONS: readonly Section[] = [
       ],
       more: [
         { title: 'What it costs', text: ['Each bot shows its fee before you start.'] },
-        { title: 'Where your money is', text: ['A bot spends only what you signed for. What it buys lands in your wallet.'] },
+        { title: 'Where your money is', text: ['A bot spends only what you signed for in its Squads smart account. What it buys returns to your wallet.'] },
       ],
-      coming: ['Signals with real money', 'Copy a wallet', 'Pool keeper'],
+      coming: ['Signals with real money'],
     },
     uk: {
       title: 'Боти',
@@ -662,10 +764,10 @@ export const SECTIONS: readonly Section[] = [
       open: 'Відкрити Боти',
       does: [
         { title: 'Регулярні покупки', line: 'Купує монету сам на твій бюджет на день — стільки днів, скільки задаси.' },
-        { title: 'Сітка', line: 'Купує нижче й продає вище в межах твоїх цін — ордерами в пулі монети на Meteora, кожен рівень на графіку.' },
-        { title: 'Драбина ордерів', line: 'Кілька ліміток одразу — одним підписом.' },
-        { title: 'Автопілот грошей', line: 'Впиши одну суму — бот розподілить її між торгівлею, стейкінгом і депозитами та пулами.' },
-        { title: 'Сигнали', line: 'Купує, коли тренд повертає вгору, й продає, коли вниз, — на папері, без грошей.' },
+        { title: 'Сітка й Драбина ордерів', line: 'Купує нижче й продає вище на Meteora, з автосіткою й стопом під діапазоном.' },
+        { title: 'Повтор за гаманцем', line: 'Повторює угоди обраного гаманця в межах твого бюджету й стопу — на папері чи з грошима.' },
+        { title: 'Доглядач пулу', line: 'Збирає комісії пулу й виходить за стопом у межах, які ти підписав.' },
+        { title: 'Автопілот грошей і Сигнали', line: 'Розподіли суму між пулами, стейкінгом і торгівлею або тестуй Сигнали на папері.' },
       ],
       how: [
         'Відкрий «Боти» й обери бота — або скажи «Торгуй JUP щодня».',
@@ -681,9 +783,9 @@ export const SECTIONS: readonly Section[] = [
       ],
       more: [
         { title: 'Скільки це коштує', text: ['Кожен бот показує свою комісію до старту.'] },
-        { title: 'Де твої гроші', text: ['Бот витрачає лише те, що ти підписав. Те, що він купує, потрапляє в твій гаманець.'] },
+        { title: 'Де твої гроші', text: ['Бот витрачає лише те, що ти підписав у смарт-рахунку Squads. Усе куплене повертається в твій гаманець.'] },
       ],
-      coming: ['Сигнали зі справжніми грошима', 'Повтор за гаманцем', 'Доглядач пулу'],
+      coming: ['Сигнали зі справжніми грошима'],
     },
   },
   {
@@ -696,40 +798,42 @@ export const SECTIONS: readonly Section[] = [
       line: 'AI that understands you. Ask the Analyst about any coin, or tell the agent what to do from any screen.',
       open: 'Ask the Analyst',
       does: [
+        { title: 'AI trader', line: 'Trades inside the daily budget, per-trade cap and full-position stop you sign on chain.' },
+        { title: 'Scout', line: 'Finds new coins by your filters — test on paper or hand off into a signed budget.' },
         { title: 'Analyst', line: 'Answers about any coin or the market: “How is SOL today?”, “Why is JUP moving?”.' },
         { title: 'One sentence', line: 'On every screen: say what you want; the agent opens the screen and fills it in.' },
-        { title: 'Advice only', line: 'The Analyst explains and advises. You decide, and you sign.' },
       ],
       how: [
-        'Open Agents, or tap one of the ready questions.',
-        'Ask in your own words about a coin, a move or a risk.',
-        'Read the answer; open the coin from it if you want to act.',
+        'Open Agents and pick AI trader, Scout or Analyst.',
+        'For AI trader or Scout, set your own budget, trade cap, stop and term — no ceiling from Ryntra.',
+        'Sign the Squads budget once; pause buying or stop and return everything anytime.',
       ],
-      honest: 'The Analyst can be wrong. It reads the market; it does not know the future.',
+      honest: 'An agent can misread the market and end at a loss. It trades only through Jupiter, and money returns only to your wallet.',
       more: [
-        { title: 'Bot or agent?', text: ['Bots follow your rules. Agents are AI: they read your words and the market.'] },
+        { title: 'Bot or agent?', text: ['Bots follow your exact rules. Agents are AI that read the market and act only inside the budget you signed.'] },
       ],
-      coming: ['AI trader', 'Scout', 'Your own AI'],
+      coming: ['Your own AI'],
     },
     uk: {
       title: 'Агенти',
-      line: 'AI, що тебе розуміє. Запитай Аналітика про будь-яку монету або скажи агентові, що зробити, з будь-якого екрана.',
-      open: 'Запитати Аналітика',
+      line: 'AI, що тебе розуміє: AI-трейдер у твоєму бюджеті, Скаут нових монет і Аналітик на кожному екрані.',
+      open: 'Відкрити Агентів',
       does: [
+        { title: 'AI-трейдер', line: 'Торгує в межах денного бюджету, ліміту угоди й повного стопу, які ти підписуєш у мережі.' },
+        { title: 'Скаут', line: 'Знаходить нові монети за твоїми фільтрами — на папері або з переходом у підписаний бюджет.' },
         { title: 'Аналітик', line: 'Відповідає про будь-яку монету чи ринок: «Як SOL сьогодні?», «Чому рухається JUP?».' },
         { title: 'Одне речення', line: 'На кожному екрані: скажи, чого хочеш, — агент відкриє екран і заповнить його.' },
-        { title: 'Лише порада', line: 'Аналітик пояснює й радить. Вирішуєш і підписуєш ти.' },
       ],
       how: [
-        'Відкрий «Агенти» або натисни одне з готових питань.',
-        'Запитай своїми словами про монету, рух ціни чи ризик.',
-        'Прочитай відповідь; якщо хочеш діяти — відкрий монету просто з неї.',
+        'Відкрий «Агенти» й обери AI-трейдера, Скаута чи Аналітика.',
+        'Для AI-трейдера чи Скаута задай свій бюджет, ліміт угоди, стоп і строк — без стелі від Ryntra.',
+        'Підпиши бюджет у Squads один раз; призупиняй купівлі чи забирай усе в гаманець будь-коли.',
       ],
-      honest: 'Аналітик може помилятися. Він читає ринок, але не знає майбутнього.',
+      honest: 'Агент може помилитись у ринку й закінчити в мінусі. Він торгує лише через Jupiter, а гроші повертаються лише тобі.',
       more: [
-        { title: 'Бот чи агент?', text: ['Боти виконують твої правила. Агенти — це AI: читають твої слова й ринок.'] },
+        { title: 'Бот чи агент?', text: ['Боти виконують точні правила. Агенти — AI, що читає ринок і діє лише в межах підписаного тобою бюджету.'] },
       ],
-      coming: ['AI-трейдер', 'Скаут', 'Свій AI'],
+      coming: ['Свій AI'],
     },
   },
   {
@@ -742,17 +846,16 @@ export const SECTIONS: readonly Section[] = [
       line: 'Put coins to work: Meteora pools, SOL staking and lending. Your wallet controls the position — only you can withdraw.',
       open: 'Open Earn',
       does: [
-        { title: 'Pools', line: 'Meteora DLMM and DAMM v2 pools, sorted by the fees they made in a day.' },
-        { title: 'DLMM Pro', line: 'Meteora pools with built-in limit orders that earn a bonus — a tab of Earn.' },
-        { title: 'Your goal, not settings', line: 'Spread evenly, stay near the price, catch moves or draw your own shape — then a wide, medium or narrow range.' },
-        { title: 'Staking and lending', line: 'Liquid staking of SOL, and stablecoins or SOL in Jupiter Lend.' },
-        { title: 'My positions', line: 'What you put in and what it earns, in one tab.' },
+        { title: 'Any SOL pool', line: 'Add to any SOL pool on Meteora DLMM Pro or DLMM (including Token-2022) in one signature.' },
+        { title: 'Shapes and Wave', line: 'Even, Near price, Catch moves, Wave or your own shape — plus one-ticket reposition and Zap Out to SOL.' },
+        { title: 'Agent pool care', line: 'Turn on Pool keeper inside DLMM Pro so your agent collects fees and exits on stop.' },
+        { title: 'Staking and lending', line: 'Verified liquid staking tokens for SOL, plus stablecoins and SOL in Jupiter Lend.' },
+        { title: 'My positions', line: 'Your deposit, earned fees, live result vs holding and one-tap collect or exit.' },
       ],
       how: [
         'Open Earn. The quick filters help: high income, big pools, SOL pairs.',
-        'Tap Add on a pool; the form opens beside the list. A pool marked View cannot take a position yet.',
-        'Type the amount, pick a goal — Even, Near price or Catch moves — and a range: Wide, Medium or Narrow.',
-        'Check the price band and sign. The position appears under My positions.',
+        'Tap Add on any SOL pool; pick a shape, range and optional Pool keeper.',
+        'Check the price band and sign. Reposition or exit into SOL from My positions anytime.',
       ],
       honest: 'When the price moves a lot, a pool can end with less than you put in, and less than simply holding.',
       words: [
@@ -763,26 +866,24 @@ export const SECTIONS: readonly Section[] = [
       ],
       more: [
         { title: 'Where the figures come from', text: ['Fees, liquidity and yearly rates are read live from the pools and the protocols. A past day is not a promise.'] },
-        { title: 'Add or View', text: ['A pool marked Add takes your position right from the list. A pool marked View opens its page: facts, limit orders and swap.'] },
+        { title: 'One-signature entry and exit', text: ['Enter a SOL pool with SOL alone via Meteora Zap, reposition in one ticket, or exit straight back into SOL.'] },
       ],
-      coming: ['Your position’s result', 'Pool keeper'],
     },
     uk: {
       title: 'Заробіток',
-      line: 'Дай монетам працювати: пули Meteora, стейкінг SOL і депозити. Позицією керує твій гаманець — забрати можеш лише ти.',
+      line: 'Дай монетам працювати: пули Meteora, стейкінг SOL і вклади. Позицією керує твій гаманець — забрати можеш лише ти.',
       open: 'Відкрити Заробіток',
       does: [
-        { title: 'Пули', line: 'Пули Meteora DLMM і DAMM v2 — за комісіями, які вони заробили за день.' },
-        { title: 'DLMM Pro', line: 'Пули Meteora з вбудованими лімітками, що отримують бонус, — вкладка «Заробітку».' },
-        { title: 'Мета, а не налаштування', line: '«Рівно», «Біля ціни», «Ловити рухи» чи своя форма — і широкий, середній або вузький діапазон.' },
-        { title: 'Стейкінг і депозити', line: 'Ліквідний стейкінг SOL, а стейблкоїни чи SOL — на депозит у Jupiter Lend.' },
-        { title: 'Мої позиції', line: 'Що ти вклав і скільки воно заробляє — на одній вкладці.' },
+        { title: 'Будь-який пул із SOL', line: 'Додавай ліквідність у будь-який пул Meteora DLMM Pro чи DLMM (і Token-2022) одним підписом.' },
+        { title: 'Форми, Wave і «Перекласти»', line: 'Рівно, Біля ціни, Ловити рухи, Wave чи своя форма — плюс «Перекласти» й вихід у SOL.' },
+        { title: 'Догляд агентом', line: 'Увімкни «Твій агент доглядає» в DLMM Pro: збір комісій і стоп-вихід у твоїх межах.' },
+        { title: 'Стейкінг і вклади', line: 'Перевірені ліквідні токени стейкінгу SOL та вклади у Jupiter Lend.' },
+        { title: 'Мої позиції', line: 'Твій внесок, зароблені комісії, живий результат проти тримання та вихід в один дотик.' },
       ],
       how: [
         'Відкрий «Заробіток». Допоможуть швидкі фільтри: високий дохід, великі пули, пари з SOL.',
-        'Натисни «Додати» біля пулу — форма відкриється поруч зі списком. Пул з «Оглядом» поки не приймає позицій.',
-        'Впиши суму, обери мету — «Рівно», «Біля ціни» чи «Ловити рухи» — і діапазон: широкий, середній чи вузький.',
-        'Перевір межі цін і підпиши. Позиція з’явиться в «Моїх позиціях».',
+        'Натисни «Додати» на будь-якому пулі SOL; обери форму, діапазон і за бажанням догляд агентом.',
+        'Перевір межі цін і підпиши. Перекласти діапазон чи вийти в SOL можна з «Моїх позицій» будь-коли.',
       ],
       honest: 'Коли ціна сильно рухається, пул може закінчитись меншим, ніж ти вклав, і меншим, ніж просте тримання.',
       words: [
@@ -793,9 +894,8 @@ export const SECTIONS: readonly Section[] = [
       ],
       more: [
         { title: 'Звідки цифри', text: ['Комісії, ліквідність і річні ставки читаються наживо з пулів і протоколів. Минулий день — не обіцянка.'] },
-        { title: '«Додати» чи «Огляд»', text: ['Пул з позначкою «Додати» приймає позицію просто зі списку. Пул з «Оглядом» відкриває свою сторінку: факти, лімітки й обмін.'] },
+        { title: 'Вхід і вихід одним підписом', text: ['Заходь у пул SOL самим SOL через Meteora Zap, перекладай діапазон одним квитком чи виходь одразу в SOL.'] },
       ],
-      coming: ['Результат позиції', 'Доглядач пулу'],
     },
   },
   {
@@ -824,9 +924,8 @@ export const SECTIONS: readonly Section[] = [
       more: [
         { title: 'Tabs', text: ['Overview, Positions, History and Saved coins.'] },
         { title: 'The result', text: ['It counts your trades after fees from the date it shows. With no trades yet it is one quiet line; the calendar and the table appear once there are trades.'] },
-        { title: 'Any wallet', text: ['Every wallet has its own page: what it holds, its result and its latest trades. Press Watch to follow it.'] },
+        { title: 'Any wallet', text: ['Every wallet has its own page: what it holds, its on-chain trade history, its result and Watch.'] },
       ],
-      coming: ['History of another wallet'],
     },
     uk: {
       title: 'Портфель',
@@ -849,9 +948,8 @@ export const SECTIONS: readonly Section[] = [
       more: [
         { title: 'Вкладки', text: ['Огляд, Позиції, Історія й Обрані монети.'] },
         { title: 'Результат', text: ['Рахує твої угоди після комісій від дати, яку показує. Поки угод немає, це один тихий рядок; календар і таблиця з’являються, щойно є угоди.'] },
-        { title: 'Будь-який гаманець', text: ['Кожен гаманець має свою сторінку: що він тримає, його результат і останні угоди. Натисни «Стежити», щоб стежити за ним.'] },
+        { title: 'Будь-який гаманець', text: ['Кожен гаманець має свою сторінку: що він тримає, його історію угод у мережі, результат і «Стежити».'] },
       ],
-      coming: ['Історія іншого гаманця'],
     },
   },
   {
@@ -864,38 +962,98 @@ export const SECTIONS: readonly Section[] = [
       line: 'Send, receive and ask for a payment — SOL or any coin, to an address or a name.',
       open: 'Open Money',
       does: [
-        { title: 'Send', line: 'To any Solana address, or to a .skr name — a short name owners of the Seeker phone have.' },
-        { title: 'Receive', line: 'Your address and its QR code.' },
-        { title: 'Invoices', line: 'A payment link for what someone owes you.' },
-        { title: 'Recent transfers', line: 'What you sent and received, in one list.' },
+        { title: 'Send and claim links', line: 'Send SOL or any coin to an address, a .skr name, or privately via a claim link.' },
+        { title: 'Receive and Invoices', line: 'Your address, QR code, and payment links — open or straight into your private balance.' },
+        { title: 'Batch payouts', line: 'Pay a list of people at once from CSV or past templates, open or privately.' },
+        { title: 'Contacts and Autopay', line: 'Save trusted addresses and schedule recurring open payments bounded on chain.' },
       ],
       how: [
-        'Open Money and choose Send, Receive or Invoices.',
-        'To send: paste the address or name, pick the coin and the amount.',
-        'Check the address twice, then sign.',
+        'Open Money and choose Send, Receive, Invoices, Payouts or Autopay.',
+        'Flip the header switch to Private whenever you want coin and amount hidden in a transfer.',
+        'Check the address and “Others see” line, then sign in your wallet.',
       ],
       honest: 'A transfer on Solana cannot be taken back. Check the address before you sign.',
-      more: [],
-      coming: ['Send privately', 'Private transfers to many', 'Contacts and autopay'],
+      more: [
+        { title: 'Private mode in Money', text: ['Send privately, claim links for any ring coin, batch payouts up to sixty people and private invoices are live — see Private.'] },
+      ],
     },
     uk: {
       title: 'Гроші',
-      line: 'Надіслати, отримати й попросити оплату — SOL чи будь-яку монету, на адресу або ім’я.',
+      line: 'Надіслати, отримати, виставити рахунок, зробити виплати списком чи автоплатежі — відкрито або приватно.',
       open: 'Відкрити Гроші',
       does: [
-        { title: 'Надіслати', line: 'На будь-яку адресу Solana або ім’я .skr — коротке ім’я власників телефона Seeker.' },
-        { title: 'Отримати', line: 'Твоя адреса і її QR-код.' },
-        { title: 'Рахунки', line: 'Посилання на оплату того, що тобі винні.' },
-        { title: 'Останні перекази', line: 'Що ти надіслав і отримав — одним списком.' },
+        { title: 'Надіслати й конверти', line: 'SOL чи будь-яку монету на адресу, ім’я .skr або приватно посиланням-конвертом.' },
+        { title: 'Отримати й Рахунки', line: 'Твоя адреса, QR-код і посилання на оплату — відкрито або на приватний баланс.' },
+        { title: 'Виплати списком', line: 'Оплати списку людей одразу з CSV чи шаблону — відкрито або приватно.' },
+        { title: 'Контакти й Автоплатежі', line: 'Зберігай перевірені адреси й плануй регулярні відкриті перекази в межах ліміту.' },
       ],
       how: [
-        'Відкрий «Гроші» й обери «Надіслати», «Отримати» чи «Рахунки».',
-        'Щоб надіслати: встав адресу чи ім’я, обери монету й суму.',
-        'Перевір адресу двічі — і підпиши.',
+        'Відкрий «Гроші» й обери «Надіслати», «Отримати», «Рахунки», «Виплати» чи «Автоплатежі».',
+        'Перемкни «Приватно» в шапці, коли хочеш приховати монету й суму в переказі.',
+        'Перевір адресу та смугу «Інші бачать» — і підпиши в гаманці.',
       ],
       honest: 'Переказ у Solana не можна повернути. Перевір адресу до підпису.',
-      more: [],
-      coming: ['Надіслати приватно', 'Приватні перекази списком', 'Контакти й автоплатежі'],
+      more: [
+        { title: 'Приватний режим у Грошах', text: ['Приватний переказ, конверт-посилання для будь-якої монети кільця, виплати до шістдесяти людей і приватні рахунки вже наживо — див. «Приватно».'] },
+      ],
+    },
+  },
+  {
+    id: 'private',
+    group: 'terminal',
+    shot: null,
+    href: '/portfolio',
+    en: {
+      title: 'Ryntra Private',
+      line: 'A switch on the same screens: hide coin and amount in transfers, payouts and invoices on Helius rings.',
+      open: 'Open Private',
+      does: [
+        { title: 'One switch everywhere', line: 'Toggle Public and Private in the header across Portfolio, Money, Swap and Earn.' },
+        { title: 'Private transfers and links', line: 'Hide SOL, SPL or safe Token-2022 coins; send to registered wallets or via a claim link.' },
+        { title: 'Private payouts and invoices', line: 'Pay up to sixty recipients in one approval and export a period CSV for your accountant.' },
+        { title: 'Honest exposure bar', line: 'Before every signature, one line says exactly what is hidden and what stays visible.' },
+      ],
+      how: [
+        'Flip the header switch to Private and sign once in your wallet to derive your private keys.',
+        'Hide SOL or a supported coin from Portfolio, or send straight from your private balance in Money.',
+        'Read the “Others see” bar before signing; return funds to your open wallet anytime.',
+      ],
+      honest: 'Transfers hide coin and amount, while deposits, withdrawals and parties remain visible on chain; stock tokens cannot enter the ring.',
+      words: [
+        { title: 'Private ring', line: 'The shared Helius pool on Solana that holds shielded balances. More balances make guessing harder.' },
+        { title: 'Claim link', line: 'A one-time link for any ring coin so a recipient can claim even before registering.' },
+      ],
+      more: [
+        { title: 'Keys stay in your wallet', text: ['Your private balance keys are derived from one wallet signature and kept only in memory — never sent to Ryntra.'] },
+        { title: 'Returns never locked', text: ['Returning funds to your own wallet stays open even if new deposits are paused.'] },
+      ],
+      coming: ['Custom rings with hidden parties', 'Send to unregistered wallets without a link'],
+    },
+    uk: {
+      title: 'Ryntra Private',
+      line: 'Перемикач на тих самих екранах: приховуй монету й суму в переказах, виплатах і рахунках на кільцях Helius.',
+      open: 'Відкрити Приватно',
+      does: [
+        { title: 'Один перемикач усюди', line: 'Перемикай «Відкрито» й «Приватно» в шапці у Портфелі, Грошах, Обміні й Заробітку.' },
+        { title: 'Приватні перекази й конверти', line: 'Сховай SOL, SPL чи безпечні Token-2022; надішли зареєстрованому гаманцю чи конвертом.' },
+        { title: 'Виплати й рахунки приватно', line: 'Виплати до шістдесяти отримувачам за одне підтвердження та звіт CSV бухгалтеру.' },
+        { title: 'Чесна смуга «Інші бачать»', line: 'Перед кожним підписом один рядок каже точно, що сховано, а що видно.' },
+      ],
+      how: [
+        'Перемкни «Приватно» в шапці й один раз підпиши запит у гаманці, щоб вивести приватні ключі.',
+        'Сховай SOL чи підтримувану монету в «Портфелі» або надішли з приватного балансу в «Грошах».',
+        'Прочитай смугу «Інші бачать» до підпису; повернути гроші у відкритий гаманець можна будь-коли.',
+      ],
+      honest: 'Переказ ховає монету й суму, а вхід, вихід і сторони видно в мережі; токени акцій у кільце не кладуться.',
+      words: [
+        { title: 'Приватне кільце', line: 'Спільне кільце Helius у Solana, що тримає приватні баланси. Що більше балансів, то важче вгадати.' },
+        { title: 'Конверт-посилання', line: 'Одноразове посилання для будь-якої монети кільця, яке отримувач відкриває навіть без реєстрації.' },
+      ],
+      more: [
+        { title: 'Ключі лише з твого гаманця', text: ['Ключі приватного балансу виводяться з одного підпису твого гаманця й живуть лише в пам’яті — Ryntra їх не бачить.'] },
+        { title: 'Повернення завжди відкрите', text: ['Повернути кошти на власний гаманець можна завжди, навіть якщо нові внески поставлено на паузу.'] },
+      ],
+      coming: ['Кастомні кільця зі схованими сторонами', 'Переказ незареєстрованому гаманцю без конверта'],
     },
   },
   {
@@ -1094,27 +1252,27 @@ export const SECTIONS: readonly Section[] = [
         live: true,
         en: {
           title: 'Stocks in Meteora pools',
-          line: 'Put a verified stock into its DLMM Pro pool as a position, or place a limit order that earns the bonus.',
-          more: ['Only the DLMM Pro pools of a verified stock paired with SOL take a position; regular DLMM pools with stocks do not yet.', 'Before you sign, a line says the issuer can pause the token and take it back, even from the pool.', 'Outside exchange hours the pool’s price stands still; at the open it may jump.'],
+          line: 'Put a verified stock into its DLMM or DLMM Pro pool, or place a limit order that earns the bonus.',
+          more: ['Verified stock pools on both DLMM Pro and regular DLMM accept positions, with exchange-hour and dividend guards.', 'Before you sign, a line says the issuer can pause the token and take it back, even from the pool.', 'Outside exchange hours the pool’s price stands still; at the open it may jump.'],
         },
         uk: {
           title: 'Акції в пулах Meteora',
-          line: 'Поклади перевірену акцію в її пул DLMM Pro позицією або постав лімітку, що отримує бонус.',
-          more: ['Позицію приймають лише пули DLMM Pro перевіреної акції в парі з SOL; звичайні пули DLMM з акціями — поки ні.', 'Перед підписом рядок каже: емітент може зупинити токен і забрати його, навіть із пулу.', 'Поза годинами біржі ціна пулу стоїть, а на відкритті може стрибнути.'],
+          line: 'Поклади перевірену акцію в її пул DLMM чи DLMM Pro або постав лімітку, що отримує бонус.',
+          more: ['Позиції приймають і пули DLMM Pro, і звичайні пули DLMM перевірених акцій — із захистом годин біржі й дивідендів.', 'Перед підписом рядок каже: емітент може зупинити токен і забрати його, навіть із пулу.', 'Поза годинами біржі ціна пулу стоїть, а на відкритті може стрибнути.'],
         },
       },
       {
         key: 'care',
         shot: null,
-        href: null,
-        live: false,
+        href: '/bots/keeper',
+        live: true,
         en: {
           title: 'Pool keeper',
-          line: 'Collect fees, put them back and keep the range near the price — while you are away.',
+          line: 'Collect fees and exit on stop inside the bounds you signed — plus one-ticket reposition in your own wallet.',
         },
         uk: {
           title: 'Доглядач пулу',
-          line: 'Забирати комісії, вкладати їх назад і тримати діапазон біля ціни — поки тебе немає.',
+          line: 'Збирає комісії й виходить за стопом у твоїх межах — плюс «Перекласти» діапазон одним підписом гаманця.',
         },
       },
     ],
@@ -1145,10 +1303,10 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Secret phrase', line: 'Twelve or twenty-four words that restore your wallet. Never type them into any site.' },
       ],
       more: [
-        { title: 'What acts after you sign', text: ['Only two things: a bot, inside the budget you signed, and “Agent collects what fills” on a limit order, which can only bring filled coins back to your wallet.'] },
+        { title: 'How agent budgets stay bounded', text: ['Every bot and agent budget lives in your own Squads smart account on Solana. The agent may trade only through Jupiter, and proceeds return only to your wallet.', 'An automated watchdog checks every transaction signed by the agent key against the ledger and alerts you immediately with a one-tap Stop button.'] },
+        { title: 'Protocols underneath', text: ['Swaps route through DFlow and Jupiter; pools and launches run on Meteora; perpetuals run on Phoenix; private balances run on Helius rings.'] },
         { title: 'Positions', text: ['Pool, staking and lending positions and resting orders are controlled by your wallet, not by Ryntra. Only you can withdraw.'] },
-        { title: 'Risks', text: ['Prices move and most new coins lose value. A bot or a pool can end at a loss. Use only what you can lose.'] },
-        { title: 'Never share', text: ['No one from Ryntra will ever ask for your secret phrase.'] },
+        { title: 'Risks and secret phrase', text: ['Prices move and most new coins lose value. No one from Ryntra will ever ask for your secret phrase.'] },
       ],
     },
     uk: {
@@ -1172,10 +1330,10 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Сід-фраза', line: 'Дванадцять чи двадцять чотири слова, що відновлюють гаманець. Ніколи не вписуй їх на жодному сайті.' },
       ],
       more: [
-        { title: 'Що діє після підпису', text: ['Лише дві речі: бот — у межах бюджету, який ти підписав, і «Агент збере виконане» в лімітці, що може лише повернути виконані монети в твій гаманець.'] },
-        { title: 'Позиції', text: ['Позиціями в пулах, стейкінгу й позиках і лімітками керує твій гаманець, не Ryntra. Забрати можеш лише ти.'] },
-        { title: 'Ризики', text: ['Ціни рухаються, більшість нових монет втрачає в ціні. Бот чи пул може закінчитися збитком. Вкладай лише те, що готовий втратити.'] },
-        { title: 'Нікому не кажи', text: ['Ніхто з Ryntra ніколи не попросить твою сід-фразу.'] },
+        { title: 'Як обмежено бюджет агента', text: ['Кожен бюджет бота й агента живе у твоєму смарт-рахунку Squads у Solana. Агент може торгувати лише через Jupiter, а гроші повертаються лише тобі.', 'Автоматичний вартовий звіряє кожну транзакцію ключа агента з книгою й миттєво шле сигнал із кнопкою «Стоп і все в гаманець».'] },
+        { title: 'Протоколи під капотом', text: ['Обміни йдуть через DFlow і Jupiter; пули й запуски — на Meteora; ф’ючерси — на Phoenix; приватні баланси — у кільцях Helius.'] },
+        { title: 'Позиції', text: ['Позиціями в пулах, стейкінгу й вкладах і лімітками керує твій гаманець, не Ryntra. Забрати можеш лише ти.'] },
+        { title: 'Ризики й сід-фраза', text: ['Ціни рухаються, більшість нових монет втрачає в ціні. Ніхто з Ryntra ніколи не попросить твою сід-фразу.'] },
       ],
     },
   },
@@ -1236,14 +1394,14 @@ export function neighbours(id: SectionId): Readonly<{ prev: SectionId | null; ne
 /** «Where we're going» on the hub: three things that are coming, words only — the roadmap has the rest. */
 export const AHEAD: Readonly<Record<Lang, readonly Do[]>> = {
   en: [
-    { title: 'Ryntra Private', line: 'A private balance on the same screens: pay many people at once, get paid by private invoices and swap privately.' },
-    { title: 'Stocks at the exchange price', line: 'Buy stocks at the price of the exchange, put them into regular DLMM pools, launch a coin paired with a stock.' },
-    { title: 'Agents that act', line: 'An AI trader that exits on its own, a scout for new coins and your own AI — inside the budget you sign.' },
+    { title: 'Stocks at the exchange price', line: 'Buy tokenized stocks directly at the exchange price via Sunrise and launch coins paired with a stock.' },
+    { title: 'Predictions on Solana', line: 'Live event markets side by side with spot and perpetuals, straight from your wallet.' },
+    { title: 'Sign in in a minute', line: 'An embedded wallet with your keys still exportable, plus card top-up and custom private rings.' },
   ],
   uk: [
-    { title: 'Ryntra Private', line: 'Приватний баланс на тих самих екранах: плати багатьом одразу, отримуй оплату приватними рахунками й обмінюй приватно.' },
-    { title: 'Акції за ціною біржі', line: 'Купувати акції за ціною біржі, класти їх у звичайні пули DLMM, запускати монету в парі з акцією.' },
-    { title: 'Агенти, що діють', line: 'AI-трейдер, що сам виходить з угод, скаут нових монет і свій AI — у межах бюджету, який ти підписуєш.' },
+    { title: 'Акції за ціною біржі', line: 'Купівля токенізованих акцій напряму за ціною біржі через Sunrise і запуск монети в парі з акцією.' },
+    { title: 'Прогнози в Solana', line: 'Живі ринки подій поруч зі спотом і ф’ючерсами — просто з твого гаманця.' },
+    { title: 'Вхід за хвилину', line: 'Вбудований гаманець із ключем у тебе, поповнення карткою й кастомні приватні кільця.' },
   ],
 };
 

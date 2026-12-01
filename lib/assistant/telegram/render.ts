@@ -1,5 +1,5 @@
 /**
- * An answer as Telegram carries it (AI-07): short — the headline, what is
+ * An answer as Telegram carries it: short — the headline, what is
  * known now, what it means, one risk — with the sources and their time under
  * it, the questions it offers as buttons, the handoffs as links to ryntra.io
  * and the price of the next question. The whole answer, with every section
@@ -26,7 +26,7 @@ const MAX_MEANING = 2;
 const MAX_ASKS = 3;
 const MAX_HANDOFFS = 2;
 
-/** A talk (AI-06c) reads as a person's reply; its questions are the buttons. */
+/** A talk reads as a person's reply; its questions are the buttons. */
 function isTalk(turn: AgentTurn): boolean {
   return turn.class === "help" && turn.cards.length === 0 && turn.citations.length === 0 && turn.answer !== null;
 }

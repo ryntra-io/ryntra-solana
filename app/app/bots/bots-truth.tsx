@@ -19,7 +19,7 @@ const LINES: Readonly<Record<BotsAuthorityId, Readonly<{ name: BotsWord; alone: 
 };
 
 /**
- * «Що бот робить сам» (EXE-1; spec §0.3 п. 3, §6.1, §13.4): for every bot on «Боти», its honest state as a word, what
+ * «Що бот робить сам»: for every bot on «Боти», its honest state as a word, what
  * it does by itself, what waits for the person and who holds its bound — read from the authority matrix on the server
  * (`lib/core/authority-matrix.ts`). The lead says no bot is automatic for as long as the matrix has none.
  */

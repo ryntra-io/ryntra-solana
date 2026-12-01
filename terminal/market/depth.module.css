@@ -1,5 +1,5 @@
-/* The Market — the home page and navigator (decision 109; macket 17.11 `docs/terminal/design/2026-11-17-market/`):
-   five doors, the Pulse, the table of every coin, the filters and a quick buy's panel. One form (decision 106): panels,
+/* The Market — the home page and navigator:
+   five doors, the Pulse, the table of every coin, the filters and a quick buy's panel. One form: panels,
    tiles, cards and rows are square; what a person presses is the control's 4 px; logos are circles. Colours, type and
    sizes are the terminal's tokens. */
 
@@ -489,7 +489,7 @@
   flex-direction: column;
   gap: 14px;
   width: 296px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw / var(--scale) - 32px);
   padding: 14px;
   background: var(--panel-up);
   border: 1px solid var(--pane-edge);
@@ -659,7 +659,7 @@
 }
 
 .quickPop[data-sheet] {
-  max-height: calc(100dvh - var(--tabbar) - env(safe-area-inset-bottom) - 24px);
+  max-height: calc(100dvh / var(--scale) - var(--tabbar) - env(safe-area-inset-bottom) - 24px);
   overflow-y: auto;
   right: 0;
   bottom: calc(var(--tabbar) + env(safe-area-inset-bottom));
@@ -1084,6 +1084,10 @@
   color: rgba(20, 241, 149, 0.8);
 }
 
+.risk[data-level='info'] {
+  color: var(--soft);
+}
+
 .risk[data-level='warn'] {
   color: #ff8a7a;
 }
@@ -1171,8 +1175,8 @@
   display: flex;
   flex-direction: column;
   width: 420px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - var(--top) - 24px);
+  max-width: calc(100vw / var(--scale) - 32px);
+  max-height: calc(100vh / var(--scale) - var(--top) - 24px);
   overflow-y: auto;
   background: linear-gradient(180deg, #17132a, #0e0b1a);
   border: 1px solid var(--pane-edge);
@@ -1520,7 +1524,7 @@
     z-index: 80;
     width: auto;
     max-width: none;
-    max-height: 88vh;
+    max-height: calc(88vh / var(--scale));
     overflow-y: auto;
     border-width: 1px 0 0;
     box-shadow: 0 0 0 100vmax rgba(4, 3, 9, 0.6);

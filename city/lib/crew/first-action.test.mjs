@@ -18,7 +18,7 @@ const BOOK = bookOf(SNAPSHOT.towers);
 
 test("the funnel is nine moments on the agent's path, five on the way to money, three beside it, every name fixed", () => {
   assert.deepEqual([...FUNNEL_STEPS], ["agent_home", "agent_drawn", "agent_hint", "agent_line", "agent_said", "agent_card", "agent_wallet", "agent_sign", "agent_signed"]);
-  assert.deepEqual([...FUNNEL_WIDE], ["agent_practice", "agent_connect", "agent_signin", "agent_trade", "agent_traded"]);
+  assert.deepEqual([...FUNNEL_WIDE], ["agent_practice", "agent_connect_tap", "agent_connect", "agent_signin", "agent_trade", "agent_traded"]);
   assert.deepEqual([...FUNNEL_SIDE], ["agent_sign_no", "agent_wallet_app", "agent_trade_no"]);
   assert.equal(new Set(FUNNEL_EVENT_NAMES).size, FUNNEL_EVENT_NAMES.length);
   for (const name of FUNNEL_EVENT_NAMES) assert.match(name, /^agent_[a-z_]{3,16}$/);
@@ -93,7 +93,7 @@ test("each moment counts once a visit, a refused store still once a page", () =>
   assert.equal(onceStore(null).first("agent_line"), true);
 });
 
-test("the first sentences are ones the agent takes, in both languages — no sum in any of them (decision 108)", () => {
+test("the first sentences are ones the agent takes, in both languages — no sum in any of them", () => {
   for (const lang of ["en", "uk"]) {
     const says = firstSentences(lang, BOOK, { trade: true, launch: true });
     assert.deepEqual(says.map((s) => s.key), ["trade", "dip", "launch"], lang);
@@ -112,7 +112,7 @@ test("the first sentences are ones the agent takes, in both languages — no sum
   }
 });
 
-test("a shut door offers no sentence for it; the coin is JUP or MET, never one advertised (decision 108)", () => {
+test("a shut door offers no sentence for it; the coin is JUP or MET, never one advertised", () => {
   assert.deepEqual(firstSentences("en", BOOK, { trade: false, launch: true }).map((s) => s.key), ["launch"]);
   assert.deepEqual(firstSentences("uk", BOOK, { trade: true, launch: false }).map((s) => s.key), ["trade", "dip"]);
   assert.deepEqual(firstSentences("en", BOOK, { trade: false, launch: false }), []);

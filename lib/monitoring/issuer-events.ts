@@ -29,6 +29,7 @@ import { createHash } from "node:crypto";
 
 import { listAllRuleRecords } from "../autoinvest/store.ts";
 import type { GuardStore } from "../guard/store.ts";
+import { listedCompanyFor } from "../stocks/company-listings.ts";
 import { isWatched, reminderDue, reminderIdentity, reminderWords, windowState, type ConversionStage, type WatchedEvent } from "../stocks/conversion-watch.ts";
 import type { LifecycleEvent } from "../stocks/instrument.ts";
 import { noticeFinding, noticeOnPage } from "../stocks/issuer-notices.ts";
@@ -252,7 +253,7 @@ export async function checkIssuerPages(store: GuardStore, nowMs: number, deps: R
     PRESTOCKS_PAGES.map(async (page) => {
       const html = await fetchPage(page.url).catch(() => null);
       const notice = html === null ? "unreadable" : noticeOnPage(html);
-      const finding = noticeFinding(notice, lifecycleEventFor(page.mint));
+      const finding = noticeFinding(notice, lifecycleEventFor(page.mint), { alreadyListed: listedCompanyFor({ mint: page.mint }) !== null });
       const read = notice !== null && notice !== "unreadable" ? notice : null;
       return { symbol: page.symbol, mint: page.mint, url: page.url, finding, notice: read?.text ?? null, deadline: read?.deadline ?? null };
     }),

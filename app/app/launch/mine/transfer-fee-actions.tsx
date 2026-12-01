@@ -17,7 +17,7 @@ import styles from "../launch.module.css";
 import { TransferFeeBusy, TransferFeePanel } from "../transfer-fee-panel";
 
 /**
- * «Комісія за переказ» in «Мої лаунчі» (SOL-L10): the cycle and its timeline, and the creator's two steps — «Зібрати»
+ * «Комісія за переказ» in «Мої лаунчі»: the cycle and its timeline, and the creator's two steps — «Зібрати»
  * (holders' accounts to the mint) and «Вивести» (the mint to the creator's wallet). Each is built, signed by the wallet
  * alone and sent once; a step with nothing to move is not offered, so the same step never acts twice.
  */

@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/brand/no-placeholder-mark.test.mjs
 //
-// SOL-C3: every page outside the shell carries the real
+// Every page outside the shell carries the real
 // Ryntra mark from app/brand/, never an «R» in a square. The walk starts at every route file of line A outside the
 // shell — pages, layouts, loading, not-found and error screens, route handlers that answer with a page — follows each
 // one's own imports and fails on a lettered placeholder anywhere on the way. The pages the owner named — the payment
@@ -82,7 +82,7 @@ function graph(entry) {
 }
 
 test("the detector knows the retired tile and passes the brand", () => {
-  assert.ok(placeholderIn(`<span className={styles.brandMark} aria-hidden>R</span>`), "the «R» tile the payment page drew until SOL-C3");
+  assert.ok(placeholderIn(`<span className={styles.brandMark} aria-hidden>R</span>`), "the legacy «R» placeholder tile on the payment page");
   assert.ok(placeholderIn(`<div style={{ borderRadius: 8 }}>{"R"}</div>`));
   assert.ok(placeholderIn(`.mark::before { content: "R"; }`));
   assert.ok(placeholderIn(`const glyph = "Ryntra".slice(0, 1);`));
@@ -108,7 +108,7 @@ test("no line-A route outside the shell draws an «R» in a square, through any 
 });
 
 test("the payment link, the credits it sells and its «not found» carry the city's mark", () => {
-  /* The assistant's credits are bought on the same `/pay/<id>` page (AI-12): one page, one identity. */
+  /* The assistant's credits are bought on the same `/pay/<id>` page: one page, one identity. */
   assert.match(code(read("lib/assistant/credits/order-view.ts")), /\/pay\/\$\{/, "credits are paid on the payment page");
   /* The page is a window of Ryntra City: the mark is the city's own, and nothing
      of the old face — its lockup, its tile, the core's shell — is reached from either route. */

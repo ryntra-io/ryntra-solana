@@ -389,7 +389,7 @@ export function DemoTerminal({
   const [tab, setTab] = useState<"positions" | "journal">("positions");
   const [journalDraft, setJournalDraft] = useState<Record<string, { followed?: boolean; mistake: string; lesson: string }>>({});
 
-  /* One chart feed a market (`arcus-chart-source.ts`, SOL-T4): the REST read and the stream's candles go in, the
+  /* One chart feed a market (`arcus-chart-source.ts`): the REST read and the stream's candles go in, the
      core's chart listens. The venue's steps come with the market list, which may arrive after the chart opened. */
   const [held, setHeld] = useState<Readonly<{ market: string; feed: ArcusChartFeed }> | null>(null);
   const closingRef = useRef<Set<string>>(new Set());
@@ -943,7 +943,7 @@ export function DemoTerminal({
       <main className="dm-grid">
         {/* chart */}
         <section className="dm-chart-wrap">
-          {/* The core's chart (SOL-T4): its tokens resolve on this box, Graphite or Porcelain as the terminal's theme. */}
+          {/* The core's chart: its tokens resolve on this box, Graphite or Porcelain as the terminal's theme. */}
           <div className="dm-chart" data-theme={theme === "light" ? "porcelain" : "graphite"} data-demo-chart>
             {feed ? (
               <RyntraChart

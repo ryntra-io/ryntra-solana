@@ -9,7 +9,7 @@ export function walletSessionBound(session: Pick<ResolvedSession, "kind" | "meth
 }
 
 /**
- * The address the last `link` signature in this browser named (SOL-W3). It is
+ * The address the last `link` signature in this browser named. It is
  * a preference, not a credential: it only picks which of the account's own
  * linked wallets the proof names, and an address the account does not hold is
  * ignored. `httpOnly`, set by `POST /api/auth/solana` with `action=link`.
@@ -76,7 +76,7 @@ export function sessionWalletProof(outcome: SessionResolveOutcome, preferred: st
  * A proven wallet (the type `lib/session.ts` hands out). `via` names the
  * carrier: `proof` — the separate `rw` signature; `signin` — the wallet's own
  * sign-in (web or native); `link` — an account session proving a wallet its
- * account linked (SOL-W3), for reading only.
+ * account linked, for reading only.
  */
 export type WalletProof = Readonly<{
   sessionId: string;
@@ -106,7 +106,7 @@ export type WalletProofDeps = Readonly<{
  * first, then the account session `rt` (its wallet sign-in, or — only with
  * `allowLink` — a wallet its account linked). Without `allowLink` a link alone
  * is `absent`, so every caller that writes, pays or binds answers «sign with
- * the wallet», as before SOL-W3.
+ * the wallet».
  */
 export async function readCookieWalletProof(jar: WalletProofCookies, deps: WalletProofDeps, options: Readonly<{ allowLink?: boolean }> = {}): Promise<WalletProofRead> {
   let unavailable = false;

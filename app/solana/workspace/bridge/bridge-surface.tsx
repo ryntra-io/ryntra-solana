@@ -360,7 +360,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
   };
 
   /**
-   * What identifies a coin for its mark (B18): on Solana its mint; elsewhere nothing for a coin of the networks' own
+   * What identifies a coin for its mark: on Solana its mint; elsewhere nothing for a coin of the networks' own
    * catalogue (it is drawn by its ticker), and its contract for anything else — a token found by search is known only
    * by its address, so it never wears the picture of the coin whose ticker it copies.
    */
@@ -474,7 +474,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
           return text("Not available for this pair");
       }
     }
-    /* A pair that can be carried needs no line: the two legs already say the direction (B18 — no badge, no dotted row). */
+    /* A pair that can be carried needs no line: the two legs already say the direction (no badge, no dotted row). */
     return null;
   })();
 
@@ -509,7 +509,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
     const value = usdValueOfRaw(raw, decimals, unit);
     if (value === null || value <= 0) return null;
     /* A sum below a cent is a real sum, and rounding it to nothing would say
-       the opposite of what is true. In the page's own number language (B18). */
+       the opposite of what is true. In the page's own number language. */
     const numbers = locale === "uk" ? "uk-UA" : "en-US";
     if (value < 0.005) return `≈ < ${formatUsdMoney(0.01, numbers)}`;
     return `≈ ${formatUsdMoney(value, numbers)}`;
@@ -531,8 +531,8 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
   const outbound = from.network === "solana";
 
   /*
-   * A transfer already under way keeps its engine. Before SOL-W1 a transfer
-   * could start on another network; one saved in this browser
+   * A transfer already under way keeps its engine.
+   * One saved in this browser
    * (`ryntra.solana.cross-swap-run.v1`, the engine's own record) is still read
    * back by the engine, which tracks it to its receipt and clears the record.
    * While it exists the page shows the engine for it rather than the deposit
@@ -679,7 +679,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
     const network = side === "from" ? from.network : to.network;
     if (network !== "solana") return null;
     const address = connection?.address ?? null;
-    /* No second connect control beside the leg (B14): the form's own action is the guest's one button. */
+    /* No second connect control beside the leg: the form's own action is the guest's one button. */
     if (!address) return null;
     return (
       <span className={styles.wallet}>
@@ -703,7 +703,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
           {tokenFailed ? <p className={styles.note}>{text("Token details could not be loaded.")} <button type="button" className={styles.inlineAction} onClick={() => setTokenEpoch(value => value + 1)}>{text("Try again")}</button></p> : null}
           {!depositView && balanceFailed ? <p className={styles.note}>{text("Balance unavailable")} <button type="button" className={styles.inlineAction} onClick={refreshBalances}>{text("Try again")}</button></p> : null}
           {depositView ? (
-            /* Into Solana: an address to send USDC to on the other network, no second wallet (SOL-W1). */
+            /* Into Solana: an address to send USDC to on the other network, no second wallet. */
             connection ? (
               <NetworkDeposit
                 key={connection.address}
@@ -717,7 +717,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
             ) : (
               <div className={styles.inbound}>
                 <p className={styles.note}>{text("Connect a Solana wallet to get an address for USDC from another network.")}</p>
-                {/* The guest's one button (B14), pinned on a phone (B18). */}
+                {/* The guest's one button, pinned on a phone. */}
                 <MoneyAction>
                   <ConnectWalletButton block />
                 </MoneyAction>
@@ -756,7 +756,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
                 </div>
                 {selector("from", from)}
               </div>
-              {/* Under the amount, as on «Надіслати» (B18): on a phone the figure itself stays in the top third. */}
+              {/* Under the amount, as on «Надіслати»: on a phone the figure itself stays in the top third. */}
               {fromBalance ? (
                 <div className={styles.balanceRow}>
                   <span className={styles.balanceText}>
@@ -821,7 +821,7 @@ export function BridgeSurface({ seed }: { seed?: BridgeSurfaceSeed }) {
             </section>
           </div>
 
-          {/* A pair that cannot be carried says why in one line; one that can needs no line (B18). */}
+          {/* A pair that cannot be carried says why in one line; one that can needs no line. */}
           {kindLabel ? (
             <div className={styles.kind} data-tone="off">
               <span className={styles.kindDot} aria-hidden />

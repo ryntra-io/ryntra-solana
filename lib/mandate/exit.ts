@@ -48,10 +48,11 @@ export const EXIT_RETRY_MS = 30 * 60_000;
 
 /**
  * Her stop is the one sale that is not spaced so far: in a fall a stop refused for its minimum (the price ran
- * past the route's 1 % while it landed) is tried again with a fresh route on the next pass, every five minutes, not half
- * an hour later at a deeper loss. Each try costs the network a signature; a loss she did not choose costs more.
+ * past the route's 1 % while it landed) is tried again with a fresh route on the next pass, not half an hour later at a
+ * deeper loss. Each try costs the network a signature; a loss she did not choose costs more. The exit is
+ * looked at every minute (`./tick.server.ts` `runExitPass`), so her stop is tried again the next minute.
  */
-export const EXIT_STOP_RETRY_MS = 5 * 60_000;
+export const EXIT_STOP_RETRY_MS = 60_000;
 
 /** How long after the last «no» the agent tries the sale again: her stop soon, any other sale after a pause. */
 export const exitRetryMs = (why: ExitWhy): number => (why === "stop" ? EXIT_STOP_RETRY_MS : EXIT_RETRY_MS);
@@ -60,12 +61,37 @@ export const exitRetryMs = (why: ExitWhy): number => (why === "stop" ? EXIT_STOP
 export const EXIT_DAY_MS = 24 * 3_600_000;
 
 /**
+ * The sale's policy of a budget signed from now on names the coin it keeps with no day's ceiling: the most a
+ * u64 holds (the program needs a limit for every coin a vault account may lose, `account_tracking.rs`, so the limit is
+ * there — it only never binds). Her stop sells the whole position in one sale. What still holds a sale: only through
+ * Jupiter, the money only into her own account, slippage at most 1 %, no share of positive slippage, Ryntra's fee at most
+ * the table's highest (`./terms.ts` `salePolicyOf`).
+ */
+export const SALE_WHOLE_RAW = "18446744073709551615";
+
+/**
+ * A record with no sale, or the whole of a u64, is not capped. Pure, for the screen as well.
+ */
+export function saleCapped(record: Readonly<{ salePolicy?: string | undefined; heldDaily?: string | undefined }>): boolean {
+  if (!record.salePolicy || !record.heldDaily || !/^\d{1,20}$/u.test(record.heldDaily)) return false;
+  return BigInt(record.heldDaily) < BigInt(SALE_WHOLE_RAW);
+}
+
+/**
  * The Trader's rules: the stop at the agent's own autostop (−15 %, `./strategy.ts` `AUTOSTOP`), half at 2x, out when the
  * trading fades; no clock — a coin the person named is held while she wants it.
  */
 export const TRADER_EXIT: ExitRules = Object.freeze({ stopBps: 1_500, halfAtBps: 20_000, fadeBps: 2_000, holdH: null });
 
-/** «Скаут»'s rules, the AI desk's (`docs/research/agents-desk-2026-11-17/REPORT.md`): −35 %, half at 2x, fade, a day. */
+/**
+ * A tokenized stock's rules (the regular buys of xStocks and Backpack stocks): the stop alone, at the agent's
+ * own autostop unless she said a tighter one (`../bots/money/gates.ts` `exitRulesOf`). No half at 2x — a stock bought
+ * every week is kept, not sold at a double she never asked for; no fade — a stock's token trades thin every night and
+ * every weekend, and the fade would sell it by the calendar; no clock.
+ */
+export const STOCK_EXIT: ExitRules = Object.freeze({ stopBps: 1_500, halfAtBps: null, fadeBps: null, holdH: null });
+
+/** «Скаут»'s rules, the AI desk's: −35 %, half at 2x, fade, a day. */
 export const SCOUT_EXIT: ExitRules = Object.freeze({ stopBps: 3_500, halfAtBps: 20_000, fadeBps: 2_000, holdH: 24 });
 
 const within = (value: number, bound: Readonly<{ min: number; max: number }>) => Number.isInteger(value) && value >= bound.min && value <= bound.max;

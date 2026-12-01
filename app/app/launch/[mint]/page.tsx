@@ -47,7 +47,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 /**
- * How long the page's HTML waits for the token's market (SOL-P1). Within it the market streams in with the page itself —
+ * How long the page's HTML waits for the token's market. Within it the market streams in with the page itself —
  * no wait for the scripts and a second request; past it the browser reads the market on its own, as before.
  */
 const PAGE_MARKET_MS = 2_500;
@@ -59,7 +59,7 @@ async function view(mint: string): Promise<LaunchTokenResponse | null> {
   return readLaunchView({ network, connection: launchConnection(network), store: getGuardRuntime().store, poolPayer: payer, origin: network.origin, now: () => new Date() }, mint);
 }
 
-/** An early-access launch's view (SOL-L5), within the page's budget; null when this token has none. */
+/** An early-access launch's view, within the page's budget; null when this token has none. */
 async function earlyView(mint: string): Promise<LaunchEarlyAccessViewResponse | null> {
   const deps = BASE58.test(mint) ? earlyAccessReadDeps() : null;
   if (!deps) return null;
@@ -85,7 +85,7 @@ export async function generateMetadata({ params }: { params: Promise<{ mint: str
   const token = await withinMetadataBudget(view(mint), null);
   const locale = await solanaServerLocale();
   const word = launchWords(locale);
-  /* SOL-L1e: the token's own card, never the site's — a link to this page already shared (Telegram reads it; X stops at
+  /* The token's own card, never the site's — a link to this page already shared (Telegram reads it; X stops at
      robots.txt, so the creator shares the short address) previews the token, not the stocks. */
   const title = token ? word("cardTitle", { name: token.name, symbol: token.symbol }) : undefined;
   const image = { url: `${origin}${LAUNCH_SHORT_PATH}/${mint}/image?v=${Math.floor(Date.now() / 600_000)}${locale === "uk" ? "&l=uk" : ""}`, width: 1200, height: 630 };
@@ -109,13 +109,13 @@ export async function generateMetadata({ params }: { params: Promise<{ mint: str
 export default async function LaunchTokenPage({ params }: { params: Promise<{ mint: string }> }) {
   if (!launchNetwork()) notFound();
   const [{ mint }, locale] = await Promise.all([params, solanaServerLocale()]);
-  /* The market's read starts beside the token's (SOL-P1), within the page's budget for it: it streams in after the token. */
+  /* The market's read starts beside the token's, within the page's budget for it: it streams in after the token. */
   const deps = BASE58.test(mint) ? launchMarketDeps() : null;
   const market = deps ? withinMetadataBudget(readLaunchMarketAnswer(deps, mint), null, PAGE_MARKET_MS) : Promise.resolve(null);
   /* The page shows the token at once; its market — every trade and holder read from the chain — comes after it, in the page. */
   const token = await view(mint);
   if (!token) {
-    /* A token launched with early access (SOL-L5) has no curve: its own page is its vault and its pool. */
+    /* A token launched with early access has no curve: its own page is its vault and its pool. */
     const early = await earlyView(mint);
     if (!early) notFound();
     return (
@@ -130,7 +130,7 @@ export default async function LaunchTokenPage({ params }: { params: Promise<{ mi
     );
   }
   const network = launchNetwork();
-  /* The pair as the token's own read names it («Спільнота»: its community token); «Розширений» is USDC's (SOL-L5). */
+  /* The pair as the token's own read names it («Спільнота»: its community token); «Розширений» is USDC's. */
   const pair = token.pair ?? (network?.pairs[token.preset] ?? (token.preset === "advanced" ? network?.pairs.protected : null)) ?? null;
   const pairSymbol = pair?.symbol ?? "";
   /* Launch Boost's rules, read before a purchase: the campaign's own record, no read of the chain on the page. */
@@ -139,7 +139,7 @@ export default async function LaunchTokenPage({ params }: { params: Promise<{ mi
     : [null, null];
   /*
    * Both within the page's one budget, side by side: a Boost commitment the page has not seen land is settled from its
-   * escrow; SOL-L2b — the creator's division of their own share, what it owes and what was done (a rule on its way
+   * escrow; the creator's division of their own share, what it owes and what was done (a rule on its way
    * settled from the chain), read at most once a short while per token; past the budget the split's own record says the
    * rule alone.
    */
@@ -165,7 +165,7 @@ export default async function LaunchTokenPage({ params }: { params: Promise<{ mi
         symbol={token.symbol}
         locale={locale}
         slots={{
-          /* SOL-L12: a pair whose issuer changed its rules is said before anything else on the page. */
+          /* A pair whose issuer changed its rules is said before anything else on the page. */
           head: token.pairWatch?.state === "CHANGED" ? <PairWatchNote watch={token.pairWatch} locale={locale} /> : null,
           marks: <Marks token={token} locale={locale} partners={partnersOf(network)} pair={pair} />,
           about: (
@@ -205,7 +205,7 @@ type MarketProps = Omit<ComponentProps<typeof TokenMarket>, "initial" | "initial
 type MarketAnswer = Awaited<ReturnType<typeof readLaunchMarketAnswer>> | null;
 
 /**
- * The token's market, streamed with the page (SOL-P1): the page's frame and the token come at once, the market's
+ * The token's market, streamed with the page: the page's frame and the token come at once, the market's
  * skeleton in the market's own shape holds its place, and the market itself follows in the same response as soon as
  * the server has read it — the full read, or its first answer — never later than `PAGE_MARKET_MS` from the request.
  */
@@ -261,7 +261,7 @@ function partnersOf(network: ReturnType<typeof launchNetwork>): ReadonlySet<stri
 }
 
 /**
- * «Доказ запуску» (SOL-L3): the program rules the launch receipt read — each mark with its account —, then every other
+ * «Доказ запуску»: the program rules the launch receipt read — each mark with its account —, then every other
  * statement about the token — its supply, who holds it, what the creator did, its fees, its move to the DEX — each with
  * the transaction or the account it is read at (`ProofRows`, from the market the page reads). No mark is a verdict.
  */
@@ -334,7 +334,7 @@ function Marks({ token, locale, partners, pair }: { token: LaunchTokenResponse; 
         locale={locale}
         advanced={token.advanced?.terms ?? null}
       />
-      {/* «Комісія за переказ» (SOL-L10): the withheld cycle and the RevokeZeroFee timeline, read from the chain. */}
+      {/* «Комісія за переказ»: the withheld cycle and the RevokeZeroFee timeline, read from the chain. */}
       {receipt?.transferFee ? <TransferFeePanel token={token.token} symbol={token.symbol} locale={locale} network={token.network} /> : null}
       {receipt ? (
         <p className={styles.marksChecked}>
@@ -455,7 +455,7 @@ function Receipt({ token, locale, pairSymbol }: { token: LaunchTokenResponse; lo
                   : word("receiptUnread")
             }
           />
-          {/* «None» only from a receipt read: a chain not read now is said as such, never as a fact of absence (UX-404). */}
+          {/* «None» only from a receipt read: a chain not read now is said as such, never as a fact of absence. */}
           <Row label={word("receiptLock")} value={receipt?.creatorLock ? <Explorer network={token.network} kind="account" id={receipt.creatorLock.escrow} /> : receipt && !token.receiptProblems.includes(RECEIPT_LOCK_UNREAD) ? word("receiptNone") : word("receiptUnread")} />
           {token.storage ? <Row label={word("receiptMetadata")} value={<Stored file={token.storage.metadata} kind="metadata" locale={locale} />} /> : null}
           {token.storage?.image ? <Row label={word("receiptImage")} value={<Stored file={token.storage.image} kind="image" locale={locale} />} /> : null}
@@ -480,7 +480,7 @@ function Receipt({ token, locale, pairSymbol }: { token: LaunchTokenResponse; lo
 }
 
 /**
- * A file Ryntra keeps for the launch (SOL-L3): its IPFS copy once pinned, and always Ryntra's copy by the sha256 the
+ * A file Ryntra keeps for the launch: its IPFS copy once pinned, and always Ryntra's copy by the sha256 the
  * mint names — the same bytes' IPFS address, so any copy can be checked against it.
  */
 function Stored({ file, kind, locale }: { file: NonNullable<LaunchTokenResponse["storage"]>["metadata"]; kind: "metadata" | "image"; locale: WorkspaceLocale }) {

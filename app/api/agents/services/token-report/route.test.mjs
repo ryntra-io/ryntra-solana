@@ -1,8 +1,6 @@
 // Run from repo root: node --test app/api/agents/services/token-report/route.test.mjs
 //
-// The seller's endpoint. Two states matter and both are tested here: the one it
-// is in today — not for sale, with the reasons — and the one it is in once the
-// operator supplies a facilitator and AGH-1 supplies a report.
+// The seller's endpoint.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 

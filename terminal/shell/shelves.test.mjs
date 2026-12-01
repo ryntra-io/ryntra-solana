@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { OLD_ADDRESSES, SHORT_ADDRESSES, oldAddressRedirects } from "../../city/lib/open/old-addresses.ts";
 import { TERMINAL_FLAG, kitOpen, terminalMode, terminalOpen } from "./flag.ts";
 import {
+  BRIDGE_ON,
   CITY_PATH,
   COIN_PATH,
   HOME_PAGE,
@@ -163,7 +164,7 @@ test("with the switch closed, or no shelf ready, every redirect of the city stan
 test("a shelf that is on takes back only its own short address, on ryntra.io; every other one still leads into the city", () => {
   const rows = oldAddressRedirects({ condition: { type: "host", value: "app\\.ryntra\\.io" }, origin: "https://ryntra.io" });
   const taken = (ids) => rows.filter((row) => takenByTerminal(row, "open", READY(ids))).map((row) => row.source);
-  assert.deepEqual(taken(["swap"]), ["/swap"]);
+  assert.deepEqual(taken(["swap"]), BRIDGE_ON ? ["/swap", "/bridge"] : ["/swap"]);
   assert.deepEqual(taken(["earn"]), ["/earn"]);
   assert.deepEqual(taken(["portfolio"]), ["/money", "/portfolio", "/rewards"], "«Money» and «Rewards» are pages of the Portfolio shelf");
   assert.deepEqual(taken(["launch"]), ["/launch"]);
@@ -171,7 +172,7 @@ test("a shelf that is on takes back only its own short address, on ryntra.io; ev
   assert.deepEqual(taken(["predict"]), ["/predictions"], "the old /predict keeps leading to the Oracle");
   assert.deepEqual(taken(["agents"]), ["/bots"], "/agent never led anywhere; /agents stays the old pages'; the bots' pages take /bots");
   assert.deepEqual(taken(["market"]), [rows.find((row) => row.source.startsWith("/coin/") && !row.has)?.source].filter(Boolean));
-  assert.equal(taken([...SHELF_IDS]).length, 10);
+  assert.equal(taken([...SHELF_IDS]).length, BRIDGE_ON ? 11 : 10);
   for (const row of rows.filter((r) => r.has?.some((c) => c.type === "host"))) assert.equal(takenByTerminal(row, "open", READY([...SHELF_IDS])), false, `the app host's own: ${row.source}`);
 });
 

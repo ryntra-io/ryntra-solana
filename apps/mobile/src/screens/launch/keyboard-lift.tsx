@@ -90,7 +90,7 @@ export function KeyboardLiftScroll({
           if (aim === null) return
           /* The offset itself is never written ahead of the scroll: a scroll the page cannot finish yet (its end not yet
              grown by the keyboard's room) sends no scroll event, and an offset written as if it had would take every
-             later look for done — the field stayed under the keys on a first focus (ST-5 r7). */
+             later look for done — the field stayed under the keys on a first focus. */
           sent.current = aim
           node.scrollTo({ y: aim, animated: true })
         })

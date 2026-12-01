@@ -23,3 +23,4 @@ export { CoinLogo, coinIcon } from './CoinLogo';
 export { priceText, usdText, sumText, changeText, changeTone, amountOf, foldZeros, stepFigure } from './figures';
 export { Icon, type IconName } from './icons';
 export { cx } from './cx';
+export { scaleOf } from './scale';

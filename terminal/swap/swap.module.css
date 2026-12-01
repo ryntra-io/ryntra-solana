@@ -773,6 +773,11 @@ button.endPill:disabled {
   color: rgba(152, 153, 166, 0.45);
 }
 
+/* «≈ 12.3» while the exact price is on its way — the market's estimate, a step quieter than a figure. */
+.bigEstimate.bigEstimate {
+  color: var(--dim);
+}
+
 .bigOut {
   display: flex;
   flex: 1 1 0;

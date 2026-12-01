@@ -228,7 +228,7 @@
   grid-column: 1 / -1;
 }
 
-/* ── AI-09: news and «What moved the price?» ───────────────────────── */
+/* ───────────────────────── */
 
 .news {
   margin: 0;
@@ -679,7 +679,7 @@
   gap: var(--ry-s2);
 }
 
-/* AI-06c: the microphone beside «Спитати» — a quiet square button; listening, it carries the brand's ring. */
+/* The microphone beside «Спитати» — a quiet square button; listening, it carries the brand's ring. */
 .composerActions {
   display: flex;
   align-items: center;
@@ -760,7 +760,7 @@
   font-weight: 500;
 }
 
-/* AI-08: a recording waiting to be heard — «Розпізнати · N» takes the field's primary button; letting it go is a quiet word in the line. */
+/* A recording waiting to be heard — «Розпізнати · N» takes the field's primary button; letting it go is a quiet word in the line. */
 .voiceDiscard {
   display: inline;
   min-height: 0;
@@ -786,7 +786,7 @@
   outline-offset: 2px;
 }
 
-/* AI-06c: a talk reads as a reply — paragraphs, no section titles — and its questions as buttons under it. */
+/* A talk reads as a reply — paragraphs, no section titles — and its questions as buttons under it. */
 .talk {
   display: grid;
   gap: 8px;
@@ -832,7 +832,6 @@
   color: var(--ry-text-muted);
 }
 
-/* ── AI-02: the day, the time, «Нова розмова», the conversations, the guest ── */
 
 .dayDivider {
   display: flex;
@@ -1008,7 +1007,7 @@
   }
 }
 
-/* AI-10: «Ранковий огляд» — one fold under the toolbar; the summary says whether it is on and when. */
+/* «Ранковий огляд» — one fold under the toolbar; the summary says whether it is on and when. */
 .briefFold {
   border: 1px solid var(--ry-border);
   border-radius: var(--ry-r-card);
@@ -1163,7 +1162,7 @@
   color: var(--ry-text-muted);
 }
 
-/* AI-04: credits — the welcome ask, the prices, the latest entries; inside the same fold as «Ранковий огляд». */
+/* Credits — the welcome ask, the prices, the latest entries; inside the same fold as «Ранковий огляд». */
 .creditsWelcome {
   display: flex;
   flex-wrap: wrap;
@@ -1225,7 +1224,7 @@
 }
 
 /*
- * AI-06a: the one-column grids take the column's width, never their text's narrowest — with words that may break
+ * The one-column grids take the column's width, never their text's narrowest — with words that may break
  * anywhere, an `auto` column sized the rows for a sliver of width, and in the side panel the sections of an answer
  * stood apart with empty bands between them.
  */
@@ -1238,7 +1237,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* AI-12: buying credits — four packages, the order with its QR and the receipt. */
+/* Buying credits — four packages, the order with its QR and the receipt. */
 .buyPackages {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
@@ -1408,7 +1407,6 @@
   }
 }
 
-/* ── AI-06b: the page — the balance, the tabs, one conversation in the middle ───────────────── */
 
 .page {
   gap: var(--ry-s5);
@@ -1954,7 +1952,7 @@
   border-top: 1px solid var(--ry-border);
 }
 
-/* AI-06c: the conversation's end is brought into view with room for the sticky field below it — the newest reply is never under the field. */
+/* The conversation's end is brought into view with room for the sticky field below it — the newest reply is never under the field. */
 .conversationEnd {
   scroll-margin-bottom: 200px;
 }
@@ -2026,7 +2024,7 @@
     display: none;
   }
 
-  /* AI-06: the tabs on a phone's page share the row by their words (AI-20: six — «Доручення» is the longest), none cut;
+  /* The tabs on a phone's page share the row by their words (six — «Доручення» is the longest), none cut;
      a row that cannot hold them scrolls rather than clipping a word. */
   .surface[data-page] .tabs {
     flex: 1 1 auto;
@@ -2076,11 +2074,10 @@
   }
 }
 
-/* ── AI-06: one surface for the panel and the page — five tabs, «Що бачить Ryntra», «Знайомство» ───────────────── */
 
 /*
  * The side panel's tabs: six in a column of 420 px, and of 390 on a phone — the glyph above its word, each tab as wide
- * as its word with the rest shared out (AI-20), the bar held at the top of the panel while its body scrolls.
+ * as its word with the rest shared out, the bar held at the top of the panel while its body scrolls.
  */
 .surface[data-compact] {
   gap: var(--ry-s3);
@@ -2239,7 +2236,7 @@
   color: var(--ry-text-muted);
 }
 
-/* AI-08: a recording waiting to be heard — the field keeps its width, and the microphone and «Розпізнати · N» stand under it. */
+/* A recording waiting to be heard — the field keeps its width, and the microphone and «Розпізнати · N» stand under it. */
 .composer[data-waiting],
 .composer[data-page][data-waiting] {
   grid-template-columns: minmax(0, 1fr);

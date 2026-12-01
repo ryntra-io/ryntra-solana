@@ -30,7 +30,7 @@ import { radarWords, type RadarWord } from "./radar-words";
 import r from "./radar.module.css";
 
 /**
- * Market Radar — meme mode (SOL-R1), «Ринки» → «Меми»: six feeds of the
+ * Market Radar — meme mode, «Ринки» → «Меми»: six feeds of the
  * tokens born on Meteora DBC, pump.fun and Raydium LaunchLab — Нові · Ростуть
  * · Майже на DEX · Вийшли на DEX · Тренди · Обране — read live from
  * `/api/spot/pulse?mode=meme` with the time of the read and its sources under
@@ -146,9 +146,9 @@ export function MemeRadar({
     tabs.current[next]?.focus();
   };
 
-  /* People's tokens only: the team's technical validations and names with a hate word are not on a public feed (B15, B2b). */
+  /* People's tokens only: the team's technical validations and names with a hate word are not on a public feed. */
   const source = useMemo(() => (answer?.rows ?? []).filter((row) => !row.ryntra?.technicalValidation && !isOffensiveName(row.name, row.symbol)), [answer]);
-  /* Copies of one name among the feed's rows, told apart by their own address (UX-154). */
+  /* Copies of one name among the feed's rows, told apart by their own address. */
   const twins = useMemo(() => twinsOf(source), [source]);
   const rows = useMemo(() => source.filter((row) => passesFilter(row, filter, view.window, now) && matches(row, query)), [source, filter, view.window, now, query]);
   const active = activeFilters(filter);

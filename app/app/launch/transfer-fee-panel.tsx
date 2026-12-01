@@ -11,7 +11,7 @@ import { launchWords } from "./launch-words";
 import styles from "./launch.module.css";
 
 /**
- * «Комісія за переказ» on a launch (SOL-L10) — the cycle of what the token withheld, read from the chain: in holders'
+ * «Комісія за переказ» on a launch — the cycle of what the token withheld, read from the chain: in holders'
  * accounts → harvested to the mint → withdrawn by the creator, each step with its transaction; and the RevokeZeroFee
  * timeline by epoch — the rate on the curve, 0 % scheduled at the move to the DEX, 0 % with no one able to set a rate.
  * The token page draws it as it is; the creator's cabinet adds its two steps (`actions`). A token with no fee on

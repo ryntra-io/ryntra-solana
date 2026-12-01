@@ -6,7 +6,7 @@ import test from "node:test";
 import { creditCompact, creditNumber, creditsWord, publishCredits, questionsOf, questionsWord } from "./credits-store.ts";
 
 /**
- * AI-06b: «де вже побачити ці мої кредити? … сторінка чистенька і
+ * «де вже побачити ці мої кредити? … сторінка чистенька і
  * зрозуміла». The balance is one large figure at the top of the assistant's page with «Поповнити», the same figure is
  * a small badge on the header's button, the page is one conversation with the brief and the credits as tabs — and
  * credits are never in Portfolio: they are not money and not a token.
@@ -64,7 +64,7 @@ test("the page: the heading with «?», the balance beside it, the conversation 
   assert.doesNotMatch(PAGE, /contextNone|styles\.lead/, "no badge «Усе, що читає Ryntra», no printed lead");
   assert.match(WORDS, /title: \["Ryntra assistant", "Помічник Ryntra"\]/);
   assert.match(SURFACE, /role="tablist"/);
-  assert.match(SURFACE, /\["chat", "tabChat", Sparkle, null\],\s*\["watch", "tabWatch", Bell, watchStatus\],\s*\["tasks", "tabTasks", ClockCountdown, null\],\s*\["plans", "tabPlans", NotePencil, null\],\s*\["brief", "tabBrief", SunHorizon, briefStatus\],\s*\.\.\.\(budget\.credits \? \(\[\["credits", "tabCredits", Coins, null\]\] as const\) : \[\]\)/, "AI-06, AI-20: Розмова · Стежу · Доручення · Плани · Огляди · Кредити; the credits' tab only where credits are served");
+  assert.match(SURFACE, /\["chat", "tabChat", Sparkle, null\],\s*\["watch", "tabWatch", Bell, watchStatus\],\s*\["tasks", "tabTasks", ClockCountdown, null\],\s*\["plans", "tabPlans", NotePencil, null\],\s*\["brief", "tabBrief", SunHorizon, briefStatus\],\s*\.\.\.\(budget\.credits \? \(\[\["credits", "tabCredits", Coins, null\]\] as const\) : \[\]\)/, "Розмова · Стежу · Доручення · Плани · Огляди · Кредити; the credits' tab only where credits are served");
   assert.match(SURFACE, /const shown = tabs\.some\(\(\[id\]\) => id === tab\) \? tab : "chat";/, "a tab that is gone falls back to the conversation");
   assert.match(SURFACE, /const inPlace = readyRef\.current && \(options\.fresh === true \|\| options\.sessionId !== undefined\);/, "«Нова розмова» switches inside the page, the tabs stay");
   assert.match(SURFACE, /useState<AssistantTab>\(initialTab && TABS\.includes\(initialTab\) \? initialTab : watchId \? "watch" : briefDay \? "brief" : "chat"\)/, "a press, a watch's note and a brief's note open their tabs");

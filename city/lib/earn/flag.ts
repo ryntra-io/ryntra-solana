@@ -1,5 +1,5 @@
 /**
- * Earn in the city (`docs/research/ryntra-earn-2026-10-29/SPEC.md`): one window with three tabs — the Shelf
+ * Earn in the city: one window with three tabs — the Shelf
  * of products, the Piers and Mine. It opens to people only where the deployment's switch says `open`
  * (`NEXT_PUBLIC_RYNTRA_CITY_EARN`), after the owner's eyes and the SOL Saver's canary with a small sum (spec §18.3).
  * Until then nothing of Earn is drawn and its routes answer «closed».

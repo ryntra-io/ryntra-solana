@@ -36,7 +36,7 @@ import styles from "./bridge-surface.module.css";
 type CrossRoute = Extract<SwapRouteClassification, { kind: "CROSS_SWAP" }>;
 
 /*
- * One wallet — Solana (SOL-W1, decision 58): on a Solana page every operation
+ * One wallet — Solana: on a Solana page every operation
  * here starts on Solana and is signed by the Solana wallet; the address it pays
  * on another network is text the person types. Money coming *in* from another
  * network is an address to send to («З іншої мережі»), not a second wallet, so
@@ -65,7 +65,7 @@ type PlanResponse = Readonly<{
       }>;
   builtAt: string;
   reviewExpiresAt: string;
-  /** AG-1: how long from arriving the Solana bytes may still be signed. */
+  /** How long from arriving the Solana bytes may still be signed. */
   signableMs?: number;
 }>;
 
@@ -284,7 +284,7 @@ export function CrossSwapEngine({
   const submitting = useRef(false);
   const planning = useRef(false);
   const alive = useRef(true);
-  /* When the Review on screen arrived: its Solana bytes' signable window counts from here (AG-1). */
+  /* When the Review on screen arrived: its Solana bytes' signable window counts from here. */
   const planAt = useRef(0);
   const statusReading = useRef(false);
   const settledDigest = useRef<string | null>(null);
@@ -656,7 +656,7 @@ export function CrossSwapEngine({
       if (plan.plan.origin === "solana") {
         if (!solana) return;
         /*
-         * AG-1: the Review is readable for 45 s, its Solana bytes live ~30 s. Read for longer than they live, the plan
+         * The Review is readable for 45 s, its Solana bytes live ~30 s. Read for longer than they live, the plan
          * is built again here — the person reads the fresh Review instead of the network's refusal.
          */
         const signableMs = typeof plan.signableMs === "number" ? plan.signableMs : MAX_SIGNABLE_WINDOW_MS;
@@ -728,7 +728,7 @@ export function CrossSwapEngine({
         return;
       }
 
-      /* Not a Solana plan: nothing on a Solana page signs it (SOL-W1). */
+      /* Not a Solana plan: nothing on a Solana page signs it. */
       setPlan(null);
       setPhase("IDLE");
     } catch {
@@ -1082,7 +1082,7 @@ export function CrossSwapEngine({
       {(quoteExpired || (quoteFailure && quoteFailure.code !== "QUOTE_ADDRESSES_REQUIRED")) && phase === "IDLE" ? <button className={styles.secondary} type="button" disabled={quoting} onClick={() => void fetchQuote(true)}>{text("Refresh quote")}</button> : null}
       {(phase === "TRACKING" || phase === "RECOVERY") && !order ? <p className={styles.note} role="status">{text("The outcome is not yet known. Keep checking this transaction; do not send another.")}</p> : null}
 
-      {/* «Котирування…» is said once, on the button (B18). A missing address is not a failure: it is said quietly,
+      {/* «Котирування…» is said once, on the button. A missing address is not a failure: it is said quietly,
           under the field it asks for. */}
       {quoteFailure && !tracking && quoteFailure.code !== "QUOTE_ADDRESSES_REQUIRED" ? (
         <p className={styles.error}>
@@ -1306,11 +1306,11 @@ export function CrossSwapEngine({
         </section>
       ) : null}
 
-      {/* The form's one action, pinned above the bottom bar on a phone (B18). What each press does is unchanged. */}
+      {/* The form's one action, pinned above the bottom bar on a phone. What each press does is unchanged. */}
       {!tracking && phase !== "FAILED" && phase !== "DONE" && phase !== "REFUNDED" && phase !== "RECOVERY" ? (
         <MoneyAction>
         {fromSolana && !solana ? (
-          /* The guest's one button, as on every page (B14): it opens the header's wallet panel. */
+          /* The guest's one button, as on every page: it opens the header's wallet panel. */
           <ConnectWalletButton block />
         ) : phase === "REVIEW" && plan ? (
           <div className={styles.actions}>

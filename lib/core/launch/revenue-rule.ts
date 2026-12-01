@@ -1,7 +1,7 @@
 /**
  * What Ryntra takes from a launch, by source, and how much of it is revenue — one rule for Ryntra's financial panel
- * (SOL-F1) and for the DefiLlama adapter of Ryntra Launch (`docs/analytics/defillama/fork/fees/ryntra-launch.ts`,
- * held to this rule by `revenue-rule.test.mjs`). It is the rule of the SOL-L0 audit, §4
+ * and for the DefiLlama adapter of Ryntra Launch (`docs/analytics/defillama/fork/fees/ryntra-launch.ts`,
+ * held to this rule by `revenue-rule.test.mjs`). It is the rule of the audit, §4
  * (`audit/2026-10/solana-launch/README.md`):
  *
  * - **Classic, Protected, «Спільнота»** — the partner's vault takes Ryntra's part: the partner's part of every curve fee

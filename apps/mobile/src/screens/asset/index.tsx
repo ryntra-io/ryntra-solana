@@ -223,8 +223,8 @@ export function AssetScreen({
   const [research, setResearch] = useState(false)
   const [details, setDetails] = useState(false)
   /* The live prices for one share this page saw, each with its sum, time and engine — the purchase sheet's estimates and
-     the quotes for an amount (ST-5 r8). The pool warning follows only the purchase's own engine at the sum about to be
-     bought (ST-5 r9, r10: the quote card's fair $1 000 never softens the warning, nor says «from $1 000» beside it). */
+     the quotes for an amount. The pool warning follows only the purchase's own engine at the sum about to be
+     bought. */
   const [seen, setSeen] = useState<readonly LiveShareQuote[]>([])
   const hearLive = useCallback((next: LiveShareQuote) => setSeen((held) => heardLive(held, next)), [])
   /* The sum the person is about to buy: the purchase sheet's own, as it was last left — before the sheet opened, the
@@ -285,7 +285,7 @@ export function AssetScreen({
   }
   const market = useMarket(mint)
   const detail: MarketDetail | null = market.data?.market ?? null
-  // The confirmed stocks, to say when this token borrows a stock's ticker or name without being it (ST-5 r4) — read only
+  // The confirmed stocks, to say when this token borrows a stock's ticker or name without being it — read only
   // for a token no issuer stands behind as a stock.
   const universe = useStockUniverse(detail !== null && !(detail.category === 'stock' && detail.issuer !== null))
   // A company the list named, or the shelf this session read, is one from the first frame: its issuer's read runs beside
@@ -447,13 +447,13 @@ export function AssetScreen({
     coinBuyOpened.current = true
     router.push({ pathname: '/trade', params: { mint, symbol: coinSymbol, side: 'buy' } })
   }, [openCoinBuy, mint, coinSymbol, router])
-  // The professional chart — the core's, the web's own — over the same market (CH-21).
+  // The professional chart — the core's, the web's own — over the same market.
   const goProChart = () =>
     router.push({ pathname: '/chart/[mint]', params: { mint, symbol: detail?.symbol ?? symbol ?? '' } })
   // A door only where a plan can stand: a stock, or a verified crypto or meme token (see `plannable`).
   const goPlan = () => router.push({ pathname: '/plans/new', params: { mint, symbol: detail?.symbol ?? symbol ?? '' } })
   // The ticker the page knows — the market's, else the list's — goes with the question; the conversation's header names
-  // the asset as this page does (ST-5 r4), never by its address.
+  // the asset as this page does, never by its address.
   const askSymbol = detail?.symbol || symbol || null
   const askRyn = () => openRyn({ kind: 'asset', mint, ...(askSymbol ? { symbol: askSymbol.slice(0, 32) } : {}) })
 
@@ -464,11 +464,10 @@ export function AssetScreen({
   /* «Продати» (only with a position) and «Купити», pinned at the foot (NEW-LOOK §3) — where the page's one purchase is
      plain; a rule's reminder, an issuer's swap first, or a company not offered keep their own words in the page. */
   let pinned: Readonly<{ buy: () => void; buying: boolean; sell: (() => void) | null }> | null = null
-  // The page's own sale, pinned or not: the pro chart over this page offers «Продати» only where the page does (CH-21).
+  // The page's own sale, pinned or not: the pro chart over this page offers «Продати» only where the page does.
   let sale: (() => void) | null = null
-  /* A look-alike's line — or a pool that cannot stand for the share (ST-5 r7) — said right over «Купити» docked at the
-     foot (ST-5 r6), where one who scrolled past the head reads it before buying; then the head does not say it again
-     (ST-5 r10: one place at a time). */
+  /* A look-alike's line — or a pool that cannot stand for the share — said right over «Купити» docked at the
+     foot, where one who scrolled past the head reads it before buying; then the head does not say it again. */
   let buyWarning: string | null = null
   let ruleCompany: AutoinvestCompany | null = null
   // Before the market answers: the shelf's name, else the ticker the list carried.
@@ -476,7 +475,7 @@ export function AssetScreen({
   if (market.isPending || (market.data && ((issuerFirstRead && !graceOver) || privateUnknown))) {
     body = <AssetHeadLoading name={knownName} />
   } else if (market.isError && !market.data) {
-    // The name the list carried stays over the failure, as it stood over the loading (ST-5 r4).
+    // The name the list carried stays over the failure, as it stood over the loading.
     body = (
       <View className="gap-4">
         {knownName ? <AssetHeadName name={knownName} /> : null}
@@ -495,11 +494,10 @@ export function AssetScreen({
   } else {
     const stockNotConfirmed = isStock && stock.isError && isNotFound(stock.error)
     // A token that takes a stock's ticker or its company's name without being that stock: one line says so.
-    // Judged by the token's own price: a copy far from the share's price is never taken for the share (ST-5 r6).
+    // Judged by the token's own price: a copy far from the share's price is never taken for the share.
     const lookalike = universe.data ? stockLookalike(detail, universe.data.rows) : null
     if (lookalike) buyWarning = words.notTheStock(companyDisplayName(lookalike.name))
-    /* A stock token whose pool price stands far from the issuer's reference for the share, or whose pool is nearly empty
-       (ST-5 r7: SGOVx at $2 090 a token against a $100,59 share, $0,2 in its pool) — the head's price is the pool's, so
+    /* A stock token whose pool price stands far from the issuer's reference for the share, or whose pool is nearly empty — the head's price is the pool's, so
        the page says plainly that it is not the share's. With no reference, no distance is claimed. */
     const poolWarning =
       isStock && stock.data && !retired
@@ -507,14 +505,14 @@ export function AssetScreen({
             deviationPct: stock.data.row.deviationPct,
             referencePerShare: stock.data.row.reference.perShare,
             liquidityUsd: detail.liquidityUsd ?? stock.data.row.market.liquidityUsd,
-            // Judged only by a live figure for the sum about to be bought (ST-5 r9); with none, the pool's own price.
+            // Judged only by a live figure for the sum about to be bought; with none, the pool's own price.
             live: liveAt(seen, buyUsd, now),
             fairFrom: fairFromOf(seen, buyUsd, stock.data.row.reference.perShare, now),
           })
         : null
     const poolLine = poolWarning ? poolWarningText(poolWarning, locale, words, clockOfMs) : null
     if (poolLine && !buyWarning) buyWarning = poolLine
-    /* The pool's own price far from the share (ST-5 r8: SGOVx «Капіталізація токена $110 млн» on $0,2 of liquidity): a
+    /* The pool's own price far from the share: a
        figure built on that price — the token's cap, its FDV — says nothing true and is a dash. Judged on the pool's own
        price, which those figures are built on, whatever a live quote finds. */
     const poolPriceFar =
@@ -555,7 +553,7 @@ export function AssetScreen({
       )
     ) : null
 
-    // The day's figures in the words «Торги на Solana» says them above (ST-5 r6: «$7,83 млн» there, «$7,8 млн» here).
+    // The day's figures in the words «Торги на Solana» says them above.
     const statsPart = (
       <View className="gap-2">
         <View className="flex-row gap-2">
@@ -574,7 +572,7 @@ export function AssetScreen({
         </View>
         <View className="flex-row gap-2">
           <StatTile
-            // A stock token's cap is the token's value on the chain, never the company's (ST-5 r7).
+            // A stock token's cap is the token's value on the chain, never the company's.
             label={isStock ? detailWords.tokenMarketCap : detailWords.marketCap}
             value={poolPriceFar ? DASH : (moneyShort(detail.marketCapUsd, locale) ?? DASH)}
             at={observedAt}
@@ -714,7 +712,7 @@ export function AssetScreen({
     let pinBuy: Readonly<{ press: () => void; buying: boolean }> | null = null
     if ((!isStock || stockNotConfirmed) && companyRule && offer && offerWords) {
       /* A coin's or a meme's rule with its reminder open (1.31.0): the rule's purchase first — Trade's ticket on its sum —
-         an ordinary purchase second and quiet; that the reminder stays open is its button's hint, never a line (ST-4). */
+         an ordinary purchase second and quiet; that the reminder stays open is its button's hint, never a line. */
       buyAction = (
         <View className="gap-2">
           <View className="flex-row items-center justify-center gap-1.5 px-2">
@@ -740,7 +738,7 @@ export function AssetScreen({
       pinBuy = { press: goBuy, buying: false }
     } else if (company && companyRule && offer && offerWords) {
       /* The rule's reminder is open: its purchase first, on its sum; an ordinary purchase second and quiet — that the
-         reminder stays open (the rule counts only a purchase by the rule) is its button's hint, never a line (ST-4). */
+         reminder stays open (the rule counts only a purchase by the rule) is its button's hint, never a line. */
       buyAction = (
         <View className="gap-2">
           <View className="flex-row items-center justify-center gap-1.5 px-2">
@@ -800,7 +798,7 @@ export function AssetScreen({
     /* «Твоя позиція»: what the wallet holds of the company and its worth, with «Продати» — the web's sale from a
        position. Not where the issuer's window offers its own sale above: a holder never sees two. */
     const saleHint = { name, icon: detail.icon, ticker: detail.symbol }
-    /* What the wallet holds — the whole of it, as «Портфель» and the chain say it (ST-5). What a sale or a swap can
+    /* What the wallet holds — the whole of it, as «Портфель» and the chain say it. What a sale or a swap can
        spend of it (SOL less its fee reserve) is said by that sheet as «Доступно». */
     const heldRaw =
       holds && heldRow && /^\d+$/.test(heldRow.amountRaw) && BigInt(heldRow.amountRaw) > 0n
@@ -896,7 +894,7 @@ export function AssetScreen({
           event={eventBanner}
           copy={words}
           locale={locale}
-          // One place at a time (ST-5 r10): the line «Купити» docked at the foot says is not said again under the price.
+          // One place at a time: the line «Купити» docked at the foot says is not said again under the price.
           warnings={pinned && buyWarning ? warnings.filter((warning) => warning.text !== buyWarning) : warnings}
         />
         {/* The line at rest says no pool: the pool's own chart by the interval, with its source, is under «Деталі». */}
@@ -924,7 +922,7 @@ export function AssetScreen({
         ) : null}
         {positionCard}
         <Animated.View layout={SETTLE} style={{ gap: 8 }}>
-          {/* Over an in-page «Купити» only a line the head does not already say (ST-5 r10: one place at a time). */}
+          {/* Over an in-page «Купити» only a line the head does not already say. */}
           {buyWarning && !pinned && !warnings.some((warning) => warning.text === buyWarning) ? (
             <BuyWarning text={buyWarning} />
           ) : null}
@@ -948,7 +946,7 @@ export function AssetScreen({
             <QuietDoor
               icon="repeat-outline"
               label={ruleWords.autoinvest}
-              // The pool's warning is said in one place — never again on this door (ST-5 r9, r10).
+              // The pool's warning is said in one place — never again on this door.
               onPress={() => setAutoinvest({ kind: 'compose', amountUsd: null })}
             />
           ) : null}
@@ -979,7 +977,7 @@ export function AssetScreen({
         />
         {details ? (
           <View className="gap-4">
-            {/* The head above says the name and the one price; «Деталі» never says them again (ST-5). */}
+            {/* The head above says the name and the one price; «Деталі» never says them again. */}
             {stockPart}
             {/* What «Профі» drew on this page, a tap deeper for everyone. */}
             <View className="gap-2">
@@ -1004,7 +1002,7 @@ export function AssetScreen({
                 onPress={() => setResearch(true)}
               />
             </View>
-            {/* One chart on the page — the one under the price; the pool it reads is no figure a person acts on (ST-5). */}
+            {/* One chart on the page — the one under the price; the pool it reads is no figure a person acts on. */}
             {statsPart}
             {quotePart}
           </View>
@@ -1021,7 +1019,7 @@ export function AssetScreen({
     setPending(null)
   }
 
-  /* The pro chart opened over this page (CH-21) offers this page's own «Купити» and «Продати» — only where the page
+  /* The pro chart opened over this page offers this page's own «Купити» and «Продати» — only where the page
      offers them, and running the page's own flow with its Review: never a purchase the page withholds (a retired issuer,
      a halted stock, one not offered), never a sale without a position. */
   const proBuy = pinned?.buy ?? null
@@ -1034,7 +1032,7 @@ export function AssetScreen({
   })
   const canProBuy = proBuy !== null
   const canProSell = sale !== null
-  // The line this page says over its docked «Купити» goes over the pro chart's too (ST-5 r6).
+  // The line this page says over its docked «Купити» goes over the pro chart's too.
   const proWarning = canProBuy ? buyWarning : null
   // Each open page of the asset offers by its own route: the pro chart takes the page right under it.
   const routeKey = useRoute().key
@@ -1188,7 +1186,7 @@ export function AssetScreen({
 }
 
 /** The look-alike's or the pool's warning over the purchase: the line the head says, in a box one cannot read past. */
-/** The line over a docked «Купити»: a look-alike, a pool far from the share (ST-5 r6); the pro chart's foot says it too. */
+/** The line over a docked «Купити»: a look-alike, a pool far from the share; the pro chart's foot says it too. */
 export function BuyWarning({ text }: { text: string }) {
   return (
     <View
@@ -1209,7 +1207,7 @@ function clockOfMs(ms: number): string {
 }
 
 /**
- * A position's worth in Portfolio's own figure — cents always («$5,01», never «$5»; ST-5 r6), under a cent «<$0,01»,
+ * A position's worth in Portfolio's own figure — cents always, under a cent «<$0,01»,
  * never a «$0» for something held.
  */
 function worthText(usd: number, locale: Locale): string {

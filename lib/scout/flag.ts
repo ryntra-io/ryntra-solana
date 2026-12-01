@@ -7,8 +7,16 @@
  *
  * The model is the assistant's provider (`RYNTRA_ASSISTANT_PROVIDER` with its key); without a key the pass still screens
  * and reads the chain, and every coin that reaches the thesis is journalled as «watch: the model is off» — the Scout
- * takes nothing without a thesis. There is no money mode here: buying with money is the person's mandate's, connected
- * once the agent sells by itself.
+ * takes nothing without a thesis.
+ *
+ * **with money**: the Scout itself still moves none. A coin it holds on paper carries «With money» on the
+ * screen: the person signs that coin's budget once — the agent's own mandate with the coin kept in her vault
+ * (`../mandate/terms.ts` `heldCoin`), her own sums, the Scout's exits (`../mandate/exit.ts` `SCOUT_EXIT`) — and the agent
+ * buys it and leaves by itself. One signature a coin: the chain lets the agent sell only a coin a policy of hers names,
+ * and only her signature writes a policy (`../mandate/terms.ts`). Open wherever the agent sells by itself; the variable
+ * is the emergency switch only:
+ *
+ *   NEXT_PUBLIC_RYNTRA_SCOUT_MONEY=closed   «With money» is not drawn
  *
  * Pure: the environment is handed in.
  */
@@ -18,6 +26,14 @@ import { SCOUT_THESIS } from "./rules.ts";
 export const SCOUT_SWITCH_ENV = "RYNTRA_SCOUT";
 export const SCOUT_DAY_USD_ENV = "RYNTRA_SCOUT_DAY_USD";
 export const SCOUT_MODEL_ENV = "RYNTRA_SCOUT_MODEL";
+
+export const SCOUT_MONEY_PUBLIC_ENV = "NEXT_PUBLIC_RYNTRA_SCOUT_MONEY";
+
+/** Whether «With money» is drawn beside the Scout's coins: yes, unless the switch says `closed`. */
+export const scoutMoneyOpen = (value: string | undefined): boolean => value?.trim().toLowerCase() !== "closed";
+
+/** The term a Scout's coin is signed for, days: past the Scout's own clock (a day), so the sale by the clock still has its policy. */
+export const SCOUT_MONEY_DAYS = 2;
 
 export type ScoutMode = "off" | "paper";
 

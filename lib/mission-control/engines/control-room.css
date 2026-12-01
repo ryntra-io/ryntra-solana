@@ -1,4 +1,4 @@
-/* Ryntra Launch — Control Room (concept B, MC-0). The concept's CSS, every rule under .mc-control-room;
+/* Ryntra Launch — Control Room. The concept's CSS, every rule under .mc-control-room;
    the root is the viewport (the page fixes it to inset 0), so the concept's fixed layers are absolute here. */
 .mc-control-room{
   --sky:#04070B;--base:#080D13;--surface:#0E1620;--elev:#142030;--border:#1C2A3A;--line:#2B3C51;

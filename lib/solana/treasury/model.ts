@@ -1,5 +1,5 @@
 /**
- * Ryntra on Solana's treasury on Squads v4 (SOL-4, decision 47, SOL-0 §3.2): the rules a draft must keep before a
+ * Ryntra on Solana's treasury on Squads v4: the rules a draft must keep before a
  * single byte is built — the roles, the threshold and the delay, the payouts of one proposal, the spending limits as a
  * mandate and the agent's own small multisig. No I/O and no `@solana/web3.js` here: the page, the routes and the tests
  * read the same rules.
@@ -57,7 +57,7 @@ export function assetOfMint(mint: string, network: TreasuryNetwork): TreasuryAss
 
 /**
  * Where the treasury is served: the deployment names the network (`NEXT_PUBLIC_RYNTRA_TREASURY_NETWORK`), else it is
- * not served at all. Devnet first; mainnet is the operator's canary (the registry's SOL-4 row) — one variable, set by the
+ * not served at all. Devnet first; mainnet is the operator's canary — one variable, set by the
  * operator, and the same one draws the menu's row.
  */
 export function treasuryNetworkFrom(value: string | undefined | null): TreasuryNetwork | null {
@@ -99,8 +99,7 @@ export const MAX_PAYOUTS = 40;
 
 /**
  * An agent's multisig: a short delay, so a limit is revoked within the hour, and a small amount per period. Not a
- * figure from the chain — Ryntra's own bound on what an agent may be handed here (decision 47: «платіжний агент —
- * лише з мандатом і малим бюджетом»).
+ * figure from the chain — Ryntra's own bound on what an agent may be handed here.
  */
 export const AGENT_TIME_LOCK_S = Object.freeze({ min: 60, max: 60 * 60, default: 10 * 60 });
 export const AGENT_LIMIT_CAP_RAW: Readonly<Record<TreasuryAssetId, bigint>> = { SOL: 1_000_000_000n, USDC: 100_000_000n };

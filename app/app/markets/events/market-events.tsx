@@ -17,7 +17,7 @@ import { agoText, eventsWords, VENUE_NAMES, type EventsWord } from "./events-wor
 import e from "./events.module.css";
 
 /**
- * «Події ринку» (DSC-1) — one feed of what happened on Solana's markets, beside the Radar in «Ринки» (`?tab=events`)
+ * «Події ринку» — one feed of what happened on Solana's markets, beside the Radar in «Ринки» (`?tab=events`)
  * and as a block on Home under Pulse. Read from `/api/v1/events`: each event with its kind, when it happened and when
  * Ryntra saw it, its sources, how final it is, the transaction or the account on the explorer, and the token's Pulse
  * risk flags; a suspicious token's event with its reason, never at the top (the server's order). No wallet, no advice

@@ -1,5 +1,5 @@
 /**
- * «Ранковий огляд» on the server (AI-10) — what the cron runs every five
+ * «Ранковий огляд» on the server — what the cron runs every five
  * minutes, bound to the real readers and the real model.
  *
  * The model is called only when the deployment switched it on

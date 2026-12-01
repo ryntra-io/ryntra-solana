@@ -40,7 +40,7 @@ export type AccountKind =
 export type AccountRead = Readonly<{ status: 'idle' | 'loading' | 'ready' | 'failed'; value: FuturesAccount | null; at: number | null }>;
 
 /**
- * The account's kind. With the Exchange in `exit` (decision 86: futures have gone to RXN) an account that could open is
+ * The account's kind. With the Exchange in `exit` an account that could open is
  * read as closing only: from the city it cuts, closes, cancels and withdraws, and opens nothing.
  */
 export function accountKind(connected: boolean, read: AccountRead, exit: boolean = closingOnlyNow()): AccountKind {

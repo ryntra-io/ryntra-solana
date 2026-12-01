@@ -787,7 +787,7 @@ test('a transfer with a Ledger (M45): «Скасувати» or ninety seconds w
   assert.equal(pending.get(ME), null, 'nothing was written down')
 })
 
-test('ST-5: a base58 text that is not 32 bytes is the wrong length, said by the phone without asking the server', () => {
+test('a base58 text that is not 32 bytes is the wrong length, said by the phone without asking the server', () => {
   // 32 characters, 23 bytes: the server named it «cannot receive SOL».
   const short = '5k3FabcdXYZ123abcdXYZ123abcdXYZ1'
   assert.equal(short.length, 32)
@@ -813,7 +813,7 @@ test('ST-5: a base58 text that is not 32 bytes is the wrong length, said by the 
   assert.equal(recipientLocal(`${ME}abc`, false), 'wrong-length')
 })
 
-test('ST-5: while the first characters are typed nothing is said; the length is judged once the field is left', () => {
+test('while the first characters are typed nothing is said; the length is judged once the field is left', () => {
   assert.equal(recipientLocal('5', false), 'typing')
   assert.equal(recipientLocal('5k3Fabcd', false), 'typing')
   assert.equal(recipientLocal(ME.slice(0, 31), false), 'typing')
@@ -823,7 +823,7 @@ test('ST-5: while the first characters are typed nothing is said; the length is 
   assert.equal(recipientLocal('', true), null)
 })
 
-test('ST-5: what is not plain base58 is the server’s to read — links, requests, an Ethereum address, a misread character', () => {
+test('what is not plain base58 is the server’s to read — links, requests, an Ethereum address, a misread character', () => {
   assert.equal(base58ByteLength('0xabc'), null)
   for (const text of [
     `solana:${ME}?amount=1`,

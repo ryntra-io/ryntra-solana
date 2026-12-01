@@ -12,7 +12,7 @@ import styles from "./watch-panel.module.css";
 import type { RynWord } from "./ryn-words";
 
 /**
- * «Стежу» on the assistant's page (AI-05): the person's token watches and a
+ * «Стежу» on the assistant's page: the person's token watches and a
  * new one in four presses — a token, when to write, where, «Увімкнути» —
  * with «Детально» for the rule itself. Each card says what the rule reads
  * now, from where and when, its latest alert with «Чому?» at its price, and
@@ -378,7 +378,7 @@ function WatchCard({ watch, word, locale, focus, busy, onPatch, onRemove, onExpl
   );
 }
 
-export function WatchPanel({ locale, word, focusId, onExplain, onStatus, initialToken = null }: { locale: WorkspaceLocale; word: Word; focusId: string | null; onExplain: (question: string) => void; onStatus?: (status: string | null) => void; /** AI-06: «Стежити» on a token's page — the new watch starts on that token, by its mint. */ initialToken?: Readonly<{ mint: string; symbol: string }> | null }) {
+export function WatchPanel({ locale, word, focusId, onExplain, onStatus, initialToken = null }: { locale: WorkspaceLocale; word: Word; focusId: string | null; onExplain: (question: string) => void; onStatus?: (status: string | null) => void; /** «Стежити» on a token's page — the new watch starts on that token, by its mint. */ initialToken?: Readonly<{ mint: string; symbol: string }> | null }) {
   const lang = locale === "uk" ? "uk" : "en";
   const [read, setRead] = useState<AssistantWatchesResponse | null>(null);
   const [failed, setFailed] = useState<string | null>(null);

@@ -27,7 +27,7 @@
  *   An unfinished start, with no row in the book, is stopped from the server's record of her review;
  * - `sendMoneyCopyStop` — her signed stop relayed, each transaction on its own after the first; then what still stands is
  *   read (`copyStanding`): the copy marked stopped once its buy's policy is gone, and «the rest» kept while anything stands;
- * - `freezeMoneyCopy` — her switch over the copy's new orders (`setCopyFrozen`).
+ * - `freezeMoneyCopy` — her switch over the copy's new orders (`setCopyFrozen`). Her own stop works on under it.
  * Each verb finds her copy by its policy and acts only when the book — or her review's record — names her wallet as its owner.
  */
 
@@ -46,6 +46,7 @@ import { copyDayOf, copyDaySpent, leaderCoins, type CopyMoneyRow } from "./copy-
 import {
   COPY_MONEY_PER_OWNER,
   COPY_PENDING_SETTLE_MS,
+  COPY_SHARED_COIN,
   COPY_STOP_CLOSE_TRANSACTIONS,
   COPY_STOP_COIN_TRANSACTIONS,
   changeCopyRow,
@@ -53,12 +54,14 @@ import {
   copySettingsHers,
   copyStanding,
   dropCopyPending,
+  listCopyStops,
   listCopyPending,
   listCopyRows,
   markCopyPending,
   readCopyPending,
   readCopyReview,
   readCopyRow,
+  readCopyStop,
   registerCopy,
   reviewCopyEnable,
   reviewCopyFinish,
@@ -67,6 +70,7 @@ import {
   writeCopyPending,
   type CopyPending,
 } from "./copy-money.server.ts";
+import { COPY_STOP_PCT, copyStopBps, type CopyStopRecord } from "./copy-stop.ts";
 import { readActivity } from "./store.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -137,6 +141,8 @@ export const COPY_REVIEW_SCHEMA = z
     coins: z.array(Base58).min(1).max(COPY_COINS_MAX).optional(),
     /** A sale's money into her private balance by itself — where the deployment opens it (devnet); else as before. */
     income: z.boolean().optional(),
+    /** Her own stop, whole percent under what a coin cost her copy; absent — none (`./copy-stop.ts`). */
+    stopPct: z.number().int().min(COPY_STOP_PCT.min).max(COPY_STOP_PCT.max).optional(),
   })
   .strict();
 
@@ -234,9 +240,12 @@ export type MoneyCopyView = Readonly<{
   missed: number;
   rest: boolean;
   review: string | null;
+  /** Her own stop, percent under what a coin cost; null — none. `stopSold` — the coins it sold and keeps out. */
+  stopPct: number | null;
+  stopSold: number;
 }>;
 
-export function moneyCopyView(row: CopyMoneyRow, nowMs: number): MoneyCopyView {
+export function moneyCopyView(row: CopyMoneyRow, nowMs: number, stop: Pick<CopyStopRecord, "stopBps" | "out"> | null = null): MoneyCopyView {
   const ends = Number(row.mandate.expiresAt) * 1000;
   const landed = row.orders.filter((order) => order.status === "ok");
   return {
@@ -258,12 +267,14 @@ export function moneyCopyView(row: CopyMoneyRow, nowMs: number): MoneyCopyView {
     missed: row.orders.filter((order) => order.status === "missed").length,
     rest: row.rest === true,
     review: null,
+    stopPct: stop ? stop.stopBps / 100 : null,
+    stopSold: stop ? stop.out.length : 0,
   };
 }
 
 /** Her unfinished start as «My bots» draws it — to finish, or (her stop from it begun) to take the rest home. */
-function pendingCopyView(row: CopyMoneyRow, pending: CopyPending, nowMs: number): MoneyCopyView {
-  return { ...moneyCopyView({ ...row, since: new Date(pending.at).toISOString() }, nowMs), status: "pending", rest: pending.stopped === true, review: pending.review };
+function pendingCopyView(row: CopyMoneyRow, pending: CopyPending, nowMs: number, stopBps: number | null): MoneyCopyView {
+  return { ...moneyCopyView({ ...row, since: new Date(pending.at).toISOString() }, nowMs, stopBps === null ? null : { stopBps, out: [] }), status: "pending", rest: pending.stopped === true, review: pending.review };
 }
 
 /** How long the list waits for the chain's word on her unfinished starts, ms — not read, each is shown. */
@@ -286,29 +297,31 @@ async function within<T>(promise: Promise<T>, ms: number): Promise<T> {
  */
 export async function moneyCopiesOf(store: GuardStore, owner: string, nowMs: number, chain?: () => Pick<Connection, "getMultipleAccountsInfo">): Promise<readonly MoneyCopyView[]> {
   const rows = (await listCopyRows(store, "mainnet")).filter((row) => row.owner === owner);
-  const book = [...rows].sort((a, b) => b.since.localeCompare(a.since)).map((row) => moneyCopyView(row, nowMs));
+  /* Her stops beside her copies — read only when she has a copy; not read, her copies are drawn without them. */
+  const stops = rows.length ? await listCopyStops(store, "mainnet").catch(() => null) : null;
+  const book = [...rows].sort((a, b) => b.since.localeCompare(a.since)).map((row) => moneyCopyView(row, nowMs, stops?.get(row.mandate.policy) ?? null));
   if (!chain) return book;
   const inBook = new Set(rows.map((row) => row.mandate.policy));
   const marks = await listCopyPending(store, "mainnet", owner);
-  const open: { mark: CopyPending; row: CopyMoneyRow }[] = [];
+  const open: { mark: CopyPending; row: CopyMoneyRow; stopBps: number | null }[] = [];
   for (const mark of marks) {
     if (inBook.has(mark.policy)) {
       await dropCopyPending(store, mark, false).catch(() => undefined);
       continue;
     }
     const reviewed = await readCopyReview(store, { cluster: "mainnet", owner, policy: mark.policy, review: mark.review });
-    if (reviewed) open.push({ mark, row: reviewed.row });
+    if (reviewed) open.push({ mark, row: reviewed.row, stopBps: reviewed.stopBps });
   }
   if (!open.length) return book;
   const infos = await within(chain().getMultipleAccountsInfo(open.map(({ mark }) => new PublicKey(mark.settings)), "confirmed"), PENDING_READ_MS).catch(() => null);
   const human = new PublicKey(owner);
   const pending: MoneyCopyView[] = [];
-  for (const [at, { mark, row }] of open.entries()) {
+  for (const [at, { mark, row, stopBps }] of open.entries()) {
     if (infos && !copySettingsHers(infos[at], human)) {
       if (nowMs - mark.at > COPY_PENDING_SETTLE_MS) await dropCopyPending(store, mark, true).catch(() => undefined);
       continue;
     }
-    pending.push(pendingCopyView(row, mark, nowMs));
+    pending.push(pendingCopyView(row, mark, nowMs, stopBps));
   }
   return [...pending.sort((a, b) => b.since.localeCompare(a.since)), ...book];
 }
@@ -355,7 +368,7 @@ export async function reviewMoneyCopy(door: OpenDoor<z.output<typeof COPY_REVIEW
   if (!coins.length) return copyFailure(422, "NO_COINS", "The wallet has no coin to copy yet.", rate);
   const { connection, now, dayCoins, ...enable } = deps;
   const review = await reviewCopyEnable(
-    { owner: body.owner, leader: body.leader, budget: copyBudgetOf(body), sharePct: body.sharePct, boundPct: body.boundPct, coins: coins.map((mint) => ({ mint })), smartAccount: null, ...(body.income ? { income: true } : {}) },
+    { owner: body.owner, leader: body.leader, budget: copyBudgetOf(body), sharePct: body.sharePct, boundPct: body.boundPct, coins: coins.map((mint) => ({ mint })), smartAccount: null, ...(body.income ? { income: true } : {}), stopBps: copyStopBps(body.stopPct) },
     gate,
     connection,
     { ...enable, dayCoins: dayCoins ?? jupiterDayCoins, store, ...(now ? { now } : {}) },
@@ -374,6 +387,8 @@ export async function reviewMoneyCopy(door: OpenDoor<z.output<typeof COPY_REVIEW
       worstLamports: review.worstLamports,
       coins: review.row.mandate.coins.map((coin) => coin.mint),
       skipped: review.skipped,
+      /* Her stop as the server keeps it — the screen holds it against her ticket before the wallet opens. */
+      stopPct: review.stopBps === null ? null : review.stopBps / 100,
     },
     rate,
   );
@@ -401,7 +416,7 @@ export async function startMoneyCopy(door: OpenDoor<z.output<typeof COPY_START_S
     const kept = await readCopyRow(store, gate.network, body.policy).catch(() => null);
     if (!kept || kept.owner !== body.owner) return null;
     await dropCopyPending(store, ask, false).catch(() => undefined);
-    return answer({ network: gate.network, copy: moneyCopyView(kept, now()) }, rate);
+    return answer({ network: gate.network, copy: moneyCopyView(kept, now(), await readCopyStop(store, gate.network, body.policy).catch(() => null)) }, rate);
   };
   if (body.items) {
     const reviewed = await readCopyReview(store, ask).then(
@@ -439,7 +454,7 @@ export async function startMoneyCopy(door: OpenDoor<z.output<typeof COPY_START_S
     return copyFailure(status, registered.code, registered.reason, rate, { partial: pending !== null });
   }
   await dropCopyPending(store, ask, false).catch(() => undefined);
-  return answer({ network: gate.network, copy: moneyCopyView(registered.row, now()) }, rate);
+  return answer({ network: gate.network, copy: moneyCopyView(registered.row, now(), await readCopyStop(store, gate.network, body.policy).catch(() => null)) }, rate);
 }
 
 /**
@@ -524,7 +539,8 @@ export async function stopMoneyCopy(door: OpenDoor<z.output<typeof COPY_STOP_SCH
   if (!review) return copyFailure(503, "UNAVAILABLE", "The chain did not answer — tap stop again.", rate);
   if (!review.ok) {
     if (review.code === "NOTHING") {
-      const stays = (review.skipped ?? []).length > 0;
+      /* A coin of hers that stays with another bot of hers is that bot's to keep — not «the rest» of this copy. */
+      const stays = (review.skipped ?? []).some((skip) => skip.reason !== COPY_SHARED_COIN);
       if (found.kind === "book") {
         const iso = new Date(now()).toISOString();
         await changeCopyRow(store, found.row, ({ rest: _rest, ...current }) => ({ ...current, status: "stopped", ...(stays ? { rest: true as const } : {}), updatedAt: iso })).catch(() => undefined);
@@ -532,7 +548,14 @@ export async function stopMoneyCopy(door: OpenDoor<z.output<typeof COPY_STOP_SCH
     }
     return copyFailure(review.code === "UNAVAILABLE" ? 503 : review.code === "NOTHING" ? 409 : 422, review.code, review.reason, rate, { skipped: review.skipped ?? [] });
   }
-  return answer({ network: gate.network, transactions: review.transactions, skipped: review.skipped, left: review.left, unclosed: review.unclosed }, rate);
+  /* What of her budget comes home, what stays in her vault for her other bots, and how much of that is this copy's. */
+  const money = {
+    ...(review.returnLamports !== undefined ? { returnLamports: review.returnLamports } : {}),
+    ...(review.keptLamports !== undefined ? { keptLamports: review.keptLamports } : {}),
+    ...(review.keptOwnLamports !== undefined ? { keptOwnLamports: review.keptOwnLamports } : {}),
+    ...(review.homeWrapped ? { homeWrapped: true } : {}),
+  };
+  return answer({ network: gate.network, transactions: review.transactions, skipped: review.skipped, left: review.left, unclosed: review.unclosed, ...money }, rate);
 }
 
 /**
@@ -560,8 +583,11 @@ export async function sendMoneyCopyStop(
   if (!target.found) return copyFailure(404, "NOT_FOUND", "No such copy of yours.", rate);
   const found = target.found;
   const before = await copyStanding(found.row, gate.agent, deps.connection);
-  /* A read that failed is taken as a stop still to land: its first transaction must, before any other is sent. */
-  const stopFirst = before === null || before.policies > 0 || before.budget;
+  /*
+   * A read that failed is taken as a stop still to land: its first transaction must, before any other is sent. So
+   * is a budget's account that stands, hers alone or shared — her stop's first transaction takes money out of it.
+   */
+  const stopFirst = before === null || before.policies > 0 || before.account;
   const relay = deps.relay ?? relayMandate;
   const signatures: string[] = [];
   let failed = 0;
@@ -579,10 +605,12 @@ export async function sendMoneyCopyStop(
   const rest = after === null || after.rest;
   if (found.kind === "book") {
     const iso = new Date(now()).toISOString();
-    await changeCopyRow(store, found.row, ({ rest: was, ...current }) => {
+    await changeCopyRow(store, found.row, ({ rest: was, stoppingAt, ...current }) => {
       const status = stopped ? ("stopped" as const) : current.status;
-      if (status === current.status && (was === true) === rest) return null;
-      return { ...current, status, ...(rest ? { rest: true as const } : {}), updatedAt: iso };
+      /* Her stop landed — its mark has done its work and goes. */
+      const mark = stopped || stoppingAt === undefined ? {} : { stoppingAt };
+      if (status === current.status && (was === true) === rest && (stoppingAt === undefined || !stopped)) return null;
+      return { ...current, status, ...mark, ...(rest ? { rest: true as const } : {}), updatedAt: iso };
     }).catch(() => undefined);
   } else await settlePending(store, found, after).catch(() => undefined);
   return answer({ network: gate.network, signatures, failed, stopped, rest }, rate);
@@ -593,6 +621,7 @@ export async function freezeMoneyCopy(door: OpenDoor<z.output<typeof COPY_FREEZE
   const { body, gate, rate, store } = door;
   const turned = await setCopyFrozen(store, { cluster: gate.network, owner: body.owner, policy: body.policy, frozen: body.frozen }, deps.now).catch(() => null);
   if (!turned) return copyFailure(503, "UNAVAILABLE", "The switch cannot be kept here now. Try again in a moment.", rate);
-  if (!turned.ok) return copyFailure(404, "NOT_FOUND", "No such copy of yours.", rate);
+  /* Her stop on its way holds «Resume» until it can no longer land. */
+  if (!turned.ok) return turned.code === "STOPPING" ? copyFailure(409, "STOPPING", "Your last stop can still land — resume in a few minutes.", rate) : copyFailure(404, "NOT_FOUND", "No such copy of yours.", rate);
   return answer({ network: gate.network, frozen: turned.frozen }, rate);
 }

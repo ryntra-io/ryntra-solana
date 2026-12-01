@@ -1,5 +1,5 @@
 /**
- * Who bought what of a launch, from its whole history — the holders' snapshot's ledger (SOL-L2b).
+ * Who bought what of a launch, from its whole history — the holders' snapshot's ledger.
  *
  * The creator's split pays holders by what they bought and still hold, so it needs every trade from the token's
  * creation: the curve's back to the creation, the graduated pool's back to the migration. A token past a few thousand

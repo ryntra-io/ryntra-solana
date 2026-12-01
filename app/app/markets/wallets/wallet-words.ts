@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * «Стеження за гаманцями» (SOL-R4) in both languages: «Ринки» → «Гаманці» — the wallets a person follows, each one's
+ * «Стеження за гаманцями» in both languages: «Ринки» → «Гаманці» — the wallets a person follows, each one's
  * trades and result read from the chain, the labels it earned, and what Ryntra tells them of. On «ти»; no advice.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

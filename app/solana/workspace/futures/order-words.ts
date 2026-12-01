@@ -1,5 +1,5 @@
 /**
- * The words of the orders on «Торгівля → Ф'ючерси» (B6b), in both languages: the ticket's notes, the position's actions,
+ * The words of the orders on «Торгівля → Ф'ючерси», in both languages: the ticket's notes, the position's actions,
  * the Review, the receipt and every refusal. Their own file beside `futures-words.ts`, so the page's words and the
  * orders' change apart.
  */

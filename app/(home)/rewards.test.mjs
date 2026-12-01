@@ -37,7 +37,7 @@ test("the block carries its words in both languages and claims nothing the progr
     assert.match(r.segments.fees.body, /\{rate\}/, `${locale}: the fee sentence takes its rate from the facts`);
     assert.doesNotMatch(r.segments.fees.body, /\d/, `${locale}: no rate typed into the words`);
     for (const key of ["eyebrow", "lead", "panelTitle", "loopLabel", "open", "explore"]) assert.ok(r[key].length > 2, `${locale}.${key}`);
-    /* UX-751: one programme. The block may not carry an example balance, a
+    /* One programme. The block may not carry an example balance, a
        level, «PTS» or the name of the programme no screen draws. */
     assert.equal(r.example, undefined, `${locale}: nothing on the panel is an example any more`);
     assert.equal(r.segments.points.level, undefined, `${locale}: no level ladder`);
@@ -64,7 +64,7 @@ test("the block carries its words in both languages and claims nothing the progr
   }
   /* Points are said to be what the policy says they are: no cash value, not a token. */
   assert.match(en.segments.points.note, /No cash value · not a token/);
-  /* The one programme a person can open is the rank (UX-751, following Ріст 19). */
+  /* The one programme a person can open is the rank (following Ріст 19). */
   assert.equal(en.segments.points.name, "Rank points");
   assert.equal(uk.segments.points.name, "Очки рангу");
   const pointWords = JSON.stringify([en.segments.points, uk.segments.points, HOMEPAGE_COPY.en.hero, HOMEPAGE_COPY.uk.hero]);
@@ -98,7 +98,7 @@ test("the three rates and the rank are the programme's own, and no figure on the
   assert.match(source, /\{format\(REWARDS\.rankPointsPerUsd\)\}/);
   assert.match(source, /REWARDS\.rankWindowDays/);
   assert.doesNotMatch(source, /\b(?:50|10|5)%/, "no rate typed into the component");
-  assert.doesNotMatch(source, /POINTS\.|r\.example/, "no example and no level on the panel (UX-751)");
+  assert.doesNotMatch(source, /POINTS\.|r\.example/, "no example and no level on the panel");
 });
 
 test("the panel's chip is the registry's word, the close has one primary action, and the footer is the landing's own on the same ground", () => {
@@ -165,7 +165,7 @@ test("the light stays inside the block and the motion is restrained: one count, 
   assert.match(source, /arrive\.disconnect\(\);/);
   assert.match(source, /setShare\(Math\.round\(REWARDS\.feeSharePercent \* eased\)\);/);
   /* One counter, not two: the points counted up to an example balance, and
-     the example is gone (UX-751). The rank figure is a rule and stands still. */
+     the example is gone. The rank figure is a rule and stands still. */
   assert.doesNotMatch(source, /setPoints/);
   assert.match(source, /useState<number>\(REWARDS\.feeSharePercent\)/, "the figures render complete without the script");
   assert.match(source, /if \(reduced\.matches\) \{\s*root\.dataset\.seen = "";\s*root\.dataset\.counted = "";\s*root\.dataset\.end = "";\s*return;/);

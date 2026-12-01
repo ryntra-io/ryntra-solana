@@ -113,7 +113,7 @@ export type Submission =
   /**
    * The send did not answer, or answered with a refusal. Never sent as a second transaction: recovered by reading the
    * signature. `rejected` — the RPC answered with an error (preflight refused, so the bytes were not forwarded); the
-   * same bytes are then not sent again (SOL-S1), since an identical send is refused the same way.
+   * same bytes are then not sent again, since an identical send is refused the same way.
    */
   | Readonly<{ state: "UNKNOWN"; signature: string; lane: string; reason: string; rejected?: boolean }>;
 

@@ -16,10 +16,14 @@ import { jupiterBudget } from "@/lib/solana/jupiter-budget";
 import { eventStateAt } from "@/lib/stocks/instrument";
 import { lifecycleEventFor } from "@/lib/stocks/lifecycle-events";
 import { isRetiredMint, RETIRED_REASON } from "@/lib/stocks/retired";
+import { NEVER_STOCKS } from "@/lib/stocks/pool-facts";
+import { stockBuyRefusal } from "@/lib/stocks/swap-guard";
+import { findStockRow } from "@/lib/stocks/universe.server";
 import { resolveServiceFeeConfig } from "@/lib/swap/service-fee.server";
 import { createSolanaRpcHandle } from "@/lib/solana/rpc";
 import { serverSendPolicy } from "@/lib/solana/send-safety";
-import { readTokenRiskFacts } from "@/lib/solana/risk-facts";
+import { riskFactsPending } from "@/lib/solana/risk-facts";
+import { readRiskFactsShared, settledNow } from "@/lib/solana/risk-facts-shared.server";
 import { buildSwapQuoteReview } from "@/lib/solana/swap-review";
 import { swapTradeRisk } from "@/lib/solana/trade-risk.server";
 import type { SolanaAssetPassport } from "@/lib/solana/types";
@@ -47,12 +51,22 @@ export const maxDuration = 30;
  * Since 1.85.0 it also carries the risk verdict over the trade itself — the
  * four words over thirteen named facts, each with its source and its time.
  * The token's chain facts for it are asked for the moment the mint is known,
- * beside the quote rather than after it, so a Review costs no extra wait; a
- * gateway that cannot serve them makes the verdict `INCOMPLETE` saying which
- * facts are missing, which is the one thing it must never do quietly.
+ * beside the quote rather than after it; a gateway that cannot serve them
+ * makes the verdict `INCOMPLETE` saying which facts are missing, which is the
+ * one thing it must never do quietly.
+ *
+ * The price no longer waits for those facts. They come from the one
+ * copy every instance shares (`readRiskFactsShared`, kept minutes and read
+ * again behind it); a copy in hand when the price is ready goes into this
+ * verdict, and a read still under way leaves it `INCOMPLETE` with that reason
+ * (`riskFactsPending`) while it runs on and fills the copy. The verdict a
+ * person signs on is the order's (`../order`): it waits for the facts, and no
+ * wallet opens on an order without it.
  */
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+/** How long past the price the quote waits for «Перевірка»'s reads (the order waits its own `CHECK_WAIT_MS`). */
+const QUOTE_CHECK_WAIT_MS = 250;
 /* The verdict is about the asset, not about a person: it asks what receiving
    the output subjects ANY holder to. These two stand-ins keep the preflight
    exact without inventing a wallet, exactly as the server page does. */
@@ -125,14 +139,12 @@ export async function POST(request: Request) {
 
   /* «Перевірка» (1.20.0): the company's row and SOL's price, read beside the venue's quote so they cost no time of their own. Never throws. */
   const checkContext = readCheckContext(input.inputMint, input.outputMint);
-  /* The token's chain facts, asked for beside the quote for the same reason. Never throws. */
-  const riskFacts = readTokenRiskFacts({ mint: input.outputMint });
   const handle = createSolanaRpcHandle({ network: "mainnet" });
   const sides: Record<string, SolanaAssetPassport> = {};
   const reads: Record<string, MintReadSuccess> = {};
   const decimals: Record<string, number> = {};
   const config = resolveServiceFeeConfig();
-  /* SOL-S1 (котирування ≤ 1 с): both mints and the venue's price are asked at once. Fee policy v2 prices the lane the
+  /* Both mints and the venue's price are asked at once. Fee policy v2 prices the lane the
      Review will be built on, for the web and the phone alike (the phone reads 1.24.0 since M30): one product, one fee for
      the same purchase. The price is used only once both passports pass; a refused mint answers with its own words. */
   const startedAt = performance.now();
@@ -141,7 +153,25 @@ export async function POST(request: Request) {
     (cause: unknown) => ({ ok: "THREW", cause }) as const,
   );
   const mints = [input.inputMint, input.outputMint];
-  const mintReads = await Promise.all(mints.map((mint) => readMintAccount(handle, mint)));
+  /* Start cached stock-row check in parallel with live mint reads (bounded, cleared timer) so hot swaps pay 0ms extra. */
+  const stockAsk = NEVER_STOCKS.has(input.outputMint)
+    ? Promise.resolve(null)
+    : (() => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        return Promise.race([
+          findStockRow(input.outputMint).then((res) => (res.ok ? res.row : null)).catch(() => null),
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), 300);
+            timer.unref?.();
+          }),
+        ]).finally(() => {
+          if (timer) clearTimeout(timer);
+        });
+      })();
+  const [mintReads, stockCheck] = await Promise.all([
+    Promise.all(mints.map((mint) => readMintAccount(handle, mint))),
+    stockAsk,
+  ]);
   const passportsMs = performance.now() - startedAt;
   for (const [index, mint] of mints.entries()) {
     const read = mintReads[index];
@@ -156,6 +186,16 @@ export async function POST(request: Request) {
     reads[mint] = read;
     decimals[mint] = passport.passport.identity.decimals.value;
   }
+  /* Buy-side stock & Token-2022 pause/halt/activation guard (selling is never blocked here). */
+  const buyRefusal = stockBuyRefusal({ outputMintRead: reads[input.outputMint], stockRow: stockCheck });
+  if (buyRefusal) {
+    return failure(409, buyRefusal.code, buyRefusal.message, rate);
+  }
+  /* The token's chain facts, asked for once both mints are real — from the copy every instance shares, read behind it
+     when it ages. Never throws. The price does not wait for them (below). */
+  const riskFacts = readRiskFactsShared(input.outputMint);
+  const facts = { ms: null as number | null };
+  void riskFacts.then(() => (facts.ms = performance.now() - startedAt));
 
   const settled = await priced;
   if (settled.ok === "THREW") throw settled.cause;
@@ -200,10 +240,14 @@ export async function POST(request: Request) {
   });
   const review = buildSwapQuoteReview(order);
   /* The risk verdict over the trade: the terms of this quote, the chain facts
-     asked for above, and the review over the output mint folded in. */
-  const risk = await swapTradeRisk({ order, assetReview: verdict, chain: await riskFacts });
-  /* The four lines on this quote, as the server counts them for every client — no reserve before the order proves one. */
-  const context = await awaitCheckContext(checkContext);
+     asked for above, and the review over the output mint folded in. The facts as they stand now — the copy, if
+     it answered by the time the price did; a read still under way waits for nobody here and says so in the verdict. */
+  const chain = (await settledNow(riskFacts)) ?? riskFactsPending(input.outputMint, new Date().toISOString());
+  const risk = await swapTradeRisk({ order, assetReview: verdict, chain });
+  /* The four lines on this quote, as the server counts them for every client — no reserve before the order proves one.
+     Read beside the price, and waited for only a moment past it — a company's row or SOL's price that is not in
+     hand yet leaves the quote without its lines, and the order, which waits for them, carries them. */
+  const context = await awaitCheckContext(checkContext, QUOTE_CHECK_WAIT_MS);
   const check = swapCheckOf({ context, basis: "quote", order, decimals, mintRead: context ? (reads[context.stockMint] ?? null) : null, nowMs: Date.now() });
 
   return Response.json(
@@ -222,13 +266,15 @@ export async function POST(request: Request) {
       check,
       risk,
     },
-    /* SOL-S1: the estimate's wait, measured on production. */
+    /* The estimate's wait, measured on production. */
     {
       headers: {
         ...responseHeaders(rate),
         "server-timing": serverTimingOf([
           { name: "passports", ms: passportsMs },
           { name: "price", ms: pricedMs },
+          /* When the token's facts were in hand; absent — still being read behind the answer. */
+          ...(facts.ms !== null && chain.state === "READ" ? [{ name: "facts", ms: facts.ms }] : []),
           { name: "total", ms: performance.now() - startedAt },
         ]),
       },

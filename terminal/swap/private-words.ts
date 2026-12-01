@@ -2,13 +2,13 @@ import { words } from '../../city/lib/i18n/dict.ts';
 
 /**
  * The words of a swap from the private balance, in English and Ukrainian with the same keys. «Private», never more:
- * the trade itself is seen on chain, only the rest of the balance stays hidden — the band says it, the line under it
- * says it once. At the private desk the coins and the amounts are hidden and the two addresses are seen —
+ * the trade itself is seen on chain — the band says it, the line under it says it once, and promises nothing hidden
+ * (a balance that only went in and came out is counted by anyone). At the private desk the coins and the amounts are hidden and the two addresses are seen —
  * `deskSeen` says that, and nothing more.
  */
 export const PRIVATE_SWAP = words(
   {
-    seen: 'Your balance stays hidden. The trade itself — coins and amounts — is seen on chain. The coin you get goes back to your private balance.',
+    seen: 'The trade itself — coins and amounts — is seen on chain. The coin you get goes back to your private balance.',
     checking: 'Checking…',
     proving: (s: string) => `Preparing privately — up to 20 s · ${s}`,
     signing: 'Confirm in your wallet — one approval',
@@ -31,6 +31,8 @@ export const PRIVATE_SWAP = words(
     paused: 'Private deposits are paused — nothing moved.',
     flagged: 'This address is flagged — nothing moved.',
     unchecked: 'The address check is not answering. Nothing moved — try again in a minute.',
+    stale: 'The address list is out of date. New private moves wait — returning to your wallet works.',
+    budget: 'Private actions are paused for now — the service is at capacity. Nothing moved, your money is safe.',
     noBalance: 'Turn on your private balance in the Portfolio first.',
     failed: 'Something went wrong. Your coins are where the network says — read it again.',
     readAgain: 'Read again',
@@ -41,7 +43,7 @@ export const PRIVATE_SWAP = words(
     deskFailed: 'The other side’s answer did not check out — nothing moved.',
   },
   {
-    seen: 'Баланс лишається прихованим. Сама угода — монети й суми — видна в мережі. Монета, яку отримаєш, повертається в приватний баланс.',
+    seen: 'Сама угода — монети й суми — видна в мережі. Монета, яку отримаєш, повертається в приватний баланс.',
     checking: 'Перевіряємо…',
     proving: (s: string) => `Готуємо приватно — до 20 с · ${s}`,
     signing: 'Підтверди в гаманці — одне схвалення',
@@ -64,6 +66,8 @@ export const PRIVATE_SWAP = words(
     paused: 'Приватні внески на паузі — нічого не рухалось.',
     flagged: 'Цю адресу позначено — нічого не рухалось.',
     unchecked: 'Перевірка адреси зараз не відповідає. Нічого не рухалось — спробуй за хвилину.',
+    stale: 'Список перевірки адрес застарів. Нові приватні дії чекають — повернути на свій гаманець можна.',
+    budget: 'Приватні дії зараз на паузі — сервіс на межі навантаження. Нічого не рухалось, гроші в безпеці.',
     noBalance: 'Спершу увімкни приватний баланс у «Портфелі».',
     failed: 'Щось пішло не так. Монети там, де каже мережа, — прочитай ще раз.',
     readAgain: 'Прочитати ще раз',

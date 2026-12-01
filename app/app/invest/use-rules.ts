@@ -57,7 +57,7 @@ export function useAutoinvestRules(enabled: boolean) {
     void reload();
   }, [enabled, reload]);
 
-  /* SOL-C15: one page may hold the rules twice (Боти's list and the sheet «Обрати токен» opens); a write in one reloads the other. */
+  /* One page may hold the rules twice (Боти's list and the sheet «Обрати токен» opens); a write in one reloads the other. */
   useEffect(() => {
     if (!enabled) return undefined;
     const again = () => void reload();
@@ -67,7 +67,7 @@ export function useAutoinvestRules(enabled: boolean) {
 
   const send = useCallback(async (url: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<Readonly<{ ok: true; answer: unknown }> | Readonly<{ ok: false; code: string | null }>> => {
     try {
-      /* A rule is a write: a wallet linked to an email account signs once for it (decision 62). */
+      /* A rule is a write: a wallet linked to an email account signs once for it. */
       if (!(await ensureWalletActs())) return { ok: false, code: "UNAUTHORIZED" };
       const response = await fetch(url, {
         method,

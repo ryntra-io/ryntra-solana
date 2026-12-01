@@ -1,5 +1,5 @@
 /**
- * «Стеження за гаманцями» (SOL-R4) — reading a wallet from the chain, through
+ * «Стеження за гаманцями» — reading a wallet from the chain, through
  * a seam (`WalletChain`, `FactsReader`); mainnet's side is `chain.server.ts`.
  *
  * A wallet's record is shared: the first read takes its last transactions,
@@ -285,7 +285,7 @@ export type WalletView = Readonly<{
   trades: readonly TradeView[];
   tokens: readonly TokenView[];
   pnl: Omit<WalletPnl, "tokens">;
-  /** The result by the honest standard (DSC-2): fees, the exit price, completeness, drawdown, 7 · 30 · 90 days. */
+  /** The result by the honest standard: fees, the exit price, completeness, drawdown, 7 · 30 · 90 days. */
   honest: WalletHonest;
   badges: Readonly<Record<WalletLabel, number>>;
   solUsd: number | null;

@@ -1,5 +1,5 @@
 /**
- * Mission Control (MC-0, decision 68): the one vocabulary the three scenes speak — Orbit (ryntra.io's home), Control
+ * Mission Control: the one vocabulary the three scenes speak — Orbit (ryntra.io's home), Control
  * Room (a mission's page) and Launch Night (the broadcast mode). Each scene is a renderer that draws what these
  * objects carry and nothing else: a mission's numbers come from the chain through Ryntra's API (`live.ts`), or from
  * the simulator (`demo.ts`) — and then the whole scene says DEMO. Never the two at once.
@@ -9,7 +9,6 @@
  * its token does), on the curve, in the DAMM v2 pool, a Day 90 star, or a signal lost at a check. */
 export type MissionPhase = "pad" | "ascent" | "orbit" | "star" | "lost";
 
-/** A check of days 7, 30 and 90 as SOL-L3 reads it (`lib/core/launch/survival-stats.ts`). */
 export type CheckState = "young" | "alive" | "quiet" | "unread";
 
 export const CHECK_DAYS = [7, 30, 90] as const;
@@ -47,14 +46,14 @@ export type SceneMission = Readonly<{
   day: number | null;
   /** Days 7, 30 and 90 in that order. */
   checks: readonly [CheckState, CheckState, CheckState];
-  /** Signal lost (MC-3): the first check read whole with no trade beyond the creator's and Ryntra's, and why — said
+  /** Signal lost: the first check read whole with no trade beyond the creator's and Ryntra's, and why — said
    * calmly, as the chain has it; null while no check went quiet. */
   signal: SignalLost | null;
   holders: number | null;
   /** `holders` counts the wallets found — a floor. */
   holdersAtLeast: boolean;
   /** The crew as people read it: the creator by a short address, then each of the Dynamic Fee Sharing vault's rows by
-   * short address (MC-2) — never a handle nobody checked; a launch without a crew is its creator alone. */
+   * short address — never a handle nobody checked; a launch without a crew is its creator alone. */
   crew: readonly string[];
   /** The launch window its launch time falls in (`lib/core/launch/windows.ts`), by id; null between windows. */
   window: string | null;
@@ -80,7 +79,7 @@ export type SceneMission = Readonly<{
 export type SceneEvent = SceneEventBody & Readonly<{ quiet?: boolean }>;
 
 type SceneEventBody =
-  /** T-10 … T-1 before a launch window opens — the published schedule's (MC-2), never a timer to a purchase. */
+  /** T-10 … T-1 before a launch window opens — the published schedule's, never a timer to a purchase. */
   | Readonly<{ type: "countdown"; sec: number; window: string; clock: string }>
   /** A launch window opens, or closes with the missions on the sky that launched in it — counted from the snapshot. */
   | Readonly<{ type: "window"; window: string; clock: string; state: "open" | "closed"; count: number }>
@@ -97,7 +96,7 @@ type SceneEventBody =
   | Readonly<{ type: "orbit"; id: string; at: string | null; payoutUsd: number | null; signature: string | null }>
   /** A check passed: someone other than the creator and Ryntra traded it in the week up to that day. */
   | Readonly<{ type: "check"; id: string; day: CheckDay; at: string | null; signature: string | null }>
-  /** A check read whole with no such trade: signal lost, and why (MC-3) — the scene's own words, never a verdict. */
+  /** A check read whole with no such trade: signal lost, and why — the scene's own words, never a verdict. */
   | Readonly<{ type: "lost"; id: string; day: CheckDay; reason?: string }>
   /** Day 90 passed: the mission becomes a star. */
   | Readonly<{ type: "star"; id: string }>

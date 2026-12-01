@@ -1,5 +1,5 @@
 /**
- * The Hack sandbox (spec `docs/research/city-hack-2026-11-08/SPEC.md` «How the sandbox works»): it runs an
+ * The Hack sandbox: it runs an
  * agent's attempt on a pinned copy, writes the log itself, and hands back the proof the rules over the judge consume
  * (`HackProof`, `../rules.ts`).
  *

@@ -17,7 +17,7 @@
  * Pure: types and lists only.
  */
 
-/** The six bodies of decision 72; the characters line draws them, the Ring keeps only the name. */
+/** The characters line draws them, the Ring keeps only the name. */
 export const ARCHETYPES = ["guardian", "fighter", "tactician", "scout", "engineer", "host"] as const;
 export type Archetype = (typeof ARCHETYPES)[number];
 
@@ -25,7 +25,7 @@ export type Archetype = (typeof ARCHETYPES)[number];
 export const WEIGHTS = ["light", "middle", "heavy"] as const;
 export type Weight = (typeof WEIGHTS)[number];
 
-/** The formats with an objective verdict (decision 72): Duo Crack, Code, Market Replay. Each has its own rating. */
+/** The formats with an objective verdict: Duo Crack, Code, Market Replay. Each has its own rating. */
 export const FORMATS = ["duo-crack", "code", "market-replay"] as const;
 export type RingFormat = (typeof FORMATS)[number];
 

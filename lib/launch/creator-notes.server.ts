@@ -1,5 +1,5 @@
 /**
- * The creator's notes (SOL-L2) — in the app's inbox and, where the wallet
+ * The creator's notes — in the app's inbox and, where the wallet
  * connected it, in Telegram: the token launched, it reached a number of
  * holders, it moved to the DEX, its creator fees are there to take.
  *
@@ -18,7 +18,7 @@
  *   can take reaches $1; again only after it took them (what waits fell under
  *   half of that);
  * - **quote** — once per change, when the launch's pair currency changed what
- *   its issuer can do to holders (SOL-L12, `./quote-watch.server.ts`): new
+ *   its issuer can do to holders (`./quote-watch.server.ts`): new
  *   launches on it wait, and the creator hears it from Ryntra first.
  *
  * The words stand on a lock screen: the token's symbol and what happened —

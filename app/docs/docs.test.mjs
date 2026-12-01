@@ -122,7 +122,7 @@ test("every page the menu draws has its documentation, and a page that is not bu
     }
     assert.ok(page, `product page ${id} has no documentation page`);
   }
-  /* The table lists the pages the menu draws, row by row in the menu's order (Menu 3, NAV-1). */
+  /* The table lists the pages the menu draws, row by row in the menu's order. */
   const drawnInMenuOrder = MENU_SECTION_IDS.flatMap((section) => MENU_SECTIONS[section].pages).filter((id) => drawn(PRODUCT_ROUTES.find((route) => route.id === id)));
   assert.deepEqual(PRODUCT_PAGES.map((page) => page.id), drawnInMenuOrder);
   assert.deepEqual([...new Set(PRODUCT_PAGES.map((page) => page.section))], ["spot", "swap", "markets", "bots", "rewards", "portfolio", "send", "receive", "bridge", "history"]);
@@ -190,7 +190,7 @@ test("the documentation speaks only of what is built, and the page count follows
   const UK = ["нуль", "одна", "дві", "три", "чотири", "п'ять", "шість", "сім", "вісім", "дев'ять", "десять", "одинадцять", "дванадцять", "тринадцять", "чотирнадцять", "п'ятнадцять", "шістнадцять", "сімнадцять", "вісімнадцять", "дев'ятнадцять", "двадцять"];
   /* The cabinet has Home, the groups of the menu and the pages it draws — a
      planned page and one kept off the surface are not among them (the menu
-     you can see; Menu 3, NAV-1). */
+     you can see; Menu 3). */
   /* Since F3 (24.10) the count is of the rows the menu draws, which is what a person sees — not the registered pages. */
   const navigation = menuNavigation(PRODUCT_ROUTES, "en");
   const groups = navigation.groups.filter((group) => group.id !== "home").length;
@@ -227,7 +227,7 @@ test("every figure the documentation states is the one the product computes with
   assert.equal(JUPITER_ORDER_MIN_FEE_BPS, JUPITER_REFERRAL_FEE_MIN_BPS);
   for (const share of level1) assert.ok(REWARDS.referralL1Ladder.en.includes(`${share}%`) && REWARDS.referralL1Ladder.uk.includes(`${share}%`), `the ladder states ${share}%`);
   assert.equal(REWARDS.claimFloorUsd, Number(REWARD_MINIMUM_CLAIM_USD_MICROS / USD_MICROS_PER_USD));
-  /* The Points V1 tables left with the page that drew them (UX-751): the
+  /* The Points V1 tables left with the page that drew them: the
      documentation now reads the rank's own rules and no other programme's. */
 
   const fees = textOf(docPageBySlug("reference/fees"), "en");
@@ -263,7 +263,7 @@ test("every figure the documentation states is the one the product computes with
   }
   const perpsEn = textOf(docPageBySlug("trade/perps"), "en");
   for (const figure of [PERPS.minNotional, PERPS.tolerance.default, PERPS.tolerance.max]) assert.ok(perpsEn.includes(figure), `the perps page states ${figure}`);
-  /* UX-751: one programme. «Points and levels» is merged into Rewards —
+  /* One programme. «Points and levels» is merged into Rewards —
      there is no second page selling a balance no screen draws, and the one
      page that remains states the rank's window and what points are not. */
   assert.equal(docPageBySlug("money/points"), undefined, "the second points page is gone, not relabelled");

@@ -27,7 +27,7 @@ export function ReportFlag({ on, onToggle }: { on: boolean; onToggle: () => void
 }
 
 /**
- * «Report»: one reason, one press, into the inbox the team reads first (MC-1). The takedown procedure decides; a report
+ * «Report»: one reason, one press, into the inbox the team reads first. The takedown procedure decides; a report
  * hides nothing by itself.
  */
 export function ReportPanel({ launch }: { launch: LaunchTower }) {

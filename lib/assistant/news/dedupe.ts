@@ -1,5 +1,5 @@
 /**
- * One story, however many times it is told (AI-09).
+ * One story, however many times it is told.
  *
  * The same link is the same item: its canonical form — no tracking
  * parameters, no fragment, no trailing slash — is hashed into the item's id,

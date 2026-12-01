@@ -102,7 +102,7 @@ export function PathEvent({ event, token, locale }: Readonly<{ event: CompanyEve
 }
 
 /**
- * The page of a token whose issuer event outlived every catalogue (UX-503):
+ * The page of a token whose issuer event outlived every catalogue:
  * the deadline in red before anything else, then the swap as the one action
  * and the sale beside it — offered to everyone who arrives, holder or not,
  * because the address itself is the way to the swap — and what the token is.

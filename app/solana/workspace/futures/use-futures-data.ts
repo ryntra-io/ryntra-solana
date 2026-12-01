@@ -12,7 +12,7 @@ import type { FuturesAccount, FuturesBook, FuturesCandles, FuturesFunding, Futur
 import { CANDLES_POLL_MS } from "./futures-chart-source.ts";
 
 /**
- * The reads of «Ф'ючерси» (B7): Ryntra's own `/api/solana/futures/*`, each on its own clock, while the page is in
+ * The reads of «Ф'ючерси»: Ryntra's own `/api/solana/futures/*`, each on its own clock, while the page is in
  * sight — a hidden tab reads nothing and catches up when it comes back. One read at a time per address; a 429 waits
  * as long as the answer asks. A read that fails keeps the last good one on screen and says so; nothing here ever sends
  * or signs.
@@ -129,7 +129,7 @@ export function usePolled<T>(
 const FEED_TICK_MS = 1_000;
 
 /**
- * The markets and their life (PERP-4, `feed-lifecycle.ts`): each read is a snapshot, a read that failed or silence past
+ * The markets and their life (`feed-lifecycle.ts`): each read is a snapshot, a read that failed or silence past
  * `MARKETS_MAX_AGE_MS` makes them stale — the head and the ticket say «Дані не оновлюються» with the time of the last
  * update and close new risk — and only the next good read brings them back.
  */
@@ -192,7 +192,7 @@ export function ticketUrl(question: TicketQuestion): string {
 }
 
 /**
- * The ticket's figures by Phoenix's SDK (PERP-4): asked once the typing settles and again every ten seconds while the
+ * The ticket's figures by Phoenix's SDK: asked once the typing settles and again every ten seconds while the
  * question stands. `figures` answers the question asked now only — an answer to an older one is never shown as this
  * one's; `failed` — the last ask got no answer.
  */
@@ -232,7 +232,7 @@ export function useTicketMargin(question: TicketQuestion | null): Readonly<{ fig
 }
 
 /**
- * How often a wallet's own history is read (PERP-5): a fill, a cancel or a funding settlement is not a price — half a
+ * How often a wallet's own history is read: a fill, a cancel or a funding settlement is not a price — half a
  * minute is often enough, and the tab that is hidden reads nothing.
  */
 export const HISTORY_POLL_MS = 30_000;

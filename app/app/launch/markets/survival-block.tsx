@@ -16,10 +16,10 @@ import styles from "../launch.module.css";
 const API_HEADERS = { "X-Ryntra-API": "1" } as const;
 
 /**
- * «Виживання ринків Ryntra» (SOL-L3): of people's markets at least 7, 30 and 90 days old, how many lived to that day —
+ * «Виживання ринків Ryntra»: of people's markets at least 7, 30 and 90 days old, how many lived to that day —
  * someone other than the creator and Ryntra traded them in the week before — each with the transaction that proves it,
  * by the definition said under the figures. A week not read is counted apart, never as quiet. Ryntra's own launches
- * are not on this public board (B15); the open API counts them apart.
+ * are not on this public board; the open API counts them apart.
  */
 export function SurvivalBlock({ locale, network }: { locale: WorkspaceLocale; network: "solana:devnet" | "solana:mainnet" }) {
   const word = launchWords(locale);

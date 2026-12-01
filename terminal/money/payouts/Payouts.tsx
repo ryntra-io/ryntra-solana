@@ -25,7 +25,7 @@ import { PRIVATE } from '@/terminal/portfolio/private/words';
 import ps from '@/terminal/portfolio/private/private.module.css';
 import { MenuIcon } from '@/terminal/shell/menu-icons';
 import { Action, Chip, Figure, Icon, Info, Kick, Panel, Quiet, QuietLink, SayLine, Segment } from '@/terminal/ui';
-import { LIST_FILE_ACCEPT, LIST_FILE_MAX_BYTES, feeText, issueTone, payCoins, reportName, reportWords, shownIssue, whoText } from './payouts-view';
+import { LIST_FILE_ACCEPT, LIST_FILE_MAX_BYTES, feeText, issueTone, payCoins, payoutAmountSeen, reportName, reportWords, shownIssue, whoText, type PayoutAmountSeen } from './payouts-view';
 import { MONEY_WORDS } from '../words';
 import { ReportAccess } from '../report/Report';
 import { PAYOUTS } from './words';
@@ -277,6 +277,7 @@ function List({ w, owner, signsV1, held, feeSetting }: { w: Words; owner: string
             mergeOn: st.mergeOn,
             perTransfer: st.can.perTransfer,
             canMerge: st.can.canMerge && (st.mergeOn || st.can.canTurnMergeOn),
+            canPack: true,
             fee,
           })
         : null,
@@ -445,7 +446,7 @@ function List({ w, owner, signsV1, held, feeSetting }: { w: Words; owner: string
         </div>
       </div>
 
-      {noPrivate > 0 && !run && coin.mint === SOL.mint ? (
+      {noPrivate > 0 && !run ? (
         <div className={p.way}>
           <p className={p.line}>{w.noPrivateLine(noPrivate)}</p>
           <Segment
@@ -463,7 +464,7 @@ function List({ w, owner, signsV1, held, feeSetting }: { w: Words; owner: string
         </div>
       ) : null}
 
-      <PayoutSeen w={w} wp={wp} />
+      <PayoutSeen w={w} wp={wp} amount={payoutAmountSeen(paying.map((r) => r.route))} />
 
       <Status w={w} plan={plan} fee={fee} feeUnread={feeUnread} stops={stops.length} fig={(u) => `${fig(u)} ${coin.symbol}`} signsV1={signsV1} onAgain={() => void usePayouts.getState().prepare(unread ? unread.split(',') : [], true, coin.mint)} />
 
@@ -475,22 +476,25 @@ function List({ w, owner, signsV1, held, feeSetting }: { w: Words; owner: string
 }
 
 /**
- * «Others see» for a payout, in the private balance's own look: who pays — seen; who receives — seen; how much — hidden.
+ * «Others see» for a payout, in the private balance's own look: who pays — seen; who receives — seen; how much — by the
+ * way its people are paid (`payoutAmountSeen`): hidden between private balances, seen once a link is taken to
+ * a wallet, seen for whoever is paid straight to a wallet. The line above it (the way chosen) and this one say the same.
  * The ring's default transfer writes each recipient's address as its output's open owner tag (checked on the SDK's own
  * build, `scripts/privacy/payouts-offline.mjs`, P2), so «to whom» is never said to be hidden here.
  */
-function PayoutSeen({ w, wp }: { w: Words; wp: (typeof PRIVATE)['en'] }) {
-  const parts: readonly (readonly [string, boolean])[] = [
-    [wp.seenWho, true],
-    [w.seenTo, true],
-    [wp.seenAmount, false],
+function PayoutSeen({ w, wp, amount }: { w: Words; wp: (typeof PRIVATE)['en']; amount: PayoutAmountSeen }) {
+  const how: Readonly<Record<PayoutAmountSeen, string>> = { hidden: wp.seenNo, ifWallet: w.seenIfWallet, partSeen: w.seenPart, seen: wp.seenYes };
+  const parts: readonly (readonly [string, string, boolean])[] = [
+    [wp.seenWho, wp.seenYes, true],
+    [w.seenTo, wp.seenYes, true],
+    [wp.seenAmount, how[amount], amount !== 'hidden'],
   ];
   return (
-    <p className={ps.seen} aria-label={wp.seen}>
+    <p className={ps.seen} aria-label={wp.seen} data-payout-seen={amount}>
       <span>{wp.seen}:</span>
-      {parts.map(([name, seen]) => (
+      {parts.map(([name, said, seen]) => (
         <span key={name} className={ps.seenPart}>
-          {name} — <b className={seen ? ps.seenYes : ps.seenNo}>{seen ? wp.seenYes : wp.seenNo}</b>
+          {name} — <b className={seen ? ps.seenYes : ps.seenNo}>{said}</b>
         </span>
       ))}
     </p>
@@ -536,6 +540,8 @@ function Status({ w, plan, fee, feeUnread, stops, fig, signsV1, onAgain }: { w: 
         </QuietLink>
       </>
     );
+  } else if (plan.approvals < plan.signatures) {
+    said = <span>{`${feeText(w, fee, plan.fee, plan.signatures, fig, lang)} · ${w.approvals(plan.approvals)}`}</span>;
   } else said = <span>{feeText(w, fee, plan.fee, plan.signatures, fig, lang)}</span>;
   return (
     <div className={p.status} role="status">

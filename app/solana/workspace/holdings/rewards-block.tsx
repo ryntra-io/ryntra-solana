@@ -16,7 +16,7 @@ import { portfolioWords } from "./portfolio-words.ts";
 import styles from "./holdings.module.css";
 
 /**
- * «Винагороди» in Portfolio (B5): one number of points and the way to Rewards.
+ * «Винагороди» in Portfolio: one number of points and the way to Rewards.
  *
  * ## One number, the same one
  *
@@ -24,8 +24,7 @@ import styles from "./holdings.module.css";
  * in its ring — read from the same field of the same answer (`/api/rewards`,
  * `rank.points`) and written by the same words (`rankCopy`). There is no
  * second count of points anywhere: Portfolio never adds, converts or rounds
- * them. The header draws no points (Menu 3, decision 55: the header is the
- * logo, search, balance, wallet and the assistant), so Rewards is the place
+ * them. The header draws no points, so Rewards is the place
  * this number has to agree with.
  *
  * ## Deliberately not part of the total

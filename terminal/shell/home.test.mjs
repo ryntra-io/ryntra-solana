@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { TERMINAL_FLAG } from "./flag.ts";
 import { asTerminalHome, cityHome, homeAsk, shelfOfWindow, SPOT_HREF, SPOT_MINT, terminalDestination, terminalHomeRedirects, terminalHomeRewrites } from "./home.ts";
-import { CITY_PATH, HOME_PAGE, SHELF_IDS, SHELVES } from "./shelves.ts";
+import { BRIDGE_ON, CITY_PATH, HOME_PAGE, SHELF_IDS, SHELVES } from "./shelves.ts";
 
 /* The terminal as the home page: one switch turns `/` into the Market and every old address into its section, in one
    hop; the same switch closed leaves the city's home and its table exactly as they were. */
@@ -60,7 +60,7 @@ test("open: every old address leads to a section in one hop, never back to the c
   assert.equal(at("/app/launch/:path*"), "/launch");
   assert.equal(at("/app/bots/:path*"), "/agent");
   assert.equal(at("/app/ryn/:path*"), "/agent");
-  assert.equal(at("/app/bridge/:path*"), "/swap");
+  assert.equal(at("/app/bridge/:path*"), BRIDGE_ON ? "/bridge" : "/swap");
   assert.equal(at("/app/send/:path*"), "/portfolio");
   assert.equal(at("/app/:path*"), "/");
   assert.equal(at("/c/:mint([1-9A-HJ-NP-Za-km-z]{32,44})"), "/coin/:mint");
@@ -135,6 +135,10 @@ test("a link to the home page that asks for a window or a coin: its section, the
   assert.deepEqual(homeAsk("?open=earn&tab=mine", "open", BUILT), { path: "/earn", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk("?open=hall", "open", BUILT), { path: "/rewards", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk("?open=hall", "open", READY(["market"])), { path: CITY_PATH, drop: [] });
+  /* The link an early launch's creator hands their people opens their window in the city, whole. */
+  assert.deepEqual(homeAsk(`?early=${mint}`, "open", BUILT), { path: CITY_PATH, drop: [] });
+  assert.equal(homeAsk("?early=not-a-coin", "open", BUILT), null);
+  assert.equal(homeAsk(`?early=${mint}`, "closed", BUILT), null, "with the terminal closed the city is the home page itself");
   assert.deepEqual(homeAsk("?open=settings", "open", BUILT), { path: CITY_PATH, drop: [] });
   assert.deepEqual(homeAsk(`?coin=${mint}`, "open", BUILT), { path: `/coin/${mint}`, drop: ["coin"] });
   assert.equal(homeAsk("?coin=nope", "open", BUILT), null);

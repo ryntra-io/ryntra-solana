@@ -1,6 +1,5 @@
 /**
- * «У парі з акцією» — a coin launched on a DBC curve whose pair currency is a tokenized stock (Meteora
- * review 19.11 — `docs/research/meteora-full-2026-11-19/REPORT.md`, gap 1 and the hackathon's first idea).
+ * «У парі з акцією» — a coin launched on a DBC curve whose pair currency is a tokenized stock.
  *
  * The coin is bought with the stock and sold for it: the curve's threshold, its fees, the creator's share of every fee
  * and the move to the DEX are all in the stock's own units, never in SOL or in dollars — the dollars are only said beside
@@ -37,8 +36,8 @@
  * hook's accounts; and the permanent delegate can take every unit of the stock out of the curve's own vault. Each is a
  * code in `honesty.risks`, said before the signature; the words on a screen are not this module's.
  *
- * Pure and client-safe. Behind `RYNTRA_LAUNCH_STOCK_PAIR=open`; closed, nothing here is reached and the engine answers
- * as it did. The stocks themselves are the operator's (`RYNTRA_LAUNCH_QUOTE_ASSETS_REGISTRY`, O-03, O-04): no mint is
+ * Pure and client-safe. Open unless `RYNTRA_LAUNCH_STOCK_PAIR=closed`; closed, nothing here is reached
+ * and the engine answers as it did. The stocks themselves are the operator's (`RYNTRA_LAUNCH_QUOTE_ASSETS_REGISTRY`, O-03, O-04): no mint is
  * written here.
  */
 
@@ -54,8 +53,9 @@ import { STOCK_PAIR_FLAG, type StockPairRisk, type StockPairThresholdRefusal } f
 
 export { STOCK_PAIR_FLAG, STOCK_PAIR_RISKS, STOCK_PAIR_SIZING_REFUSALS, type StockPairRisk, type StockPairThresholdRefusal } from "./stock-pair-codes.ts";
 
+/** Open unless the deployment says `closed`: the variable is the emergency stop, not the key. */
 export function stockPairOpen(env: Readonly<Record<string, string | undefined>>): boolean {
-  return (env[STOCK_PAIR_FLAG] ?? "").trim() === "open";
+  return (env[STOCK_PAIR_FLAG] ?? "").trim().toLowerCase() !== "closed";
 }
 
 /** The preset's own name; on chain its config is a «Розширений» one — made for the launch, Ryntra's vault its claimer. */

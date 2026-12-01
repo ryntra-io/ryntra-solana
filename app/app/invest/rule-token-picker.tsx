@@ -23,7 +23,7 @@ type Found = Readonly<{ status: "idle" | "searching" | "ready" | "failed"; compa
 const IDLE: Found = { status: "idle", companies: [], tokens: [] };
 
 /**
- * «Для якого токена?» — the one way to a recurring-buy rule (SOL-C15, UX-701): what the wallet holds, the popular
+ * «Для якого токена?» — the one way to a recurring-buy rule: what the wallet holds, the popular
  * companies this browser drew, and a search over the rest — the confirmed companies and the venue's verified coins and
  * memes (the same two reads the plan builder searches; a pre-IPO instrument stays on its own page, where its notice is). A press opens the rule's own sheet on that token; no step leads
  * through Markets any more. Only what a rule can name is offered — a company the issuer still sells, a token never

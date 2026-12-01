@@ -1,5 +1,5 @@
 /**
- * The collateral routes' own decisions (B6), apart from their wiring so a test can hold them: the door lets the request
+ * The collateral routes' own decisions, apart from their wiring so a test can hold them: the door lets the request
  * in, the wallet a phone's bearer carries must be the action's wallet, and only then does the action answer. The routes
  * (`app/api/solana/futures/collateral/{review,submit}/route.ts`) give the real door and the real actions.
  */

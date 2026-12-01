@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { failureLine, signInFailureLine } from './signing-copy.ts'
 
-/* Every English line a sign-in or a wallet request may end with has its Ukrainian (ST-2: «Sign-in needs the network»
+/* Every English line a sign-in or a wallet request may end with has its Ukrainian («Sign-in needs the network»
    was said in English inside the Ukrainian interface). The lines are read from the two files that say them. */
 
 const SOURCES = ['../session/session-client.ts', './use-wallet.ts']

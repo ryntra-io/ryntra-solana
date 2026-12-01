@@ -242,7 +242,7 @@ test("the creator's word is kept until the pool: well-formed terms only, a year 
   assert.deepEqual(intentsOf(null, now), {});
 });
 
-test("the words: the same keys in both languages; no proof, no receipts, no promise of a profit (decision 91)", () => {
+test("the words: the same keys in both languages; no proof, no receipts, no promise of a profit", () => {
   assert.deepEqual(Object.keys(CONVICTION.en).sort(), Object.keys(CONVICTION.uk).sort());
   const all = (lang) =>
     Object.values(CONVICTION[lang])
@@ -309,6 +309,62 @@ test("the coin's read: a launch asks the door once; a coin that is no launch nev
   stub({ door: "NOT_OPEN" });
   await readCoin(shut);
   assert.equal(useConvictionReads.getState().coins[shut].door, "closed");
+});
+
+test("a coin the whole list of launches does not hold is not read as a launch, and is asked about once more", async () => {
+  const { httpConvictionEngine, setRecheckTimer } = await import("./store.ts");
+  const later = [];
+  setRecheckTimer((run, ms) => later.push({ run, ms }));
+  const off = "Off1111111111111111111111111111111111111111";
+  let calls = stub();
+  let listed = false;
+  setConvictionEnv({ engine: { ...httpConvictionEngine(async () => new Response("{}")), isLaunch: async () => listed, read: (mint) => (calls.push(["read", mint]), Promise.resolve({ ok: false, code: "LAUNCH_NOT_FOUND", message: "" })) } });
+  await readCoin(off);
+  assert.equal(useConvictionReads.getState().coins[off].status, "none");
+  assert.equal(useConvictionReads.getState().coins[off].door, "closed");
+  assert.equal(calls.filter(([what]) => what === "read").length, 0, "no «not found» asked of the engine");
+  assert.equal(later.length, 1, "one recheck, a while later");
+  assert.equal(later[0].ms, 45_000);
+  // A launch made a moment ago reaches the list: the recheck reads it.
+  listed = true;
+  later[0].run();
+  await tick();
+  await tick();
+  assert.equal(calls.filter(([what]) => what === "read").length, 1);
+  await readCoin(off, true);
+  assert.equal(later.length, 1, "never a second recheck");
+  const unknown = "Unk1111111111111111111111111111111111111111";
+  calls = stub();
+  await readCoin(unknown);
+  assert.equal(calls.filter(([what]) => what === "read").length, 1, "an engine with no list reads the launch");
+  setRecheckTimer(() => {});
+});
+
+test("the list says «no launch» only when it is whole; asked once for every coin within its keep", async () => {
+  const { forgetLaunches, httpConvictionEngine } = await import("./store.ts");
+  const other = "Other11111111111111111111111111111111111111";
+  const engineOf = (body, asked = []) =>
+    httpConvictionEngine(async (url) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+  forgetLaunches();
+  const asked = [];
+  const whole = engineOf({ markets: [{ token: MINT }], complete: true }, asked);
+  assert.equal(await whole.isLaunch(MINT), true);
+  assert.equal(await whole.isLaunch(other), false);
+  assert.equal(asked.length, 1, "one ask for every coin within the keep");
+  // Markets read behind the answer: a missing coin is not known — its launch is read as before.
+  forgetLaunches();
+  assert.equal(await engineOf({ markets: [{ token: MINT }], complete: false }).isLaunch(other), null);
+  // At the list's cap an older launch may be left out.
+  forgetLaunches();
+  const full = Array.from({ length: 500 }, (_, i) => ({ token: `T${String(i).padStart(42, "1")}` }));
+  assert.equal(await engineOf({ markets: full, complete: true }).isLaunch(other), null);
+  // No list at all.
+  forgetLaunches();
+  assert.equal(await httpConvictionEngine(async () => new Response("{}", { status: 503 })).isLaunch(other), null);
+  forgetLaunches();
 });
 
 test("the probe is a body the contract takes: `NOT_OPEN` can only come from a shut deployment", () => {

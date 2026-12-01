@@ -37,23 +37,22 @@ import { WatchPanel } from "./watch-panel";
  * The conversation is the proven wallet's: the gate asks for
  * the connection and the one signature before anything is read.
  *
- * AI-02: without a proven wallet the page is not a gate any more — a guest
+ * Without a proven wallet the page is not a gate any more — a guest
  * asks about the market and is answered (`/api/v1/assistant/guest`), with
  * the way to connect a wallet beside the composer. A wallet's conversations
  * carry their days and times, «Нова розмова» and the list of conversations
  * with their dates (kept 90 days).
  *
- * AI-06: the side panel and the page are one surface with its tabs —
+ * The side panel and the page are one surface with its tabs —
  * Розмова · Стежу · Доручення · Плани · Огляди · Кредити; «Що бачить Ryntra»
  * beside the field; «Знайомство», five questions, the first time a wallet
  * opens it.
  *
- * AI-20 (UX-704, UX-705): one home for each thing — the token watches in
+ * One home for each thing — the token watches in
  * «Стежу», the scheduled questions in «Доручення» (a tab of their own, not a
  * block under the watches), and the trade plans in «Боти»: «Плани» composes
  * one with Ryntra or opens the builder and leads to «Боти», with no second
- * list here. A guest's «Підключити гаманець» is the header's one button
- * (B14), never a fold that unrolls a sentence.
+ * list here. A guest's «Підключити гаманець» is the header's one button, never a fold that unrolls a sentence.
  */
 
 type Phase = { status: "opening" } | { status: "ready"; session: AgentSessionResponse["session"]; budget: AgentBudgetState; suggestions: readonly AgentSuggestion[] } | { status: "failed"; reason: string };
@@ -89,7 +88,7 @@ function Figures({ figures, word }: { figures: readonly AgentFigure[]; word: (w:
   );
 }
 
-/** AI-09: a time as the answer's own words say it — in UTC, so a card and a sentence name the same minute. */
+/** A time as the answer's own words say it — in UTC, so a card and a sentence name the same minute. */
 function utcTime(iso: string, locale: WorkspaceLocale): string {
   const at = Date.parse(iso);
   if (!Number.isFinite(at)) return "";
@@ -505,7 +504,7 @@ function TurnFormats({ turn, locale }: { turn: AgentTurn; locale: WorkspaceLocal
 }
 
 /**
- * AI-06c: a talk — a greeting, a thanks, «who are you», a general question —
+ * A talk — a greeting, a thanks, «who are you», a general question —
  * reads like a person's reply: the sentences as paragraphs with no section
  * titles and no «composed from the reads», and the questions it offers as
  * buttons that ask them (on the newest reply only). A turn with a read in it
@@ -626,7 +625,7 @@ function RynTurn({ turn, locale, word, time }: { turn: AgentTurn; locale: Worksp
   );
 }
 
-/* ── The conversation's chrome: day dividers, times, the composer (AI-02) ── */
+/* ── The conversation's chrome: day dividers, times, the composer ── */
 
 const localeTag = (locale: WorkspaceLocale) => (locale === "uk" ? "uk-UA" : "en-US");
 
@@ -682,7 +681,7 @@ function Conversation({ turns, locale, word, sending, endRef, onAsk }: { turns: 
           {word("sending")}
         </p>
       ) : null}
-      {/* AI-06c: the newest reply is scrolled to above the sticky field, not under it. */}
+      {/* The newest reply is scrolled to above the sticky field, not under it. */}
       <div ref={endRef} className={styles.conversationEnd} />
     </div>
   );
@@ -694,9 +693,9 @@ function Composer({ text, setText, sending, onSend, word, locale, placeholder, f
   const noteId = useId();
   /* The language the person speaks — their choice, not the page's: an English page may be spoken to in Ukrainian. */
   const [speech, toggleSpeech] = useVoiceLanguage(locale);
-  /* AI-06c: the microphone writes into this field; the person reads and corrects it, and asks with the button. */
+  /* The microphone writes into this field; the person reads and corrects it, and asks with the button. */
   const voice = useDictation(speech, text, setText, sending);
-  /* AI-08: where the browser cannot recognise speech, or its recognition failed, a proven wallet records and Ryntra's server hears it at the price shown. */
+  /* Where the browser cannot recognise speech, or its recognition failed, a proven wallet records and Ryntra's server hears it at the price shown. */
   const credits = useCredits(owner);
   const record = useRecording(
     speech,
@@ -827,7 +826,7 @@ function Composer({ text, setText, sending, onSend, word, locale, placeholder, f
               {voice.listening ? <Stop size={16} weight="fill" aria-hidden="true" /> : <Microphone size={18} weight="bold" aria-hidden="true" />}
             </button>
           ) : null}
-          {/* AI-08: the recording leaves the browser only by this press, its price on it. */}
+          {/* The recording leaves the browser only by this press, its price on it. */}
           {waiting && record.price !== null ? (
             <button type="button" className="rw-btn rw-btn--primary" onClick={record.hear} disabled={sending}>
               <Waveform size={16} weight="bold" aria-hidden="true" />
@@ -890,7 +889,7 @@ function Suggestions({ items, word, sending, onSend }: { items: readonly string[
 }
 
 /**
- * AI-06b: a new conversation on the full page — one question in large type, one line, and the questions to start
+ * A new conversation on the full page — one question in large type, one line, and the questions to start
  * with as a short list a press asks. The side panel keeps its row of chips.
  */
 function EmptyState({ items, word, sending, onSend, guest }: { items: readonly string[]; word: (w: RynWord) => string; sending: boolean; onSend: (value: string) => void; guest: boolean }) {
@@ -930,7 +929,7 @@ function contextLabel(context: AgentContext | null, word: (w: RynWord) => string
     case "note":
       return word("contextNote");
     default:
-      /* AI-19: the conversation «Доручення» write into is named, never by its internal page id. */
+      /* The conversation «Доручення» write into is named, never by its internal page id. */
       return context.page === "tasks" ? word("contextTasks") : `${word("contextPage")} ${context.page}`;
   }
 }
@@ -956,7 +955,7 @@ function seesWhat(context: AgentContext, word: (w: RynWord) => string): string |
 }
 
 /**
- * AI-06: «Що бачить Ryntra» beside the field — the page's subject, the wallet it reads (read only) or none, the
+ * «Що бачить Ryntra» beside the field — the page's subject, the wallet it reads (read only) or none, the
  * market's sources, the person's own answers to «Знайомство» with «Змінити», and what it never sees or does. A fold:
  * its summary is the subject as before; the rest opens on a press.
  */
@@ -998,7 +997,7 @@ function Sees({ context, word, wallet, you, onChange, onKnows = null }: { contex
   );
 }
 
-/* ── The guest: a market question without a wallet (AI-02) ─────────── */
+/* ── The guest: a market question without a wallet ─────────── */
 
 function GuestSurface({ locale, context, initialQuestion, word, address, autoAsk, compact, asked, wants }: { locale: WorkspaceLocale; context: AgentContext | null; initialQuestion: string | null; word: (w: RynWord) => string; address: string | null; autoAsk: boolean; compact: boolean; asked: RefObject<boolean>; wants: AssistantTab | null }) {
   const proof = useWalletProof();
@@ -1042,7 +1041,7 @@ function GuestSurface({ locale, context, initialQuestion, word, address, autoAsk
     [sending, locale, guestContext, word],
   );
 
-  /* AI-06a: a press that asked a question — «Пояснити рух» — asks it once, also across a wallet proven meanwhile (`asked` is the surface's); a guest's question costs nobody's credits. */
+  /* A press that asked a question — «Пояснити рух» — asks it once, also across a wallet proven meanwhile (`asked` is the surface's); a guest's question costs nobody's credits. */
   useEffect(() => {
     if (autoAsk && initialQuestion && !asked.current) {
       asked.current = true;
@@ -1098,7 +1097,7 @@ function GuestSurface({ locale, context, initialQuestion, word, address, autoAsk
   const suggestions = [word("guestAsk1"), word("guestAsk2"), word("guestAsk3"), word("guestAsk4")];
   const footLine = day === null ? word("guestNote") : day.model === "absent" ? word("budgetAbsent") : day.day.used >= day.day.allowance ? word("guestSpent") : `${day.day.used} / ${day.day.allowance} ${word("guestBudgetLine")}`;
   if (!compact) {
-    /* AI-06b: the full page — the wallet is offered by the balance at the top, the conversation is the page. */
+    /* The full page — the wallet is offered by the balance at the top, the conversation is the page. */
     return (
       <div className={styles.surface} data-page="">
         {tabBar}
@@ -1124,7 +1123,7 @@ function GuestSurface({ locale, context, initialQuestion, word, address, autoAsk
       </div>
     );
   }
-  /* AI-06: a guest who pressed «Стежити» or «План» reads, where they pressed, what the wallet is for. */
+  /* A guest who pressed «Стежити» or «План» reads, where they pressed, what the wallet is for. */
   const symbol = context?.kind === "asset" ? (context.symbol ?? `${context.mint.slice(0, 4)}…`) : null;
   const lead = wants === "watch" && symbol ? word("guestWatchLead").replace("{symbol}", symbol) : wants === "plans" ? word("guestPlanLead") : word("guestLead");
   return (
@@ -1136,7 +1135,7 @@ function GuestSurface({ locale, context, initialQuestion, word, address, autoAsk
             {proof.state.status === "signing" ? word("confirming") : word("confirmWallet")}
           </button>
         ) : (
-          /* B14 (UX-705): the header's own wallet panel — the choice, «Встановити Phantom», «Відкрити в Phantom» on a phone.
+          /* The header's own wallet panel — the choice, «Встановити Phantom», «Відкрити в Phantom» on a phone.
              Orange only where the wallet is what the press came for; otherwise «Спитати» is the panel's one orange action. */
           <ConnectWalletButton variant={wants === "watch" || wants === "plans" ? "primary" : "secondary"} />
         )}
@@ -1212,7 +1211,7 @@ function History({ word, locale, current, onOpen, refreshKey, page = false }: { 
 }
 
 /**
- * AI-06: «Знайомство» — the wallet's five answers, read once the wallet is proven and its conversation open. `shown`: the card stands in the
+ * «Знайомство» — the wallet's five answers, read once the wallet is proven and its conversation open. `shown`: the card stands in the
  * conversation while nothing was answered or skipped, while «Змінити» edits it, and after «Готово» until the person
  * moves on.
  */
@@ -1258,13 +1257,13 @@ export function RynSurface({
   context: AgentContext | null;
   initialQuestion: string | null;
   briefDay?: string | null;
-  /** AI-05: a watch's note lands with «Стежу» open and that watch in view (`?watch=<id>`; `all` — the tab alone). */
+  /** A watch's note lands with «Стежу» open and that watch in view (`?watch=<id>`; `all` — the tab alone). */
   watchId?: string | null;
-  /** AI-19: a task's note lands on the task's own conversation (`?task=<id>`). */
+  /** A task's note lands on the task's own conversation (`?task=<id>`). */
   taskId?: string | null;
-  /** AI-06: the tab a press opened the panel on — «Стежу» from «Стежити», «Плани» from «План». */
+  /** The tab a press opened the panel on — «Стежу» from «Стежити», «Плани» from «План». */
   initialTab?: AssistantTab | null;
-  /** AI-06a: the side panel — the same tabs in a column, the conversation's chips in place of the page's start. */
+  /** The side panel — the same tabs in a column, the conversation's chips in place of the page's start. */
   compact?: boolean;
   /** Whether `initialQuestion` is asked as the conversation opens (a press that asked it) or only waits in the field. */
   autoAsk?: boolean;
@@ -1286,7 +1285,7 @@ export function RynSurface({
   const endRef = useRef<HTMLDivElement | null>(null);
 
   /*
-   * AI-06b: «Нова розмова» and a conversation from the list switch inside the open page — the tabs, the brief and the
+   * «Нова розмова» and a conversation from the list switch inside the open page — the tabs, the brief and the
    * credits stay; only the first opening (or a retry) shows «Відкриваємо…» in place of the page.
    */
   const [switching, setSwitching] = useState(false);
@@ -1305,7 +1304,7 @@ export function RynSurface({
       try {
         const response = await fetch("/api/v1/agent/session", { method: "POST", headers: HEADERS, credentials: "same-origin", body: JSON.stringify({ context: JSON.parse(contextKey) as AgentContext | null, locale, ...options }) });
         if (!response.ok) {
-          /* AI-06a: a person reads the product's words, never «HTTP 500» or a server's English sentence. */
+          /* A person reads the product's words, never «HTTP 500» or a server's English sentence. */
           await readError(response);
           failed();
           return;
@@ -1327,7 +1326,7 @@ export function RynSurface({
     if (proven) void open();
   }, [proven, open]);
 
-  /* AI-18: what Ryntra knows about the person — read once the conversation is open; after each message, whether it left a note. */
+  /* What Ryntra knows about the person — read once the conversation is open; after each message, whether it left a note. */
   const memory = useMemory(proven && phase.status === "ready");
   const [knows, setKnows] = useState(false);
   const [remembered, setRemembered] = useState<NonNullable<typeof memory.read>["notes"]>([]);
@@ -1355,7 +1354,7 @@ export function RynSurface({
         setPhase((current) => (current.status === "ready" ? { ...current, budget: body.budget } : current));
         setText("");
         setHistoryKey((key) => key + 1);
-        /* AI-18: a note this message left is said under the conversation, with «Забути» — nothing is kept unseen. */
+        /* A note this message left is said under the conversation, with «Забути» — nothing is kept unseen. */
         const before = new Set((known ?? []).map((note) => note.id));
         void refreshMemory("notes").then((next) => {
           if (next) setRemembered(next.notes.filter((note) => !before.has(note.id)));
@@ -1369,40 +1368,40 @@ export function RynSurface({
     [phase, sending, switching, locale, word, known, refreshMemory],
   );
 
-  /* AI-04: the credits panel read fresher figures — the line under the composer shows them too. */
+  /* The credits panel read fresher figures — the line under the composer shows them too. */
   const onCredits = useCallback((credits: NonNullable<AgentBudgetState["credits"]>) => {
     setPhase((current) => (current.status === "ready" ? { ...current, budget: { ...current.budget, credits } } : current));
   }, []);
 
-  /* AI-06: the answers are read once the conversation is open — after it, not beside it: one read at a time. */
+  /* The answers are read once the conversation is open — after it, not beside it: one read at a time. */
   /* A press that asked a question or opened a tab is answered first: the five questions wait for another opening. */
   const profile = useProfile(proven && phase.status === "ready", initialQuestion !== null || (initialTab !== null && initialTab !== "chat"));
-  /* AI-18: Ryntra asks once — after «Знайомство», on a conversation not yet begun — the person to say who they are in their own words. */
+  /* Ryntra asks once — after «Знайомство», on a conversation not yet begun — the person to say who they are in their own words. */
   useEffect(() => {
     if (address && memory.read && memory.read.about === null && profile.read?.profile && !profile.visible && turns.length === 0 && initialQuestion === null && taskId === null && !aboutAsked(address)) setAskAbout(true);
   }, [address, memory.read, profile.read, profile.visible, turns.length, initialQuestion, taskId]);
 
-  /* AI-06b: the figures the session read are the ones the balance at the top and the header's badge show. */
+  /* The figures the session read are the ones the balance at the top and the header's badge show. */
   const shownCredits = phase.status === "ready" ? (phase.budget.credits ?? null) : undefined;
   useEffect(() => {
     if (proven && address && shownCredits !== undefined) publishCredits(address, shownCredits);
   }, [proven, address, shownCredits]);
-  /* AI-08: a recording heard spends credits too — the line under the field and the next question's price read the figures after it. */
+  /* A recording heard spends credits too — the line under the field and the next question's price read the figures after it. */
   const voiceSpent = useCallback((credits: AssistantCredits) => {
     setPhase((current) => (current.status === "ready" && current.budget.credits ? { ...current, budget: { ...current.budget, credits } } : current));
   }, []);
 
-  /* AI-06b: one tab at a time — the conversation first; a brief's note, a watch's note or a press opens its own. */
+  /* One tab at a time — the conversation first; a brief's note, a watch's note or a press opens its own. */
   const [tab, setTab] = useState<AssistantTab>(initialTab && TABS.includes(initialTab) ? initialTab : watchId ? "watch" : briefDay ? "brief" : "chat");
   const [briefStatus, setBriefStatus] = useState<string | null>(null);
   const [watchStatus, setWatchStatus] = useState<string | null>(null);
-  /* AI-06: the panel reads a tab when it is first shown — an opening for one question reads no brief, watches or plans. */
+  /* The panel reads a tab when it is first shown — an opening for one question reads no brief, watches or plans. */
   const [seen, setSeen] = useState<ReadonlySet<AssistantTab>>(() => new Set([tab]));
   useEffect(() => setSeen((before) => (before.has(tab) ? before : new Set([...before, tab]))), [tab]);
   const drawn = (id: AssistantTab) => !compact || seen.has(id);
 
   /*
-   * AI-19: a task's note opens the task's conversation — every run's answer — once the page is open. AI-20: a task
+   * A task's note opens the task's conversation — every run's answer — once the page is open. A task
    * paused for credits or a price (its note: «Продовжити» shows the new price) opens «Доручення», where «Продовжити» is;
    * one the person paused themselves keeps opening its answers.
    */
@@ -1422,7 +1421,7 @@ export function RynSurface({
       })
       .catch(() => undefined);
   }, [taskId, phase, open]);
-  /* AI-05: «Чому?» on a watch puts its question in the conversation — asked on a press, at the price under the field; AI-06: so does «Попросити Ryntra скласти» on «Плани». */
+  /* «Чому?» on a watch puts its question in the conversation — asked on a press, at the price under the field; so does «Попросити Ryntra скласти» on «Плани». */
   const intoChat = useCallback((question: string) => {
     setTab("chat");
     setText(question);
@@ -1452,7 +1451,7 @@ export function RynSurface({
     if (phase.status === "ready" && initialQuestion && !placed.current) {
       placed.current = true;
       /*
-       * AI-06a: asked by itself only while the day's free credits pay for it; a question the balance would pay waits
+       * Asked by itself only while the day's free credits pay for it; a question the balance would pay waits
        * in the field under the line that says so — nothing of the balance without a press after the price was shown.
        * A question the guest's surface already asked (a wallet proven meanwhile) waits in the field: one press asks it
        * again, at the price shown — the guest's answer is not kept.
@@ -1468,7 +1467,7 @@ export function RynSurface({
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [turns.length, sending]);
 
-  /* AI-06: a panel opened on «Стежу» or «Плани» brings the focus to that tab once it is drawn, not to the panel's close. */
+  /* A panel opened on «Стежу» or «Плани» brings the focus to that tab once it is drawn, not to the panel's close. */
   const focusedTab = useRef(false);
   useEffect(() => {
     if (!compact || focusedTab.current || phase.status !== "ready" || !initialTab || initialTab === "chat") return;
@@ -1545,7 +1544,7 @@ export function RynSurface({
     />
   ) : null;
   const sees = <Sees context={context} word={word} wallet={address} you={you} onChange={profile.read ? () => profile.setShown("edit") : null} onKnows={memory.read ? () => setKnows(true) : null} />;
-  /* AI-18: «Що Ryntra знає про тебе» in the conversation's place; «Розкажи про себе» once, after «Знайомство» is answered. */
+  /* «Що Ryntra знає про тебе» in the conversation's place; «Розкажи про себе» once, after «Знайомство» is answered. */
   const knowsCard = knows && memory.read ? <MemoryCard word={word} locale={lang} memory={memory} you={you} onChangeProfile={profile.read ? () => { setKnows(false); profile.setShown("edit"); } : null} onClose={() => setKnows(false)} /> : null;
   const aboutCard = !knows && !meet && askAbout && address && memory.read && memory.read.about === null ? <AboutPrompt word={word} memory={memory} owner={address} onDone={() => setAskAbout(false)} /> : null;
   const chatTools = (
@@ -1614,23 +1613,23 @@ export function RynSurface({
           {sees}
           <Composer text={text} setText={setText} sending={sending || switching} onSend={(value) => void send(value, true)} word={word} locale={locale} owner={proven ? address : null} onCredits={voiceSpent} placeholder={compact ? word("panelPlaceholder") : word("pagePlaceholder")} page={!compact} focus={compact && shown === "chat" && !meet && !(autoAsk && initialQuestion)} />
           {error ? <p className={styles.error}>{error}</p> : null}
-          {/* AI-04: the next question's price, before it is asked. */}
+          {/* The next question's price, before it is asked. */}
           <p className={styles.budget}>{priceLine(budget, word, locale)}</p>
         </div>
       </div>
-      {/* AI-05: «Стежу» — the wallet's token watches; a watch's note opens this tab; AI-06: «Стежити» on a token opens it with that token chosen. */}
+      {/* «Стежу» — the wallet's token watches; a watch's note opens this tab; «Стежити» on a token opens it with that token chosen. */}
       <div className={styles.tabPanel} role="tabpanel" id={`ryn-panel-watch${compact ? "-panel" : ""}`} aria-labelledby={`ryn-tab-watch${compact ? "-panel" : ""}`} hidden={shown !== "watch"} tabIndex={0}>
         {drawn("watch") ? <WatchPanel locale={locale} word={word} focusId={watchId} onExplain={intoChat} onStatus={setWatchStatus} initialToken={asset ? { mint: asset.mint, symbol: asset.symbol ?? `${asset.mint.slice(0, 4)}…${asset.mint.slice(-4)}` } : null} /> : null}
       </div>
-      {/* AI-19: «Доручення» — questions Ryntra asks itself on a schedule, and push on this computer; AI-20: a tab of its own. */}
+      {/* «Доручення» — questions Ryntra asks itself on a schedule, and push on this computer; a tab of its own. */}
       <div className={styles.tabPanel} role="tabpanel" id={`ryn-panel-tasks${compact ? "-panel" : ""}`} aria-labelledby={`ryn-tab-tasks${compact ? "-panel" : ""}`} hidden={shown !== "tasks"} tabIndex={0}>
         {drawn("tasks") ? <TasksPanel locale={locale} word={word} active={shown === "tasks"} /> : null}
       </div>
-      {/* AI-06: «Плани» — compose one with Ryntra or open the builder; AI-20: the plans themselves live in «Боти». */}
+      {/* «Плани» — compose one with Ryntra or open the builder; the plans themselves live in «Боти». */}
       <div className={styles.tabPanel} role="tabpanel" id={`ryn-panel-plans${compact ? "-panel" : ""}`} aria-labelledby={`ryn-tab-plans${compact ? "-panel" : ""}`} hidden={shown !== "plans"} tabIndex={0}>
         <PlansTab locale={locale} word={word} mint={asset?.mint ?? null} symbol={asset?.symbol ?? null} onAsk={intoChat} active={shown === "plans"} />
       </div>
-      {/* AI-10: «Огляди» — the proven wallet's morning brief; a note's link opens this tab. Kept drawn, so it reads once. */}
+      {/* «Огляди» — the proven wallet's morning brief; a note's link opens this tab. Kept drawn, so it reads once. */}
       <div className={styles.tabPanel} role="tabpanel" id={`ryn-panel-brief${compact ? "-panel" : ""}`} aria-labelledby={`ryn-tab-brief${compact ? "-panel" : ""}`} hidden={shown !== "brief"} tabIndex={0}>
         {drawn("brief") ? <BriefPanel locale={locale} word={word} day={briefDay} onStatus={setBriefStatus} /> : null}
       </div>

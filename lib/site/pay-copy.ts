@@ -66,7 +66,7 @@ export type PayCopy = Readonly<{
   payAgainHint: string;
   feeNote: string;
   createsAccountNote: string;
-  /* The Review before the wallet (SOL-C14): what is paid, to whom, every cost, what happens after. */
+  /* The Review before the wallet: what is paid, to whom, every cost, what happens after. */
   reviewTitle: string;
   reviewGet: string;
   reviewGetLessFee: string;

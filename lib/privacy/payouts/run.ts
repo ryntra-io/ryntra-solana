@@ -11,8 +11,10 @@
  * is signed.
  */
 
-import { passGate, submit, sync, type Book, type Ctx, type Landed, type PrivateSigner } from '../flows.ts';
-import type { Batch, Payment } from './plan.ts';
+import { PrivateError, TOKEN_2022_PROGRAM_ID, passGate, readMintInfo, sdkCodes, submit, sync, type Book, type Ctx, type Landed, type PrivateSigner } from '../flows.ts';
+import { takeRelayRefusal } from '../relay-refusal.ts';
+import { MAX_PACK_BATCHES, type Batch, type Payment } from './plan.ts';
+import { MAX_PAYMENTS } from './shapes.ts';
 
 /** The ring's code for «merges are sealed this way» (`MergeEncryptionScheme.PoseidonCtrV1`). */
 const MERGE_SCHEME = 1;
@@ -72,10 +74,204 @@ export function watched(wallet: PrivateSigner, on: (stage: Stage) => void): Priv
       on('landing');
       return signed;
     },
+    ...(wallet.signWires
+      ? {
+          async signWires(wires) {
+            on('signing');
+            const signed = await wallet.signWires!(wires);
+            on('landing');
+            return signed;
+          },
+        }
+      : {}),
   };
 }
 
 export type StepCtx = Readonly<{ ctx: Ctx; book: Book; wallet: PrivateSigner; mint: string; on: (stage: Stage) => void }>;
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function range(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let i = from; i < to; i += 1) out.push(i);
+  return out;
+}
+
+/** SDK codes signaling that earlier transfers in the current wave reserved the available parts until change lands. */
+const NEEDS_CHANGE_CODES: ReadonlySet<string> = new Set([
+  'WALLET_INSUFFICIENT_BALANCE',
+  'WALLET_NOTE_RESERVED',
+  'WALLET_TOO_MANY_INPUTS',
+  'WALLET_INPUT_UTXO_UNAVAILABLE',
+  'WALLET_NO_INPUTS',
+]);
+
+/**
+ * Splits any batch carrying more than `maxOutputs` (15 by default; 14 recipients when a fee output is present) into
+ * ordered batches of at most `maxOutputs` outputs each, so `buildMultiTransferTransaction` is never given > 15 outputs.
+ */
+export function splitBatch(batch: Batch, maxOutputs: number = MAX_PAYMENTS): Batch[] {
+  const limit = Math.max(1, Math.min(maxOutputs, MAX_PAYMENTS));
+  const extra = batch.fee > 0n ? 1 : 0;
+  if (batch.payments.length + extra <= limit) return [batch];
+  const size = Math.max(1, limit - extra);
+  const chunks: Payment[][] = [];
+  for (let i = 0; i < batch.payments.length; i += size) chunks.push(batch.payments.slice(i, i + size));
+  if (batch.fee === 0n) return chunks.map((payments) => ({ coin: batch.coin, payments, fee: 0n }));
+  const total = batch.payments.reduce((a, p) => a + p.units, 0n);
+  let left = batch.fee;
+  return chunks.map((payments, idx) => {
+    const isLast = idx === chunks.length - 1;
+    const sum = payments.reduce((a, p) => a + p.units, 0n);
+    const fee = isLast || total === 0n ? left : (batch.fee * sum) / total;
+    left -= fee;
+    return { coin: batch.coin, payments, fee };
+  });
+}
+
+function buildTransferTx(step: StepCtx, batch: Batch, feeTo: string | null): Promise<unknown> {
+  const { sdk, client } = step.ctx;
+  const base = { client, wallet: step.book.wallet, keys: step.book.keys, feePayer: step.wallet.address, asset: step.mint };
+  const payments = batch.payments.map((p) => ({ recipient: p.to, amount: p.units }));
+  if (batch.fee > 0n && feeTo) payments.push({ recipient: feeTo, amount: batch.fee });
+  if (payments.length === 1) return sdk.buildTransferTransaction({ ...base, recipient: payments[0].recipient, amount: payments[0].amount });
+  return sdk.buildMultiTransferTransaction({ ...base, payments });
+}
+
+export type PackLanded = Readonly<{ index: number; batch: Batch; done: Landed }>;
+
+export type PackOptions = Readonly<{
+  /** Max batches packed into a single Wallet Standard multi-tx prompt (clamped to `MAX_PACK_BATCHES`). */
+  maxWave?: number;
+  /** Called immediately after each transaction confirms on chain, so the ledger persists incrementally. */
+  onBatchLanded?: (index: number, done: Landed, batch: Batch) => void | Promise<void>;
+}>;
+
+export type PackOutcome = Readonly<{
+  /** Normalized batches (each <= 15 outputs) in list order. */
+  batches: readonly Batch[];
+  /** Batches confirmed on chain. */
+  landed: readonly PackLanded[];
+  /** Batch index broadcast to the network whose confirmation was lost — never auto-retried. */
+  unknown: number | null;
+  /** Batch indices that surely did not land (unsent, refused, byte-changed, or preflight-rejected). */
+  failed: readonly number[];
+  /** Stopping error, or null when every batch landed. */
+  error: unknown;
+  /** True when the stopping error occurred strictly before the failed batch was broadcast. */
+  sure: boolean;
+}>;
+
+/**
+ * Runs one or more private-transfer batches (automatically splitting any batch > 15 outputs into <= 15 outputs).
+ * Disjoint-part batches are built together and signed under ONE Wallet Standard `solana:signTransaction` approval
+ * (`wallet.signWires`), verified byte-for-byte before anything is sent, then submitted one-by-one in order with honest
+ * partial-landing handling. If a later batch needs change from an earlier batch in the wave, the current wave lands
+ * and syncs first, then the next wave continues seamlessly.
+ */
+export async function transferPack(step: StepCtx, batches: readonly Batch[], feeTo: string | null, opts?: PackOptions): Promise<PackOutcome> {
+  const list = batches.flatMap((b) => splitBatch(b, MAX_PAYMENTS));
+  if (list.length === 0) return { batches: [], landed: [], unknown: null, failed: [], error: null, sure: true };
+
+  // Rules before money: check EVERY recipient across ALL batches before building any proof or opening the wallet.
+  try {
+    for (const batch of list) {
+      for (const p of batch.payments) await passGate(step.ctx, { kind: 'send', owner: step.wallet.address, to: p.to });
+    }
+  } catch (error) {
+    return { batches: list, landed: [], unknown: null, failed: range(0, list.length), error, sure: true };
+  }
+
+  const { sdk, client } = step.ctx;
+  const signer = watched(step.wallet, step.on);
+  const waveCap = signer.signWires ? Math.max(1, Math.min(opts?.maxWave ?? MAX_PACK_BATCHES, MAX_PACK_BATCHES)) : 1;
+  const landedAll: PackLanded[] = [];
+  let cursor = 0;
+
+  while (cursor < list.length) {
+    step.on('proving');
+    const wave: { index: number; batch: Batch; message: Uint8Array; wire: Uint8Array }[] = [];
+    for (let k = 0; k < waveCap && cursor + k < list.length; k += 1) {
+      const idx = cursor + k;
+      try {
+        const tx = (await buildTransferTx(step, list[idx], feeTo)) as { messageBytes: Uint8Array };
+        const message = new Uint8Array(tx.messageBytes);
+        const wire = new Uint8Array(sdk.getTransactionEncoder().encode(tx));
+        wave.push({ index: idx, batch: list[idx], message, wire });
+      } catch (error) {
+        // Earlier batches in this wave reserved the available parts; send & sync this wave first, then continue with `idx`.
+        if (wave.length > 0 && sdkCodes(error).some((c) => NEEDS_CHANGE_CODES.has(c))) break;
+        return { batches: list, landed: landedAll, unknown: null, failed: range(cursor, list.length), error, sure: true };
+      }
+    }
+
+    // One wallet approval for the entire wave.
+    let signedWires: readonly Uint8Array[];
+    try {
+      if (wave.length === 1) {
+        signedWires = [await signer.signWire(wave[0].wire)];
+      } else {
+        const out = await signer.signWires!(wave.map((w) => w.wire));
+        if (out.length !== wave.length) throw new Error('wallet returned fewer signed transactions than given');
+        signedWires = out;
+      }
+    } catch (error) {
+      const refused = new PrivateError('WALLET_REFUSED', error instanceof Error ? error.message : String(error));
+      return { batches: list, landed: landedAll, unknown: null, failed: range(cursor, list.length), error: refused, sure: true };
+    }
+
+    // Byte-for-byte check over EVERY transaction in the wave before ANY transaction is broadcast.
+    const decoded: unknown[] = [];
+    for (let k = 0; k < wave.length; k += 1) {
+      const tx = sdk.getTransactionDecoder().decode(signedWires[k]) as { messageBytes: Uint8Array };
+      if (!sameBytes(new Uint8Array(tx.messageBytes), wave[k].message)) {
+        return { batches: list, landed: landedAll, unknown: null, failed: range(cursor, list.length), error: new PrivateError('WALLET_CHANGED_MESSAGE'), sure: true };
+      }
+      decoded.push(tx);
+    }
+
+    // Send one-by-one in order, each at most once; stop on the first refusal or lost confirmation.
+    let lastSlot: bigint | undefined;
+    for (let k = 0; k < wave.length; k += 1) {
+      const item = wave[k];
+      const signature = sdk.getSignatureFromTransaction(decoded[k]) as string;
+      try {
+        await client.solanaRpc.sendTransaction(toBase64(signedWires[k]), { encoding: 'base64', preflightCommitment: 'confirmed' }).send();
+      } catch (error) {
+        const held = takeRelayRefusal();
+        const sendError = held && held !== 'LINK_READ_ONLY' ? new PrivateError(held) : new PrivateError('SEND_FAILED', error instanceof Error ? error.message : String(error));
+        if (lastSlot !== undefined) await sync(step.ctx, step.book, lastSlot).catch(() => undefined);
+        return { batches: list, landed: landedAll, unknown: null, failed: range(item.index, list.length), error: sendError, sure: true };
+      }
+      let slot: bigint;
+      try {
+        slot = (await client.confirmTransaction(signature)) as bigint;
+      } catch (error) {
+        takeRelayRefusal();
+        if (lastSlot !== undefined) await sync(step.ctx, step.book, lastSlot).catch(() => undefined);
+        return { batches: list, landed: landedAll, unknown: item.index, failed: range(item.index + 1, list.length), error, sure: false };
+      }
+      lastSlot = slot;
+      const done: Landed = { signature, slot };
+      landedAll.push({ index: item.index, batch: item.batch, done });
+      await opts?.onBatchLanded?.(item.index, done, item.batch);
+    }
+
+    // Sync after the wave so the next wave sees any change parts created here.
+    await sync(step.ctx, step.book, lastSlot).catch(() => undefined);
+    cursor += wave.length;
+  }
+
+  return { batches: list, landed: landedAll, unknown: null, failed: [], error: null, sure: true };
+}
 
 async function landed(step: StepCtx, build: () => Promise<unknown>): Promise<Landed> {
   step.on('proving');
@@ -97,21 +293,31 @@ export function merge(step: StepCtx): Promise<Landed> {
 /** One private transfer: its payments, then Ryntra's fee as the same transfer's extra output. Every recipient passes the rules before money first. */
 export async function transfer(step: StepCtx, batch: Batch, feeTo: string | null): Promise<Landed> {
   for (const p of batch.payments) await passGate(step.ctx, { kind: 'send', owner: step.wallet.address, to: p.to });
-  const { sdk, client } = step.ctx;
-  const base = { client, wallet: step.book.wallet, keys: step.book.keys, feePayer: step.wallet.address, asset: step.mint };
-  const payments = batch.payments.map((p) => ({ recipient: p.to, amount: p.units }));
-  if (batch.fee > 0n && feeTo) payments.push({ recipient: feeTo, amount: batch.fee });
-  if (payments.length === 1) return landed(step, () => sdk.buildTransferTransaction({ ...base, recipient: payments[0].recipient, amount: payments[0].amount }));
-  return landed(step, () => sdk.buildMultiTransferTransaction({ ...base, payments }));
+  return landed(step, () => buildTransferTx(step, batch, feeTo));
 }
 
 /** An open payment: straight from the private balance to the person's wallet — who gets it and how much are seen. */
 export async function payOpen(step: StepCtx, payment: Payment): Promise<Landed> {
   // Out of the private balance to someone else's wallet: the rules before money are asked first, as for «Return».
   const gate = await passGate(step.ctx, { kind: 'return', owner: step.wallet.address, to: payment.to });
+  const sol = step.mint === String(step.ctx.sdk.SOL_MINT);
+  let splTokenProgram: string | undefined;
+  if (!sol) {
+    const info = await readMintInfo(step.ctx, step.mint).catch(() => null);
+    if (info?.program === TOKEN_2022_PROGRAM_ID) splTokenProgram = TOKEN_2022_PROGRAM_ID;
+  }
   const done = await landed(step, () =>
-    step.ctx.sdk.buildWithdrawalTransaction({ client: step.ctx.client, wallet: step.book.wallet, keys: step.book.keys, feePayer: step.wallet.address, recipient: payment.to, amount: payment.units, asset: step.mint }),
+    step.ctx.sdk.buildWithdrawalTransaction({
+      client: step.ctx.client,
+      wallet: step.book.wallet,
+      keys: step.book.keys,
+      feePayer: step.wallet.address,
+      recipient: payment.to,
+      amount: payment.units,
+      asset: step.mint,
+      ...(splTokenProgram ? { splTokenProgram } : {}),
+    }),
   );
-  if (step.mint === String(step.ctx.sdk.SOL_MINT)) gate.landed('out', payment.units);
+  if (sol) gate.landed('out', payment.units);
   return done;
 }

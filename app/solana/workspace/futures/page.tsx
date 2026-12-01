@@ -16,10 +16,10 @@ export async function generateMetadata() {
 
 /**
  * Perps — Phoenix's perpetuals, a row of Торгівля inside Ryntra on Solana, at `/app/perps`
- * (PERP-1; `/app/futures` leads here for good, `lib/product/customer-routing.ts`). A view
- * first for orders; «Застава» moves USDC between the wallet and Phoenix, each move signed by the wallet (B6). `?market=SOL`
+ * (`/app/futures` leads here for good, `lib/product/customer-routing.ts`). A view
+ * first for orders; «Застава» moves USDC between the wallet and Phoenix, each move signed by the wallet. `?market=SOL`
  * opens a market directly; anything else in the address opens SOL. Orders' honest state is read here on the server from
- * the authority matrix (EXE-1) and said as a word in the market's head.
+ * the authority matrix and said as a word in the market's head.
  */
 export default async function FuturesPage({ searchParams }: { searchParams: Promise<{ market?: string }> }) {
   const params = await searchParams;

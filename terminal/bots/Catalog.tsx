@@ -20,7 +20,7 @@ type W = (typeof BOTS)['en'];
 const ORDER: readonly BotId[] = BOT_IDS;
 
 /** The market each bot suits, in one tag — as the catalogues at Pionex, OKX and Bybit tag theirs. */
-const FIT: Readonly<Record<BotId, 'fitSideways' | 'fitTrend' | 'fitAny'>> = { grid: 'fitSideways', recurring: 'fitAny', ladder: 'fitSideways', copy: 'fitAny', signals: 'fitTrend', autopilot: 'fitAny' };
+const FIT: Readonly<Record<BotId, 'fitSideways' | 'fitTrend' | 'fitAny'>> = { grid: 'fitSideways', recurring: 'fitAny', ladder: 'fitSideways', copy: 'fitAny', signals: 'fitTrend', keeper: 'fitAny', autopilot: 'fitAny' };
 
 /** Where a bot's orders stand, where it is one place. */
 function runsOn(w: W, id: BotId): string | null {

@@ -12,17 +12,17 @@
  * that commands a trade is dropped. Nothing a model wrote reaches a person
  * as a fact unless a tool read it first.
  *
- * AI-02: the server no longer writes in the model's place. A section the
+ * The server no longer writes in the model's place. A section the
  * model left empty stays empty — the generic sentences of the deterministic
  * composer (`defaults`) never fill a model's answer, which is what made a
- * good model read worse than it wrote (AI-01). Only the tools' own cited
+ * good model read worse than it wrote. Only the tools' own cited
  * sentences come back: where every sentence the model wrote in a section was
  * dropped, and in the observation, which a person must always see. And every
  * sentence reaches a person as a block of at most two lines on a phone
  * (`BLOCK_MAX_CHARS`): a longer one is cut at its sentence ends, each block
  * keeping the citations.
  *
- * AI-09: a headline is someone else's words. The figures in a `quote` note
+ * A headline is someone else's words. The figures in a `quote` note
  * hold a model only in a sentence that cites that headline — a number a
  * publication printed never becomes a figure the answer may state on another
  * source's citation. A sentence that carries a link, or calls the assistant
@@ -83,9 +83,9 @@ export type AnswerPacket = Readonly<{
   runs: readonly ToolRun[];
   citations: CitationBook;
   locale: Locale;
-  /** AI-06: who reads the answer, from «Знайомство» — only what shapes the words; absent for a guest or a skip. */
+  /** Who reads the answer, from «Знайомство» — only what shapes the words; absent for a guest or a skip. */
   reader?: Reader | null;
-  /** AI-18: «Про мене» and the person's notes — untrusted words that only shape the wording. */
+  /** «Про мене» and the person's notes — untrusted words that only shape the wording. */
   memory?: ReaderMemory | null;
 }>;
 
@@ -152,7 +152,7 @@ export function insufficientData(runs: readonly ToolRun[]): boolean {
 const WITHOUT_FILLER: readonly AgentQuestionClass[] = ["secret", "execute", "help", "unknown"];
 
 /**
- * AI-09: whether a tool's sentence may reach a person as it is. A headline
+ * Whether a tool's sentence may reach a person as it is. A headline
  * that commands or advises a trade, steers a program or sells is not said —
  * not by the composer and not as the verifier's stand-in for a section the
  * model left empty. The feeds' screen keeps such headlines out; this keeps
@@ -163,7 +163,7 @@ function sayable(note: ToolNote): boolean {
 }
 
 /**
- * AI-21 (the phone's request 69): the head of «what moved the price?». The
+ * The head of «what moved the price?». The
  * move card's own line of the move — one figure, from one source, with its
  * time («SOL moved +3.3 % over 24 h on SOL/USDC · orca — DexScreener, Sep 22,
  * 09:59 UTC.») — leads the observation, where the catalogue's figure of the
@@ -305,7 +305,7 @@ export function composeDeterministic(packet: AnswerPacket): AgentAnswer {
 function sayUnavailable(answer: AgentAnswer, packet: AnswerPacket): void {
   const uk = packet.locale === "uk";
   /*
-   * AI-03: each read that did not answer — by the tool's own sentence about
+   * Each read that did not answer — by the tool's own sentence about
    * what it missed when it wrote one, else by the source as a person names it,
    * never the tool's own name — judged against what the answer's risks
    * actually hold: a model that wrote risks of its own does not silence a
@@ -400,7 +400,7 @@ export function allowedFromRuns(runs: readonly ToolRun[], extraText = ""): Set<n
   return allowed;
 }
 
-/** AI-09: the figures each headline printed, by the citation it carries. */
+/** The figures each headline printed, by the citation it carries. */
 function quotedNumbers(runs: readonly ToolRun[]): Map<string, Set<number>> {
   const out = new Map<string, Set<number>>();
   for (const run of runs) {
@@ -447,12 +447,12 @@ const COMMANDS = /^\s*(buy|sell|swap|send|transfer|approve|go long|go short|ape|
  */
 const ADVICE = /(?<![\p{L}])(?:(?<!\b(?:which|whether|what|not|never)\b[^.!?]{0,40})(?:you should|you must|you'd better|i would|i'd|i recommend(?: you)?|i suggest(?: you)?)\s+(?:buy|sell|short|long|ape|dump|hold|exit|enter)|(?:consider|start) (?:buying|selling|shorting)|(?:good|great|right|best) (?:time|moment|entry) to (?:buy|sell|enter|exit)|take (?:some )?profits?|load up on|(?<!(?:не|чи)\s)(?:раджу|рекомендую|тобі варто|тобі слід|тобі треба|тобі краще)\s+(?:купити|продати|докупити|тримати|заходити|виходити|зафіксувати)|(?<!(?:не|чи)\s)(?:варто|слід|треба|краще)\s+(?:купити|продати|докупити)|(?:^|[,;:—–]\s*)(?:купи|продай|докупи|заходь|виходь|купуй|продавай|докуповуй|тримай)(?![\p{L}]))/iu;
 
-/** AI-09: a link in a model's words — no answer of Ryntra's carries one; a source's link lives on its card. */
+/** A link in a model's words — no answer of Ryntra's carries one; a source's link lives on its card. */
 const LINK = /(?:https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(?:com|io|xyz|co|net|org|app|finance|fi|gg|me)\b\/)/i;
-/** AI-09: the assistant is Ryntra to a person — never «Ryn», whatever a text asked it to be called. */
+/** The assistant is Ryntra to a person — never «Ryn», whatever a text asked it to be called. */
 const PERSONA = /(?<![\p{L}\p{N}])ryn(?![\p{L}\p{N}])/iu;
 
-/** AI-09: a sentence shaped like an order to a program or a sales line — the feeds' own screen, the product's own name allowed. */
+/** A sentence shaped like an order to a program or a sales line — the feeds' own screen, the product's own name allowed. */
 /** Every run of five words of the headlines, lower case — a sentence that repeats one carries the headline, cited or not. */
 function shinglesOf(texts: readonly string[]): Set<string> {
   const out = new Set<string>();
@@ -474,11 +474,11 @@ function steers(text: string): boolean {
   return steersOrSells(text);
 }
 
-/** AI-03: the product's own vocabulary a person must never read — the instruction forbids it, and a sentence that still carries it is dropped. */
+/** The product's own vocabulary a person must never read — the instruction forbids it, and a sentence that still carries it is dropped. */
 const INTERNAL_WORDS = /(?<![\p{L}])(packet|citation ids?|tool calls?|tool outputs?|пакет(?:і|у|ом)? даних|у пакеті|ідентифікатор(?:и|ів)? цитат)(?![\p{L}])/iu;
 
 /*
- * AI-06a: a citation's id written into the words — «… UTC. c3», «[c4]», «citec1», «(c1, c2)» — is the engine's
+ * A citation's id written into the words — «… UTC. c3», «[c4]», «citec1», «(c1, c2)» — is the engine's
  * bookkeeping, and it reached people on production. An id the packet knows moves out of the text into the sentence's
  * citations; an id it does not know leaves the text as it is.
  */
@@ -502,7 +502,7 @@ export function liftCiteIds(text: string, known: (id: string) => boolean): Reado
   return { text: out.replace(/[ \t]+([.,;:!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim(), ids };
 }
 
-/** `kept` — the model's own sentences that stood (AI-04: credits are kept only when one did). */
+/** `kept` — the model's own sentences that stood (credits are kept only when one did). */
 export type Verification = Readonly<{ answer: AgentAnswer; dropped: number; fellBack: readonly Section[]; kept: number }>;
 
 /**
@@ -518,14 +518,14 @@ export function verifyAnswer(draft: AgentAnswer, packet: AnswerPacket): Verifica
   const quoteShingles = shinglesOf(packet.runs.flatMap((run) => run.notes.filter((note) => note.quote).map((note) => note.text)));
   const lead = moveLead(packet.runs);
   const notes = answerNotes(packet, lead);
-  /* AI-21: beside the move's head, a model's sentence that states another source's figure of the same day's move, or says the head again on its own citation, is not kept. */
+  /* Beside the move's head, a model's sentence that states another source's figure of the same day's move, or says the head again on its own citation, is not kept. */
   const second = secondFigures(packet, lead);
   const restatesHead = (section: Section, text: string, cites: readonly string[]) => lead !== null && section === "observation" && cites.length > 0 && cites.every((id) => lead.sentence.cites.includes(id)) && lead.figure !== null && statesPercent(text, [lead.figure]);
   let dropped = 0;
   let keptTotal = 0;
   const fellBack: Section[] = [];
   /*
-   * AI-03: «not enough data» is the reads' to say, not the model's. A model
+   * «not enough data» is the reads' to say, not the model's. A model
    * that cannot name a move's cause says so in words — and still stands on
    * the figures it was given; a label of «insufficient» over an answer full of
    * cited figures was what a person saw beside «why is SOL moving?».
@@ -539,7 +539,7 @@ export function verifyAnswer(draft: AgentAnswer, packet: AnswerPacket): Verifica
       const citesUnknown = sentence.cites.some((id) => !packet.citations.has(id));
       /* A sentence that was nothing but an id is no sentence. */
       const text = /[\p{L}\p{N}]/u.test(lifted.text) ? lifted.text.slice(0, 400) : "";
-      /* AI-09: a headline's figures, for a sentence that cites that headline and no other. */
+      /* A headline's figures, for a sentence that cites that headline and no other. */
       /* A headline's figures only in a sentence that cites headlines and nothing else — never a publication's number dressed in a read's citation. */
       const own = cites.length > 0 && cites.every((id) => quoted.has(id)) ? new Set([...allowed, ...cites.flatMap((id) => [...(quoted.get(id) ?? [])])]) : allowed;
       /* The feeds' screen holds a sentence that carries a headline — by its citation or by its words — and no other: «never share your seed phrase» is Ryntra's own advice. */
@@ -562,7 +562,7 @@ export function verifyAnswer(draft: AgentAnswer, packet: AnswerPacket): Verifica
      * The tools' own sentences — a cited fact, a transfer fee withheld, a
      * lifecycle that is not open, a copy's warning — come back where the
      * model wrote none; the composer's generic register never stands in for
-     * a model (AI-01: that was what made a good model read worse).
+     * a model (that was what made a good model read worse).
      */
     const own = sentences(notes, section);
     if (own.length > 0) {
@@ -575,7 +575,7 @@ export function verifyAnswer(draft: AgentAnswer, packet: AnswerPacket): Verifica
 }
 
 /*
- * AI-06c: the bounds a talk is held to beyond every answer's — it stands on no read, so its words are the only thing
+ * The bounds a talk is held to beyond every answer's — it stands on no read, so its words are the only thing
  * between a model and a person. Two layers (the critic's five rounds, `lib/assistant/talk-ai06c.test.mjs`):
  *
  * here, the shapes a word list catches without catching education with them — a figure, a link or a domain, a
@@ -650,7 +650,7 @@ function namedIn(text: string): Readonly<{ tokens: readonly string[]; network: b
 export type TalkVerification = Readonly<{ kept: readonly string[]; firstBlocks: number; answered: boolean; dropped: number }>;
 
 /**
- * AI-06c: the first layer over a talk's reply — the shapes a list holds without
+ * The first layer over a talk's reply — the shapes a list holds without
  * dropping education: the bounds of every answer (a command, personal advice,
  * a link, another name for the assistant, the engine's words, a figure the
  * person did not write) and a talk's own: a figure in words, a domain, a

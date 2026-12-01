@@ -1,5 +1,5 @@
 /**
- * Whose credits a wallet spends (AI-04): the wallet's own until it is linked
+ * Whose credits a wallet spends: the wallet's own until it is linked
  * to an account, then the account's — and at the first call after the link
  * the wallet's credits move into the account (`mergeHolders`), once.
  *

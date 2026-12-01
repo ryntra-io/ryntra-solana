@@ -25,7 +25,7 @@ type Text = (english: string) => string;
  */
 export function sendFailureCopy(code: string | null, text: Text): string {
   const value = code ?? "";
-  /* A `.skr` name is read again right before the wallet opens (SKR-4): it moved, or it could not be read. */
+  /* A `.skr` name is read again right before the wallet opens: it moved, or it could not be read. */
   if (value === "SKR_CHANGED") return text("The name now points to another address. Check it and review again.");
   if (value === "SKR_GONE") return text("No such .skr name");
   if (value === "SKR_UNCHECKED") return text("The name could not be checked right now.");

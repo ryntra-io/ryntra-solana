@@ -277,7 +277,7 @@ export function TreasuryView({ wallet, network, locale, action, read, reload }: 
         {state.proposals.length === 0 ? <p className={styles.hint}>{word("proposalsEmpty")}</p> : <ul className={styles.list} aria-label={word("proposals")}>{state.proposals.map(proposalRow)}</ul>}
       </Block>
 
-      {/* SOL-L1d: Ryntra's launch fees, where this vault is their claimer — one proposal claims all that waits. */}
+      {/* Ryntra's launch fees, where this vault is their claimer — one proposal claims all that waits. */}
       {state.launchFeeClaimer ? (
         <Block
           title={word("launchClaimsTitle")}

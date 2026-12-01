@@ -21,7 +21,7 @@ const indicatorWorker = () => new Worker(new URL('../chart/indicator-worker.ts',
 
 /**
  * The open market on our chart: Phoenix's bars from
- * the engine as the futures feed reads them (B7), the forming bar at the live mark, moved and zoomed by hand, with the
+ * the engine as the futures feed reads them, the forming bar at the live mark, moved and zoomed by hand, with the
  * chart's own intervals, styles, scales, indicators and drawings (kept in this browser). Nothing here is sent.
  */
 export function FuturesCoreChart() {

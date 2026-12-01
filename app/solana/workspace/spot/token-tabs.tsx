@@ -250,7 +250,7 @@ function TradesTab({ market, facts, owner }: { market: SpotMarket; facts: TokenF
                           />
                         </td>
                         <td data-side-cell={trade.side} data-narrow-hide>{trade.side === "buy" ? text("Bought") : text("Sold")}</td>
-                        {/* The trade's own price, in the header's shape — a tape is time · price · size (B15); a phone keeps the
+                        {/* The trade's own price, in the header's shape — a tape is time · price · size; a phone keeps the
                             size in the side's colour and the dollars, the price being the header's. */}
                         <td data-mono="true" data-num data-narrow-hide>{trade.priceUsd === null ? "—" : `$${formatTerminalPrice(trade.priceUsd, locale, tapeDecimals)}`}</td>
                         {/* The amount in the side's colour, so a phone without the side's column still reads who bought and who sold. */}

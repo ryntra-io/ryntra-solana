@@ -39,8 +39,10 @@ export type AssetKind = Exclude<DepthKind, 'all'>;
 export const DEPTH_WINDOWS = ['5m', '1h', '6h', '24h'] as const;
 export type DepthWindow = (typeof DEPTH_WINDOWS)[number];
 
-/** The most coins one list carries. */
-export const DEPTH_LIMIT = 50;
+/** The most coins Jupiter's Token API v2 returns per path fetch. */
+export const DEPTH_LIMIT = 100;
+/** The most coins one merged multi-path list carries. */
+export const DEPTH_LIST_MAX = 250;
 
 /** A rising or falling coin is named only past this liquidity: a pool of a few dollars moves by any trade. */
 export const MOVERS_MIN_LIQUIDITY_USD = 10_000;
@@ -305,7 +307,7 @@ function byVolume(coins: readonly DepthCoin[], window: DepthWindow): DepthCoin[]
   return coins
     .filter((coin) => (coin.stats[window]?.volume ?? 0) > 0)
     .sort((a, b) => (b.stats[window]?.volume ?? 0) - (a.stats[window]?.volume ?? 0) || a.id.localeCompare(b.id))
-    .slice(0, DEPTH_LIMIT);
+    .slice(0, DEPTH_LIST_MAX);
 }
 
 const tradesOf = (coin: DepthCoin, window: DepthWindow): number | null => {
@@ -321,7 +323,7 @@ export function trending(coins: readonly DepthCoin[], window: DepthWindow): Dept
   return coins
     .filter((coin) => marketCoin(coin) && (tradesOf(coin, window) ?? 0) >= TRENDING_MIN_TRADES[window] && (coin.liquidity ?? 0) >= MOVERS_MIN_LIQUIDITY_USD && (coin.stats[window]?.volume ?? 0) > 0)
     .sort((a, b) => (b.stats[window]?.volume ?? 0) - (a.stats[window]?.volume ?? 0) || a.id.localeCompare(b.id))
-    .slice(0, DEPTH_LIMIT);
+    .slice(0, DEPTH_LIST_MAX);
 }
 
 /** «Most trades»: the window's count of trades, the most first, without stocks or currencies. */
@@ -329,7 +331,7 @@ export function mostTraded(coins: readonly DepthCoin[], window: DepthWindow): De
   return coins
     .filter((coin) => marketCoin(coin) && (tradesOf(coin, window) ?? 0) > 0)
     .sort((a, b) => (tradesOf(b, window) ?? 0) - (tradesOf(a, window) ?? 0) || a.id.localeCompare(b.id))
-    .slice(0, DEPTH_LIMIT);
+    .slice(0, DEPTH_LIST_MAX);
 }
 
 /** A coin's move over a window, or null. */
@@ -346,13 +348,17 @@ export function movers(coins: readonly DepthCoin[], window: DepthWindow, way: 'u
       return marketCoin(coin) && change !== null && (way === 'up' ? change > 0 : change < 0) && (coin.liquidity ?? 0) >= MOVERS_MIN_LIQUIDITY_USD;
     })
     .sort((a, b) => (way === 'up' ? (changeOf(b, window) ?? 0) - (changeOf(a, window) ?? 0) : (changeOf(a, window) ?? 0) - (changeOf(b, window) ?? 0)))
-    .slice(0, DEPTH_LIMIT);
+    .slice(0, DEPTH_LIST_MAX);
 }
 
 /** What a list is read from: Jupiter's paths, in the order their coins are merged. */
 export function listPaths(list: DepthList, window: DepthWindow, stockMints: readonly string[], kind: DepthKind = 'all'): string[] {
   const limit = `limit=${DEPTH_LIMIT}`;
-  const stocks = [...(stockMints.length ? [`search?query=${stockMints.slice(0, 100).join(',')}`] : []), `toptraded/24h?${limit}`];
+  const stockChunks: string[] = [];
+  for (let i = 0; i < stockMints.length; i += DEPTH_LIMIT) {
+    stockChunks.push(`search?query=${stockMints.slice(i, i + DEPTH_LIMIT).join(',')}`);
+  }
+  const stocks = [...stockChunks, `toptraded/24h?${limit}`];
   // A company's token is read where the companies are: the engine's own stocks and the day's most traded; a private
   // company's token by its issuer's name.
   if (kind === 'stock') return stocks;
@@ -375,7 +381,7 @@ export function listPaths(list: DepthList, window: DepthWindow, stockMints: read
 /** The coins of a list, from the answers of its paths (in `listPaths` order). */
 export function listCoins(list: DepthList, window: DepthWindow, answers: readonly (readonly JupiterTokenV2[])[], stockMints: ReadonlySet<string>, kind: DepthKind = 'all'): DepthCoin[] {
   const merged = mergeCoins(answers, stockMints);
-  if (list === 'stocks') return merged.filter((coin) => coin.stock).slice(0, DEPTH_LIMIT);
+  if (list === 'stocks') return merged.filter((coin) => coin.stock).slice(0, DEPTH_LIST_MAX);
   if (kind === 'stock' || kind === 'preipo') {
     /* «Pre-IPO» is the private companies: a token whose company has gone public (SpaceX; Anthropic since 19.11)
        is no private company's, and its own page says what it is now. */
@@ -389,12 +395,12 @@ export function listCoins(list: DepthList, window: DepthWindow, answers: readonl
             return change !== null && (list === 'gainers' ? change > 0 : change < 0);
           })
           .sort((a, b) => (list === 'gainers' ? (changeOf(b, window) ?? 0) - (changeOf(a, window) ?? 0) : (changeOf(a, window) ?? 0) - (changeOf(b, window) ?? 0)))
-          .slice(0, DEPTH_LIMIT);
+          .slice(0, DEPTH_LIST_MAX);
       case 'traded':
         return companies
           .filter((coin) => (tradesOf(coin, window) ?? 0) > 0)
           .sort((a, b) => (tradesOf(b, window) ?? 0) - (tradesOf(a, window) ?? 0) || a.id.localeCompare(b.id))
-          .slice(0, DEPTH_LIMIT);
+          .slice(0, DEPTH_LIST_MAX);
       default:
         return byVolume(companies, window);
     }
@@ -410,7 +416,7 @@ export function listCoins(list: DepthList, window: DepthWindow, answers: readonl
     case 'losers':
       return movers(coins, window, 'down');
     default:
-      return coins.slice(0, DEPTH_LIMIT);
+      return coins.slice(0, DEPTH_LIST_MAX);
   }
 }
 

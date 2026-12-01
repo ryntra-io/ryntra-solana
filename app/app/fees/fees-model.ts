@@ -1,5 +1,5 @@
 /**
- * «Комісії» as rows of text (SOL-X1): Ryntra's own table read from the fee policy and the Rewards rules in force, the
+ * «Комісії» as rows of text: Ryntra's own table read from the fee policy and the Rewards rules in force, the
  * parts every receipt shows, and the comparison with its sources. Pure — the page only draws what this returns, so a
  * rate cannot be typed into a sentence and drift from the code that charges it.
  */

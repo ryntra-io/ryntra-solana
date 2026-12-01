@@ -8,7 +8,7 @@ import type { OrderRelay, OrderRelayState, OrderReview, OrderStates, PerpFill, P
 import { postJson, type EngineResult, type FetchLike } from '../trade/engine.ts';
 
 /**
- * The Exchange's line to Ryntra's Phoenix engine (B6, B6b, B7, PERP-4, PERP-5), on the same origin as the rest of
+ * The Exchange's line to Ryntra's Phoenix engine, on the same origin as the rest of
  * Ryntra: the routes `app/api/solana/futures/**` and nothing else. The markets, a wallet's account and its history are
  * Phoenix's public reads, as are a market's order book and its bars; the ticket's margin is Phoenix's SDK on the server; the Review builds, checks and simulates
  * the exact transaction and seals it in a ticket; the relay sends the signed bytes once; the status reads the chain.
@@ -25,14 +25,17 @@ export type History =
   | Readonly<{ kind: 'orders'; value: FuturesOrdersHistory }>
   | Readonly<{ kind: 'funding'; value: FuturesFundingHistory }>;
 
-/** An order as the review route takes it: lots and ticks as digits, never a float. */
+/**
+ * An order as the review route takes it: lots and ticks as digits, never a float. `signer` — the trader's delegate (this
+ * device's key) signs and pays instead of the wallet.
+ */
 export type OrderBody =
-  | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; deposit?: string; format?: 'v1' }>
-  | Readonly<{ kind: 'reduce'; owner: string; symbol: string; size: string; close?: boolean; slippageBps?: number; format?: 'v1' }>
-  | Readonly<{ kind: 'protect'; owner: string; symbol: string; tp: string | null; sl: string | null; format?: 'v1' }>
-  | Readonly<{ kind: 'cancel'; owner: string; symbol: string; order: string; format?: 'v1' }>
-  | Readonly<{ kind: 'cancelAll'; owner: string; symbol: string; format?: 'v1' }>
-  | Readonly<{ kind: 'cancelConditional'; owner: string; symbol: string; index: number; format?: 'v1' }>;
+  | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; deposit?: string; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'reduce'; owner: string; symbol: string; size: string; close?: boolean; slippageBps?: number; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'protect'; owner: string; symbol: string; tp: string | null; sl: string | null; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'cancel'; owner: string; symbol: string; order: string; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'cancelAll'; owner: string; symbol: string; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'cancelConditional'; owner: string; symbol: string; index: number; format?: 'v1'; signer?: string }>;
 
 /** A collateral move as the review route takes it: micro-dollars of USDC as digits. */
 export type CollateralBody = Readonly<{ action: 'deposit' | 'withdraw'; owner: string; amount: string; format?: 'v1' }>;

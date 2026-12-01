@@ -390,7 +390,7 @@ export function AccountProvider({ summary, children }: { summary: AccountSummary
 // Public financial preparation stays available during a private-account reset.
 const PUBLIC_PAGES = new Set(["/app", "/app/swap", "/app/send", "/app/receive", "/app/top-up", "/app/portfolio", "/app/activity", "/app/spot", "/app/perps", "/app/trends", "/app/ideas", "/app/bots", "/app/bots/catalog", "/app/markets", "/app/launch"]);
 /* Whole public catalogues: every pool and its pages, every launch and its pages — read from the chain for anyone, so a
-   blink of the sign-in store never swaps them for «Перевіряємо вхід…» (B15). A wallet's own pages under them — its
+   blink of the sign-in store never swaps them for «Перевіряємо вхід…». A wallet's own pages under them — its
    launches, its positions, the form that spends its balances — keep the gate: when the wallet changed, what is shown there is not this person's. */
 const PUBLIC_PREFIXES = ["/app/markets/", "/app/launch/"] as const;
 const PERSONAL_PAGES = [/^\/app\/launch\/(?:mine|positions)(?:\/|$)/, /^\/app\/markets\/pools\/[^/]+\/(?:position|add)(?:\/|$)/] as const;

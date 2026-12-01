@@ -92,11 +92,11 @@ test("the workspace reads the orders once and hands them to the chart, the ticke
   const workspace = read("./spot-workspace.tsx");
   assert.match(workspace, /useLimitOrders\(owner, generation\)/);
   assert.match(workspace, /<SpotChart[^>]*limits=\{limits\}/);
-  /* B16: the open orders' count stands on the account's «Ордери» panel. */
+  /* The open orders' count stands on the account's «Ордери» panel. */
   assert.match(workspace, /const ordersCount = openLimitCount\(limits\.orders\);/);
   assert.match(workspace, /orders: \{ title: `\$\{text\("Orders"\)\}\$\{ordersCount > 0 \? ` · \$\{ordersCount\}` : ""\}`/);
   assert.match(workspace, /<TradingState[^>]*limits=\{limits\}/);
-  /* On the core's chart (CH-17) the open limits are levels and the filled ones marks, both in the chart's `marks`. */
+  /* On the core's chart the open limits are levels and the filled ones marks, both in the chart's `marks`. */
   assert.match(read("./spot-chart.tsx"), /levels\.push\(\{ id: line\.id, kind: "level"/);
   assert.match(read("./spot-chart.tsx"), /marks=\{chartMarks\}/);
   assert.doesNotMatch(read("./my-orders.tsx"), /readLimitOrders/);

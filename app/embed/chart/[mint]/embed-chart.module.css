@@ -1,4 +1,4 @@
-/* The chart alone in a window that is the app's screen (CH-21): the page's ground, no card around the chart, the
+/* The chart alone in a window that is the app's screen: the page's ground, no card around the chart, the
    candles taking the whole window under the chart's bar, less the line of the sources under them. */
 :global(body):has(.frame) {
   margin: 0;

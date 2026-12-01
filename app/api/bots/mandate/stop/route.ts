@@ -6,7 +6,7 @@ import { mandateFailure, mandateHeaders, openMandate, ownerProof, readMandateBod
 import { askedStop, stopSale } from "@/lib/mandate/exit.server";
 import { stopTidy } from "@/lib/mandate/sale.server";
 import { mandateConnection, reviewStop } from "@/lib/mandate/service.server";
-import { agentBooks } from "@/lib/mandate/shared-vault.server";
+import { vaultBooks } from "@/lib/wallet-watch/copy-book.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,8 +51,11 @@ export async function POST(request: Request) {
     ? {
         tidy: stopTidy({ store, connection, network: gate.network }),
         sale: stopSale({ store, network: gate.network }),
-        /* Another budget of her smart account on the same account keeps what its book counts on; the rest comes home. */
-        books: agentBooks({ store, network: gate.network }),
+        /*
+         * Another budget of her smart account on the same account keeps what its book counts on; the rest comes
+         * home. A copy beside it too — its record knows what she moved in for it and what its buys spent.
+         */
+        books: vaultBooks({ store, network: gate.network }),
         asked: async (policy: Parameters<ReturnType<typeof askedStop>>[0]) => {
           if (await Promise.race([proven, waited])) await askedStop({ store, network: gate.network })(policy);
         },

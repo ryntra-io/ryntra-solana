@@ -1,5 +1,5 @@
 /**
- * The production side of «Стеження за гаманцями» (SOL-R4): mainnet as Ryntra reads it, Jupiter's catalogue for the
+ * The production side of «Стеження за гаманцями»: mainnet as Ryntra reads it, Jupiter's catalogue for the
  * tickers and creators, and the monitoring delivery for the notes. Reads only.
  */
 

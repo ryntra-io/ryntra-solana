@@ -18,6 +18,7 @@ import {
   pierRestBody,
   pierSplit,
   pierZapBody,
+  pierZapOutBody,
   PIER_RESERVE_LAMPORTS,
   solUsd,
   STYLE_HALF,
@@ -32,6 +33,7 @@ import {
   type PierGoal,
   type PierStyle,
   type PierZapBody,
+  type PierZapOutBody,
 } from './pier.ts';
 import { createPierEngine, type PierEngine } from './pier-engine.ts';
 import type { PierStates } from './pier-gate.ts';
@@ -58,11 +60,15 @@ export const PIER_BUSY: ReadonlySet<PierPhase> = new Set(['reviewing', 'wallet',
 /** Only a signature in the wallet or bytes on their way hold the window; a Review being built never does. */
 export const PIER_LOCKED: ReadonlySet<PierPhase> = new Set(['wallet', 'sending']);
 
-export type PierTarget = Readonly<{ kind: 'add' }> | Readonly<{ kind: 'claim' | 'exit'; position: PositionView }>;
-export type PierBody = ReviewBody | PierZapBody | PierRestBody;
+export type PierTarget =
+  | Readonly<{ kind: 'add' }>
+  | Readonly<{ kind: 'claim'; position: PositionView }>
+  | Readonly<{ kind: 'exit'; position: PositionView; toSol?: boolean }>;
+export type PierBody = ReviewBody | PierZapBody | PierRestBody | PierZapOutBody;
 export type PierReviewed = Readonly<{ key: string; body: PierBody; review: LiquidityReview | ZapReview; at: number }>;
 
-const isZapBody = (body: PierBody): body is PierZapBody | PierRestBody => body.action === 'zap_in' || body.action === 'zap_rest';
+const isZapBody = (body: PierBody): body is PierZapBody | PierRestBody | PierZapOutBody =>
+  body.action === 'zap_in' || body.action === 'zap_rest' || body.action === 'zap_out';
 
 /** A pool action's own Review (a boat's fees or exit) when the reviewed action is one; null for a Zap. */
 export function poolReviewOf(reviewed: PierReviewed | null): LiquidityReview | null {
@@ -74,8 +80,11 @@ export function zapReviewOf(reviewed: PierReviewed | null): ZapReview | null {
   return reviewed && isZapBody(reviewed.body) ? (reviewed.review as ZapReview) : null;
 }
 
-/** «Take the rest» after a Zap that landed in part: its own Review, where it is, and how it ended. */
-export type PierRest = Readonly<{ reviewed: PierReviewed | null; outcome: ActionOutcome | null; notice: PierNotice | null }>;
+/**
+ * «Take the rest» after a Zap that landed in part: its own Review, where it is, and how it ended. `coinKept` —
+ * the rest that was signed left the coin in the wallet (it could not be swapped back): the result says so.
+ */
+export type PierRest = Readonly<{ reviewed: PierReviewed | null; outcome: ActionOutcome | null; notice: PierNotice | null; coinKept?: boolean }>;
 export type PierNotice = Readonly<{ tone: 'warn' | 'error'; text: string }>;
 
 export type Loaded<T> = Readonly<{ status: 'loading' }> | Readonly<{ status: 'ready'; value: T; at: number }> | Readonly<{ status: 'error' }>;
@@ -134,6 +143,7 @@ export function pierGoal(pier: Pier, picked: PierGoal | null): PierGoal {
 }
 
 export function targetKey(owner: string, target: Exclude<PierTarget, { kind: 'add' }>): string {
+  if (target.kind === 'exit' && target.toSol) return `exit:sol:${owner}:${target.position.address}`;
   return `${target.kind}:${owner}:${target.position.address}`;
 }
 
@@ -246,6 +256,10 @@ export const usePier = create<Store>((set, get) => {
   };
   const keyFor = (owner: string, target: PierTarget, holdings: Holdings | null): Readonly<{ key: string; body: PierBody }> | null => {
     const st = get();
+    if (target.kind === 'exit' && target.toSol) {
+      if (target.position.kind !== 'dlmm') return null;
+      return { key: targetKey(owner, target), body: pierZapOutBody(target.position.pool, target.position.address, owner) };
+    }
     if (target.kind !== 'add') {
       const venue = VENUE_OF[target.position.kind];
       const body = target.kind === 'claim' ? claimBody(venue, target.position.address, owner) : exitBody(venue, target.position.address, owner);
@@ -477,7 +491,8 @@ export const usePier = create<Store>((set, get) => {
       hold('partial');
       if (outcome.kind === 'aged') return get().prepareRest(connection);
       if (outcome.kind === 'refused') return set({ rest: { reviewed: outcome.code === 'WALLET_REFUSED' ? kept : null, outcome: null, notice: { tone: 'error', text: pierFailure(outcome.code) } } });
-      set({ rest: { reviewed: null, outcome, notice: null } });
+      const signedRest = zapReviewOf(kept);
+      set({ rest: { reviewed: null, outcome, notice: null, coinKept: Boolean(signedRest && /^[1-9]\d*$/.test(signedRest.preview.coinKept ?? '0')) } });
       if (outcome.kind === 'done' || outcome.kind === 'partial') e.after(connection.address);
     },
 

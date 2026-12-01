@@ -42,7 +42,7 @@ function authorityWord(disabled: boolean | null, on: string, words: DetailsCopy)
 
 /**
  * Whether new tokens can be minted, or the token frozen, in plain words: «Вимкнено» where the chain records no one,
- * «Можливий» where it records an address — the address itself behind «?», never a bare address on the row (ST-5 r6).
+ * «Можливий» where it records an address — the address itself behind «?», never a bare address on the row.
  */
 function AuthorityValue({ on, help, title }: { on: string; help: string; title: string }) {
   return (
@@ -87,7 +87,7 @@ export type ResearchSheetProps = {
   market: MarketDetail
   observedAt: string
   stock: StockAsset | null
-  /** The pool's own price stands far from the share (ST-5 r8): the cap and the FDV built on it are dashes. */
+  /** The pool's own price stands far from the share: the cap and the FDV built on it are dashes. */
   poolPriceFar?: boolean
 }
 
@@ -177,7 +177,7 @@ export function ResearchSheet({
           }
         />
         <FactRow
-          // A stock token's cap is the token's value on the chain, never the company's (ST-5 r7).
+          // A stock token's cap is the token's value on the chain, never the company's.
           label={stock !== null || market.category === 'stock' ? words.tokenMarketCap : words.marketCap}
           value={poolPriceFar ? DASH : (moneyShort(market.marketCapUsd, locale) ?? DASH)}
           detail={words.fullyDiluted(poolPriceFar ? DASH : (moneyShort(market.fdvUsd, locale) ?? DASH))}
@@ -194,7 +194,7 @@ export function ResearchSheet({
             mono={false}
           />
           <FactRow label="ISIN" value={rep.underlying.isin ?? '—'} />
-          {/* The exchange by its short name and its clock in words — never its MIC or its time-zone ID (ST-5 r6). */}
+          {/* The exchange by its short name and its clock in words — never its MIC or its time-zone ID. */}
           <FactRow
             label={words.exchange}
             value={exchangeShort(rep.exchange) ?? '—'}
@@ -234,7 +234,7 @@ export function ResearchSheet({
             }
           />
           {/* The issuer's tokens in circulation stand under the reserves; what they, the chain's supply and the backing
-              each count is the same «?» as the supply's — beside this figure too, since the two need not agree (ST-5 r9). */}
+              each count is the same «?» as the supply's — beside this figure too, since the two need not agree. */}
           <FactRow
             label={words.reserves}
             value={stock?.reserves ? words.sharesHeld(formatAmount(Number(stock.reserves.sharesHeld), 2, locale)) : '—'}
@@ -268,7 +268,7 @@ export function ResearchSheet({
 
       <Section title={words.sectionOnchain}>
         {/* The address once, short, with its copy beside it; the program and the decimals are the chain's plumbing,
-            not a fact a person reads (ST-5 r4). */}
+            not a fact a person reads. */}
         <FactRow
           label={words.tokenAddress}
           value={shortAddress(market.mint, 6)}
@@ -293,7 +293,7 @@ export function ResearchSheet({
           }
         />
         {/* The supply with its time (the chain's slot is plumbing); what it, the reserves and the backing each count
-            behind «?», since the chain's supply and the issuer's circulation need not agree (ST-5 r6). */}
+            behind «?», since the chain's supply and the issuer's circulation need not agree. */}
         {onchain ? (
           <FactRow
             label={words.supply}
@@ -345,7 +345,7 @@ export function ResearchSheet({
             }
           />
         ) : null}
-        {/* The pool by its venue's name and what it holds — never the venue's slug or the pool's address (ST-5 r6). */}
+        {/* The pool by its venue's name and what it holds — never the venue's slug or the pool's address. */}
         <FactRow
           label={words.pool}
           value={stock?.pool ? stock.pool.name : '—'}

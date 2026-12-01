@@ -1,5 +1,5 @@
 /**
- * The spending limits' build, submit and state (SOL-7): the routes' whole logic. A build checks the request against the
+ * The spending limits' build, submit and state: the routes' whole logic. A build checks the request against the
  * chain's own state and the rules of `model.ts`, makes one transaction for the person's wallet, keeps its unsigned
  * bytes and answers them with a Review; a submit takes the signed bytes, compares them with the kept ones (the wallet
  * may add only its own fee and guard instructions) and sends them once. A state read says, for every limit the wallet
@@ -714,7 +714,7 @@ export async function submitAllowance(deps: AllowanceDeps, input: AllowanceSubmi
 const LATE_SEND_MS = 30_000;
 
 /**
- * A sent build's word from the chain, read again (SOL-7): after a PENDING, or after a submit whose answer was lost — the
+ * A sent build's word from the chain, read again: after a PENDING, or after a submit whose answer was lost — the
  * page reads this until it is final instead of letting the person prepare the same limit twice. NOT_LANDED only when it
  * can never land: its signature absent past its blockhash (the chain's own word), or never sent — no send kept, the
  * build expired and the chain past its blockhash, so even a submit still under way cannot put it on chain.

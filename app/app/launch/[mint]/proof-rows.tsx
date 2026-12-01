@@ -19,7 +19,7 @@ type Word = ReturnType<typeof launchWords>;
 const SAID_HERE: readonly ProofTopic[] = ["supply", "distribution", "creator", "fees", "migration"];
 
 /**
- * «Доказ запуску» beyond the program rules (SOL-L3): the supply, who holds it, what the creator did, the fees and the
+ * «Доказ запуску» beyond the program rules: the supply, who holds it, what the creator did, the fees and the
  * move to the DEX — each statement with the transaction or the account it is read at, from the launch receipt the server
  * read and the market and its health the page read. A topic not read now says so, and states nothing.
  */
@@ -47,7 +47,7 @@ export function ProofRows({
   lockUnread: boolean;
   exitUnread: boolean;
   locale: WorkspaceLocale;
-  /** «Розширений» (SOL-L5): the launch's own numbers — its terms are theirs, never the template's. */
+  /** «Розширений»: the launch's own numbers — its terms are theirs, never the template's. */
   advanced?: AdvancedTermsOfLaunch | null;
 }) {
   const word = launchWords(locale);

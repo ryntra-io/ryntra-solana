@@ -1,5 +1,5 @@
 /**
- * Phoenix order answers as the server sends them (B6b's `reviewOrder` and `submitOrder`, line A) — the open path the
+ * Phoenix order answers as the server sends them — the open path the
  * gate keeps closed on production until the operator's canary: the tests read them, the gallery draws them. Every identity
  * is visibly synthetic (M28): never a real wallet, trader account, ticket or signature. The figures are a SOL market's
  * as Phoenix states them (tick 100, two base decimals, taker 3.5 bps, maker 0.5 bps).

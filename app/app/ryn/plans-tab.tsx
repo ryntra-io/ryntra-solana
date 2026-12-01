@@ -16,13 +16,13 @@ import styles from "./plans-tab.module.css";
 type Word = (w: RynWord) => string;
 
 /**
- * «Плани» in the assistant's panel and page. AI-20 (UX-704): a trade plan has one home — «Боти» — and this tab leads
+ * «Плани» in the assistant's panel and page. A trade plan has one home — «Боти» — and this tab leads
  * there instead of keeping a second list. It holds the two ways to start one: «Скласти з Ryntra» composes a plan with
- * its critic at the price shown before the press (AI-11), the builder writes one by hand — on this token when the panel
+ * its critic at the price shown before the press, the builder writes one by hand — on this token when the panel
  * was opened about one — and one row to «Боти» says how many plans wait there, this token's and those composed with
  * Ryntra that still wait for the person's word. Ryntra writes a plan only on the person's word and trades nothing.
  */
-export function PlansTab({ locale, word, mint, symbol, active }: { locale: WorkspaceLocale; word: Word; mint: string | null; symbol: string | null; /** Kept for the panel's call; AI-11 composes a plan in the tab instead of asking in the conversation. */ onAsk?: (question: string) => void; active: boolean }) {
+export function PlansTab({ locale, word, mint, symbol, active }: { locale: WorkspaceLocale; word: Word; mint: string | null; symbol: string | null; /** Kept for the panel's call. */ onAsk?: (question: string) => void; active: boolean }) {
   const w = tradePlanWordsFor(locale);
   const [plans, setPlans] = useState<PlanListResponse | null>(null);
   const [failed, setFailed] = useState(false);

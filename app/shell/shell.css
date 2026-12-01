@@ -336,7 +336,7 @@
 .rs-menu-action[data-variant="primary"]:hover { background: var(--ry-iris-pressed); }
 .rs-menu-action:disabled { opacity: 0.55; cursor: default; }
 
-/* A wallet put first as its own button (Seeker Connect on Android, SKR-1),
+/* A wallet put first as its own button (Seeker Connect on Android),
    with the other ways in under it. The button is the wallet maker's own
    element and draws itself; it only has to fill the column. */
 .rs-menu-featured {

@@ -1,5 +1,5 @@
 /**
- * The words of the professional chart (CH-21) in both languages. The chart itself speaks the core's own words in the
+ * The words of the professional chart in both languages. The chart itself speaks the core's own words in the
  * app's language; these are the app's words around it — the door on the asset's page, the head, the states and the
  * buttons. «ти», neutral to gender; no advice, no «signals».
  */

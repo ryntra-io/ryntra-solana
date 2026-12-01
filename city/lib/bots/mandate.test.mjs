@@ -8,7 +8,7 @@ import { agentNetworkOf, budgetFund } from '../../../lib/mandate/budget.ts';
 import { recordOf } from '../../../lib/mandate/service.server.ts';
 import { checkUnsigned, sameMessage } from './mandate-check.ts';
 import { budgetLimits, createMandateStore, isMandateRecord, keyFor, MANDATE_NET, mandateNetwork } from './mandate.ts';
-import { enableAgent, stopAgent, stopAnswerOf } from './mandate-sign.ts';
+import { enableAgent, joinAgent, stopAgent, stopAnswerOf } from './mandate-sign.ts';
 
 const human = Keypair.generate();
 const agent = Keypair.generate();
@@ -36,6 +36,9 @@ function enablePlan(budget = MEDIUM, extra = {}) {
     agentFeeLamports: agentNetworkOf(budget),
   });
 }
+
+/** Every budget is proven first — her wallet already proven here, so no prompt. */
+const PROVEN = async () => ({ ok: true });
 
 test('the window opens on devnet or mainnet, and stays closed in the test environment', () => {
   assert.equal(MANDATE_NET, null);
@@ -132,7 +135,7 @@ test('«Sign» is one wallet prompt on devnet, and the signed transactions go to
   const plan = enablePlan();
   const { fetch, sent } = engine(plan);
   const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
-  const { result, record } = await enableAgent(who, MEDIUM, null, { fetch, sign: walletSigns });
+  const { result, record } = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch, sign: walletSigns });
   assert.deepEqual(result, { kind: 'on' });
   assert.equal(record.policy, plan.mandate.policy.toBase58());
   assert.equal(sent.length, 1);
@@ -147,7 +150,7 @@ test('the wallet is asked only for the budget the card shows — another answer 
   const other = engine(plan);
   const asked = [];
   const sign = async (input) => (asked.push(input), walletSigns(input));
-  const answer = await enableAgent(who, { ...MEDIUM, days: 31 }, null, { fetch: other.fetch, sign });
+  const answer = await enableAgent(who, { ...MEDIUM, days: 31 }, null, { prove: PROVEN, fetch: other.fetch, sign });
   assert.equal(answer.result.kind, 'refused');
   assert.equal(asked.length, 0, 'the wallet never saw it');
   assert.equal(other.sent.length, 0);
@@ -157,11 +160,12 @@ test('a wallet that says no, or changes the message, sends nothing', async () =>
   const plan = enablePlan();
   const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
   const no = engine(plan);
-  const declined = await enableAgent(who, MEDIUM, null, { fetch: no.fetch, sign: async () => ({ ok: false, reason: 'User rejected' }) });
+  const declined = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: no.fetch, sign: async () => ({ ok: false, reason: 'User rejected' }) });
   assert.equal(declined.result.kind, 'walletNo');
   assert.equal(no.sent.length, 0);
   const swap = engine(plan);
   const changed = await enableAgent(who, MEDIUM, null, {
+    prove: PROVEN,
     fetch: swap.fetch,
     sign: async ({ unsignedWireBase64 }) => {
       const tx = unsignedTransaction(human.publicKey, [SystemProgram.transfer({ fromPubkey: human.publicKey, toPubkey: agent.publicKey, lamports: 1 })], BLOCKHASH);
@@ -189,11 +193,11 @@ test('the agent sells on its own only on the ticket she was shown — a server t
   assert.equal(off.result.kind, 'refused');
   assert.equal(bodies.at(-1).exit, true);
   /* She was not shown it, and the server answers with a sale: refused. */
-  const unshown = await enableAgent(who, MEDIUM, null, { fetch: watch(selling).fetch, sign });
+  const unshown = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: watch(selling).fetch, sign });
   assert.equal(unshown.result.kind, 'refused');
   assert.equal(bodies.at(-1).exit, undefined, 'not asked for');
   /* The deployment's own switch off: nothing asks for a sale, whatever the card said. */
-  await enableAgent(who, MEDIUM, null, { fetch: watch(holding).fetch, sign, exit: true, exitOpen: false });
+  await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: watch(holding).fetch, sign, exit: true, exitOpen: false });
   assert.equal(bodies.at(-1).exit, undefined);
   assert.equal(asked.length, 1, 'the wallet saw only the budget without a sale it was shown as such');
   /* Shown and answered: one approval, the record names the sale and its day. */
@@ -212,6 +216,73 @@ test('the agent sells on its own only on the ticket she was shown — a server t
   assert.equal(failed.result.kind, 'refused');
 });
 
+test('a join the book refuses for want of her proof is proven afresh and asked once more — never left outside the book in silence', async () => {
+  const record = { owner: human.publicKey.toBase58(), settings: 'S', vault: 'V', policy: 'P', budget: 'B', perTrade: '1', perDay: '2', expiresAt: '3' };
+  const answers = [401, 200];
+  const asked = [];
+  const fetcher = async (url, init) => {
+    asked.push(JSON.parse(init.body).record.policy);
+    const status = answers.shift() ?? 500;
+    return new Response(JSON.stringify(status === 200 ? { status: 'working' } : { error: { message: 'No proven wallet' } }), { status });
+  };
+  const steps = [];
+  const joined = await joinAgent(record, { strategy: 'steady', said: null }, fetcher, { who: { wallet: 'W', owner: record.owner }, refresh: async () => steps.push('refresh'), prove: async () => (steps.push('prove'), { ok: true }) });
+  assert.equal(joined, true);
+  assert.deepEqual(steps, ['refresh', 'prove']);
+  assert.deepEqual(asked, ['P', 'P'], 'asked again once');
+  /* She declines the proof: no second ask. */
+  const once = [];
+  const declined = await joinAgent(record, { strategy: 'steady', said: null }, async () => (once.push(1), new Response('{}', { status: 401 })), { who: { wallet: 'W', owner: record.owner }, refresh: async () => undefined, prove: async () => ({ ok: false }) });
+  assert.equal(declined, false);
+  assert.equal(once.length, 1);
+  /* Any other refusal is not asked again. */
+  const other = [];
+  assert.equal(await joinAgent(record, { strategy: 'steady', said: null }, async () => (other.push(1), new Response('{}', { status: 422 })), { who: { wallet: 'W', owner: record.owner }, prove: async () => assert.fail('not asked') }), false);
+  assert.equal(other.length, 1);
+});
+
+test('a stock signed with the sale joins the book with the stock’s rules — the stop alone, hers where she said one; a coin with the Trader’s', async () => {
+  const record = { owner: human.publicKey.toBase58(), settings: 'S', vault: 'V', policy: 'P', budget: 'B', perTrade: '1', perDay: '2', expiresAt: '3', salePolicy: 'X', held: 'C', heldDaily: '9' };
+  const bodies = [];
+  const fetcher = async (url, init) => (bodies.push({ url, ...JSON.parse(init.body) }), new Response(JSON.stringify({ status: 'working' }), { status: 200 }));
+  const join = async (ask, rec = record) => (assert.equal(await joinAgent(rec, { said: null, coin: 'C', ...ask }, fetcher), true), bodies.at(-1));
+  /* Bought only in the exchange's hours: the plan itself says it is a stock's. */
+  const houred = await join({ strategy: 'steady', plan: 'steady,pace:1,hours:1', exit: true });
+  assert.equal(houred.url, '/api/bots/mandate/agent');
+  assert.equal(houred.exit, 'exit:1500:-:-:-', 'no half at 2x, no fade, no clock');
+  assert.equal(houred.plan, 'steady,pace:1,hours:1');
+  /* A stock she lets the agent buy at any hour: the ticket's own word — never the Trader's fade on a quiet weekend. */
+  assert.equal((await join({ strategy: 'steady', plan: 'steady,pace:1', exit: true, stock: true })).exit, 'exit:1500:-:-:-');
+  assert.equal((await join({ strategy: 'steady', exit: true, stock: true })).exit, 'exit:1500:-:-:-');
+  /* «Stop 10 %» is the stop the agent sells the stock at. */
+  assert.equal((await join({ strategy: 'steady', plan: 'steady,stop:1000,hours:1', exit: true, stock: true })).exit, 'exit:1000:-:-:-');
+  /* A coin's budget is the one it was. */
+  assert.equal((await join({ strategy: 'steady', plan: 'steady,stop:1000', exit: true })).exit, 'exit:1500:20000:2000:-');
+  assert.equal((await join({ strategy: 'steady', exit: true })).exit, 'exit:1500:20000:2000:-');
+  /* The ticket's word stays in the browser: the book is sent the rules, nothing else. */
+  for (const body of bodies) assert.equal('stock' in body, false);
+  /* A coin the Scout found joins with the Scout's rules — −35 %, half at 2x, the fade, a day; its word stays in the browser too. */
+  assert.equal((await join({ strategy: 'steady', exit: true, scout: true })).exit, 'exit:3500:20000:2000:24');
+  assert.equal('scout' in bodies.at(-1), false);
+  /* A budget signed without the sale joins with no rules at all — a stock's too. */
+  const { salePolicy: _s, held: _h, heldDaily: _d, ...plain } = record;
+  assert.equal((await join({ strategy: 'steady', plan: 'steady,hours:1', stock: true }, plain)).exit, undefined);
+});
+
+test('a plain budget — regular buys of a stock among them — is proven first too; she says no: nothing reviewed, nothing signed', async () => {
+  const plan = enablePlan();
+  const { fetch, sent } = engine(plan);
+  const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
+  let asked = 0;
+  const declined = await enableAgent(who, MEDIUM, null, { fetch, sign: async () => assert.fail('no wallet prompt'), prove: async () => ((asked += 1), { ok: false, state: 'declined', message: 'Nothing was signed.' }) });
+  assert.equal(declined.result.kind, 'walletNo');
+  assert.equal(asked, 1, 'the proof is asked for a budget that does not sell');
+  assert.equal(sent.length, 0);
+  const proven = await enableAgent(who, MEDIUM, null, { fetch, sign: walletSigns, prove: async () => ((asked += 1), { ok: true }) });
+  assert.deepEqual(proven.result, { kind: 'on' });
+  assert.equal(asked, 2);
+});
+
 test('mainnet keeps its mandates apart from devnet’s in the browser', () => {
   assert.equal(keyFor('devnet'), 'ryntra.city.mandate.v1', 'devnet keeps the key it always had');
   assert.equal(keyFor(null), 'ryntra.city.mandate.v1');
@@ -221,7 +292,7 @@ test('mainnet keeps its mandates apart from devnet’s in the browser', () => {
 test('what her stop left in her vault for her other bots comes back with the answer — a malformed or empty figure never does', async () => {
   const plan = enablePlan();
   const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
-  const { record } = await enableAgent(who, MEDIUM, null, { fetch: engine(plan).fetch, sign: walletSigns });
+  const { record } = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: engine(plan).fetch, sign: walletSigns });
   for (const [kept, said] of [['20000000', { kind: 'stopped', kept: '20000000', mixed: true }], ['0', { kind: 'stopped' }], ['-5', { kind: 'stopped' }], [7, { kind: 'stopped' }], [undefined, { kind: 'stopped' }]]) {
     const { fetch: base } = engine(plan);
     const fetch = async (url, init) => {
@@ -237,7 +308,7 @@ test('what her stop left in her vault for her other bots comes back with the ans
 test('the stop says this bot\'s own share of what stayed when it knows it, «held» when nothing came home, and keeps the route\'s answer for what rides along before the wallet', async () => {
   const plan = enablePlan();
   const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
-  const { record } = await enableAgent(who, MEDIUM, null, { fetch: engine(plan).fetch, sign: walletSigns });
+  const { record } = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: engine(plan).fetch, sign: walletSigns });
   const cases = [
     [{ returnLamports: '10000000', keptLamports: '20000000', keptOwnLamports: '5000000' }, { kind: 'stopped', kept: '5000000' }, { returnLamports: '10000000', homeWrapped: false }],
     [{ returnLamports: '10000000', keptLamports: '20000000', keptOwnLamports: '0' }, { kind: 'stopped' }, { returnLamports: '10000000', homeWrapped: false }],

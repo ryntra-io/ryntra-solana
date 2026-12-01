@@ -269,7 +269,7 @@ export function PortfolioScreen({
   }
 
   const observedAt = view?.observedAt ?? null
-  /* Portfolio's value with the collateral on Phoenix (SOL-C6, C4f): the USDC and SOL posted, at the wallet's SOL price. */
+  /* Portfolio's value with the collateral on Phoenix: the USDC and SOL posted, at the wallet's SOL price. */
   const solPrice = view?.rows.find((row) => row.native)?.price ?? null
   const value = view
     ? valueWithPhoenix(
@@ -450,7 +450,7 @@ export function PortfolioScreen({
             <Skeleton className="h-7 w-36" accessibilityRole="progressbar" />
           )}
         </View>
-        {/* Balances without a price are said one tap deep, beside the total they are not in (ST-4). */}
+        {/* Balances without a price are said one tap deep, beside the total they are not in. */}
         {headView.pricesRead && headView.unpriced > 0 ? (
           <Txt variant="labelSm" tone="faint" className="pl-1">
             {investCopy.unpriced(headView.unpriced)}
@@ -463,7 +463,7 @@ export function PortfolioScreen({
           />
         ) : null}
       </View>
-      {/* What Phoenix adds to the value, or why it is not in it (SOL-C6): never a silent drop of the collateral. */}
+      {/* What Phoenix adds to the value, or why it is not in it: never a silent drop of the collateral. */}
       {headView.pricesRead && phoenixLine ? (
         <Txt variant="labelSm" tone="faint" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {phoenixLine}

@@ -107,11 +107,11 @@ test("Menu 3 — Головна, then the core's groups with the rows that live 
   assert.equal(MENU_PATHS.deposit, "top-up");
   assert.equal(MENU_PATHS.history, "activity");
   assert.equal(MENU_PATHS.pools, "markets/pools");
-  /* Рішення 56: Perps (Phoenix, B7) and Прогнози (AGG, NAV-6) are rows of Торгівля inside Solana; Ryntra Futures is
-     never a row of Solana's Торгівля (and, paused, no link of its menu either — decision 63). */
+  /* Perps (Phoenix, B7) and Прогнози are rows of Торгівля inside Solana; Ryntra Futures is
+     never a row of Solana's Торгівля. */
   assert.deepEqual([...MENU_LIVE], [...MENU_SECTION_IDS]);
-  assert.ok(MENU_LIVE.includes("futures"), "Perps live on Solana since B7");
-  assert.ok(MENU_LIVE.includes("predictions"), "Прогнози live on Solana since NAV-6");
+  assert.ok(MENU_LIVE.includes("futures"), "Perps live on Solana");
+  assert.ok(MENU_LIVE.includes("predictions"), "Прогнози live on Solana");
   /* «Запустити токен» is the Launch page's own action, and the search's. */
   assert.equal(uk.action.label, "Запустити токен");
   assert.equal(en.action.label, "Launch a token");
@@ -135,7 +135,7 @@ test("every drawn page lives in exactly one row; a page that is planned or off t
   assert.deepEqual([...placed].sort(), [...PRODUCT_PAGE_IDS].sort(), "a page is in no row, or in two");
   assert.equal(new Set(placed).size, placed.length, "a page is listed in two rows");
   for (const id of PRODUCT_PAGE_IDS) assert.ok(MENU_SECTIONS[PAGE_SECTION[id]].pages.includes(id), `${id} is placed where it is not listed`);
-  /* The registered Perps page stays planned under Spot; the row Perps holds Phoenix's route only (B7, PERP-1). */
+  /* The registered Perps page stays planned under Spot; the row Perps holds Phoenix's route only. */
   assert.equal(ROUTES.find((route) => route.id === "perps").readiness, "planned");
   assert.equal(PAGE_SECTION.perps, "spot");
   assert.deepEqual([...MENU_SECTIONS.futures.pages], []);
@@ -168,8 +168,8 @@ test("the old frame's phone bar is the core's: Головна · Торгівл�
   /* Гроші stands for every row of its group, Send and Receive among them. */
   assert.ok(phone[2].matches.includes("/app/send") && phone[2].matches.includes("/app/receive"));
   /* The product's own frame is the core's: below 1024 px it draws the same bar of the core's places (`PhoneBar`), with
-     «Гроші» opening its four large actions and «Меню» the core's sheet (NAV-1, in place of B19) — handed to the core as
-     its `bottomBar` (A14, SOL-C11), which pins it and keeps a page's pinned action above it (UX-900). */
+     «Гроші» opening its four large actions and «Меню» the core's sheet — handed to the core as
+     its `bottomBar`, which pins it and keeps a page's pinned action above it. */
   assert.doesNotMatch(code("../app/product-shell.tsx"), /mobileNavigation|ProductMobileNav|RyntraAppShell/);
   assert.match(code("../app/product-shell.tsx"), /bottomBar=\{\(menu\) => <PhoneBar locale=\{locale\} row=\{row\} onNavigate=\{navigate\} menu=\{menu\} \/>\}/);
   const bar = code("../app/phone-bar.tsx");
@@ -299,8 +299,7 @@ test("the never-a-row list stays out of the rail, and a planned page is a destin
     assert.equal(row.permanent, false, `${route.href} must be free to come back when it is built`);
     assert.ok(working.has(row.destination) || row.destination === "/app/ryn", `${route.href} leads to ${row.destination}, which is not a page that works`);
   }
-  /* The one planned page with no redirect: Perps, whose address is the row Perps' own — Phoenix inside Solana (B7,
-     PERP-1), a row of the menu that holds its route only. The page its address serves is Phoenix's, not the not-yet. */
+  /* The one planned page with no redirect: Perps, whose address is the row Perps' own — Phoenix inside Solana, a row of the menu that holds its route only. The page its address serves is Phoenix's, not the not-yet. */
   for (const route of ROUTES.filter((candidate) => candidate.readiness === "planned" && !byPath.has(candidate.href))) {
     assert.equal(route.id, "perps", `${route.href} is planned and still a place a person can land`);
     assert.equal(route.href, MENU_SECTIONS.futures.href);
@@ -341,7 +340,7 @@ test("readiness is declared once, and only in the three-status vocabulary", () =
   const available = ROUTES.filter((route) => route.readiness === "available").map((route) => route.id).sort();
   assert.deepEqual(available, ["activity", "bridge", "my-strategies", "portfolio", "predictions", "receive", "results", "rewards", "send", "spot", "stocks", "swap", "trends"]);
   const byRoute = new Map(ROUTES.map((route) => [route.id, route]));
-  /* Perps draws Phoenix's markets, not the not-yet surface: its address re-exports Phoenix's page (PERP-1). */
+  /* Perps draws Phoenix's markets, not the not-yet surface: its address re-exports Phoenix's page. */
   assert.doesNotMatch(readFileSync(new URL("../solana/workspace/futures/page.tsx", import.meta.url), "utf8"), /NotYet/);
   assert.doesNotMatch(readFileSync(new URL("../app/perps/page.tsx", import.meta.url), "utf8"), /NotYet/);
   for (const id of ["ideas"]) {
@@ -503,7 +502,7 @@ test("the old addresses of the menu lead to their new places, and /app/history k
   assert.equal(customerHref("/app/stocks/screener?kind=preipo"), "/app/markets?tab=stocks&kind=preipo");
 });
 
-test("Perps of Торгівля are Phoenix inside Solana, one row with what it lets a person do now; no «Мережа», no «Інші продукти» (B7, SOL-C2, PERP-1)", async () => {
+test("Perps of Торгівля are Phoenix inside Solana, one row with what it lets a person do now; no «Мережа», no «Інші продукти»", async () => {
   for (const locale of ["en", "uk"]) {
     const trading = menuNavigation(ROUTES, locale).groups.find((group) => group.id === "trading");
     const futures = trading.rows.find((row) => row.id === "futures");
@@ -521,7 +520,7 @@ test("Perps of Торгівля are Phoenix inside Solana, one row with what it 
   assert.equal(MENU_PATHS.futures, "perps");
   const frame = code("../app/product-shell.tsx");
   /* The core reads one address per id: its `futures` row is Phoenix's page; no separate product and no second network
-     of the core's catalogue is handed to the menu for now (decision 63). */
+     of the core's catalogue is handed to the menu for now. */
   assert.match(frame, /futures: "\/app\/perps"/);
   assert.doesNotMatch(frame, /"\/app\/futures"/);
   assert.doesNotMatch(frame, /trade\.ryntra\.io|app\.ryntra\.io|FUTURES_TERMINAL|SECOND_APP|PHONE_APP_URL/);
@@ -543,13 +542,13 @@ test("Perps of Торгівля are Phoenix inside Solana, one row with what it 
   assert.match(css, /\.ryntra-menu__row\[href="\/app\/perps"\]::before,\s*[^{]*\.ryntra-menu__row\[href="\/app\/perps"\]\[aria-current="page"\]::before \{[^}]*position: static;[^}]*background: none;[^}]*content: var\(--sol-menu-word-futures, "Perps"\);/);
   assert.match(css, /\.ryntra-menu__row\[href="\/app\/perps"\]\[aria-current="page"\] > \.ryntra-menu__label::before \{[^}]*position: absolute;[^}]*background: var\(--ryntra-brand\);[^}]*visibility: visible;[^}]*content: "";/);
   assert.match(frame, /"--sol-menu-word-futures": JSON\.stringify\(PERPS_LABEL\[locale\]\)/);
-  /* Orders are open (B6b, 22.10): the row carries no tag — a tag stands only where a place does less than its word. */
+  /* Orders are open: the row carries no tag — a tag stands only where a place does less than its word. */
   assert.equal(MENU_TAGS.futures, undefined);
   assert.deepEqual(FUTURES_NOW, { en: "orders open", uk: "ордери відкриті" });
   assert.match(css, /\.ryntra-menu__row\[href="\/app\/perps"\]::after \{\s*content: var\(--sol-menu-tag-futures, none\);/);
   assert.match(frame, /style=\{menuTagStyle\(locale\)\}/);
   /* `/app/perps` is the page itself — Phoenix's, no longer the Hyperliquid terminal, no Hyperliquid code in it — and the
-     old `/app/futures` leads there for good (PERP-1): a permanent redirect, one hop, the query kept. */
+     old `/app/futures` leads there for good: a permanent redirect, one hop, the query kept. */
   const { customerHref, CUSTOMER_REDIRECTS, CUSTOMER_PATHS } = await import("../../lib/product/customer-routing.ts");
   assert.equal(code("../app/perps/page.tsx").trim(), 'export { default, generateMetadata } from "@/app/solana/workspace/futures/page";');
   assert.equal(existsSync(new URL("../app/futures/page.tsx", import.meta.url)), false, "/app/futures is a redirect, not a page");
@@ -559,7 +558,7 @@ test("Perps of Торгівля are Phoenix inside Solana, one row with what it 
   assert.equal(customerHref("/app/futures?market=BTC"), "/app/perps?market=BTC");
   assert.equal(customerHref("/app/perps"), "/app/perps");
   assert.equal(CUSTOMER_PATHS.perps, "/app/perps");
-  /* The old workspace address too (UX-952), straight to the new one: a row of the redirects, not a `redirect()` in the
+  /* The old workspace address too, straight to the new one: a row of the redirects, not a `redirect()` in the
      page `/app/perps` re-exports — that would loop. */
   assert.equal(customerHref("/solana/workspace/futures"), "/app/perps");
   assert.deepEqual(CUSTOMER_REDIRECTS.find((row) => row.source === "/solana/workspace/futures"), { source: "/solana/workspace/futures", destination: "/app/perps", permanent: true });
@@ -576,10 +575,10 @@ test("Perps of Торгівля are Phoenix inside Solana, one row with what it 
   }
 });
 
-test("the header names the network on a plate: «Solana Mainnet Beta», the core's `network`, no switch (SOL-C11, decision 63)", () => {
+test("the header names the network on a plate: «Solana Mainnet Beta», the core's `network`, no switch", () => {
   assert.equal(NETWORK_PLATE, "Solana Mainnet Beta");
   const frame = code("../app/product-shell.tsx");
   assert.match(frame, /network=\{NETWORK_PLATE\}/);
-  /* A plate, not a choice: no «Мережа» and no «Інші продукти» at the foot of the menu (SOL-C2). */
+  /* A plate, not a choice: no «Мережа» and no «Інші продукти» at the foot of the menu. */
   assert.match(frame, /networks=\{NO_NETWORKS\}/);
 });

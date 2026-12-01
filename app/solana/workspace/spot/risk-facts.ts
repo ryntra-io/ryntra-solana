@@ -1,10 +1,10 @@
 /**
- * The token's risk in one line by «Купити» (SOL-C12, UX-151, UX-156): the facts a person reads before an order, without
+ * The token's risk in one line by «Купити»: the facts a person reads before an order, without
  * a verdict — whether Jupiter verified the address, whether the issuer can still mint or freeze, how deep the market
  * is, how much the ten largest holders hold, how many holders there are and how old the market is. The same figures as the strip and the
  * «Ризик» panel, from the one market read; a figure not read is left out rather than said as a zero.
  *
- * SOL is the network's own coin, USDC and USDT are the dollars the page quotes in, a tokenized stock carries its issuer's line and its deadline (SOL-C4), and a token
+ * SOL is the network's own coin, USDC and USDT are the dollars the page quotes in, a tokenized stock carries its issuer's line and its deadline, and a token
  * Ryntra no longer supports carries its state: none of them has this line.
  *
  * Pure.

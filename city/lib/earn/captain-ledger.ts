@@ -4,13 +4,13 @@ import type { LiquidityPosition } from '../../../lib/liquidity/studio/contract.t
 import { harborPool } from '../districts/harbor/pools.ts';
 import { dayPoints, isAddress, newCopy, passCopy, provenStrategies, type CaptainAnswer, type CopyRecord, type SeenPosition } from './captain.ts';
 import type { CaptainStore, ReportState } from './captain-store.ts';
-import { isPierStyle, pierOf, type PierStyle } from './pier.ts';
+import { isPierStyle, cityPierOf, type PierStyle } from './pier.ts';
 
 /**
  * «Like the Captain»'s ledger at work: the city's report of a copy, the daily pass that holds every copy to
  * the chain, and the record the window reads. The reads are passed in — on the server the engine's own and read-only
  * (`captain.server.ts`): the wallet's DLMM positions from the program's accounts and the venue's record of the pool with
- * its prices, seen through SOL-2b's view (`positionView`). Nothing here builds, signs or sends.
+ * its prices, seen through the view (`positionView`). Nothing here builds, signs or sends.
  */
 
 export type CaptainDeps = Readonly<{
@@ -24,10 +24,9 @@ export type CaptainDeps = Readonly<{
 /** A pool the city calls a SOL pier now: DLMM, verified and deep, SOL against an LST of the Saver or USDC. */
 export function isSolPier(read: PoolRecordRead): boolean {
   const pool = read.pool ? harborPool(read.pool) : null;
-  return pool !== null && pierOf(pool) !== null;
+  return pool !== null && cityPierOf(pool) !== null;
 }
 
-/** A wallet's DLMM position as SOL-2b sees it, with its bins, for one copy's pass. */
 export function seenOf(position: LiquidityPosition, read: PoolRecordRead): SeenPosition {
   const view = positionView(position, 'dlmm', read.pool, read.at);
   return { ...view, owner: position.owner, bins: position.range.kind === 'bins' ? { lower: position.range.lowerBin, upper: position.range.upperBin } : null };

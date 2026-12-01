@@ -127,7 +127,7 @@ test("the engine's refusals come back in its own codes, with the city's words", 
 });
 
 test("with the image check on, a refused picture says why in plain words and sends the creator back to the picture", async () => {
-  /* The engine's own words from `POST /api/v1/launch/metadata` (MC-1, `RYNTRA_LAUNCH_IMAGE_CHECK=openai`). */
+  /* The engine's own words from `POST /api/v1/launch/metadata` (`RYNTRA_LAUNCH_IMAGE_CHECK=openai`). */
   for (const [code, message, words] of [
     ["LAUNCH_IMAGE_REFUSED", "The picture reads as sexual, violence/graphic; choose another.", /reads this as sexual, graphic content\. Nothing was sent or stored\./],
     ["LAUNCH_IMAGE_REFUSED", "The picture reads as self-harm, self-harm/intent; choose another.", /reads this as self-harm content/],

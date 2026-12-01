@@ -1,5 +1,5 @@
 /**
- * The partner's claims as a multisig's vault signs them (SOL-L1d): what a line of a Squads proposal may hold to be a
+ * The partner's claims as a multisig's vault signs them: what a line of a Squads proposal may hold to be a
  * claim of Ryntra's launch fees into the vault — nothing else.
  *
  * On «Класичний», «Захищений», «Спільнота» and «Розширений» the config's fee claimer is the vault of the partner's

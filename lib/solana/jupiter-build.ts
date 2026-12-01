@@ -62,6 +62,12 @@ import {
   type JupiterSwapEndpointSelection,
 } from "./quotes.ts";
 import { withRpcDiscipline, type SolanaRpcHandle } from "./rpc.ts";
+import {
+  loadedAccountsDataLimitOf,
+  SWAP_MAX_LOADED_ACCOUNTS_DATA,
+  V1_MAX_WIRE_BYTES,
+} from "./swap-wire.ts";
+import { buildV1Wire } from "./v1-tx.ts";
 
 export const JUPITER_V6_PROGRAM = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
 const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
@@ -121,10 +127,14 @@ export type JupiterBuildRequest = Readonly<{
   fee: JupiterBuildFee | null;
   /**
    * Routing held to these venues, by Jupiter's own case-sensitive labels — the
-   * Exchange's second quote asks `["Manifest"]` for the order book alone (B9).
+   * Exchange's second quote asks `["Manifest"]` for the order book alone.
    * Absent asks every venue, as the swap lane always has.
    */
   dexes?: readonly string[];
+  /** Transaction wire format: `v1` (SIMD-0385, 4 096 bytes) for wallets advertising v1, `v0` otherwise. */
+  txFormat?: "v0" | "v1";
+  /** Optional byte ceiling on v0 `/build` so wallets still have headroom to attach Lighthouse assertions. */
+  maxBytes?: number;
 }>;
 
 type ApiInstruction = Readonly<{ programId: string; accounts: readonly Readonly<{ pubkey: string; isSigner: boolean; isWritable: boolean }>[]; data: string }>;
@@ -134,6 +144,8 @@ export type JupiterBuildAnswer = Readonly<{
   request: JupiterBuildRequest;
   quote: JupiterOrderQuote;
   computeBudget: readonly ApiInstruction[];
+  /** Optional top-level micro-lamport CU price returned by `/build` on `transactionVersion=1` when `computeBudgetInstructions` is empty. */
+  computeUnitPriceMicroLamports?: bigint | null;
   setup: readonly ApiInstruction[];
   swap: ApiInstruction;
   cleanup: ApiInstruction | null;
@@ -246,6 +258,13 @@ export async function fetchJupiterBuild(
     url.searchParams.set("platformFeeBps", String(fee.bps));
     url.searchParams.set("feeAccount", fee.account);
     routeAffectingOptions.push(`platformFeeBps=${fee.bps}`, "feeAccount=set");
+  }
+  if (request.txFormat === "v1") {
+    url.searchParams.set("transactionVersion", "1");
+    routeAffectingOptions.push("transactionVersion=1");
+  } else if (request.maxBytes !== undefined) {
+    url.searchParams.set("maxBytes", String(request.maxBytes));
+    routeAffectingOptions.push(`maxBytes=${request.maxBytes}`);
   }
 
   const fetchImpl = dependencies.fetchImpl ?? fetch;
@@ -373,12 +392,19 @@ export async function fetchJupiterBuild(
         label: `Jupiter Swap API V2, keyed production — the /build router lane (${url.host})`,
       },
     };
+    const topLevelCuPrice =
+      typeof raw.computeUnitPrice === "string" && /^[0-9]{1,20}$/.test(raw.computeUnitPrice)
+        ? BigInt(raw.computeUnitPrice)
+        : typeof raw.computeUnitPrice === "number" && Number.isSafeInteger(raw.computeUnitPrice) && raw.computeUnitPrice >= 0
+          ? BigInt(raw.computeUnitPrice)
+          : null;
     return {
       ok: true,
       answer: {
         request,
         quote,
         computeBudget: readInstructions(raw.computeBudgetInstructions, "computeBudgetInstructions"),
+        computeUnitPriceMicroLamports: topLevelCuPrice,
         setup: readInstructions(raw.setupInstructions, "setupInstructions"),
         swap,
         cleanup: raw.cleanupInstruction === null || raw.cleanupInstruction === undefined ? null : readInstruction(raw.cleanupInstruction, "cleanupInstruction"),
@@ -429,6 +455,31 @@ function computeUnitPrice(microLamports: bigint): Instruction {
   return { programAddress: address(COMPUTE_BUDGET_PROGRAM), accounts: [], data };
 }
 
+function loadedAccountsDataSizeLimit(bytes: number): Instruction {
+  const data = new Uint8Array(5);
+  data[0] = 4;
+  new DataView(data.buffer).setUint32(1, bytes, true);
+  return { programAddress: address(COMPUTE_BUDGET_PROGRAM), accounts: [], data };
+}
+
+function toKitV8Instruction(entry: ApiInstruction): Readonly<{
+  programAddress: string;
+  accounts: readonly Readonly<{ address: string; role: number }>[];
+  data: Uint8Array;
+}> {
+  return {
+    programAddress: entry.programId,
+    accounts: entry.accounts.map((account) => ({
+      address: account.pubkey,
+      role: (account.isSigner ? 2 : 0) + (account.isWritable ? 1 : 0),
+    })),
+    data: Uint8Array.from(Buffer.from(entry.data, "base64")),
+  };
+}
+
+/** Headroom kept below Solana v1's 4 096-byte ceiling so wallets can attach Lighthouse assertions. */
+const V1_LIGHTHOUSE_HEADROOM_BYTES = 256;
+
 /** The compute-unit price Jupiter named, in micro-lamports; zero when it named none. */
 export function statedComputeUnitPrice(computeBudget: readonly ApiInstruction[]): bigint {
   for (const entry of computeBudget) {
@@ -450,10 +501,17 @@ export function priorityFeeLamports(microLamports: bigint, limit: number): bigin
   return (microLamports * BigInt(limit) + 999_999n) / 1_000_000n;
 }
 
-function assemble(answer: JupiterBuildAnswer, taker: string, limit: number, microLamports: bigint): string {
+function assemble(
+  answer: JupiterBuildAnswer,
+  taker: string,
+  limit: number,
+  microLamports: bigint,
+  loadedLimit: number | null = null,
+): string {
   const instructions: Instruction[] = [
     computeUnitLimit(limit),
     ...(microLamports > 0n ? [computeUnitPrice(microLamports)] : []),
+    ...(loadedLimit !== null ? [loadedAccountsDataSizeLimit(loadedLimit)] : []),
     ...answer.setup.map(toInstruction),
     toInstruction(answer.swap),
     ...(answer.cleanup ? [toInstruction(answer.cleanup)] : []),
@@ -470,6 +528,32 @@ function assemble(answer: JupiterBuildAnswer, taker: string, limit: number, micr
   return getBase64EncodedWireTransaction(compileTransaction(message));
 }
 
+function assembleV1(
+  answer: JupiterBuildAnswer,
+  taker: string,
+  limit: number,
+  loadedLimit: number,
+  priorityLamports: bigint,
+): string {
+  const instructions = [
+    ...answer.setup,
+    answer.swap,
+    ...(answer.cleanup ? [answer.cleanup] : []),
+    ...answer.other,
+  ].map(toKitV8Instruction);
+  return buildV1Wire({
+    owner: taker,
+    instructions,
+    blockhash: answer.blockhash,
+    lastValidBlockHeight: Number(answer.lastValidBlockHeight),
+    limits: {
+      computeUnitLimit: limit,
+      loadedAccountsDataSizeLimit: loadedLimit,
+      priorityFeeLamports: priorityLamports,
+    },
+  });
+}
+
 /** The token accounts the setup instructions open, by the associated-token program's own account list. */
 function openedAccounts(answer: JupiterBuildAnswer): readonly string[] {
   return answer.setup.filter((entry) => entry.programId === ASSOCIATED_TOKEN_PROGRAM && entry.accounts.length >= 2).map((entry) => entry.accounts[1].pubkey);
@@ -477,11 +561,12 @@ function openedAccounts(answer: JupiterBuildAnswer): readonly string[] {
 
 /**
  * The person's order from a `/build` answer: the bytes assembled for their
- * wallet, the compute budget sized by one simulation of those bytes (×1.2,
- * capped at Solana's ceiling), the priority fee clamped, the rent of every
- * account the setup opens that does not exist yet estimated as a plain token
- * account — the effect firewall then proves the exact figure, as it does for
- * `/order`.
+ * wallet (Solana v1 with explicit message-config limits when `txFormat: "v1"`,
+ * otherwise v0 with ComputeBudget limits), the compute budget sized by one
+ * simulation of those bytes (×1.2, capped at Solana's ceiling), the priority
+ * fee clamped, the rent of every account the setup opens that does not exist
+ * yet estimated as a plain token account — the effect firewall then proves the
+ * exact figure, as it does for `/order`.
  */
 export async function assembleJupiterBuildOrder(
   answer: JupiterBuildAnswer,
@@ -492,9 +577,16 @@ export async function assembleJupiterBuildOrder(
   if (answer.setup.concat(answer.other, answer.cleanup ? [answer.cleanup] : [], [answer.swap]).some((entry) => entry.accounts.some((account) => account.isSigner && account.pubkey !== taker))) {
     return failure("MALFORMED", "The build names a signer other than the person's wallet.");
   }
+  const wantV1 = answer.request.txFormat === "v1";
   try {
-    const stated = statedComputeUnitPrice(answer.computeBudget);
-    const probe = assemble(answer, taker, COMPUTE_UNIT_LIMIT_MAX, 0n);
+    const budgetStated = statedComputeUnitPrice(answer.computeBudget);
+    const stated = budgetStated > 0n ? budgetStated : (answer.computeUnitPriceMicroLamports ?? 0n);
+    const probe = wantV1
+      ? assembleV1(answer, taker, COMPUTE_UNIT_LIMIT_MAX, SWAP_MAX_LOADED_ACCOUNTS_DATA, 0n)
+      : assemble(answer, taker, COMPUTE_UNIT_LIMIT_MAX, 0n);
+    if (wantV1 && Buffer.from(probe, "base64").length > V1_MAX_WIRE_BYTES - V1_LIGHTHOUSE_HEADROOM_BYTES) {
+      return failure("BUILD_FAILED", "The assembled v1 swap leaves too little headroom inside 4 096 bytes.", { router: "metis" });
+    }
     const simulated = await withRpcDiscipline(handle, (abortSignal) =>
       handle.rpc.simulateTransaction(probe as never, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }).send({ abortSignal }),
     );
@@ -504,10 +596,31 @@ export async function assembleJupiterBuildOrder(
     }
     const used = Number(simulated.value.unitsConsumed ?? 0);
     if (!Number.isSafeInteger(used) || used <= 0) return failure("BUILD_FAILED", "The simulation did not say how much compute the swap uses.", { router: "metis" });
+    const observedLoadedRaw = (simulated.value as { loadedAccountsDataSize?: unknown }).loadedAccountsDataSize;
+    const observedLoaded =
+      typeof observedLoadedRaw === "number" || typeof observedLoadedRaw === "bigint"
+        ? Number(observedLoadedRaw)
+        : null;
+    const loadedLimit = loadedAccountsDataLimitOf(observedLoaded);
     const limit = Math.min(COMPUTE_UNIT_LIMIT_MAX, Math.ceil(used * 1.2));
     const price = cappedComputeUnitPrice(stated, limit);
-    const wire = assemble(answer, taker, limit, price);
-    if (Buffer.from(wire, "base64").length > MAX_TRANSACTION_BYTES) return failure("BUILD_FAILED", "The assembled swap is larger than a Solana transaction may be.", { router: "metis" });
+    const priorityLamports = priorityFeeLamports(price, limit);
+
+    let wire: string;
+    if (wantV1) {
+      wire = assembleV1(answer, taker, limit, loadedLimit, priorityLamports);
+      if (Buffer.from(wire, "base64").length > V1_MAX_WIRE_BYTES - V1_LIGHTHOUSE_HEADROOM_BYTES) {
+        return failure("BUILD_FAILED", "The assembled v1 swap leaves too little headroom inside 4 096 bytes.", { router: "metis" });
+      }
+    } else {
+      const withLoaded = assemble(answer, taker, limit, price, loadedLimit);
+      wire = Buffer.from(withLoaded, "base64").length <= MAX_TRANSACTION_BYTES
+        ? withLoaded
+        : assemble(answer, taker, limit, price, null);
+      if (Buffer.from(wire, "base64").length > MAX_TRANSACTION_BYTES) {
+        return failure("BUILD_FAILED", "The assembled swap is larger than a Solana transaction may be.", { router: "metis" });
+      }
+    }
 
     const opened = openedAccounts(answer);
     let rent = 0;
@@ -529,7 +642,7 @@ export async function assembleJupiterBuildOrder(
         taker,
         transactionBase64: wire,
         lastValidBlockHeight: answer.lastValidBlockHeight,
-        priorityFeeLamports: priorityFeeLamports(price, limit).toString(),
+        priorityFeeLamports: priorityLamports.toString(),
         rentFeeLamports: String(rent),
         rentFeePayer: rent > 0 ? taker : null,
       },

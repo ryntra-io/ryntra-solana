@@ -68,7 +68,7 @@ async function fixtureWorldFor(owner: string): Promise<FixtureWorld> {
 }
 
 /**
- * AI-09 `store` on the stand: the fixture world, but the news read from the
+ * `store` on the stand: the fixture world, but the news read from the
  * stand's own store, where the real collector wrote what the live feeds
  * published — so the eyes see today's headlines against the fixture market.
  */
@@ -91,15 +91,15 @@ function fixtureDeps(world: FixtureWorld, readers: FixtureWorld["readers"]): Age
   return { store: getGuardRuntime().store, readers, model: on ? createFixtureAgentModel({ invent: process.env.RYNTRA_AGENT_FIXTURE_INVENT === "1" }) : null, budget: { ...budget, modelEnabled: on }, credits: creditsDeps(null) };
 }
 
-/** AI-04: a wallet's account, from the accounts store — `undefined` when it did not answer, never a guess. */
+/** A wallet's account, from the accounts store — `undefined` when it did not answer, never a guess. */
 const accountOfWallet = (wallet: string) => accountByWallet("solana", wallet);
 
-/** AI-04: whose credits the proven wallet spends now, on this deployment's terms; `null` where credits are switched off. */
+/** Whose credits the proven wallet spends now, on this deployment's terms; `null` where credits are switched off. */
 export async function creditsContextForWallet(owner: string, nowMs: number): Promise<CreditsContext | null> {
   return creditsContextFor({ store: getGuardRuntime().store, credits: creditsDeps(fixturesOn() ? null : accountOfWallet) }, owner, nowMs);
 }
 
-/** AI-04: the holder for the welcome credits — read past the minute's memory, and `known` false when the accounts store did not answer (no welcome then). */
+/** The holder for the welcome credits — read past the minute's memory, and `known` false when the accounts store did not answer (no welcome then). */
 export async function welcomeHolderForWallet(owner: string, nowMs: number): Promise<(ResolvedHolder & Readonly<{ config: CreditsContext["config"] }>) | null> {
   const deps = creditsDeps(null);
   if (!deps) return null;
@@ -132,7 +132,7 @@ export async function agentGuestDeps(): Promise<AgentDeps> {
 }
 
 /**
- * AI-10: the readers and the model of «Ранковий огляд» for one pass of its
+ * The readers and the model of «Ранковий огляд» for one pass of its
  * cron — the real readers with the holdings route called in-process (the
  * cron's own request carries no person's headers), or, on the stand, the
  * fixture market with every wallet's own part read as the fixture wallet's,

@@ -29,7 +29,7 @@ import { solText } from "./sol-text";
 import styles from "./wallet-watch.module.css";
 
 /**
- * «Якби ти копіював цей гаманець» (SOL-R3): before any copying, what a person would have kept of a wallet's trades —
+ * «Якби ти копіював цей гаманець»: before any copying, what a person would have kept of a wallet's trades —
  * after their delay, the pool's depth, slippage, fees and failed transactions — next to what the wallet made, and
  * where the difference went. Size, delay and tolerance are the person's to pick; the figure follows at once from
  * the bars the server read (`/api/wallet-watch/reality`). Then copying on paper, filled by the cron at the price of

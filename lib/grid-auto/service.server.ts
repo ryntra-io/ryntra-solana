@@ -46,7 +46,7 @@ import { entryStateOf, gridLanded, gridLeft, readGridOnChain, type GridOnChain }
 import { TOKEN_2022_ACCOUNT_RENT_LAMPORTS, TOKEN_ACCOUNT_RENT_LAMPORTS, gridEntryCost, GRID_POLICIES_RENT_LAMPORTS, GRID_POLICIES_RENT_LAMPORTS_CAPPED } from "./costs.ts";
 import { GridSendRefused, firstQueue, freshState, gridPass, referralFor, type GridBook, type GridPassState, type OrderRead, type PassLine } from "./cycle.ts";
 import { GRID_AGENT_FEE_LAMPORTS, GRID_RENT_LAMPORTS, ownAccount, planGridEnable, planGridResume, planGridRevoke, planGridStop, type GridAuto } from "./enable.ts";
-import { gridAutoGate, type GridAutoNetwork } from "./gate.ts";
+import { GRID_AUTO_ENV, gridAutoGate, type GridAutoNetwork } from "./gate.ts";
 import { gridAutoSigner } from "./signer.server.ts";
 import { GRID_MAX_DAYS, GRID_VAULT_BASE, GRID_VAULT_LAST, TOKEN_2022_PROGRAM } from "./terms.ts";
 
@@ -129,9 +129,22 @@ export type GridEntry = Readonly<{
   perLevel: Readonly<{ x: string; y: string }>;
   decimals: Readonly<{ x: number; y: number }>;
   events: readonly GridEvent[];
+  /**
+   * Her stop, as her ticket showed it: so many percent under the band's lower price — that price, and the
+   * pool's tick it falls on. Under it the agent cancels every order and ends the round (`./cycle.ts`). Kept in the book
+   * with the grid she signed for, not on the chain: it only ever makes the agent do less. Absent — none.
+   */
+  stop?: GridStop;
+  /** Her stop has done its work: no order stands, the agent places nothing more. The money is hers to take back. */
+  halted?: Readonly<{ at: number }>;
   createdAt: number;
   updatedAt: number;
 }>;
+
+export type GridStop = Readonly<{ pct: number; price: number; belowTick: number }>;
+
+/** Her stop's bounds, percent under the band's lower price: any figure between them is hers to set. */
+export const GRID_STOP_PCT = Object.freeze({ min: 0.5, max: 90 });
 
 const bookOf = (store: GuardStore) => store.collection<GridEntry>(GRID_AUTO_BOOK);
 const keyOf = (cluster: string, owner: string, vaultIndex: number) => `g:${cluster}:${owner}:${vaultIndex}`;
@@ -335,7 +348,7 @@ function referralOwnerOf(network: GridAutoNetwork, env: Env): PublicKey | null {
 
 /* ------------------------------------------------------------------ review · submit */
 
-export type GridReviewInput = Readonly<{ owner: string; pool: string; lower: number; upper: number; levels: number; amount: number; days?: number; resume?: string }>;
+export type GridReviewInput = Readonly<{ owner: string; pool: string; lower: number; upper: number; levels: number; amount: number; days?: number; resume?: string; /** Her stop, percent under the band's lower price; absent — none. */ stopPct?: number }>;
 
 type Deps = Readonly<{ env?: Env; store?: GuardStore; connection?: Connection; now?: () => number }>;
 const connectionFor = (deps: Deps, cluster: GridAutoNetwork): Connection => deps.connection ?? mandateConnection(cluster);
@@ -391,6 +404,8 @@ export type GridReview = Readonly<{
   costs: GridCostJson;
   /** Unix seconds when the agent's rules end; null — they do not. */
   expiresAt: number | null;
+  /** Her stop as the book keeps it with this grid — the screen holds it against her ticket; null — none. */
+  stop: Readonly<{ pct: number; price: number }> | null;
 }>;
 
 const costJson = (cost: ReturnType<typeof gridEntryCost>): GridCostJson => ({
@@ -398,13 +413,25 @@ const costJson = (cost: ReturnType<typeof gridEntryCost>): GridCostJson => ({
   backLamports: cost.backLamports.toString(),
   parts: { vaultRent: cost.parts.vaultRent.toString(), agentFees: cost.parts.agentFees.toString(), policies: cost.parts.policies.toString(), accounts: cost.parts.accounts.toString(), smartAccount: cost.parts.smartAccount.toString() },
 });
+/** Her stop as a review says it back — its percent and price; null — none. */
+const stopSaid = (entry: Pick<GridEntry, "stop">): Readonly<{ pct: number; price: number }> | null => (entry.stop ? { pct: entry.stop.pct, price: entry.stop.price } : null);
 const endOf = (json: Pick<GridJson, "expiresAt">): number | null => (json.expiresAt == null ? null : Number(json.expiresAt));
 const accountRent = (program: PublicKey) => (program.equals(TOKEN_2022_PROGRAM) ? TOKEN_2022_ACCOUNT_RENT_LAMPORTS : TOKEN_ACCOUNT_RENT_LAMPORTS);
+
+/**
+ * Where the switch says nothing (open by default), a new grid is taken on only by a deployment that holds the
+ * agent's key: one that could never run its rounds — a preview, a stand without the key — takes no money into a vault
+ * nothing tends. A switch that names its network is the deployment's own word, as before. Her way back never asks this.
+ */
+function runsHere(env: Env, gate: Extract<ReturnType<typeof gridAutoGate>, { open: true }>): boolean {
+  if (gate.network !== "mainnet" || env[GRID_AUTO_ENV]?.trim()) return true;
+  return agentKeyFor(env, { open: true, network: "mainnet", pool: null, agent: gate.agent } as Parameters<typeof agentKeyFor>[1]) !== null;
+}
 
 export async function reviewGrid(input: GridReviewInput, deps: Deps = {}): Promise<GridReview | ReturnType<typeof fail>> {
   const env = deps.env ?? process.env;
   const gate = gridAutoGate(env);
-  if (!gate.open) return fail("GRID_AUTO_CLOSED", "The grid does not run by itself here yet.");
+  if (!gate.open || !runsHere(env, gate)) return fail("GRID_AUTO_CLOSED", "The grid does not run by itself here yet.");
   const owner = addressOf(input.owner);
   if (!owner) return fail("BAD_REQUEST", "The wallet is not an address.");
   const connection = connectionFor(deps, gate.network);
@@ -423,6 +450,15 @@ export async function reviewGrid(input: GridReviewInput, deps: Deps = {}): Promi
   if (plan.issue) return fail("GRID_SHAPE", `The grid is not drawn: ${plan.issue}.`);
   const levels = plan.prices.map((price) => tickOfPrice(price, pool.decimals, pool.tickSpacing));
   if (new Set(levels).size !== levels.length) return fail("GRID_SHAPE", "Two levels fall on one tick of the pool: draw fewer or a wider band.");
+  /* Her stop — a price under the band's lowest level, on the pool's own tick; a figure that is not one is refused, never rounded into another. */
+  let stop: GridStop | undefined;
+  if (input.stopPct !== undefined) {
+    if (!Number.isFinite(input.stopPct) || input.stopPct < GRID_STOP_PCT.min || input.stopPct > GRID_STOP_PCT.max) return fail("GRID_STOP", "The stop is a share under the band's lower price.");
+    const price = input.lower * (1 - input.stopPct / 100);
+    const belowTick = tickOfPrice(price, pool.decimals, pool.tickSpacing);
+    if (!(price > 0) || !Number.isFinite(belowTick) || belowTick >= Math.min(...levels)) return fail("GRID_STOP", "The stop stands under the grid's lowest level.");
+    stop = { pct: input.stopPct, price, belowTick };
+  }
   const buys = plan.split.buys.length;
   const sells = plan.split.sells.length;
   const perLevel = { x: sells ? plan.put.coinRaw / BigInt(sells) : 0n, y: buys ? plan.put.quoteRaw / BigInt(buys) : 0n };
@@ -464,7 +500,7 @@ export async function reviewGrid(input: GridReviewInput, deps: Deps = {}): Promi
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
   const txs = plan2.transactions.map((instructions) => unsignedTransaction(owner, instructions, blockhash, []));
   const grid = gridToJson(plan2.grid);
-  await bookOf(store).set(key, { v: 1, key, grid, status: "signing", messages: txs.map((tx) => sha(tx.message.serialize())), lastValidBlockHeight, shape, amount: input.amount, perLevel: { x: perLevel.x.toString(), y: perLevel.y.toString() }, decimals: pool.decimals, events: [], createdAt: now, updatedAt: now });
+  await bookOf(store).set(key, { v: 1, key, grid, status: "signing", messages: txs.map((tx) => sha(tx.message.serialize())), lastValidBlockHeight, shape, amount: input.amount, perLevel: { x: perLevel.x.toString(), y: perLevel.y.toString() }, decimals: pool.decimals, events: [], ...(stop ? { stop } : {}), createdAt: now, updatedAt: now });
   return {
     ok: true,
     key,
@@ -473,6 +509,7 @@ export async function reviewGrid(input: GridReviewInput, deps: Deps = {}): Promi
     goesIn: { coinRaw: (perLevel.x * BigInt(sells)).toString(), quoteRaw: (perLevel.y * BigInt(buys)).toString(), lamports: (GRID_RENT_LAMPORTS + GRID_AGENT_FEE_LAMPORTS).toString() },
     costs: costJson(costs),
     expiresAt: endOf(grid),
+    stop: stop ? { pct: stop.pct, price: stop.price } : null,
   };
 }
 
@@ -490,7 +527,7 @@ async function resumeGrid(key: string, owner: PublicKey, connection: Connection,
   if (!chain.settings || !gridLanded(chain)) return fail("GRID_UNKNOWN", "Nothing of it landed: start it again.");
   if (chain.place && chain.tend) {
     await becomeWorking(store, connection, entry, now);
-    return { ok: true, key, transactions: [], vault: entry.grid.vault, goesIn: { coinRaw: "0", quoteRaw: "0", lamports: "0" }, costs: costJson(gridEntryCost({ vaultAccounts: [], ownAccounts: [], smartAccountFee: null })), expiresAt: endOf(entry.grid) };
+    return { ok: true, key, transactions: [], vault: entry.grid.vault, goesIn: { coinRaw: "0", quoteRaw: "0", lamports: "0" }, costs: costJson(gridEntryCost({ vaultAccounts: [], ownAccounts: [], smartAccountFee: null })), expiresAt: endOf(entry.grid), stop: stopSaid(entry) };
   }
   const info = await connection.getAccountInfo(grid.settings, "confirmed");
   if (!info) return fail("GRID_UNREAD", "The grid was not read. Try again.");
@@ -515,6 +552,8 @@ async function resumeGrid(key: string, owner: PublicKey, connection: Connection,
     goesIn: { coinRaw: "0", quoteRaw: "0", lamports: "0" },
     costs: { totalLamports: policies.toString(), backLamports: policies.toString(), parts: { vaultRent: "0", agentFees: "0", policies: policies.toString(), accounts: "0", smartAccount: "0" } },
     expiresAt: endOf(json),
+    /* The stop she picked at the first approval stays the grid's. */
+    stop: stopSaid(entry),
   };
 }
 
@@ -668,7 +707,8 @@ export async function gridAutoMinute(env: Env = process.env, deps: Readonly<{ st
     const standing = standingOf(row, nowMs);
     /* Past its end the grid is told so and left alone; a stop never sent lets it work on. */
     if (standing !== row.status && (standing === "expired" || row.status === "stopping")) await bookOf(store).set(row.key, { ...row, status: standing, updatedAt: nowMs }).catch(() => undefined);
-    if (standing === "working") rows.push(row);
+    /* A grid her stop ended is left alone — no order of it stands, and nothing is placed again. */
+    if (standing === "working" && !row.halted) rows.push(row);
   }
   let acted = 0;
   let skipped = 0;
@@ -687,12 +727,14 @@ export async function gridAutoMinute(env: Env = process.env, deps: Readonly<{ st
         return Boolean(latest) && standingOf(latest!, deps.now?.() ?? Date.now()) === "working";
       };
       const signer = gridAutoSigner(key, { grid, connection, journal: async (line) => journal.set(`grid:${line.cluster}:${line.messageSha256}:${line.outcome}`, line), working, readTick: async () => (await client.state.fetchPool(grid.terms.pool.address)).tickCurrentId });
-      const round = await gridPass({ client, grid, now: () => Math.floor((deps.now?.() ?? Date.now()) / 1000), nftMint: () => Keypair.generate(), send: agentSend(connection, signer), book: gridBookOf(store), read: orderReader(connection, grid, referralOwner), key: row.key });
+      const round = await gridPass({ client, grid, now: () => Math.floor((deps.now?.() ?? Date.now()) / 1000), nftMint: () => Keypair.generate(), send: agentSend(connection, signer), book: gridBookOf(store), read: orderReader(connection, grid, referralOwner), key: row.key, ...(row.stop ? { stop: { belowTick: row.stop.belowTick } } : {}) });
       lines.push(...round.map((line) => ({ key: row.key, did: line.did, side: line.side ?? null, signature: line.signature ?? null, why: line.why ?? null })));
       const events = round.filter((line) => line.did !== "nothing" && line.did !== "waiting").map((line): GridEvent => ({ at: now, did: line.did, side: line.side ?? null, signature: line.signature ?? null, why: line.why ?? null }));
       if (events.length) {
         const latest = await bookOf(store).get(row.key);
-        if (latest) await bookOf(store).set(row.key, { ...latest, events: [...latest.events, ...events].slice(-EVENTS_KEPT), updatedAt: now });
+        /* Her stop's work done — marked, so the agent never places for this grid again. */
+        const halted = round.some((line) => line.did === "halted");
+        if (latest) await bookOf(store).set(row.key, { ...latest, events: [...latest.events, ...events].slice(-EVENTS_KEPT), ...(halted ? { halted: { at: now } } : {}), updatedAt: now });
         acted += 1;
       }
     } catch (error) {
@@ -725,6 +767,9 @@ export type GridView = Readonly<{
   shape: GridShape;
   amount: number;
   events: readonly GridEvent[];
+  /** Her stop — percent under the band and its price; null — none. `halted` — it has ended the grid's round. */
+  stop: Readonly<{ pct: number; price: number }> | null;
+  halted: boolean;
 }>;
 
 /** The networks a request reads grids on: the switch's where it is open; with it closed, every one the book may hold. */
@@ -758,6 +803,8 @@ export async function gridStatus(owner: string, deps: Deps = {}) {
         shape: entry.shape,
         amount: entry.amount,
         events: entry.events.slice(-12),
+        stop: entry.stop ? { pct: entry.stop.pct, price: entry.stop.price } : null,
+        halted: entry.halted !== undefined,
       });
     }
   }
@@ -872,7 +919,7 @@ export function gridAutoActions(deps: Deps = {}) {
   return {
     review: (owner: string, body: Readonly<Record<string, unknown>>) =>
       /* No end date from the door: a tab of an older build that still sends «days» starts a grid without one. */
-      reviewGrid({ owner, pool: String(body.pool ?? ""), lower: number(body.lower), upper: number(body.upper), levels: number(body.levels), amount: number(body.amount), ...(typeof body.resume === "string" ? { resume: body.resume } : {}) }, deps),
+      reviewGrid({ owner, pool: String(body.pool ?? ""), lower: number(body.lower), upper: number(body.upper), levels: number(body.levels), amount: number(body.amount), ...(typeof body.resume === "string" ? { resume: body.resume } : {}), ...(body.stopPct === undefined || body.stopPct === null ? {} : { stopPct: number(body.stopPct) }) }, deps),
     submit: (owner: string, body: Readonly<Record<string, unknown>>) => submitGrid({ owner, key: keyIn(body), signed: signedOf(body) }, deps),
     stop: (owner: string, body: Readonly<Record<string, unknown>>) => stopGrid({ owner, key: keyIn(body), keep: body.keep === true }, deps),
     relay: (owner: string, body: Readonly<Record<string, unknown>>) => relayGridStop({ owner, key: keyIn(body), signed: signedOf(body), cancelled: body.cancelled === true }, deps),

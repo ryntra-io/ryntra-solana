@@ -1,5 +1,5 @@
 /**
- * «Події ринку» (DSC-1) — the reads behind the one feed of events. Every source is one Ryntra already reads, never a
+ * «Події ринку» — the reads behind the one feed of events. Every source is one Ryntra already reads, never a
  * second indexer:
  *
  * - Pulse (`pulse.server.ts`): Jupiter Tokens V2's new tokens, the day's graduations and the hour's trending tokens —
@@ -13,7 +13,7 @@
  * «Побачено» is when this server first saw a fact (`createSightings`: held in memory while the fact stays on the feed,
  * forgotten two days after its last sighting) — or, for a figure from a held copy of Jupiter's lists, when that list was
  * read — never before the fact happened; a server started anew sees again from its first read. The team's
- * technical validations and names with a hate word are not on a public feed (B15, B2b). A source that did not answer
+ * technical validations and names with a hate word are not on a public feed. A source that did not answer
  * leaves the answer `partial`; flight logs not read for this answer are counted in `logs` — never a missing event passed
  * off as a quiet market. Nothing here signs or trades.
  */

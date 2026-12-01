@@ -1,6 +1,5 @@
 /**
- * «Стежити за токеном» as the person's page and phone read and write it
- * (AI-05): the watches with what each reads now and its latest note, the
+ * «Стежити за токеном» as the person's page and phone read and write it: the watches with what each reads now and its latest note, the
  * presets, how many of the three free watches are left; start a watch from a
  * preset or a rule, pause, resume, change or remove it. Writes only the
  * proven wallet's own watches; the pass that judges them is `run.ts`.

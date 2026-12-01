@@ -235,7 +235,7 @@ export type CatalogSort = (typeof CATALOG_SORTS)[number];
 
 /**
  * «Комісії/TVL 24 год»: what the pool's trades paid over the past day, as a percent of what it holds — the figure a
- * liquidity provider chooses by (B17). A fact of the day gone, not a projected yield; none without both figures.
+ * liquidity provider chooses by. A fact of the day gone, not a projected yield; none without both figures.
  */
 export function feeTvl24hPct(pool: Pick<CatalogPool, "fees24hUsd" | "tvlUsd">): number | null {
   if (pool.fees24hUsd === null || pool.tvlUsd === null || !(pool.tvlUsd > 0) || pool.fees24hUsd < 0) return null;

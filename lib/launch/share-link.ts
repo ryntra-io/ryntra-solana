@@ -1,5 +1,5 @@
 /**
- * The short link a launched token is shared by (SOL-L1e): `ryntra.io/t/<first 8 letters of the mint>`, and with a
+ * The short link a launched token is shared by: `ryntra.io/t/<first 8 letters of the mint>`, and with a
  * referral code `ryntra.io/t/<8>/<code>` — Ukrainian at `/uk/t/…`.
  *
  * Why not the token's page itself: robots.txt closes `/app/` to crawlers, and X reads robots.txt before it draws a
@@ -32,9 +32,9 @@ export function launchShortPath(mint: string, code: string | null): string {
  * route lands on the page it names (`REFERRAL_ROUTE_FOLLOWS_TO`), so the code is remembered on the way.
  */
 export function launchReferralPath(mint: string, code: string | null, followsTo: boolean): string {
-  const page = `/app/launch/${mint}`;
-  /* The page is a path of base58 letters and slashes — legal in a query as it is. */
-  return followsTo && code ? `/r/${code}?to=${page}` : page;
+  const page = `/coin/${mint}?trade=buy`;
+  /* Encoded so `?trade=buy` stays attached to the destination route through `/r/<code>`. */
+  return followsTo && code ? `/r/${code}?to=${encodeURIComponent(page)}` : page;
 }
 
 /** The same link in the reader's language: a short address gets its `/uk` twin; any other link is left as it is. */

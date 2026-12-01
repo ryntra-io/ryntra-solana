@@ -46,12 +46,8 @@ const MAX_PROVIDER_TEXT = 256;
  * This is the Review's reading window, not the bytes' life. The bytes live as
  * long as the blockhash the provider built with: 150 blocks, which since
  * mainnet slots became 200 ms (measured 2026-10-17) is about thirty seconds,
- * part of it already spent by Jupiter. AG-1 keeps the two apart: the person
- * reads at their own pace for this window, and the order route says how long
- * the bytes may still be signed (`signableMs`, from `lastValidBlockHeight` and
- * the block height read through `getEpochInfo` — never `getBlockHeight`, which
- * the default public endpoint answers with its slot, about 22 million too
- * high; `blockhash-life.ts`). A Review signed later gets fresh bytes at the
+ * part of it already spent by Jupiter.
+ * A Review signed later gets fresh bytes at the
  * moment of signing, and the wallet opens on them only when the minimum and
  * every fee are no worse (`freshOrderNoWorse`).
  *
@@ -210,10 +206,13 @@ export type JupiterRouteHop = Readonly<{
   basisPoints: number;
 }>;
 
+export const SWAP_QUOTE_PROVIDERS = ["jupiter", "dflow"] as const;
+export type SwapQuoteProvider = (typeof SWAP_QUOTE_PROVIDERS)[number];
+
 export type JupiterOrderQuote = Readonly<{
   schema: "ryntra.solana.jupiter-order-quote";
   schemaVersion: "1.0.0";
-  provider: "jupiter";
+  provider: SwapQuoteProvider;
   /** `/order` priced and built it and `/execute` lands it; or `/build` gave the instructions and this deployment assembled and sends the bytes. */
   path: JupiterSwapPath;
   access: JupiterSwapAccess;
@@ -1084,6 +1083,8 @@ export type JupiterExecutableOrderRequest = Readonly<{
    * what the transaction holds, not a number the venue chose.
    */
   slippageBps?: number;
+  /** Transaction wire format: `v1` asks `/order` with `maxSupportedTransactionVersion=1`. */
+  txFormat?: "v0" | "v1";
 }>;
 
 /** A whole number of basis points the venue accepts as a fixed bound. */
@@ -1188,10 +1189,12 @@ export async function fetchJupiterExecutableOrder(
     };
   }
   if (slippageBps !== undefined) url.searchParams.set("slippageBps", String(slippageBps));
+  if (request.txFormat === "v1") url.searchParams.set("maxSupportedTransactionVersion", "1");
   const { referral, dropped: referralDropped } = referralOrNull(request.referral);
   const routeAffectingOptions = [
     `excludeRouters=${excluded.join(",")}`,
     ...(slippageBps !== undefined ? [`slippageBps=${slippageBps}`] : []),
+    ...(request.txFormat === "v1" ? ["maxSupportedTransactionVersion=1"] : []),
     ...applyJupiterReferral(url, referral),
   ];
 

@@ -19,11 +19,11 @@ import type { ShelfCard } from "@/lib/stocks/shelf";
 import { botsWords } from "./bots-words";
 
 /**
- * «Обрати токен» (SOL-C15, UX-701): the one way to a recurring-buy rule from «Боти» and «Каталог» — the press opens the
+ * «Обрати токен»: the one way to a recurring-buy rule from «Боти» and «Каталог» — the press opens the
  * token picker, the pick opens the rule's own sheet on that token, the same sheet the company's page, Spot's «Регулярна
  * купівля» and «Додати правило» draw. Two presses to the form, never a detour through Markets.
  *
- * A guest fills the rule as it is; the sheet's one button is «Підключити гаманець» — the header's own panel (B14) — and
+ * A guest fills the rule as it is; the sheet's one button is «Підключити гаманець» — the header's own panel — and
  * the sheet comes back as it was once the wallet is connected (within a minute and a half, as on the company's page).
  * Nothing is written before the wallet is confirmed; every purchase is still the person's own signature.
  */

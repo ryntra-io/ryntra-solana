@@ -1,5 +1,5 @@
 /**
- * The words of «Доручення» (AI-19) — the question a task asks the assistant,
+ * The words of «Доручення» — the question a task asks the assistant,
  * and the title of the note it leaves. Two languages, one table.
  */
 

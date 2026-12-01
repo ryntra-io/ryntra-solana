@@ -4,7 +4,7 @@ import { facts, list, note, p, section, steps, type DocPage } from "./model.ts";
 /**
  * Прогнози — markets on outcomes through AGG, the row «Прогнози» of Торгівля and, on the web, predict.ryntra.io (which
  * leads into the same row). Documented as production has it: a simulation — orders on AGG's paper mode, no real funds,
- * deposits and withdrawals closed. Real money waits for the operator's switches (WP-10), so the page says what is true
+ * deposits and withdrawals closed. Real money waits for the operator's switches, so the page says what is true
  * now and promises nothing. The registered «predictions» page is off the documented surface in the route registry, so
  * this page names no `pageId`; «Open in Ryntra» leads to the row.
  */

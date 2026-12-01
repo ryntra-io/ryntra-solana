@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A guest's one way to a wallet, on every page (B14, the B13 review's items 1 and 11).
+ * A guest's one way to a wallet, on every page (the review's items 1 and 11).
  *
  * The review found eight wordings of the same act, five shapes of button, gates that drew only a sentence about the
  * missing extension, and form buttons that called `connect(undefined)` and did nothing. There is now one control:

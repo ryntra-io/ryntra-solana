@@ -181,7 +181,7 @@ function TradeStart({ said }: { said: string }) {
   // The rhythm is the person's own numbers — the buys it will really make.
   const asked = useAutopilot((st) => st.plan);
   const rhythm = budget ? rhythmOf(budget, asked?.pace ?? null) : null;
-  // Nothing said: shares of her own wallet beside the question — never a sum of Ryntra's (decision 108).
+  // Nothing said: shares of her own wallet beside the question — never a sum of Ryntra's.
   const spendable = useWallet((st) => (st.holdingsRead === 'ready' && st.holdings && st.holdings.owner === st.connection?.address ? (st.holdings.sol?.spendableRaw ?? null) : null));
   const handy = !budget && spendable && /^\d{1,20}$/u.test(spendable) ? HANDY_SHARES.map((share) => handyBudget(BigInt(spendable), share)).filter((b): b is AgentBudget => b !== null).filter((b, at, all) => all.findIndex((one) => one.perDay === b.perDay) === at) : [];
   const fee = agentFeeFigures(lang);

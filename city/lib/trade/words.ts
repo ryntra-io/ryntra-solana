@@ -196,6 +196,7 @@ export const REVIEW_REASONS = words(
     ORDER_EXPIRED: 'The exact executable order is no longer fresh.',
     ORDER_TOO_SHORT: "Too little of this order's window is left to open a wallet and confirm inside it.",
     POLICY_BLOCKED: 'The swap policy blocks these bytes. No wallet may receive them.',
+    RISK_VERDICT_MISSING: 'The exact order came without its risk check, so it was not offered for signing.',
   },
   {
     REVIEW_INVALIDATED: 'Пізніша перевірка відхилила цей ордер. Збери його знову.',
@@ -205,6 +206,7 @@ export const REVIEW_REASONS = words(
     ORDER_EXPIRED: 'Ордер уже застарів.',
     ORDER_TOO_SHORT: 'Ордерові лишилось замало часу, щоб підтвердити його в гаманці.',
     POLICY_BLOCKED: 'Перевірка обміну заблокувала цей ордер. До гаманця він не піде.',
+    RISK_VERDICT_MISSING: 'Ордер прийшов без перевірки ризику, тож до гаманця він не піде.',
   },
 );
 
@@ -216,6 +218,9 @@ export const SWAP_COPY = words(
   {
     'Swapping is turned off right now.': 'Swapping is turned off right now.',
     'The issuer no longer offers this token for purchase.': 'The issuer no longer offers this token for purchase.',
+    'Transfers of this token are paused by its issuer right now.': 'Transfers of this token are paused by its issuer right now.',
+    'Trading of this stock token is halted by its issuer right now.': 'Trading of this stock token is halted by its issuer right now.',
+    'A corporate adjustment is taking effect on this token; buying resumes in about 15 minutes.': 'A corporate adjustment is taking effect on this token; buying resumes in about 15 minutes.',
     'This site is not set up to sign swaps right now.': 'This site is not set up to sign swaps right now.',
     'This swap was checked and not offered for signing.': 'This swap was checked and not offered for signing.',
     'The signed transaction failed its final check. Nothing was sent. Get a new quote.': 'The signed transaction failed its final check. Nothing was sent. Get a new quote.',
@@ -252,6 +257,9 @@ export const SWAP_COPY = words(
   {
     'Swapping is turned off right now.': 'Обмін зараз вимкнено.',
     'The issuer no longer offers this token for purchase.': 'Емітент більше не продає цей токен.',
+    'Transfers of this token are paused by its issuer right now.': 'Перекази цієї монети зараз поставлено на паузу емітентом.',
+    'Trading of this stock token is halted by its issuer right now.': 'Торги цією акцією зараз призупинено емітентом.',
+    'A corporate adjustment is taking effect on this token; buying resumes in about 15 minutes.': 'На цій монеті набуває чинності корпоративна зміна — купівля відновиться приблизно за 15 хв.',
     'This site is not set up to sign swaps right now.': 'Сайт зараз не готовий підписувати обміни.',
     'This swap was checked and not offered for signing.': 'Цей обмін перевірили й не дали на підпис.',
     'The signed transaction failed its final check. Nothing was sent. Get a new quote.': 'Підписана транзакція не пройшла останню перевірку. Нічого не надіслано. Онови ціну.',
@@ -412,6 +420,9 @@ export const QUOTE = words(
   {
     unavailable: 'Prices are unavailable right now.',
     notOffered: 'This coin is not offered here.',
+    paused: 'Transfers of this coin are paused by its issuer right now.',
+    halted: 'Trading of this stock token is halted by its issuer right now.',
+    activationWindow: 'A corporate action is taking effect; buying pauses for 15 minutes around it.',
     notTradable: 'This coin cannot be traded here.',
     sameCoin: 'Pick two different coins.',
     badAmount: 'This amount cannot be traded.',
@@ -422,6 +433,9 @@ export const QUOTE = words(
   {
     unavailable: 'Ціни зараз недоступні.',
     notOffered: 'Цієї монети тут немає.',
+    paused: 'Емітент тимчасово призупинив перекази цього токена.',
+    halted: 'Торгівлю цією акцією зараз призупинив емітент.',
+    activationWindow: 'Зараз набуває чинності корпоративна дія; купівля на паузі на 15 хвилин.',
     notTradable: 'Цією монетою тут торгувати не можна.',
     sameCoin: 'Обери дві різні монети.',
     badAmount: 'Цю суму не можна обміняти.',

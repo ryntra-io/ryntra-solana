@@ -19,7 +19,7 @@
  *   that failed and then went through;
  * - **security incidents** — support threads marked security (the target is 0);
  * - **teams paying, the first successful SDK call, wallets in profit** — no record yet: «no data», with the task that
- *   brings each (TEAM-1, DEV-1, DSC-2).
+ *   brings each.
  *
  * A source not read is `UNREAD`; a source with nothing to count over is a measured «no data», never a zero rate.
  */

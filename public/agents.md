@@ -33,7 +33,7 @@ A prepare tool returns a link to ryntra.io. Give it to the person: it opens the 
 
 | Tool | Opens | Example link |
 | --- | --- | --- |
-| `prepare_swap` | the swap with the pair and amount, routed through Jupiter | `https://ryntra.io/swap?from=SOL&to=JUP&amount=1` |
+| `prepare_swap` | the swap with the pair and amount, routed through DFlow and Jupiter | `https://ryntra.io/swap?from=SOL&to=JUP&amount=1` |
 | `prepare_agent_budget` | the agent's budget card: the agent trades by itself within this budget a day | `https://ryntra.io/?say=trade+1+SOL+a+day` |
 | `prepare_launch` | the Launch form with the name and ticker | `https://ryntra.io/?say=launch+me+a+token+Neon+Fox+%24NEON` |
 | `prepare_pool_deposit` | a pool's page, open on adding liquidity | `https://ryntra.io/pool/<pool>?tab=position` |

@@ -1,12 +1,12 @@
 /**
- * «Торгівля → Ф'ючерси» as values — pure (C4, decision 56). Phoenix's perpetual futures on Solana as the web's B7 reads
+ * «Торгівля → Ф'ючерси» as values — pure. Phoenix's perpetual futures on Solana as the web's B7 reads
  * them: the routes under `/api/solana/futures/*` (line A, `lib/phoenix/market-data.ts`) answer the markets, one
  * market's book and bars, and a wallet's Phoenix account by its public address. Nothing here signs, holds or places
  * anything: the orders are their own module (`orders-model.ts`, C4b), built and checked by the server alone.
  *
  * Every answer is read again here rather than trusted: a field that is missing or not a number is no number on the
  * screen — a dash, never a zero. The funding rate and the open interest are not drawn, as on the web: Phoenix names
- * neither one's unit (B7a §9).
+ * neither one's unit.
  */
 
 import type { Candle, Timeframe } from '../../lib/api.ts'
@@ -113,7 +113,7 @@ export type FuturesAccount = Readonly<{
   collateralSol: number | null
   positions: readonly FuturesPosition[]
   orders: readonly FuturesOrder[]
-  /** The cross-margin account's figures by Phoenix's own view (B6); null when not read or there is no account. */
+  /** The cross-margin account's figures by Phoenix's own view; null when not read or there is no account. */
   margin: FuturesMargin | null
   observedAt: number
 }>

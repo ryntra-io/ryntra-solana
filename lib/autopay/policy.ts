@@ -1,6 +1,5 @@
 /**
- * An autopay's terms and the one policy they become, on the mandate's primitive (decision 95, D3: the
- * person's Squads smart account, `../mandate/ssa.ts`). The program holds every bound, not our code:
+ * An autopay's terms and the one policy they become, on the mandate's primitive. The program holds every bound, not our code:
  *
  * - **to whom** — one address the person named. SOL: the System program's `Transfer` from the autopay's vault to that
  *   address, pinned by key. USDC: Token's `TransferChecked` from the vault's USDC account to that address's own USDC

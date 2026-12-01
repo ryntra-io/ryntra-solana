@@ -27,7 +27,7 @@ export function useMarket(mint: string, enabled = true) {
 
 /**
  * Whether a candles ask is asked again at once: a 404 (`CANDLES_THIN`) is this market's own answer — no chart, for a
- * stated reason — and a limiter's 429 is asked again only after its window, by the chart itself (ST-5 r10); any other
+ * stated reason — and a limiter's 429 is asked again only after its window, by the chart itself; any other
  * refusal once.
  */
 export function candlesRetry(count: number, error: unknown): boolean {

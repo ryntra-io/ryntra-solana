@@ -1,6 +1,6 @@
 /**
  * The phone's calls to the collateral routes of «Perps» and the one flow over them (C4c) — the same routes the web's
- * collateral panel calls (B6, `app/solana/workspace/futures/collateral-api.ts` on line A): what the wallet may do now
+ * collateral panel calls (`app/solana/workspace/futures/collateral-api.ts` on line A): what the wallet may do now
  * and the USDC it holds, the Review, the relay of the wallet's signed bytes, and the chain's word on a signature. The
  * routes live outside `/api/v1` as the order routes do (C4b), so they are carried here; the server's contract is read
  * as it is, never changed. A bearer acts only for its own wallet (`lib/phoenix/collateral-routes.ts`).

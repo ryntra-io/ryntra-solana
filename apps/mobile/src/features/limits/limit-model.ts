@@ -38,7 +38,7 @@ export function quoteFor(baseMint: string, chosen: string): (typeof LIMIT_QUOTES
 }
 
 /**
- * The market ticket's sum carried into the limit (ST-5), only where it is in the limit amount's own units: a sale's
+ * The market ticket's sum carried into the limit, only where it is in the limit amount's own units: a sale's
  * sum is the token's on both; a purchase's is the quote it is paid with, kept as the limit's quote when the limit
  * prices in it (USDC, USDT, SOL). Anything else starts empty — never a sum read in another token's units.
  */

@@ -1,5 +1,5 @@
 /**
- * The news tools (AI-09) — read-only, from the digest the collector built.
+ * The news tools — read-only, from the digest the collector built.
  *
  * `news_read` says what Ryntra's allow-listed feeds published about a token,
  * or about the market as a whole, in the last two days: each story with its

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * The Exchange's quotes — read-only, wallet-optional (B9).
+ * The Exchange's quotes — read-only, wallet-optional.
  *
  * One request, every executor that serves the pair asked at once: Jupiter and
  * Manifest on Solana; Relay, deBridge and Mayan across networks — each with

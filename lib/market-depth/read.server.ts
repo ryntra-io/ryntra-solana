@@ -1,7 +1,8 @@
 import "server-only";
 
 import { CURATED } from "../../city/lib/market/curated.ts";
-import { DEPTH_LIMIT, listCoins, listPaths, mergeCoins, type DepthAnswer, type DepthKind, type DepthList, type DepthWindow, type JupiterTokenV2 } from "./model.ts";
+import { peekStockUniverse, readStockUniverse } from "../stocks/universe.server.ts";
+import { DEPTH_LIMIT, DEPTH_LIST_MAX, listCoins, listPaths, mergeCoins, type DepthAnswer, type DepthKind, type DepthList, type DepthWindow, type JupiterTokenV2 } from "./model.ts";
 
 /**
  * The server's read of the Market's depth: Jupiter's Token API v2 with the engine's own key (`RYNTRA_JUPITER_API_KEY`,
@@ -15,7 +16,7 @@ import { DEPTH_LIMIT, listCoins, listPaths, mergeCoins, type DepthAnswer, type D
 const BASE = "https://api.jup.ag/tokens/v2";
 const KEY_ENV = "RYNTRA_JUPITER_API_KEY";
 const TIMEOUT_MS = 8_000;
-const MAX_BYTES = 3_000_000;
+const MAX_BYTES = 5_000_000;
 /** A path's answer is fresh this long. */
 export const FRESH_MS = 45_000;
 /** A failed path answers with its last good read up to this old; older, the list is read as empty. */
@@ -102,13 +103,41 @@ export async function readPath(path: string, now: number = Date.now(), fetchImpl
   return had && now - had.at < KEPT_MS ? had.tokens : [];
 }
 
+/** Cold stock-universe read bound so `/api/v1/market/depth?kind=stock` never blocks waiting on upstream issuers. */
+const STOCK_UNIVERSE_WAIT_MS = 2_500;
+
+/** All listed-equity stock mints from the stock universe (xStocks, Backpack, Ondo), merged ahead of the curated avenue list. */
+async function allStockMints(fetchImpl: typeof fetch): Promise<readonly string[]> {
+  if (fetchImpl !== fetch) return STOCK_MINTS;
+  try {
+    let universe = peekStockUniverse();
+    if (!universe) {
+      const read = await Promise.race([
+        readStockUniverse().catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), STOCK_UNIVERSE_WAIT_MS)),
+      ]);
+      if (read?.ok) universe = read.universe;
+    }
+    if (!universe) return STOCK_MINTS;
+    const ranked = universe.rows
+      .filter((row) => row.representation.instrument.class === "listed-equity" && row.representation.tradingHalted !== true)
+      .sort((a, b) => (b.market.volume24hUsd ?? 0) - (a.market.volume24hUsd ?? 0))
+      .map((row) => row.representation.mint);
+    return [...new Set([...STOCK_MINTS, ...ranked])].slice(0, DEPTH_LIST_MAX);
+  } catch {
+    return STOCK_MINTS;
+  }
+}
+
 /** One list over one window, as the Market shows it. `null` — Jupiter answered none of its paths. */
 export async function readDepth(list: DepthList, window: DepthWindow, fetchImpl: typeof fetch = fetch, kind: DepthKind = "all"): Promise<DepthAnswer | null> {
-  const paths = listPaths(list, window, STOCK_MINTS, kind);
+  const stockMints = kind === "stock" || list === "stocks" ? await allStockMints(fetchImpl) : STOCK_MINTS;
+  const stockSet = stockMints === STOCK_MINTS ? STOCKS : new Set(stockMints);
+  const paths = listPaths(list, window, stockMints, kind);
   const answers = await Promise.all(paths.map((path) => readPath(path, Date.now(), fetchImpl)));
   if (answers.every((answer) => answer.length === 0)) return null;
   // The old «stocks» list is the stocks, whatever kind was asked: the answer says what it served.
-  return { list, kind: list === "stocks" ? "stock" : kind, window, coins: listCoins(list, window, answers, STOCKS, kind), readAt: new Date().toISOString() };
+  return { list, kind: list === "stocks" ? "stock" : kind, window, coins: listCoins(list, window, answers, stockSet, kind), readAt: new Date().toISOString() };
 }
 
 /** For the tests: forget what this instance read. */
@@ -120,13 +149,16 @@ export function forgetDepth(): void {
   savedWindow = { from: 0, misses: 0 };
 }
 
-/** The coins a person starred, by mint (at most `DEPTH_LIMIT`), in the order given. `null` — Jupiter did not answer. */
+/** The coins a person starred, by mint, fetched in Jupiter-sized batches and returned in the order given. `null` — Jupiter did not answer. */
 export async function readSaved(mints: readonly string[], fetchImpl: typeof fetch = fetch): Promise<DepthAnswer | null> {
-  const asked = [...new Set(mints)].slice(0, DEPTH_LIMIT);
+  const asked = [...new Set(mints)];
   if (!asked.length) return { list: "saved", kind: "all", window: "24h", coins: [], readAt: new Date().toISOString() };
-  const tokens = await readPath(`search?query=${[...asked].sort().join(",")}`, Date.now(), fetchImpl, "saved");
-  if (!tokens.length) return null;
-  const coins = mergeCoins([tokens], STOCKS);
+  const chunks: string[][] = [];
+  for (let i = 0; i < asked.length; i += DEPTH_LIMIT) chunks.push(asked.slice(i, i + DEPTH_LIMIT));
+  const now = Date.now();
+  const answers = await Promise.all(chunks.map((chunk) => readPath(`search?query=${[...chunk].sort().join(",")}`, now, fetchImpl, "saved")));
+  if (answers.every((answer) => answer.length === 0)) return null;
+  const coins = mergeCoins(answers, STOCKS);
   const order = new Map(asked.map((mint, i) => [mint, i]));
   return { list: "saved", kind: "all", window: "24h", coins: coins.filter((c) => order.has(c.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!), readAt: new Date().toISOString() };
 }

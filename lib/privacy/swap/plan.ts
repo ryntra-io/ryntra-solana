@@ -10,8 +10,7 @@
  *   another; a break between them leaves the coins on the person's own wallet, never anywhere else (`recover.ts`).
  * - **refuse** — said before anything is signed: this pair cannot be swapped privately yet, and why.
  *
- * The facts the numbers stand on — the offline run of the SDK (`docs/research/private-payments-2026-11-19/PROBE-2.md`,
- * point 6; `scripts/privacy/size.mjs` S2, `scripts/privacy/swap-offline.mjs`): out + in together are 1 166 bytes and 11
+ * The facts the numbers stand on — the offline run of the SDK: out + in together are 1 166 bytes and 11
  * addresses (with a sponsor paying the fee — 1 324 and 12); the SDK sets 450 000 units for a withdrawal and 200 000 for
  * a deposit. The route's own count comes from the open swap's exact bytes (`route.ts`). Whatever this estimates, the
  * compiled transaction is measured again before the wallet sees it; a transaction the SDK refuses as too large goes the

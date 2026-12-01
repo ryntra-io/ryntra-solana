@@ -63,7 +63,7 @@
 
 /* ── The layout ──────────────────────────────────────────────────────── */
 
-/* «Запустити токен» in three steps (B4): one step's blocks under the row of steps, then its actions. */
+/* «Запустити токен» in three steps: one step's blocks under the row of steps, then its actions. */
 .form {
   display: grid;
   gap: var(--ry-s4);
@@ -513,7 +513,7 @@
   color: var(--ry-text);
 }
 
-/* «За замовчуванням» beside «Захищений»'s name: a quiet pill, never the orange of the action (UX-406). */
+/* «За замовчуванням» beside «Захищений»'s name: a quiet pill, never the orange of the action. */
 .presetDefault {
   display: inline-block;
   margin-left: var(--ry-s2);
@@ -983,8 +983,7 @@
   flex: 1 1 auto;
 }
 
-/* The link and «Copy» the card's whole width, the two places to post — X and Telegram — half each under them
-   (SOL-L1e); beside a trade, with no link shown, the three side by side while they fit. */
+/* The link and «Copy» the card's whole width, the two places to post — X and Telegram — half each under them; beside a trade, with no link shown, the three side by side while they fit. */
 .shareRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1443,7 +1442,7 @@
   }
 }
 
-/* The core's compact chart (CH-17) fills the box: the plot grows, the line of the source and age keeps its own height. */
+/* The core's compact chart fills the box: the plot grows, the line of the source and age keeps its own height. */
 .chartCanvas :global(.ryntra-mini) {
   height: 100%;
 }
@@ -2182,7 +2181,7 @@
   box-shadow: var(--ry-shadow-md);
 }
 
-/* Above the frame's bottom bar, all the way to 1023 px where the bar is drawn (Menu 3, NAV-1). */
+/* Above the frame's bottom bar, all the way to 1023 px where the bar is drawn. */
 @media (max-width: 1023px) {
   .tradeJump {
     bottom: calc(var(--sol-phonebar-h, 64px) + var(--ry-s3) + env(safe-area-inset-bottom, 0px));
@@ -3126,7 +3125,7 @@
   gap: var(--ry-s3);
 }
 
-/* The core's Review before a permission's signature (SOL-C14), in the position's own column. */
+/* The core's Review before a permission's signature, in the position's own column. */
 .permissionReview {
   min-width: 0;
 }
@@ -3276,7 +3275,7 @@
 
 /* ── «Лаунчі на Ryntra» — every market launched on Ryntra ─────────────── */
 
-/* Launch's pages stand in the core's page (B4): the frame gives the edges, the core the heading and the columns. */
+/* Launch's pages stand in the core's page: the frame gives the edges, the core the heading and the columns. */
 .corePage {
   width: 100%;
   padding: 0;
@@ -4297,14 +4296,14 @@ a.stripChip[data-tone="sold"]:hover {
   font-weight: 500;
 }
 
-/* The Launch page's two actions beside its heading (Menu 3, NAV-1): «Мої лаунчі», then «Запустити токен». */
+/* The Launch page's two actions beside its heading: «Мої лаунчі», then «Запустити токен». */
 .boardActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ry-s2);
 }
 
-/* A token's page before the chain answers (B15): the heading's and the chart's places, still bars as the core's own
+/* A token's page before the chain answers: the heading's and the chart's places, still bars as the core's own
    skeleton draws them — no shimmer on a loading screen. */
 .skeletonTitle {
   display: inline-block;
@@ -4316,7 +4315,7 @@ a.stripChip[data-tone="sold"]:hover {
   background: var(--ryntra-border, var(--ry-elevated));
 }
 
-/* A token's heading: its picture is 40 px tall, the meta line under it one line of text (SOL-P1). */
+/* A token's heading: its picture is 40 px tall, the meta line under it one line of text. */
 .skeletonTokenTitle {
   height: 40px;
 }
@@ -4357,7 +4356,7 @@ a.stripChip[data-tone="sold"]:hover {
 }
 
 /*
- * Below a wide desk the line of what is worth a look keeps one height whatever it holds (SOL-P1): its label and «all the facts»
+ * Below a wide desk the line of what is worth a look keeps one height whatever it holds: its label and «all the facts»
  * on the first row, the chips in one row under them that scrolls sideways — a chip that comes with the health or the
  * full read, or goes, never moves the chart below. Its place while it is read is that same height.
  */
@@ -4514,7 +4513,6 @@ a.stripChip[data-tone="sold"]:hover {
   gap: var(--ry-s2);
 }
 
-/* ── SOL-L3 «Доказ запуску»: each statement about the token with its links to the chain, topic by topic ── */
 
 .proofTopics {
   display: grid;
@@ -4593,7 +4591,6 @@ a.stripChip[data-tone="sold"]:hover {
   gap: 0 10px;
 }
 
-/* ── SOL-L3: the survival of Ryntra's markets at 7, 30 and 90 days, on «Лаунчі на Ryntra» ── */
 
 .survGrid {
   display: grid;
@@ -4657,7 +4654,7 @@ a.stripChip[data-tone="sold"]:hover {
   overflow-x: auto;
 }
 
-/* ── SOL-L5: «Розширені параметри» in the form; Launch Boost and «Розширений» on a token's page ── */
+/* Launch Boost and «Розширений» on a token's page ── */
 .slotOffer {
   display: grid;
   gap: var(--ry-s4);
@@ -4755,14 +4752,14 @@ a.stripChip[data-tone="sold"]:hover {
   color: var(--ry-muted);
 }
 
-/* The token's other ways to trade under its ticket: Jupiter's swap and Spot, a quiet row of links (SOL-C10). */
+/* The token's other ways to trade under its ticket: Jupiter's swap and Spot, a quiet row of links. */
 .tradeLinks {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ry-s1) var(--ry-s4);
 }
 
-/* The shortfall's two actions under the review (SOL-C10): «Top up» a link in the action's colour, «Read again» quiet. */
+/* The shortfall's two actions under the review: «Top up» a link in the action's colour, «Read again» quiet. */
 a.textButton {
   display: inline-flex;
   align-items: center;

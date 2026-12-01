@@ -68,6 +68,21 @@ test("a price refused for a full window shimmers on and is asked once more, afte
   assert.equal(seen.includes("error"), false, "no refusal reached the screen");
 });
 
+test("a wait longer than a moment is said at once, and the card still asks once more by itself", async () => {
+  const LONG_BUSY = { status: 429, body: { error: { code: "QUOTE_RATE_LIMITED", message: "rate-limited", retryAfterMs: 7_000 } } };
+  const { routes, slept } = scene({ quote: [LONG_BUSY, OK] }, { connection: null, holdings: null });
+  const seen = [];
+  const off = useTrade.subscribe((state) => seen.push(state.quote.status));
+  useTrade.getState().openFor(TOWER);
+  await flush();
+  off();
+  assert.ok(seen.includes("error"), "the calm line stood during the wait, not a silent shimmer");
+  assert.equal(seen.indexOf("error") < seen.lastIndexOf("ready"), true, "and the price replaced it");
+  assert.equal(useTrade.getState().quote.status, "ready");
+  assert.deepEqual(slept, [7_000]);
+  assert.equal(routes("quote").length, 2);
+});
+
 test("a price refused twice is said after one quiet ask, never a third ask into the same window", async () => {
   const { routes } = scene({ quote: [BUSY] }, { connection: null, holdings: null });
   useTrade.getState().openFor(TOWER);
@@ -206,4 +221,81 @@ test("what renewed bytes say in words: a lower least-you-get by half a per cent 
   assert.equal(orderMovedALot(ORDER, orderWith({ totalFeeBasisPoints: ORDER.order.totalFeeBasisPoints + 1 })), true);
   assert.equal(orderMovedALot(ORDER, orderWith({ inAmountRaw: "1" })), true);
   assert.equal(orderMovedALot(ORDER, orderWith({ rentFeeLamports: String(BigInt(ORDER.order.rentFeeLamports) + 2_039_280n) })), true, "a deposit the order did not carry");
+});
+
+test("reopening the card while a quote is in flight joins it and lands the exact price instead of hanging on an estimate", async () => {
+  let resolveQuote;
+  let calls = 0;
+  const { clock } = scene({}, { connection: null, holdings: null });
+  setTradeEnv({
+    engine: {
+      quote: () => {
+        calls += 1;
+        return new Promise((resolve) => (resolveQuote = () => resolve({ ok: true, value: QUOTE })));
+      },
+      order: async () => ({ ok: true, value: ORDER }),
+      execute: async () => ({ ok: true, value: EXECUTED }),
+      attempt: async () => ({ ok: false, failure: { code: "NOT_FOUND", message: "none" } }),
+    },
+    attempts: memoryAttempts().store,
+    now: clock.now,
+    sleep: async (ms) => clock.sleep(ms),
+    sign: async (_connection, wire) => wire,
+    wallet: () => ({ connection: null, holdings: null }),
+    refreshHoldings: () => {},
+    card: async () => ({ ok: false, code: "UNAVAILABLE" }),
+    prove: async () => ({ ok: true }),
+    jitter: () => 0,
+  });
+  // Simulates React StrictMode mount -> unmount -> remount while the first quote is still in flight.
+  useTrade.getState().openFor(TOWER);
+  useTrade.getState().close();
+  useTrade.getState().openFor(TOWER);
+  assert.equal(calls, 1, "joined the in-flight ask instead of asking Jupiter twice");
+  assert.equal(useTrade.getState().quote.status, "loading");
+  resolveQuote();
+  await flush();
+  assert.equal(useTrade.getState().quote.status, "ready", "the reopened card landed the exact price");
+});
+
+test("switching amounts and returning to an in-flight quote still lands its answer when it returns", async () => {
+  let resolveFirst;
+  let calls = 0;
+  const { clock } = scene({}, { connection: null, holdings: null });
+  setTradeEnv({
+    engine: {
+      quote: (asked) => {
+        calls += 1;
+        if (asked.amountRaw === "100000000") {
+          return new Promise((resolve) => (resolveFirst = () => resolve({ ok: true, value: QUOTE })));
+        }
+        return Promise.resolve({ ok: true, value: { ...QUOTE, quote: { ...QUOTE.quote, inAmountRaw: asked.amountRaw } } });
+      },
+      order: async () => ({ ok: true, value: ORDER }),
+      execute: async () => ({ ok: true, value: EXECUTED }),
+      attempt: async () => ({ ok: false, failure: { code: "NOT_FOUND", message: "none" } }),
+    },
+    attempts: memoryAttempts().store,
+    now: clock.now,
+    sleep: async (ms) => clock.sleep(ms),
+    sign: async (_connection, wire) => wire,
+    wallet: () => ({ connection: null, holdings: null }),
+    refreshHoldings: () => {},
+    card: async () => ({ ok: false, code: "UNAVAILABLE" }),
+    prove: async () => ({ ok: true }),
+    jitter: () => 0,
+  });
+  useTrade.getState().openFor(TOWER);
+  // Switch to 0.2 (answers immediately, bumping shownTicket past the first ask's ticket)
+  useTrade.getState().setTyped("0.2");
+  await flush();
+  assert.equal(useTrade.getState().quote.status, "ready");
+  // Switch back to 0.1 while the original 0.1 ask is still in flight
+  useTrade.getState().setTyped("0.1");
+  await flush();
+  assert.equal(calls, 2, "rejoined the still-in-flight 0.1 ask");
+  assert.equal(useTrade.getState().quote.status, "loading");
+  resolveFirst();
+  await flush();
+  assert.equal(useTrade.getState().quote.status, "ready", "the returned 0.1 ask landed instead of being dropped as stale");
 });

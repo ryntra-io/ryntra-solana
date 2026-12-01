@@ -1,6 +1,6 @@
 /**
  * «Підпис і Ledger» (NEW-LOOK §4, PLAN §8, M45): the four items of the Settings screen — each one short line, the
- * detail behind «?» (ST-5: no wall of text, no fact dropped) — and the one sentence a
+ * detail behind «?» (no wall of text, no fact dropped) — and the one sentence a
  * refused sign-in says. The wallet signs; a Ledger behind it is reached through the wallet (MWA), never by Ryntra.
  */
 

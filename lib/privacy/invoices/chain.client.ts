@@ -4,7 +4,8 @@
  *
  * - `invoiceSlot` — the slot an invoice is made at, so a payment from before it never pays it;
  * - `readInbound` — the recipient's own private history: the payments that came in, read with their own keys;
- * - `buildWalletPayment` — the payer's one approval, built: the sum straight into the recipient's private balance.
+ * - `buildWalletPayment` — the payer's one approval, built: the sum straight into the recipient's private balance;
+ * - `payerOf` — who paid a transaction, read from the chain: what a payer's mark is held to (`mark.ts`).
  *
  * Nothing here keeps a key or a signature. Mainnet is not reachable from here: the client is the test network's.
  */
@@ -12,6 +13,7 @@
 import { canReceive, openBook, ownKeys, passGate, PrivateError, sync, type Book, type Ctx, type WalletKeys } from '../flows.ts';
 import { defaultGate } from '../gate/client.ts';
 import { PRIVATE_NET, RING_SOL } from '../network.ts';
+import { feePayerOf } from '../relay-tx.ts';
 import { heldKeys, keysId, unseal, type StoredKeys } from '../vault.client.ts';
 import type { PrivateInvoice } from './model.ts';
 import { inboundOf, type Inbound } from './status.ts';
@@ -77,6 +79,25 @@ export async function buildWalletPayment(ctx: Ctx, payer: string, invoice: Priva
     amount: invoice.amount,
     ...(invoice.mint === RING_SOL ? {} : { asset: invoice.mint }),
   });
+}
+
+/**
+ * The wallet that paid a transaction — the first account of its message — read from the chain through the relay: one
+ * read of the transaction's own bytes, parsed here (`relay-tx.ts` reads the ring's version 1 as well as the older two).
+ * Null — the node does not hold the transaction (yet), or its bytes are not ones this reads: nothing is then taken on
+ * the mark's word. A read that fails throws, and the caller treats it the same.
+ */
+export async function payerOf(ctx: Ctx, signature: string): Promise<string | null> {
+  const found = await ctx.client.solanaRpc.getTransaction(signature, { encoding: 'base64', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }).send();
+  const wire: unknown = Array.isArray(found?.transaction) ? found.transaction[0] : found?.transaction;
+  if (typeof wire !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(wire)) return null;
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(wire), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  return feePayerOf(bytes);
 }
 
 /** A wallet payment landed: SOL into the ring is counted in «in — out», as «Hide» counts it. Never fails the payment. */

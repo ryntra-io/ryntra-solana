@@ -39,7 +39,7 @@ const SYSTEM = "11111111111111111111111111111111";
 const ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 const TOKEN = TOKEN_PROGRAM_ID.toBase58();
 const TOKEN_2022 = TOKEN_2022_PROGRAM_ID.toBase58();
-const MEMO = new Set(["MemoSq4gqABAXKb96qnH8TyNMKSDgWgN2ub7ZM4eE6h", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
+const MEMO = new Set(["MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
 const STAKE = StakeProgram.programId.toBase58();
 
 export type StepRule =

@@ -10,8 +10,9 @@ import { useLang } from '@/city/lib/i18n/lang';
 import { spotIcon } from '@/city/lib/search/rank';
 import { logoChain } from '@/terminal/market/depth-view';
 import { CoinLogo, Icon, priceText } from '@/terminal/ui';
-import { askLabel } from './ask-label';
-import { useAsk } from './ask';
+import { rowLabel } from './ask-label';
+import { clearAnswer, useAsk } from './ask';
+import { AskAnswer } from './AskAnswer';
 import { clearClarify, useAskNote } from './ask-note';
 import { closePanel } from './frame';
 import { useAskRows, useSay } from './say';
@@ -44,7 +45,9 @@ export function AgentLine() {
   const reading = useAsk((st) => st.reading);
   const clarify = useAsk((st) => st.clarify);
   const note = useAskNote();
-  const shown = open && rows.length > 0 && !note;
+  // The line's own answer («what can you do», «earn on SOL») stands under the field until it goes.
+  const answer = useAsk((st) => st.answer);
+  const shown = open && rows.length > 0 && !note && !answer;
   const at = Math.min(active, Math.max(0, rows.length - 1));
 
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
@@ -143,6 +146,7 @@ export function AgentLine() {
             setText(event.target.value);
             setOpen(true);
             clearClarify();
+            clearAnswer();
           }}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown' && rows.length) {
@@ -157,6 +161,7 @@ export function AgentLine() {
             } else if (event.key === 'Escape') {
               event.preventDefault();
               event.stopPropagation();
+              clearAnswer();
               if (text) setText('');
               else field.current?.blur();
             }
@@ -174,6 +179,9 @@ export function AgentLine() {
           </div>
         ) : null}
       </div>
+      <div className={`${s.rows} ${s.answerRows}`} hidden={!answer || Boolean(note)}>
+        <AskAnswer />
+      </div>
       <div id={list} role="listbox" aria-label={w.rows} className={s.rows} hidden={!shown}>
         {rows.map((row, index) => (
           <div
@@ -187,7 +195,7 @@ export function AgentLine() {
             onClick={() => go(index)}
           >
             <RowMark command={row.command} shelf={row.target.shelf} />
-            <span>{askLabel(row.command, lang)}</span>
+            <span>{rowLabel(row, lang)}</span>
             <RowPrice command={row.command} />
           </div>
         ))}

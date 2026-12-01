@@ -1,7 +1,7 @@
 /**
  * «Повторюй за гаманцем»: a person pastes a wallet's address and her agent
  * repeats its buys and sales on a share of her own budget. The pure half: the agent's terms, the rules a copy keeps on
- * top of the paper copy of SOL-R3 (`./paper.ts`), and the month's fees said before she starts.
+ * top of the paper copy (`./paper.ts`), and the month's fees said before she starts.
  *
  * The terms are the mandate's own numbers — so much a day, a trade a share of the day, so many days (`../mandate/budget.ts`
  * `budgetIssue`, any sums she writes, no ceiling of Ryntra's). The rules the agent keeps, each a line of `fillCopy`:

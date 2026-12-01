@@ -8,7 +8,7 @@ import { SCENE_SNAPSHOT_EVENT, type SceneSnapshot } from "@/lib/mission-control/
 import styles from "./window-clock.module.css";
 
 /**
- * The launch windows' clock (MC-2): the next window and the time to it, or the one open now, the time it has left and
+ * The launch windows' clock: the next window and the time to it, or the one open now, the time it has left and
  * the missions whose creation landed in it — counted from the scene's own live snapshot, never assumed. The schedule
  * is published (`lib/core/launch/windows.ts`): a countdown to an event of the scene, never a timer to a purchase.
  * Drawn after mount only — the server's clock is not the person's.

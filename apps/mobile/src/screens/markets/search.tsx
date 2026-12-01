@@ -55,7 +55,7 @@ export function SearchScreen() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const locale = useLocale()
-  // The answer's age, as Markets says it in its head, moves on by itself (ST-7).
+  // The answer's age, as Markets says it in its head, moves on by itself.
   const now = useNow(15_000)
   const words = useCopy(MARKETS_COPY)
   const [query, setQuery] = useState('')
@@ -63,7 +63,7 @@ export function SearchScreen() {
   const universe = useStockUniverse()
   const catalogue = useMarketSearch(settled)
   const needle = query.trim()
-  // The answer on screen is read again, quietly, when Search opens and when the app comes back (ST-7); an empty query
+  // The answer on screen is read again, quietly, when Search opens and when the app comes back; an empty query
   // asks the catalogue nothing.
   useRefreshOnOpen(settled.trim().length > 0 && !catalogue.isPlaceholderData ? [universe, catalogue] : [universe])
   const address = isContractAddress(needle) ? needle : null
@@ -84,7 +84,7 @@ export function SearchScreen() {
   }
 
   // The catalogue's answer is this query's only once the typing settled and the answer is not the previous query's kept
-  // on screen (ST-5 r6: «bonk» showed the rows for «b» under «20 результатів»). Until then only its rows that hold the
+  // on screen. Until then only its rows that hold the
   // typed words stand, and the header says «Шукаємо…»; the stocks are matched here, on the device, and always current.
   const catalogueCurrent = !catalogue.isPlaceholderData && settled === query
   const hits = useMemo(() => {
@@ -117,7 +117,7 @@ export function SearchScreen() {
 
   const searching = needle.length > 0 && (catalogue.isPending || !catalogueCurrent || universe.isPending)
 
-  // The list is true at the oldest read its rows come from (ST-5 r7). Its prices stand and are read again quietly: the
+  // The list is true at the oldest read its rows come from. Its prices stand and are read again quietly: the
   // venue's `stale` flag draws no «Ціни не оновлюються» bar.
   const drawn = named ? [...rows, named] : rows
   const observedAt = hitsObservedAt(drawn, catalogue.data?.observedAt, universe.data?.fetchedAt)
@@ -130,7 +130,7 @@ export function SearchScreen() {
     body = <LoadingRows label={words.searching} />
   } else if (rows.length === 0 && catalogue.isError) {
     // The catalogue did not answer and no stock matched: that is not «nothing found» — the search could not look. Its
-    // words are the screen's own in both languages, never the request's error text (ST-5 r5).
+    // words are the screen's own in both languages, never the request's error text.
     const offline = isNetworkError(catalogue.error)
     body = (
       <StateView

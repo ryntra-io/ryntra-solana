@@ -16,7 +16,7 @@ export type BuyCopy = Readonly<{
   /* the company page */
   exchangeOpen: string
   exchangeClosed: string
-  /** The exchange's extended and overnight hours — the session word a search row says, then the drift (ST-5 r4). */
+  /** The exchange's extended and overnight hours — the session word a search row says, then the drift. */
   exchangeExtended: string
   exchangeOvernight: string
   notOffered: string
@@ -44,10 +44,10 @@ export type BuyCopy = Readonly<{
   allCosts: string
   /**
    * «≈ $0,02 у ціні акції за $10» — what the shares a sum brings are worth at the share's reference, said in place of
-   * «усі витрати» where the price stands far from the share (ST-5 r8: the fees alone hid a loss of almost all of it).
+   * «усі витрати» where the price stands far from the share.
    */
   shareWorth: (worth: string, paid: string) => string
-  /** The estimate's own time, said quietly after it (ST-5 r9): «о 11:56». */
+  /** The estimate's own time, said quietly after it: «о 11:56». */
   quotedAt: (time: string) => string
   pricing: string
   quoteDown: string
@@ -61,7 +61,7 @@ export type BuyCopy = Readonly<{
   signInOutdated: string
   needSol: string
   notEnough: (symbol: string) => string
-  /** The paying dollars and the network's SOL both short — the dollars named first (ST-5). */
+  /** The paying dollars and the network's SOL both short — the dollars named first. */
   notEnoughAndSol: (symbol: string) => string
   unavailable: string
   refreshPrice: string
@@ -79,7 +79,7 @@ export type BuyCopy = Readonly<{
   reserve: (usd: string) => string
   /** Said before the four rows when that reserve is more than the purchase itself. */
   reserveFirst: (reserve: string, spend: string) => string
-  /** What the reserve is — one tap deep, behind «?» (ST-4). */
+  /** What the reserve is — one tap deep, behind «?». */
   reserveTitle: string
   reserveHelp: string
   /** The issuer's own fee inside «Усі витрати» — «з них комісія емітента 1% ≈ $0,10». */

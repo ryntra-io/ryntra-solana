@@ -56,7 +56,7 @@ export function MissionPost({ mint, initial }: { mint: string; initial: readonly
   }, [mint]);
 
   const current = moments.find((post) => post.moment === chosen) ?? moments[moments.length - 1];
-  /* MC-2: the launch windows' clock stands in the same corner, above the post — the room counts down with the schedule. */
+  /* The launch windows' clock stands in the same corner, above the post — the room counts down with the schedule. */
   if (!current) {
     return (
       <div className={styles.post}>
@@ -99,7 +99,7 @@ export function MissionPost({ mint, initial }: { mint: string; initial: readonly
           </a>
         </div>
       ) : null}
-      {/* MC-3: the Day 90 sky with its crews' names, from the room's own live snapshots. */}
+      {/* The Day 90 sky with its crews' names, from the room's own live snapshots. */}
       <StarSky scene="control-room" variant="room" />
       </div>
     </div>

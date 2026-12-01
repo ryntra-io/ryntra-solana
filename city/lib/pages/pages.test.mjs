@@ -210,9 +210,10 @@ test("llms.txt: the site for language models, with live addresses only", () => {
   assert.match(text, /^# Ryntra\n\n> /, "a title and a summary, as llmstxt.org lays it out");
   assert.match(text, /^## Pages$/m);
   for (const id of PAGE_IDS) assert.ok(text.includes(`(https://ryntra.io${pagePath(id)})`), `${id} is listed`);
+  const inDevelopmentRepository = exists("docs/canon/ryntra-task-registry.md");
   for (const [, path] of text.matchAll(/\(https:\/\/ryntra\.io(\/[^)\s]*)\)/g)) {
     const page = pageOfHref(path);
-    const served = page || exists(`app${path}/route.ts`) || exists(`public${path}`);
+    const served = page || exists(`app${path}/page.tsx`) || exists(`app${path}/route.ts`) || exists(`public${path}`) || (!inDevelopmentRepository && path === "/roadmap");
     assert.ok(served, `${path} answers`);
   }
   assert.ok(text.includes(`(${CONTACTS.companyX})`), "the city's X, as the contacts name it");

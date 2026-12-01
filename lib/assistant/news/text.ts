@@ -1,5 +1,5 @@
 /**
- * A feed's text made safe to keep and to show (AI-09).
+ * A feed's text made safe to keep and to show.
  *
  * A headline is someone else's words: it is decoded, stripped of markup,
  * of invisible and direction-changing characters and of links, folded to

@@ -151,7 +151,7 @@ function FuturesChart({ symbol }: { symbol: string }) {
 }
 
 /**
- * The full chart of a Phoenix market on a screen of its own: the core's chart (CH-21) on Phoenix's bars — every
+ * The full chart of a Phoenix market on a screen of its own: the core's chart on Phoenix's bars — every
  * interval, candle types, scales, indicators and drawings, its source and their time under it — with the room it needs.
  */
 export function FuturesProChartScreen({ symbol }: { symbol: string }) {

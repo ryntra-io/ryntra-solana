@@ -1,5 +1,5 @@
 /**
- * A SOL figure as «Гаманці» print it (SOL-R4, SOL-R3): a dust result keeps two figures that matter — «−0,00021», never
+ * A SOL figure as «Гаманці» print it: a dust result keeps two figures that matter — «−0,00021», never
  * «−0,00»; from 100 SOL one decimal, from 1 two, below three. The minimum never passes the maximum: «150 SOL» once
  * threw a RangeError that took the wallet's page down.
  */

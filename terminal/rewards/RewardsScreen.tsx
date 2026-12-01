@@ -107,7 +107,7 @@ export function RewardsScreen() {
   );
 
   return (
-    <Page data-rewards-screen="" data-tab={tab} data-state={screen}>
+    <Page kind="cabinet" data-rewards-screen="" data-tab={tab} data-state={screen}>
       <PageHead title={menu.rewards} tabs={tabs} />
       {tab === 'points' ? (
         <ActionBody

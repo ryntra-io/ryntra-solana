@@ -420,7 +420,7 @@ export function SaleCompose({
           ) : null}
         </View>
       ) : null}
-      {/* That signing in moves nothing sits behind «?» (ST-4). */}
+      {/* That signing in moves nothing sits behind «?». */}
       {action.kind === 'sign-in' ? <SignInHelp /> : null}
     </View>
   )
@@ -527,7 +527,7 @@ export function saleReceiptFace(
         gave === null
           ? null
           : `${outcome.fromReview ? '≈ ' : ''}${unitsPhrase(gave, input.company.unit, input.company.name, locale)}`,
-      // «≈» says the figure is the Review's; the receipt keeps the network's (ST-4: no line says so).
+      // «≈» says the figure is the Review's; the receipt keeps the network's (no line says so).
       note: outcome.belowMinimum ? buyWords.belowMinimum : null,
       noteTone: outcome.belowMinimum ? 'warning' : 'faint',
     }

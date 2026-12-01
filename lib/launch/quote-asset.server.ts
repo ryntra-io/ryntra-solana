@@ -1,5 +1,5 @@
 /**
- * The checked pair currencies of Ryntra Launch, read from the chain (SOL-L11; the rule and the register —
+ * The checked pair currencies of Ryntra Launch, read from the chain (the rule and the register —
  * `../core/launch/quote-asset.ts`).
  *
  * Each record the operator named is read here and judged there: the mint's own account, Meteora's token badge for it, the

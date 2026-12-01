@@ -18,7 +18,8 @@ import { runWeekPass, WEEK_MS, weekEntries, weekSummary, type WeekPass, type Wee
  * gate opens, through the engine's own delivery — Telegram, the phone's push, the browser's push, quiet hours, retries.
  * Shut unless `RYNTRA_AGENT_DRIVE=on` and the mandate's gate stands open. The coins' tickers come from Jupiter's
  * catalogue (on devnet, the pool's coin as the deployment names it); a figure of the week is the agent's own view
- * (`agentResult`), the very read its card and the daily report show.
+ * (`agentResult`), the very read its card and the daily report show. The same pass tells her bots' moves —
+ * the copy with money, the grid, the keeper of a pool, the autopilot — from their own records on the same network.
  */
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -48,6 +49,9 @@ export async function runAgentDrive(env: Env, guard: Guard): Promise<DriveAnswer
   const named = env[AGENT_SYMBOL_ENV]?.trim() || null;
   const deliver = (rows: ReadonlySet<string>, atMs: number) => deliverOutbox(onlyRows(guard.store, rows), atMs);
   const entries = await readBook(guard.store, gate.network);
+  /* The deployment's name is the mandates' own coin on devnet — never a name for a coin one of her bots trades. */
+  const agentCoins = new Set(entries.map((entry) => entry.receiveMint));
+  /* Her bots' records are read by the pass itself, on the same network (`./bots/rows.ts`). */
   const moves = await runDrivePass({
     store: guard.store,
     cluster: gate.network,
@@ -60,7 +64,7 @@ export async function runAgentDrive(env: Env, guard: Guard): Promise<DriveAnswer
         mints.map((mint) => {
           const read = catalog?.ok ? (catalog.byMint[mint]?.symbol ?? null) : null;
           /* On devnet the pool's coin has no catalogue entry: the deployment names it. */
-          const symbol = read && TICKER.test(read) ? read : gate.network === "devnet" && named && TICKER.test(named) ? named : null;
+          const symbol = read && TICKER.test(read) ? read : gate.network === "devnet" && agentCoins.has(mint) && named && TICKER.test(named) ? named : null;
           return [mint, symbol];
         }),
       );

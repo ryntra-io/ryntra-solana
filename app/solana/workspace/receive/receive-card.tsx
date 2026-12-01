@@ -83,7 +83,7 @@ export function ReceiveCard() {
 
   const [mode, setMode] = useState<Mode>("ADDRESS");
   const [holdings, setHoldings] = useState<readonly Holding[]>([]);
-  /* Dollars first, as on «Надіслати» (B18); SOL where the wallet holds no USDC. */
+  /* Dollars first, as on «Надіслати»; SOL where the wallet holds no USDC. */
   const [assetKey, setAssetKey] = useState<string>(SOLANA_USDC_MINT);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -212,7 +212,7 @@ export function ReceiveCard() {
     setCreating(true);
     setCreateError(null);
     try {
-      /* A request is a write: a wallet linked to an email account signs once for it (decision 62). */
+      /* A request is a write: a wallet linked to an email account signs once for it. */
       if (!(await ensureWalletActs())) return;
       const response = await fetch("/api/pay/requests", {
         method: "POST",
@@ -332,7 +332,7 @@ export function ReceiveCard() {
 
   let body;
   if (!connection) {
-    /* A guest: the page keeps its shape — a grey square where the code will be, one sentence, the one button (B14). */
+    /* A guest: the page keeps its shape — a grey square where the code will be, one sentence, the one button. */
     body = (
       <>
         {modeTabs}
@@ -497,7 +497,7 @@ export function ReceiveCard() {
           </div>
         </div>
 
-        {/* The one orange action — copy what the other person needs — and its two companions; pinned on a phone (B18). */}
+        {/* The one orange action — copy what the other person needs — and its two companions; pinned on a phone. */}
         <MoneyAction>
           <div className={styles.actions}>
             <Button

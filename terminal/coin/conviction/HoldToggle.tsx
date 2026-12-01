@@ -16,9 +16,6 @@ import { readFormDoor, useConvictionReads } from './store';
 import { CONVICTION } from './words';
 import c from './conviction.module.css';
 
-// The door is asked as the form's code loads, before the form first paints, so the switch rarely comes in late.
-if (typeof window !== 'undefined') void readFormDoor();
-
 /**
  * The creator's switch on the Launch form: «Hold my coins above ×N». On, it shows the floor and the lock as
  * two rows of choices and one line under them — the floor, the lock and who pays the rent; how it works stands behind
@@ -28,17 +25,23 @@ if (typeof window !== 'undefined') void readFormDoor();
  * one signature from «My coins» or the coin's own screen. Drawn only where the engine serves the package.
  *
  * `landed` — the coin the form just launched: the creator's word is kept under it.
+ * `doorOpen` — server-evaluated conviction gate so opening `/launch` never fires a 404 probe request.
  */
-export function HoldToggle({ still, landed }: { still: boolean; landed: string | null }) {
+export function HoldToggle({ still, landed, doorOpen }: { still: boolean; landed: string | null; doorOpen?: boolean }) {
   const lang = useLang();
-  const door = useConvictionReads((st) => st.formDoor);
+  const storeDoor = useConvictionReads((st) => st.formDoor);
+  const door = doorOpen !== undefined ? (doorOpen ? 'open' : 'closed') : storeDoor;
   const form = useIntent((st) => st.form);
   const ids = { name: useId(), how: useId(), agent: useId() };
   const [how, setHow] = useState(false);
 
   useEffect(() => {
+    if (doorOpen !== undefined) {
+      useConvictionReads.setState({ formDoor: doorOpen ? 'open' : 'closed' });
+      return;
+    }
     void readFormDoor();
-  }, []);
+  }, [doorOpen]);
   // The coin is out. With the agent on: its one approval now — from then the agent puts the ladder in when the coin
   // reaches its pool, with no signature at that moment. Signed herself, or the agent's door closed, or the wallet said
   // no: the word stays under its mint until its pool, as before. The next coin starts with the switch off.

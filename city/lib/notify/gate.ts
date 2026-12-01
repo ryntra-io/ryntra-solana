@@ -6,7 +6,7 @@ import { inQuiet, type NotifyPrefs } from './prefs.ts';
  * notifications, or nowhere — and why. Pure, so the rules read in tests:
  *
  * - the liquidation risk always stands in the city, and on the computer too where the person chose so: «Mute all», the
- *   quiet hours and a cap never hold it, and «off» does not exist for it (decision 88);
+ *   quiet hours and a cap never hold it, and «off» does not exist for it;
  * - otherwise «off», «Mute all», the quiet hours and the kind's cap hold it, in that order;
  * - «on the computer» without the browser's permission falls back to a banner, so a note is never lost by a choice the
  *   browser refused;

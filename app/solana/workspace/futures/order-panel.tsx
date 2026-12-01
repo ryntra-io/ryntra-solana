@@ -95,7 +95,7 @@ function useLeverage(symbol: string, max: number | null): [number, (next: number
 }
 
 /**
- * The orders of the Perps terminal (B6b, PERP-2): the perpetual's own ticket — the margin mode and the leverage, market
+ * The orders of the Perps terminal: the perpetual's own ticket — the margin mode and the leverage, market
  * or limit, long or short, the size and its share of what the collateral allows, reduce-only, TP/SL, and the order's
  * liquidation, margin and fees before anything is built — and the actions on what the account holds: cut, close and
  * TP/SL of a position, the cancel of a resting order. Each goes through one Review built by the server — Phoenix's own
@@ -138,11 +138,11 @@ export function OrderPanel({
   onHold?: (held: boolean) => void;
   /** A price pressed in the book: the ticket takes it as a limit's price. */
   pricePick?: Readonly<{ price: number; at: number }> | null;
-  /** A side pressed outside the ticket (a phone's Long or Short, PERP-6): the ticket opens on it. */
+  /** A side pressed outside the ticket (a phone's Long or Short): the ticket opens on it. */
   sidePick?: Readonly<{ side: "long" | "short"; at: number }> | null;
-  /** The core's density the ticket is drawn at (PERP-6): Simple's regular, Pro's compact. */
+  /** The core's density the ticket is drawn at: Simple's regular, Pro's compact. */
   density?: "regular" | "compact";
-  /** The order type a new ticket starts with (the terminal's settings, PERP-6). */
+  /** The order type a new ticket starts with (the terminal's settings). */
   orderType?: "market" | "limit";
   /** Whether an order is under way — a Review, a signature, a receipt: a phone leads back to it. */
   onBusy?: (busy: boolean) => void;
@@ -150,7 +150,7 @@ export function OrderPanel({
   heldUnits: number;
   /** Every position's value at its mark. */
   positionsValueUsd: number;
-  /** The market's data stopped updating (PERP-4): new risk waits, a cut and a close go on. */
+  /** The market's data stopped updating: new risk waits, a cut and a close go on. */
   stale?: Readonly<{ updatedAt: number | null }> | null;
 }) {
   const intl = lang === "uk" ? "uk-UA" : "en-US";
@@ -216,7 +216,7 @@ export function OrderPanel({
   };
   const limitLevel = draft.type === "limit" ? typed(draft.price) : null;
   /* A TP/SL may be typed as a price, a share of the margin or dollars: the ticket resolves it to the price the order
-     will carry, and that — never the figure typed — is what the chart draws (PERP-5). */
+     will carry, and that — never the figure typed — is what the chart draws. */
   const [legLevels, setLegLevels] = useState<Readonly<{ tp: number | null; sl: number | null }>>({ tp: null, sl: null });
   const onLegs = useCallback((legs: Readonly<{ tp: number | null; sl: number | null }>) => setLegLevels((current) => (current.tp === legs.tp && current.sl === legs.sl ? current : legs)), []);
   /* The ticket leaves the screen under a Review, a signature or a receipt: its draft lines leave the chart with it. */

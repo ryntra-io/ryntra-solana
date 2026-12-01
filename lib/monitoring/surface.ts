@@ -35,7 +35,7 @@ export type SurfaceCard = Readonly<{
   finding: InboxFinding | null;
 }>;
 
-/** A note's words in the reader's language where the note holds both, else as the tick wrote them; its button too where it can be said there (SOL-C15). */
+/** A note's words in the reader's language where the note holds both, else as the tick wrote them; its button too where it can be said there. */
 export function noteInLocale(row: InboxRecord, locale: "en" | "uk"): InboxRecord {
   if (!row.text) return row;
   const words = row.text[locale];

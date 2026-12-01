@@ -1,6 +1,5 @@
 /**
- * «Стежити за токеном» — the rules a person sets on one token (AI-05,
- * decision 54, PLAN §4). Pure: a rule's shape, its bounds, the presets a
+ * «Стежити за токеном» — the rules a person sets on one token. Pure: a rule's shape, its bounds, the presets a
  * newcomer picks from and the words a rule is said in. Nothing here reads a
  * market, writes a record or sends a note.
  *

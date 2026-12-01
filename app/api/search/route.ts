@@ -51,14 +51,14 @@ export async function GET(request: Request) {
   const index: SearchIndex = {
     companies: universe.ok ? shelfCompanies(universe.universe.rows) : [],
     privateCompanies: universe.ok ? shelfPrivateCompanies(universe.universe.rows) : [],
-    /* A token named with a hate word is not offered (B2b): the index fills Home's «Ринки зараз» and the search. */
+    /* A token named with a hate word is not offered: the index fills Home's «Ринки зараз» and the search. */
     coins: withoutOffensiveNames(shelf.crypto).filter(own).slice(0, COINS),
     memes: memes.ok ? withoutOffensiveNames(memeShelf(memes.rows)).filter(own).slice(0, MEMES) : [],
     dollars: shelf.dollars,
   };
   const partial = !universe.ok || !crypto.ok || !memes.ok;
   if (!universe.ok && !crypto.ok && !memes.ok && dollarRows.length === 0) return failure(503, "SEARCH_UNAVAILABLE", "No market list answered.", rate);
-  /* The coins' and memes' prices are kept at the edge no longer than they stay fresh (SOL-D1), and not at all when stale. */
+  /* The coins' and memes' prices are kept at the edge no longer than they stay fresh, and not at all when stale. */
   const lists = [crypto, memes].filter((read) => read.ok);
   const stale = lists.some((read) => read.stale);
   const edge = lists.length > 0 ? spotListEdgeSeconds(lists.map((read) => read.oldestReadAt).sort()[0], Date.now()) : { ttl: 60, revalidate: 300 };

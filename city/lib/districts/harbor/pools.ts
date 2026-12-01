@@ -47,9 +47,21 @@ export const HARBOR_POOLS = 24;
 
 /** One catalogue pool as the Harbor shows it; null when a figure the card needs is missing or a token is not verified. */
 export function harborPool(pool: CatalogPool): HarborPool | null {
-  if (pool.blacklisted || !pool.x.verified || !pool.y.verified) return null;
+  if (!pool.x.verified || !pool.y.verified) return null;
+  if (pool.tvlUsd === null || pool.tvlUsd < HARBOR_MIN_TVL_USD) return null;
+  return poolOfRecord(pool);
+}
+
+/**
+ * One pool as a pier's form takes it on the pool's own page, whatever its depth and its coins' marks: the
+ * Harbor's list keeps its own bar (verified, deep — `harborPool`), but a person who opened a pool's page may put money in
+ * it. Null where the venue blacklisted it, or a figure the form
+ * needs is missing.
+ */
+export function poolOfRecord(pool: CatalogPool): HarborPool | null {
+  if (pool.blacklisted) return null;
   if (pool.x.decimals === null || pool.y.decimals === null) return null;
-  if (pool.price === null || !(pool.price > 0) || pool.tvlUsd === null || pool.tvlUsd < HARBOR_MIN_TVL_USD) return null;
+  if (pool.price === null || !(pool.price > 0)) return null;
   const share = pool.protocolSharePct;
   const lp = pool.fees24hUsd === null || share === null || share > 100 ? null : pool.fees24hUsd * (1 - share / 100);
   const band = pool.kind === 'damm-v2' ? (pool.range?.concentrated ? { min: pool.range.minPrice, max: pool.range.maxPrice } : { min: null, max: null }) : null;
@@ -61,7 +73,7 @@ export function harborPool(pool: CatalogPool): HarborPool | null {
     x: { mint: pool.x.mint, symbol: pool.x.symbol, decimals: pool.x.decimals, priceUsd: pool.x.priceUsd },
     y: { mint: pool.y.mint, symbol: pool.y.symbol, decimals: pool.y.decimals, priceUsd: pool.y.priceUsd },
     price: pool.price,
-    tvlUsd: pool.tvlUsd,
+    tvlUsd: pool.tvlUsd ?? 0,
     volume24hUsd: pool.volume24hUsd,
     fees24hUsd: pool.fees24hUsd,
     lpFees24hUsd: lp,

@@ -39,11 +39,21 @@ export type PlanStep =
 /** Wallet signatures each step asks for. */
 export const SIGNATURES: Readonly<Record<PlanStep['kind'], number>> = { mergeOn: 1, merge: 1, transfer: 1, open: 1, link: 2 };
 
+/**
+ * Maximum private-transfer batches signed together in one Wallet Standard `solana:signTransaction` approval
+ * (up to 4 × 15 = 60 recipients per prompt, staying well inside one blockhash window).
+ */
+export const MAX_PACK_BATCHES = 4;
+
 export type Plan = Readonly<{
   steps: readonly PlanStep[];
   batches: readonly Batch[];
-  /** Wallet signatures, all told. */
+  /** Groups of transfer batch indices signed together under one wallet approval (waves). */
+  packs: readonly (readonly number[])[];
+  /** Wallet signatures, all told (one per transaction). */
   signatures: number;
+  /** Wallet confirmation prompts (fewer than `signatures` when disjoint-part transfer batches pack into one approval). */
+  approvals: number;
   people: number;
   /** What the payments carry, fee not counted. */
   total: bigint;
@@ -70,6 +80,8 @@ export type PlanInput = Readonly<{
   perTransfer: number;
   /** This session can build a merge. */
   canMerge: boolean;
+  /** Wallet Standard multi-tx approval is available: pack disjoint-part transfer batches into one approval wave. */
+  canPack?: boolean;
   fee: FeeRule;
 }>;
 
@@ -130,19 +142,35 @@ export function planPayout(input: PlanInput): Plan {
   const asPayment = (r: CheckedRow): Payment => ({ id: r.id, to: r.address as string, units: r.units as bigint });
 
   const steps: PlanStep[] = [];
+  const packs: number[][] = [];
+  let currentPack: number[] = [];
   let parts = [...input.parts];
+  /** Change parts created by transfers already packed into the current wave: unavailable until the wave lands & syncs. */
+  let pendingChange: bigint[] = [];
   let mergeOn = input.mergeOn;
   let short = 0n;
   let stuck = false;
+  const canPack = input.canPack === true;
+
+  const flushPack = (): void => {
+    if (currentPack.length) {
+      packs.push(currentPack);
+      currentPack = [];
+    }
+    if (pendingChange.length) {
+      parts.push(...pendingChange);
+      pendingChange = [];
+    }
+  };
 
   /** One spend of `amount`; merges first when it would need more parts than its proof takes. */
-  const spend = (amount: bigint, maxInputs: number, maxWithChange: number): boolean => {
+  const spend = (amount: bigint, maxInputs: number, maxWithChange: number, deferChange = false): boolean => {
     for (;;) {
       const got = pick(parts, amount, maxInputs, maxWithChange);
       if (got.ok) {
         const change = got.taken.reduce((a, b) => a + b, 0n) - amount;
         parts = without(parts, got.taken);
-        if (change > 0n) parts.push(change);
+        if (change > 0n) (deferChange ? pendingChange : parts).push(change);
         return true;
       }
       if (got.why === 'short') {
@@ -170,18 +198,42 @@ export function planPayout(input: PlanInput): Plan {
   batches.forEach((batch, i) => {
     const outputs = batch.payments.length + (batch.fee > 0n ? 1 : 0);
     const amount = batch.payments.reduce((a, p) => a + p.units, 0n) + batch.fee;
-    if (spend(amount, maxSpendInputs(outputs), maxSpendInputs(outputs + 1))) steps.push({ kind: 'transfer', batch: i });
+    const maxIn = maxSpendInputs(outputs);
+    const maxWithChange = maxSpendInputs(outputs + 1);
+    if (canPack && currentPack.length > 0 && currentPack.length < MAX_PACK_BATCHES) {
+      // Pack into the current wave only when already-on-chain parts cover this batch without waiting for change or a merge.
+      const got = pick(parts, amount, maxIn, maxWithChange);
+      if (got.ok) {
+        const change = got.taken.reduce((a, b) => a + b, 0n) - amount;
+        parts = without(parts, got.taken);
+        if (change > 0n) pendingChange.push(change);
+        currentPack.push(i);
+        steps.push({ kind: 'transfer', batch: i });
+        return;
+      }
+    }
+    flushPack();
+    if (spend(amount, maxIn, maxWithChange, canPack)) {
+      if (canPack) currentPack.push(i);
+      else packs.push([i]);
+      steps.push({ kind: 'transfer', batch: i });
+    }
   });
+  flushPack();
   // A withdrawal and a one-recipient transfer take the SDK's widest pick.
   for (const row of opens) if (spend(row.units as bigint, MAX_SPEND_INPUTS, MAX_SPEND_INPUTS)) steps.push({ kind: 'open', payment: asPayment(row) });
   for (const row of links) if (spend(row.units as bigint, maxSpendInputs(1), maxSpendInputs(2))) steps.push({ kind: 'link', payment: asPayment(row) });
 
   const total = [...batches.flatMap((b) => b.payments), ...opens.map(asPayment), ...links.map(asPayment)].reduce((a, p) => a + p.units, 0n);
   const fee = batches.reduce((a, b) => a + b.fee, 0n);
+  const signatures = steps.reduce((a, s) => a + SIGNATURES[s.kind], 0);
+  const nonTransferApprovals = steps.reduce((a, s) => a + (s.kind === 'transfer' ? 0 : SIGNATURES[s.kind]), 0);
   return {
     steps,
     batches,
-    signatures: steps.reduce((a, s) => a + SIGNATURES[s.kind], 0),
+    packs,
+    signatures,
+    approvals: nonTransferApprovals + packs.length,
     people: batches.reduce((a, b) => a + b.payments.length, 0) + opens.length + links.length,
     total,
     fee,

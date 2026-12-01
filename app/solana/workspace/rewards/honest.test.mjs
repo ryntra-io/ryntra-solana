@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 /*
- * Ріст 19 «Винагороди: чесно й одна картка» (аудит UX 21.10: UX-750 … UX-753), held from source:
+ * Ріст 19 «Винагороди: чесно й одна картка», held from source:
  * - one programme of points in the app — the rank's — and one word for it: EN «points», UA «очки»; never «бали»,
  *   «поінти», «PTS», a «Level 0N» or «Ryntra Points» on a Rewards page;
  * - beside every promise, how it is paid: in USDC, counted until partner payouts open, or status only;

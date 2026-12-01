@@ -27,12 +27,12 @@
  * or burn it — and the badge is a mark, not a permission), «none» for five minutes (a person who just moved
  * the token into this wallet sees it soon). Concurrent asks for one address
  * share one read. No reward hangs on this answer: one-per-device rewards would
- * key on the mint with a `UNIQUE` row in the database (SKR-0, 4.4) — a
+ * key on the mint with a `UNIQUE` row in the database — a
  * migration, a row of its own.
  *
  * The node is any mainnet one (`RYNTRA_SOLANA_RPC_MAINNET`, `lib/solana/rpc.ts`);
  * a paid one (e.g. Helius) is preferred because public nodes limit
- * `getTokenAccountsByOwner` — the operator sets it at release (SKR-0, 21.10).
+ * `getTokenAccountsByOwner` — the operator sets it at release.
  *
  * Server only. Reads, never signs or sends.
  */

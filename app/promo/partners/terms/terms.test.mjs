@@ -34,7 +34,7 @@ for (const locale of ["en", "uk"]) {
     /* «guaranteed» and «risk-free» appear only as what a partner may not promise. */
     const outside = words.sections.filter((section) => section.id !== "forbidden").flatMap((section) => section.lines).join(" ") + words.intro + words.promise;
     assert.doesNotMatch(outside, /guarantee|гарантовано|risk-free|без ризику/i);
-    /* Ріст 19 (UX-752): the line under the title says what is paid and when — never «a share of revenue» alone. */
+    /* Ріст 19: the line under the title says what is paid and when — never «a share of revenue» alone. */
     assert.doesNotMatch(text, /Share in Ryntra's revenue|Отримуй частку доходу Ryntra/);
     assert.match(words.promise, locale === "uk" ? /виплата в USDC — коли виплати партнерам відкриються після першої тестової виплати/ : /paid in USDC once partner payouts open after Ryntra's first test payout/);
   });

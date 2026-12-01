@@ -1,13 +1,11 @@
 /**
- * Voice in Telegram (AI-07, PLAN §7) — a voice message as the person's
+ * Voice in Telegram — a voice message as the person's
  * question, never as a permission.
  *
  * Telegram hands the bot a voice message as a file with its length. The
  * length is shown with the price before anything is heard: 6 credits for each
  * started 30 seconds, up to two minutes. Only «Розпізнати» sends the file to
- * the server's transcriber (`gpt-transcribe`, the language always given, the
- * product's tickers as the hint — what AI-01 measured: WER 13 %, the ticker
- * heard in 95 % of recordings). The words heard come back with «Так» and
+ * the server's transcriber. The words heard come back with «Так» and
  * «Виправити»; only «Так» asks them. Ryntra answers in text — there is no
  * voice out.
  *
@@ -40,13 +38,13 @@ export const VOICE_BLOCK_SECONDS = 30;
 
 export const TRANSCRIBE_MODEL_ENV = "OPENAI_ASSISTANT_MODEL_VOICE";
 export const TRANSCRIBE_MODEL_DEFAULT = "gpt-transcribe";
-/** USD per minute of audio, OpenAI's list read on 17.10.2026 (AI-01, `scripts/assistant/quality/pricing.mjs`). */
+/** USD per minute of audio, OpenAI's list read on 17.10.2026 (`scripts/assistant/quality/pricing.mjs`). */
 export const TRANSCRIBE_PRICES: Readonly<Record<string, number>> = { "gpt-transcribe": 0.0045, "gpt-4o-mini-transcribe": 0.003 };
 /** The deployment's ceiling of voice heard on the server in a UTC day, in seconds — the setting `RYNTRA_ASSISTANT_VOICE_DAILY_SECONDS`. */
 export const VOICE_DAILY_SECONDS_ENV = "RYNTRA_ASSISTANT_VOICE_DAILY_SECONDS";
 export const VOICE_DAILY_SECONDS_DEFAULT = 6 * 60 * 60;
 
-/** The words a transcriber is given as a hint: the product's tickers and names, never a sentence (AI-01's glossary). */
+/** The words a transcriber is given as a hint: the product's tickers and names, never a sentence. */
 export const VOICE_GLOSSARY = "Ryntra, SOL, Solana, BONK, JUP, Jupiter, WIF, dogwifhat, USDC, TRUMP, PEPE, NVDAx, NVDAon, OPENAI, PreStocks, Meteora, $";
 
 /* The glossary's words, longest first, without the marks between them: «Pre-Stocks», «NVDA on» and «$SOL» are its words too. */
@@ -64,7 +62,7 @@ const GLOSSARY_RUN = new RegExp(
 const SILENCE_FILLERS = ["дякую за перегляд", "продовження наступає", "thank you for watching", "thanks for watching", "subtitles by the amara.org community"].map((line) => line.replace(/[^\p{L}\p{N}]/gu, ""));
 
 /**
- * AI-21 (the phone's request 70): whether the words heard are the hint
+ * Whether the words heard are the hint
  * itself. On silence a recogniser may answer with its prompt — 26 s of
  * nothing came back as «Ryntra, SOL, Solana, BONK, …» and was charged as
  * words. Words heard that are only the glossary's (or nothing once its words,
@@ -145,7 +143,7 @@ export function transcribeMicroUsd(model: string, seconds: number): number | nul
 /**
  * `measured` — the seconds are the provider's own; false when it said none and they were estimated from the file's size.
  * A recording the provider heard as no words still carries what it billed (`billedSeconds`, `costMicroUsd`): the
- * person pays nothing, the deployment's day of voice counts it (AI-21).
+ * person pays nothing, the deployment's day of voice counts it.
  */
 export type Heard =
   | Readonly<{ ok: true; text: string; billedSeconds: number; measured: boolean; costMicroUsd: number | null; model: string; latencyMs: number }>
@@ -154,7 +152,7 @@ export type Heard =
 /** Hear a voice file: its bytes and type, the person's language. */
 export type Transcriber = (input: Readonly<{ bytes: Uint8Array; mime: string; locale: "uk" | "en"; seconds: number }>) => Promise<Heard>;
 
-/** Where a recording came from: a Telegram voice message, or the web's recording (AI-08). */
+/** Where a recording came from: a Telegram voice message, or the web's recording. */
 export type VoiceChannel = "telegram" | "web";
 
 /** The line the runtime log gets for one transcription: the model, the seconds, the cost, the latency, the outcome — never a chat or a word. */
@@ -197,7 +195,7 @@ export function createOpenAiTranscriber(env: Readonly<Record<string, string | un
       const cost = transcribeMicroUsd(model, billed);
       console.info(voiceCostLine({ model, billedSeconds: billed, measured, costMicroUsd: cost, latencyMs, outcome: "ok", channel }));
       const text = typeof body.text === "string" ? body.text.replace(/\s+/g, " ").trim().slice(0, 2_000) : "";
-      /* The prompt's own words back (silence, AI-21): nothing was heard — the hold is given back on the web and in Telegram alike. */
+      /* The prompt's own words back: nothing was heard — the hold is given back on the web and in Telegram alike. */
       return text && !onlyGlossary(text) ? { ok: true, text, billedSeconds: billed, measured, costMicroUsd: cost, model, latencyMs } : { ok: false, reason: "nothing was heard", billedSeconds: billed, costMicroUsd: cost };
     } catch (error) {
       console.info(voiceCostLine({ model, billedSeconds: 0, costMicroUsd: 0, latencyMs: Date.now() - started, outcome: "failed", channel }));

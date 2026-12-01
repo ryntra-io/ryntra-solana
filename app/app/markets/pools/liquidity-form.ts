@@ -9,7 +9,7 @@ export type RangeWidth = (typeof RANGE_WIDTHS)[number];
 /** Bins on each side of the price: 11, 31 and 69 bins in all — the widest fits one position (70). */
 export const HALF_WIDTH: Readonly<Record<RangeWidth, number>> = { narrow: 5, medium: 15, wide: 34 };
 
-/** The form's width nearest to a half-width in bins — how a rebalance (SOL-2b) opens the same width it left. */
+/** The form's width nearest to a half-width in bins — how a rebalance opens the same width it left. */
 export function widthNear(half: number): RangeWidth {
   return RANGE_WIDTHS.reduce((best, width) => (Math.abs(HALF_WIDTH[width] - half) < Math.abs(HALF_WIDTH[best] - half) ? width : best), RANGE_WIDTHS[0]);
 }

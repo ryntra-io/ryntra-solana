@@ -11,7 +11,7 @@ const FuturesCoreChart = dynamic(() => import('./CoreChart').then((m) => m.Futur
 });
 
 /**
- * The open market's price in the window: our chart (the core chart, CH-17's line) on Phoenix's bars — moved and zoomed
+ * The open market's price in the window: our chart (the core chart, the line) on Phoenix's bars — moved and zoomed
  * by hand, its own intervals, indicators and drawings. Phoenix
  * silent with nothing ever read: no empty frame on screen.
  */

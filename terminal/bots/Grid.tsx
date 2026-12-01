@@ -20,11 +20,12 @@ import { decimalOf, setLayer, type LayerLine } from '@/terminal/coin/chart-layer
 import { standIn } from '@/terminal/coin/coin-view';
 import { useDayMove } from '@/terminal/market/day-move';
 import { openPanel } from '@/terminal/shell/frame';
+import { useAskHere } from '@/terminal/shell/useAskHere';
 import { NARROW, useNarrow } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { WALLET } from '@/terminal/shell/words';
 import { useOffHoursRisk } from '@/terminal/stocks/useStockPoolFacts';
-import { Action, AmountField, Chip, CoinLogo, Figure, Icon, Info, Kick, Panel, Quiet, Segment, Shares, Slider, Title, amountOf, changeText, changeTone, priceText, privateModeOpen, usdText, usePrivateMode } from '@/terminal/ui';
+import { scaleOf, Action, AmountField, Chip, CoinLogo, Figure, Icon, Info, Kick, Panel, Quiet, Segment, Shares, Slider, Title, amountOf, changeText, changeTone, priceText, privateModeOpen, usdText, usePrivateMode } from '@/terminal/ui';
 import { placesOf } from '@/lib/privacy/earn/read';
 import { PrivateBackPart, type CoinName } from '@/terminal/earn/private/PrivateEarn';
 import { usePrivateEarn } from '@/terminal/earn/private/usePrivateEarn';
@@ -34,7 +35,7 @@ import { BotBadge, CoinAmount, HowInfo, Note, coinOf, useTowers, type PickedCoin
 import { pricesLive, startPrice, startStep, type Started } from './grid-start';
 import { GRID } from './grid-words';
 import { GRID_AUTO } from './grid-auto-words';
-import { gridAutoFor, gridAutoLeft, gridAutoSeen, gridAutoShown, useGridAuto, type GridAutoRow } from '@/city/lib/bots/grid-auto';
+import { GRID_STOPS, gridStopTyped, gridAutoFor, gridAutoLeft, gridAutoSeen, gridAutoShown, useGridAuto, type GridAutoRow } from '@/city/lib/bots/grid-auto';
 import { GRID_ENTRY_ESTIMATE } from '@/lib/grid-auto/costs';
 import { CLASSIC_NET, GRID_NET, MET_MINT, WARN_NOTES, netOf, ordersKey, useGrid, type GridAction } from './grid-store';
 import { venueOf, type CoinVenue } from './rows';
@@ -294,6 +295,18 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
     setOwnFor(shown.mint);
     setHigh(text);
   };
+  /* «put a grid on SOL from 120 to 180» — the coin said, and the band when one was said: hers, as if typed. */
+  useAskHere((ask) => {
+    if (ask.intent?.kind !== 'grid') return;
+    const said = ask.intent;
+    const next = said.coin ? (towers.get(said.coin.mint) ? coinOf(towers.get(said.coin.mint)!) : { mint: said.coin.mint, symbol: said.coin.symbol, icon: said.coin.icon, name: said.coin.name }) : null;
+    if (next) pickCoin(next);
+    if (!said.low || !said.high) return;
+    const field = (text: string) => (lang === 'uk' ? text.replace('.', ',') : text);
+    setOwnFor(next?.mint ?? shown.mint);
+    setLow(field(said.low));
+    setHigh(field(said.high));
+  });
   const ownBand = (pct: number) => {
     width.current = pct;
     // Before the price came: the width waits for it, and the band starts on it.
@@ -396,6 +409,11 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
   const autoNotice = useGridAuto((st) => st.notice);
   const autoReviewed = useGridAuto((st) => st.cost);
   const auto = autoHere && autoPicked;
+  /* Her stop under the band, percent — 0, none. Under it the agent takes every order off and stops; nothing is sold. */
+  /* Her own figure: the field takes any percent of the rule's bounds, the chips only fill it. */
+  const [autoStopText, setAutoStopText] = useState('');
+  const autoStopTyped = gridStopTyped(autoStopText);
+  const autoStop = autoStopTyped ?? 0;
   const autoBusy = autoPhase === 'building' || autoPhase === 'wallet' || autoPhase === 'sending';
 
   const place = () => {
@@ -404,7 +422,9 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
     const shape = { lower: plan.prices[0]!, upper: plan.prices[plan.prices.length - 1]!, levels };
     const total = (amountUsd ?? 0) / (basis?.perQuote ?? 1);
     if (auto && market && connection) {
-      void useGridAuto.getState().start(connection, { pool: market.pool, lower: shape.lower, upper: shape.upper, levels, amount: total });
+      /* A stop that is not one starts no grid: the ticket says the bounds. */
+      if (autoStopTyped === null) return;
+      void useGridAuto.getState().start(connection, { pool: market.pool, lower: shape.lower, upper: shape.upper, levels, amount: total, ...(autoStop > 0 ? { stopPct: autoStop } : {}) });
       return;
     }
     if (venue === 'pro' && market) {
@@ -569,6 +589,29 @@ export function GridBot({ lay }: { lay: (parts: GridParts) => ReactNode }) {
                   ))}
                 </span>
               </Info>
+            </div>
+          ) : null}
+          {/* Her stop — one row, and with a stop picked one honest line: it takes the orders off, it does not sell. */}
+          {auto ? (
+            <div className={b.group} data-grid-auto-stop-rule="">
+              <AmountField label={aw.stopRule} size="s" unit="%" placeholder={aw.stopOff} value={autoStopText} onChange={setAutoStopText} />
+              <div className={b.fill}>
+                <Shares label={aw.stopRule} value={autoStopTyped === null ? '' : String(autoStopTyped)} onPick={(id) => setAutoStopText(id === '0' ? '' : id)} options={GRID_STOPS.map((one) => ({ id: String(one), label: one === 0 ? aw.stopOff : `−${digits(String(one), lang)}%` }))} />
+              </div>
+              {autoStopTyped === null ? (
+                <span className={b.line} data-grid-auto-stop-bad="">
+                  {aw.stopBounds}
+                </span>
+              ) : null}
+              {autoStop > 0 && plan && basis ? (
+                <div className={g.costRow}>
+                  <span className={b.line} data-grid-auto-stop-line="">
+                    {/* In dollars, as the band's own fields are: the lowest level in the pool's quote, at the quote's price. */}
+                    {aw.stopLine(priceText(plan.prices[0]! * basis.perQuote * (1 - autoStop / 100), lang))}
+                  </span>
+                  <Info label={aw.stopRule}>{aw.stopHow}</Info>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -888,7 +931,9 @@ function useBand(box: RefObject<HTMLDivElement | null>, low: string | null, high
       /* An edge past the top or the bottom of the plot has no grip: the light stops at the plot's edge, not at the price. */
       const off = { high: layer.querySelector<HTMLElement>(`.ryntra-trade__row--level[data-price="${high}"]`)?.dataset.off !== undefined, low: layer.querySelector<HTMLElement>(`.ryntra-trade__row--level[data-price="${low}"]`)?.dataset.off !== undefined };
       const gripOn = (grip: HTMLElement) => !off[grip.dataset.gridGrip === 'high' ? 'high' : 'low'];
-      const next = `${Math.round(box.left - at.left + plotLeft)},${Math.round(box.top - at.top + yHigh)},${Math.round(plotWidth)},${Math.round(yLow - yHigh)}`;
+      // The chart draws in the window's own pixels; the light stands in the frame's (its scale on a big screen).
+      const z = scaleOf(shade);
+      const next = `${Math.round((box.left - at.left + plotLeft) / z)},${Math.round((box.top - at.top + yHigh) / z)},${Math.round(plotWidth / z)},${Math.round((yLow - yHigh) / z)}`;
       /* Written only when it moved: its own writes are style changes the watch below would see again. */
       if (shade.dataset.at === next && !shade.hidden && grips().every((grip) => (grip.dataset.placed !== undefined) === gripOn(grip))) return;
       const [x, y, width, height] = next.split(',').map(Number) as [number, number, number, number];
@@ -1050,7 +1095,9 @@ function AutoCard({ row }: { row: GridAutoRow }) {
   const resume = () => {
     if (connection) void useGridAuto.getState().resume(connection, row.key);
   };
-  const chip = { working: aw.working, partial: aw.partialChip, stopping: aw.stoppingChip, checking: aw.checkingChip, expired: aw.expired, stopped: left ? aw.left : aw.stopped, signing: aw.partialChip }[row.status];
+  /* Her stop ended the round — the grid's orders are off, and what is in her account waits for her. */
+  const halted = row.halted === true && (row.status === 'working' || row.status === 'stopping');
+  const chip = halted ? aw.halted : { working: aw.working, partial: aw.partialChip, stopping: aw.stoppingChip, checking: aw.checkingChip, expired: aw.expired, stopped: left ? aw.left : aw.stopped, signing: aw.partialChip }[row.status];
   const signing = stopping === row.key || preparing ? aw.wallet : null;
   return (
     <article className={g.card} aria-label={`${symbol} · ${aw.mine}`} data-grid-auto-row={row.status}>
@@ -1064,13 +1111,18 @@ function AutoCard({ row }: { row: GridAutoRow }) {
             {aw.mine} · {digits(aw.orders(row.orders), lang)}
           </span>
         </span>
-        <Chip tone={row.status === 'working' ? 'ok' : 'warn'} dot={row.status === 'working'}>
+        <Chip tone={row.status === 'working' && !halted ? 'ok' : 'warn'} dot={row.status === 'working' && !halted}>
           {chip}
         </Chip>
         <Info label={aw.where}>
           <span style={{ overflowWrap: 'anywhere' }}>{aw.whereLine(row.settings, digits(String(row.vaultIndex), lang))}</span>
         </Info>
       </div>
+      {halted ? (
+        <span className={b.line} data-grid-auto-halted="">
+          {aw.haltedLine}
+        </span>
+      ) : null}
       {/* While the chain has not shown what was sent, nothing more is asked of the person: the next read settles it. */}
       {/* A grid stopped with nothing left (kept on screen for the private line) has no step left either. */}
       {row.status === 'checking' || (row.status === 'stopped' && row.left === false) ? null : (
@@ -1086,7 +1138,7 @@ function AutoCard({ row }: { row: GridAutoRow }) {
             </>
           ) : (
             <>
-              {row.status === 'working' && row.policies !== false ? (
+              {row.status === 'working' && row.policies !== false && !halted ? (
                 <Quiet size="s" disabled={busy} onClick={() => stop(true)} data-grid-auto-revoke="">
                   {aw.revoke}
                 </Quiet>

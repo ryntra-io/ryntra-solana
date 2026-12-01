@@ -1,15 +1,50 @@
-/* The invitation with a trade card: the picture first, then two lines and the
-   one orange action. One column on a phone; picture and words side by side
-   from a desk's width. */
+/* Terminal-styled trade card landing — sharp 0px panels, 4px controls, one amber primary action. */
+
+.shell {
+  min-height: 100dvh;
+  background: var(--bg, #070a0f);
+  color: var(--ink, #eef3f8);
+  font-family: var(--font-geist-sans, system-ui, -apple-system, sans-serif);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1120px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
 
 .page {
   display: grid;
-  gap: var(--ry-s6);
-  padding-block: var(--ry-s7) var(--ry-s9);
+  gap: 28px;
+  max-width: 1120px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 40px 24px 64px;
+  align-content: center;
 }
 
 .figure {
   margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0b1018;
 }
 
 .card {
@@ -17,46 +52,112 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1200 / 630;
-  border-radius: var(--ry-r-card, 16px);
-  border: 1px solid var(--ry-border);
-  background: #080d13;
+  background: #0b1018;
 }
 
 .text {
   display: grid;
-  gap: var(--ry-s4);
+  gap: 18px;
   align-content: start;
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.6rem, 1.15rem + 1.8vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   font-weight: 600;
 }
 
 .lead {
   margin: 0;
-  color: var(--ry-text);
+  color: rgba(238, 243, 248, 0.78);
+  font-size: 0.95rem;
+  line-height: 1.5;
   max-width: 44ch;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ry-s3);
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  background: #ff681c;
+  color: #0b0d10;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: opacity 120ms ease;
+}
+
+.primary:hover {
+  opacity: 0.92;
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(238, 243, 248, 0.9);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.quiet:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .note {
   margin: 0;
-  max-width: 60ch;
+  color: rgba(238, 243, 248, 0.52);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  max-width: 56ch;
+}
+
+.footer {
+  max-width: 1120px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 16px 24px 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  gap: 18px;
+  font-size: 0.8125rem;
+  color: rgba(238, 243, 248, 0.55);
+}
+
+.footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: rgba(238, 243, 248, 0.88);
 }
 
 @media (min-width: 1024px) {
   .page {
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     align-items: center;
-    gap: var(--ry-s8);
+    gap: 44px;
   }
 }

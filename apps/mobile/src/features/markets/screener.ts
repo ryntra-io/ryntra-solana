@@ -134,8 +134,7 @@ export type ScreenerRow = Readonly<{
   /** Whether the issuer offers a new purchase. */
   tradable: boolean
   /**
-   * The pool's price stands far from the issuer's reference for the share (ST-5 r8: SGOVx at $2 090 a token against a
-   * $100,59 share) — from the stock universe's own deviation and reference; false where the row carries no reference.
+   * The pool's price stands far from the issuer's reference for the share — from the stock universe's own deviation and reference; false where the row carries no reference.
    */
   poolFar: boolean
 }>

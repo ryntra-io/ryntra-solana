@@ -3,8 +3,7 @@
 //   LANG_EARN=uk node city/lib/earn/pro-shots.mjs [out] [baseUrl]      (LANG_EARN=en for English)
 // No wallet and no keys: a stub wallet registers through the Wallet Standard events and never signs. Every route
 // answers from a fixture — the Harbor's recorded pools for the piers that were there before, and for the Pro piers the
-// shapes of `/api/v1/earn/pro/**` (contract 1.92.0) with the numbers of the rehearsal
-// (`docs/research/meteora-dlmm-pro-2026-11-14/results/earn-rehearsal-mainnet.json`). The figures on these screens are
+// shapes of `/api/v1/earn/pro/**` (contract 1.92.0) with the numbers of the rehearsal. The figures on these screens are
 // fixtures; nothing here reaches a chain. The city behind the window is the dev server's own market: the recorded one
 // carries a moment the city films, and a film hides the window.
 import { chromium } from "playwright";

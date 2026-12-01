@@ -13,7 +13,7 @@ import styles from "./spot.module.css";
 const API_HEADERS = { "X-Ryntra-API": "1" } as const;
 
 /**
- * A token launched on Ryntra, in Spot (SOL-C10, UX-403): one line under the strip — where it was launched, its price
+ * A token launched on Ryntra, in Spot: one line under the strip — where it was launched, its price
  * from the same read its launch page shows, and the way there. Spot's own figures keep their definitions; this line
  * only says which page is the token's own and what it reads now. Without the read the line keeps the link.
  */

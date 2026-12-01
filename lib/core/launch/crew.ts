@@ -1,5 +1,5 @@
 /**
- * A mission's crew (MC-2, decision 68): two to five people who share the creator's fees on chain — Meteora's Dynamic
+ * A mission's crew: two to five people who share the creator's fees on chain — Meteora's Dynamic
  * Fee Sharing, the same vault «Спільнота» writes (`./fee-shares.ts`, `../venues/meteora-dbc/fee-sharing.server.ts`).
  *
  * How it holds:
@@ -34,12 +34,11 @@ export const CREW_PRESETS = ["classic", "protected"] as const;
 export type CrewPreset = (typeof CREW_PRESETS)[number];
 
 /**
- * Whether crews are open on mainnet. False: closed there — a crew moves a part of the creator's
- * money to other wallets through a program, so it opens to people on mainnet only after the devnet pass and the
- * canary. The devnet stand is open. Flipped here,
- * then — the server, the form and the crew's page read this one value.
+ * Whether crews are open on mainnet: they are. A crew moves a part of the creator's own fees to other wallets through Meteora's program, each
+ * by that wallet's own yes; the money is the creator's alone and Ryntra takes none of it. The server, the form and the
+ * crew's page read this one value.
  */
-export const CREW_OWNER_WORD = false;
+export const CREW_OWNER_WORD = true;
 
 /** Whether crews may be made and answered on a network: the devnet stand. */
 export function crewOpenOn(cluster: "mainnet" | "devnet", ownerWord: boolean = CREW_OWNER_WORD): boolean {

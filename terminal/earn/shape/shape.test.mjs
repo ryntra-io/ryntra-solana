@@ -17,6 +17,7 @@ const {
   commit,
   historyOf,
   isColumns,
+  isShapeOpen,
   nextName,
   paintColumn,
   paintStroke,
@@ -141,9 +142,13 @@ test("the Review the form asks for: the grid names its key, and a grid on one si
   }
 });
 
-test("the ticket offers the shape only behind its switch, and the store sends the grid as the goal `custom`", () => {
+test("the ticket offers the shape by default unless closed, and the store sends the grid as the goal `custom`", () => {
+  assert.equal(isShapeOpen(undefined), true);
+  assert.equal(isShapeOpen("open"), true);
+  assert.equal(isShapeOpen("closed"), false);
+  assert.equal(isShapeOpen(" CLOSED "), false);
   const model = readFileSync(new URL("./model.ts", import.meta.url), "utf8");
-  assert.match(model, /process\.env\.NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE === 'open'/);
+  assert.match(model, /isShapeOpen\(process\.env\.NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE\)/);
   const store = readFileSync(new URL("../../../city/lib/earn/pro-store.ts", import.meta.url), "utf8");
   assert.match(store, /goal: 'custom', columns: \[\.\.\.st\.shape\]/);
   const ticket = readFileSync(new URL("../ProTicket.tsx", import.meta.url), "utf8");

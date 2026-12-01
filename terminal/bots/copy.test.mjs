@@ -129,7 +129,7 @@ test("the screen: a bot of the section at its own page; one amber action; money 
   assert.equal(COPY_START_READY, true, "the start is wired");
   assert.equal(copyMoneyOpen("on"), true);
   assert.equal(copyMoneyOpen(undefined), false, "the switch unset: shut");
-  assert.match(screen, /<HowInfo lines=\{\[c\.howCopy, c\.howExit, c\.howBound, c\.howSlip, c\.howCoins, c\.howFees\(fee\.major, fee\.stock, fee\.trending, fee\.meme\), c\.howPaper, MONEY_OPEN \? c\.howMoneyOpen : c\.howMoney, c\.howWorst\]\}/, "how it works behind the «i»");
+  assert.match(screen, /<HowInfo lines=\{\[c\.howCopy, c\.howExit, c\.howBound, \.\.\.\(MONEY_OPEN \? \[c\.howStop\] : \[\]\), c\.howSlip, c\.howCoins, c\.howFees\(fee\.major, fee\.stock, fee\.trending, fee\.meme\), c\.howPaper, MONEY_OPEN \? c\.howMoneyOpen : c\.howMoney, c\.howWorst\]\}/, "how it works behind the «i»");
   assert.doesNotMatch(COPY.en.howMoneyOpen, /coming/i);
   assert.doesNotMatch(COPY.uk.howMoneyOpen, /скоро/i);
   /* «My bots»: her copies with money first — whatever the switch. At work: «Freeze» (with the switch) and
@@ -144,9 +144,13 @@ test("the screen: a bot of the section at its own page; one amber action; money 
   assert.match(screen, /empty=\{[^}]*\(!moneyRead \? c\.mineUnread : c\.mineEmpty\)/, "her copies unread — said, whatever the switch");
   /* «your coins are back» only when no coin is named as staying, waiting or failed. */
   assert.match(screen, /const some = note\.stuck\.length > 0 \|\| note\.left > 0 \|\| note\.failed > 0 \|\| note\.rest === true;/);
-  assert.match(screen, /stopped: some \? c\.stopDoneSome : c\.stopDone, nothing: note\.stuck\.length \? c\.stopNothingStuck : c\.stopNothing/);
+  /* How much came home in the line itself; its money kept — said so; the coins only when nothing stays. */
+  assert.match(screen, /const stopped = note\.held \? c\.stopDoneHeld : back \? \(some \? c\.stopDoneSomeBack : c\.stopDoneBack\)\(back\) : note\.spent \? \(some \? c\.stopDoneSpentSome : c\.stopDoneSpent\) : some \? c\.stopDoneSome : c\.stopDone;/);
+  assert.match(screen, /\{ stopped, nothing: note\.stuck\.length \? c\.stopNothingStuck : c\.stopNothing/);
   for (const lang of ["en", "uk"]) {
     assert.doesNotMatch(COPY[lang].stopDoneSome, /coin|монет/i, `${lang}: the budget only`);
+    assert.doesNotMatch(COPY[lang].stopDoneSomeBack("0.42"), /coin|монет/i, `${lang}: the budget only, with its sum`);
+    assert.match(COPY[lang].stopDoneBack("0.42"), /0\.42 SOL/);
     assert.doesNotMatch(COPY[lang].stopNothingStuck, /nothing left|нічого повертати/i);
   }
   assert.match(screen, /c\.stuckLine\(shortAddress\(coin\.mint\), c\[stuckWordOf\(coin\.reason\)\]\)/, "a coin left in her vault named with its reason");
@@ -194,7 +198,7 @@ const signedOf = (wire) => {
 /** A fake engine of the money routes beside the paper list. */
 const moneyRow = () => ({ policy: POLICY, leader: LEADER, status: "working", since: new Date(NOW).toISOString(), endsAt: new Date(NOW + 7 * 86_400_000).toISOString(), ended: false, frozen: false, perDaySol: 1, perTradeSol: 0.25, todaySol: 0, coins: 1, bought: 0, sold: 0, missed: 0, rest: false, review: null });
 
-function moneyEngine({ review = {}, start = {}, stop = {}, sign = "ok" } = {}) {
+function moneyEngine({ review = {}, start = {}, stop = {}, sign = "ok", freeze = null } = {}) {
   const state = { calls: [], signs: [], money: [] };
   const answer = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
   setCopyEnv({
@@ -210,7 +214,7 @@ function moneyEngine({ review = {}, start = {}, stop = {}, sign = "ok" } = {}) {
       state.calls.push({ verb, body });
       if (verb === "review") {
         if (review.status) return answer(review.status, { error: { code: review.code, message: "No." } });
-        return answer(200, { network: "mainnet", review: "a".repeat(32), policy: POLICY, transactions: review.transactions ?? [wireOf(), wireOf()], perDay: review.perDay ?? "1000000000", perTrade: "250000000", fundLamports: "7000000000", worstLamports: "3000000000", coins: [MEME], skipped: [] });
+        return answer(200, { network: "mainnet", review: "a".repeat(32), policy: POLICY, transactions: review.transactions ?? [wireOf(), wireOf()], perDay: review.perDay ?? "1000000000", perTrade: "250000000", fundLamports: "7000000000", worstLamports: "3000000000", coins: [MEME], skipped: [], ...("stopPct" in review ? { stopPct: review.stopPct } : body.stopPct === undefined ? {} : { stopPct: body.stopPct }) });
       }
       if (verb === "start") {
         /* The first transaction lands, the next does not — no copy, her start listed as unfinished. */
@@ -223,13 +227,14 @@ function moneyEngine({ review = {}, start = {}, stop = {}, sign = "ok" } = {}) {
         return answer(200, { network: "mainnet", copy: state.money[0] });
       }
       if (verb === "finish") return answer(200, { network: "mainnet", policy: body.policy, review: body.review, transactions: [wireOf()] });
-      if (verb === "stop") return answer(200, { network: "mainnet", transactions: [wireOf(), wireOf(), wireOf()], skipped: stop.skipped ?? [], left: stop.left ?? 0, unclosed: 0 });
+      if (verb === "stop") return answer(200, { network: "mainnet", transactions: [wireOf(), wireOf(), wireOf()], skipped: stop.skipped ?? [], left: stop.left ?? 0, unclosed: 0, ...(stop.money ?? {}) });
       if (verb === "stop/send") {
         const rest = stop.rest ?? false;
         state.money = state.money.filter((row) => row.status !== "pending" || rest).map((row) => ({ ...row, status: row.status === "pending" ? "pending" : "stopped", rest }));
         return answer(200, { network: "mainnet", signatures: ["s"], failed: stop.failed ?? 0, stopped: true, rest });
       }
       if (verb === "freeze") {
+        if (freeze) return answer(freeze.status, { error: { code: freeze.code, message: "refused" } });
         state.money = state.money.map((row) => ({ ...row, frozen: body.frozen }));
         return answer(200, { network: "mainnet", frozen: body.frozen });
       }
@@ -298,12 +303,44 @@ test("her copy with money: freeze, then stop — one signature; a coin that stay
   assert.deepEqual([note.kind, note.left, note.stuck], ["stopped", 2, [{ mint: MEME, reason: "its issuer froze it in your vault" }]]);
   assert.equal(stuckWordOf(note.stuck[0].reason), "whyFrozen");
   assert.equal(useCopies.getState().money[0].status, "stopped");
+  /* Nothing of the money said — nothing shown of it. */
+  assert.deepEqual([note.back, note.kept, note.held, note.mixed, note.spent], [null, null, false, false, false]);
   /* Her «no» to the stop: nothing relayed — the copy stays frozen, said so. */
   const declined = moneyEngine({ sign: "no" });
   await useCopies.getState().follow(OWNER);
   await useCopies.getState().stopMoney(WHO, POLICY);
   assert.deepEqual(declined.calls.map((call) => call.verb), ["stop"]);
   assert.equal(useCopies.getState().stopNote.kind, "declined");
+  await useCopies.getState().follow(null);
+});
+
+test("her stop goes with her review as her ticket shows it — and a server that says another stop, or none, gets no signature", async () => {
+  const engine = moneyEngine();
+  await useCopies.getState().follow(OWNER);
+  assert.equal(await useCopies.getState().startMoney(WHO, LEADER, form({ stop: 25 })), true);
+  assert.equal(engine.calls.find((call) => call.verb === "review").body.stopPct, 25);
+  /* Off: nothing is asked, as a copy of before. */
+  const off = moneyEngine();
+  assert.equal(await useCopies.getState().startMoney(WHO, LEADER, form({ stop: 0 })), true);
+  assert.equal("stopPct" in off.calls.find((call) => call.verb === "review").body, false);
+  /* The server keeps another stop than her ticket's — or none: the wallet is never asked. */
+  for (const said of [35, null]) {
+    const other = moneyEngine({ review: { stopPct: said } });
+    assert.equal(await useCopies.getState().startMoney(WHO, LEADER, form({ stop: 25 })), false);
+    assert.deepEqual([other.signs.length, other.calls.map((call) => call.verb)], [0, ["review"]]);
+  }
+  const unasked = moneyEngine({ review: { stopPct: 25 } });
+  assert.equal(await useCopies.getState().startMoney(WHO, LEADER, form()), false, "a stop she did not pick is not signed for either");
+  assert.equal(unasked.signs.length, 0);
+  /* In her list: the percent, and how many coins it sold. */
+  const [row] = moneyOf({ ok: true, copies: [], moneyCopies: [{ policy: POLICY, leader: LEADER, status: "working", since: "2026-11-30T10:00:00.000Z", stopPct: 25, stopSold: 2 }] });
+  assert.deepEqual([row.stopPct, row.stopSold], [25, 2]);
+  assert.deepEqual(moneyOf({ ok: true, copies: [], moneyCopies: [{ policy: POLICY, leader: LEADER, status: "working", since: "2026-11-30T10:00:00.000Z" }] }).map((one) => [one.stopPct, one.stopSold]), [[null, 0]]);
+  /* The words, both languages; the ticket's row only where money is open. */
+  for (const lang of ["en", "uk"]) for (const key of ["stopLabel", "stopOff", "stopLine", "howStop"]) assert.ok(COPY[lang][key], `${lang}.${key}`);
+  assert.equal(COPY.uk.stopSub("25"), "стоп −25%");
+  const screen = read("terminal/bots/Copy.tsx");
+  assert.match(screen, /\{MONEY_OPEN \? \(\s*<div className=\{b\.group\} data-copy-stop-rule="">/);
   await useCopies.getState().follow(null);
 });
 
@@ -317,7 +354,7 @@ test("her copies with money as the list reads them; every reason the engine give
   const engine = read("lib/wallet-watch/copy-money.server.ts");
   const reasons = [
     ...[...engine.matchAll(/\[EXTENSION\.\w+, "([^"]+)"\]/g)].map((match) => match[1]),
-    ...[...engine.matchAll(/const (?:FROZEN|UNKNOWN_FEATURE) = "([^"]+)"/g)].map((match) => match[1]),
+    ...[...engine.matchAll(/const (?:FROZEN|UNKNOWN_FEATURE|COPY_SHARED_COIN) = "([^"]+)"/g)].map((match) => match[1]),
     ...[...engine.matchAll(/return \{ reason: "([^"]+)" \}/g)].map((match) => match[1]),
   ];
   assert.ok(reasons.length >= 12, `${reasons.length} reasons`);
@@ -398,4 +435,66 @@ test("her copies with money read whatever the switch: unfinished starts and «th
   assert.equal(moneyOf({ ok: true, money: false, copies: [], moneyCopies: [base] }).length, 1, "the switch closed: her copies still listed");
   for (const key of ["unfinished", "finish", "takeBack", "restLine", "stopDoneSome", "stopNothingStuck", "partial"]) assert.ok(COPY.en[key] && COPY.uk[key], key);
   assert.equal(COPY.uk.takeRest, "Забрати решту");
+});
+
+test("her stop says how much came home and what of the copy stays beside her other bots — the screen reads it as the bots' stop does", async () => {
+  const full = async (money, extra = {}) => {
+    moneyEngine({ stop: { money, ...extra } });
+    await useCopies.getState().follow(OWNER);
+    await useCopies.getState().startMoney(WHO, LEADER, form());
+    await useCopies.getState().stopMoney(WHO, POLICY);
+    const note = useCopies.getState().stopNote;
+    await useCopies.getState().follow(null);
+    return note;
+  };
+  const stopped = async (money, extra) => {
+    const note = await full(money, extra);
+    return [note.kind, note.back, note.kept, note.held, note.mixed];
+  };
+  /* Alone on its account: all of it home, nothing kept. */
+  assert.deepEqual(await stopped({ returnLamports: "420000000" }), ["stopped", "420000000", null, false, false]);
+  /* Beside her other bots: its own rest home, what of it stays said — its own share when known. */
+  assert.deepEqual(await stopped({ returnLamports: "250000000", keptLamports: "540000000", keptOwnLamports: "4000000" }), ["stopped", "250000000", "4000000", false, false]);
+  assert.deepEqual(await stopped({ returnLamports: "250000000", keptLamports: "540000000", keptOwnLamports: "0" }), ["stopped", "250000000", null, false, false]);
+  /* Its share not known: all that stayed, said as mixed; nothing home — held. */
+  assert.deepEqual(await stopped({ returnLamports: "0", keptLamports: "540000000" }), ["stopped", null, "540000000", true, true]);
+  /* Broken figures say nothing. */
+  assert.deepEqual(await stopped({ returnLamports: "-1", keptLamports: "x" }), ["stopped", null, null, false, false]);
+  /* The review of this branch: a transaction that did not land — no sum said as back. */
+  assert.deepEqual(await stopped({ returnLamports: "250000000" }, { failed: 1 }), ["stopped", null, null, false, false]);
+  /* Its money held (its books not read): «Take the rest» now. */
+  assert.equal((await full({ returnLamports: "0", keptLamports: "540000000" })).rest, true);
+  /* A coin of hers that stays with another bot of hers: named, and no «Take the rest» for it. */
+  const shared = await full({ returnLamports: "250000000" }, { skipped: [{ mint: MEME, reason: "another bot of yours trades this coin in your vault" }] });
+  assert.deepEqual([shared.rest, stuckWordOf(shared.stuck[0].reason)], [false, "whyShared"]);
+  /* Spent all its budget: nothing home, nothing of it kept — said as spent, never «your budget is back». */
+  assert.equal((await full({ returnLamports: "0" })).spent, true);
+  assert.equal((await full({ returnLamports: "0", keptLamports: "540000000", keptOwnLamports: "0" })).spent, true);
+  assert.equal((await full({ returnLamports: "0", keptLamports: "540000000" })).spent, false);
+  /* The screen: the sum in the line itself; what stays one quiet line, why behind the «i». */
+  const screen = read("terminal/bots/Copy.tsx");
+  assert.match(screen, /\{note\.kind === 'stopped' && note\.kept \? \(/);
+  assert.match(screen, /\(note\.mixed \? c\.keptLineAll : c\.keptLine\)\(solPlain\(note\.kept, lang\)\)/);
+  assert.match(screen, /<Info label=\{c\.keptHow\}>\{c\.keptWhy\}<\/Info>/);
+  for (const lang of ["en", "uk"]) {
+    for (const key of ["stopDoneHeld", "stopDoneSpent", "stopDoneSpentSome", "keptHow", "keptWhy", "stopping", "whyShared"]) assert.ok(COPY[lang][key], `${lang}: ${key}`);
+    assert.doesNotMatch(COPY[lang].keptWhy, /buy from it|купують із нього/);
+    assert.doesNotMatch(COPY[lang].stopDoneSpentSome, /coin|монет/i);
+    assert.match(COPY[lang].keptLine("0.004"), /0\.004 SOL/);
+    assert.doesNotMatch(COPY[lang].keptLineAll("0.54"), /copy|копії/i, `${lang}: all that stayed is not said as the copy's`);
+  }
+});
+
+test("«Resume» while her last stop can still land — said so, never as a failure", async () => {
+  moneyEngine({ freeze: { status: 409, code: "STOPPING" } });
+  await useCopies.getState().follow(OWNER);
+  await useCopies.getState().startMoney(WHO, LEADER, form());
+  await useCopies.getState().freezeMoney(WHO, POLICY, false);
+  assert.equal(useCopies.getState().note, "stopping");
+  /* Any other refusal stays a failure. */
+  moneyEngine({ freeze: { status: 404, code: "NOT_FOUND" } });
+  await useCopies.getState().freezeMoney(WHO, POLICY, false);
+  assert.equal(useCopies.getState().note, "failed");
+  await useCopies.getState().follow(null);
+  for (const lang of ["en", "uk"]) assert.doesNotMatch(COPY[lang].stopping, /on its way|в дорозі/, `${lang}: never says a stop is under way when she did not sign it`);
 });

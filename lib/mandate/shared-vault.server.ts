@@ -18,9 +18,9 @@
  *   expect, which would pause it for good.
  * - The stopping budget may still trade until her stop lands — a buy the agent is already making, a trade on its way: one
  *   trade's size and every trade of its on its way stay behind as well (`margin`), and come home with the last stop.
- * - Another budget no book accounts for (a copy keeps no such book; a budget the book never joined): only the stopping
- *   budget's own rest by its own book comes home, never more than the known budgets leave. Its book not known either —
- *   nothing comes home now; its rules still go.
+ * - Another budget no book accounts for: only the stopping budget's own rest by its own book comes home, never more than the
+ *   known budgets leave. Its book not known either — nothing comes home now; its rules still go. A copy's record
+ *   is such a book (`../wallet-watch/copy-book.server.ts` `vaultBooks`).
  * - A book that does not read leaves the money where it is: her stop still takes the rules off (`./service.server.ts`).
  * The last budget's stop — nothing else lives on the account — takes it all home and closes it, as ever; it reads no book.
  */
@@ -29,8 +29,7 @@ import { PublicKey, type Connection } from "@solana/web3.js";
 
 import { policyVaultIndex } from "../autopay/policy.ts";
 import type { GuardStore } from "../guard/store.ts";
-import { TRADES_KEPT, fundOf, readEntry } from "./book.server.ts";
-import { tradeState } from "./mission.ts";
+import { bookSpent, fundOf, knowsFund, readEntry } from "./book.server.ts";
 import { readPolicyHead, ssaAddress, SSA_PROGRAM_ID, type SettingsState } from "./ssa.ts";
 
 /** How many policy accounts one read asks for. */
@@ -177,13 +176,15 @@ export function spends(neighbour: Neighbour, mint: PublicKey): boolean {
 /**
  * A budget as the agent's book counts it, base units of the budget's token: what she moved in for it (null — the entry
  * does not say), what its done trades spent, what trades of its on their way may still spend, its trade's size. `whole` —
- * the book still holds every trade (a book cut to its newest ones counts less spent than there was).
+ * the book counts every trade: it holds them all, or counted what those it let go spent (a book cut to its
+ * newest ones before that counts less spent than there was).
  */
 export type BudgetBook = Readonly<{ fund: bigint | null; spent: bigint; pending: bigint; perTrade: bigint; whole: boolean }>;
 
 /**
- * The book of one budget of hers on this account: null — no book knows that policy as such a budget (a copy, a budget the
- * book never joined, a sale beside a budget); throws — the book did not read.
+ * The book of one budget of hers on this account: null — no book knows that policy as such a budget (a budget the book
+ * never joined, a sale beside a budget; a copy, for the agent's book alone — `vaultBooks` reads the copies' records too);
+ * throws — the book did not read.
  */
 export type BooksOf = (input: Readonly<{ owner: PublicKey; settings: PublicKey; account: PublicKey; policy: PublicKey }>) => Promise<BudgetBook | null>;
 
@@ -193,11 +194,11 @@ export const agentBooks =
   async ({ owner, settings, account, policy }) => {
     const entry = await readEntry(deps.store, policy.toBase58(), deps.network);
     if (!entry || entry.record.owner !== owner.toBase58() || entry.record.settings !== settings.toBase58() || entry.record.budget !== account.toBase58()) return null;
-    const spent = entry.trades.reduce((sum, trade) => sum + (tradeState(trade) === "ok" ? BigInt(trade.spentRaw) : 0n), 0n);
-    const pending = entry.trades.reduce((sum, trade) => sum + (trade.unsettledRaw === undefined ? 0n : BigInt(trade.unsettledRaw)), 0n);
+    /* The same count the agent spends by (`bookSpent`) — the trades the book let go too. */
+    const { spent, pending, whole } = bookSpent(entry);
     /* An entry that names neither what she moved in nor the budget it was signed with does not know what it counts on — its trade's size it still knows. */
-    const fund = entry.fundRaw === undefined && !entry.preset ? null : fundOf(entry);
-    return { fund, spent, pending, perTrade: BigInt(entry.record.perTrade), whole: entry.trades.length < TRADES_KEPT };
+    const fund = knowsFund(entry) ? fundOf(entry) : null;
+    return { fund, spent, pending, perTrade: BigInt(entry.record.perTrade), whole };
   };
 
 /**

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { rateText } from '@/city/lib/earn/dollar';
 import { percentText } from '@/city/lib/earn/lst';
 import { digits, useWords } from '@/city/lib/i18n/dict';
@@ -19,38 +20,54 @@ const STAKE_COLUMNS = 'minmax(200px, 1.4fr) repeat(3, minmax(84px, 1fr)) 120px';
 /** On a narrower panel what the pool keeps goes; the worth, the rate and the row's action stay. */
 const STAKE_FOLD = ['minmax(200px, 1.4fr) repeat(2, minmax(84px, 1fr)) 120px'] as const;
 
+const STAKE_VISIBLE = 8;
+
 /**
- * Staking: the staked SOL coins the city buys, best rate first, as wide as the desk — the coin and whose it
- * is, its worth in SOL, the pool's share of the rewards, and the rate a year, the row's bright figure. A tap on the
- * row's action opens the coin's ticket beside the list.
+ * Staking: verified staked SOL coins, best rate first, as wide as the desk — the coin and whose it is, its worth in
+ * SOL, the pool's share of the rewards, and the rate a year, the row's bright figure. A tap on the row's action opens
+ * the coin's ticket beside the list.
  */
 export function StakingList({ stakes, facts, frontKey, held, reading, onStake, phone = false }: { stakes: readonly StakeRow[]; facts: (row: StakeRow) => StakeFacts; frontKey: string | null; held: boolean; reading: boolean; onStake: (row: StakeRow) => void; phone?: boolean }) {
   const w = useWords(EARN);
   const lang = useLang();
+  const [all, setAll] = useState(false);
   if (!stakes.length) return <Blank line={reading ? '' : w.stakeEmpty} busy={reading} />;
+  const visible = all || stakes.length <= STAKE_VISIBLE ? stakes : stakes.slice(0, STAKE_VISIBLE);
+  const more = stakes.length - visible.length;
+  const foot =
+    stakes.length > STAKE_VISIBLE ? (
+      <div className={e.foot}>
+        <Quiet size="s" onClick={() => setAll((was) => !was)}>
+          {all ? w.fewer : w.more(digits(String(more), lang))}
+        </Quiet>
+      </div>
+    ) : null;
   if (phone) {
     return (
-      <div className={e.pList}>
-        {stakes.map((row) => (
-          <div key={row.lst.id} className={e.pRow}>
-            <CoinLogo src={iconOf(row.lst.mint)} also={iconsAfter(row.lst.mint)} symbol={row.lst.symbol} />
-            <span className={e.pMain}>
-              <button type="button" className={cx(e.sym, e.rowHit)} disabled={held} onClick={() => onStake(row)} data-earn-pick="">
-                {row.lst.symbol}
-              </button>
-              <span className={e.cap}>{row.lst.maker}</span>
-            </span>
-            <span className={e.pSide}>
-              <span className={e.up}>{digits(percentText(row.apyPct), lang)}</span>
-              <span className={e.cap}>{w.rate}</span>
-            </span>
-            {/* The row's action in sight, as on a desk (G6, fault 41 — a phone's row said nothing of how to act). */}
-            <Quiet size="s" disabled={held} onClick={() => onStake(row)} className={e.rowAct}>
-              {w.stake}
-            </Quiet>
-          </div>
-        ))}
-      </div>
+      <>
+        <div className={e.pList}>
+          {visible.map((row) => (
+            <div key={row.lst.id} className={e.pRow}>
+              <CoinLogo src={iconOf(row.lst.mint)} also={iconsAfter(row.lst.mint)} symbol={row.lst.symbol} />
+              <span className={e.pMain}>
+                <button type="button" className={cx(e.sym, e.rowHit)} disabled={held} onClick={() => onStake(row)} data-earn-pick="">
+                  {row.lst.symbol}
+                </button>
+                <span className={e.cap}>{row.lst.maker}</span>
+              </span>
+              <span className={e.pSide}>
+                <span className={row.apyPct === null ? e.cap : e.up}>{row.apyPct === null ? '—' : digits(percentText(row.apyPct), lang)}</span>
+                <span className={e.cap}>{w.rate}</span>
+              </span>
+              {/* The row's action in sight, as on a desk (G6, fault 41 — a phone's row said nothing of how to act). */}
+              <Quiet size="s" disabled={held} onClick={() => onStake(row)} className={e.rowAct}>
+                {w.stake}
+              </Quiet>
+            </div>
+          ))}
+        </div>
+        {foot}
+      </>
     );
   }
   return (
@@ -69,7 +86,7 @@ export function StakingList({ stakes, facts, frontKey, held, reading, onStake, p
           </Cell>
           <Cell head />
         </TableHead>
-        {stakes.map((row) => {
+        {visible.map((row) => {
           const { worthSol, keepsPct } = facts(row);
           return (
             <TableRow key={row.lst.id} current={frontKey === `stake:${row.lst.id}`}>
@@ -86,8 +103,8 @@ export function StakingList({ stakes, facts, frontKey, held, reading, onStake, p
               <Cell end tone="dim" fold={1}>
                 {keepsPct === null ? '—' : digits(percentText(keepsPct), lang)}
               </Cell>
-              <Cell end tone="up" className={e.lead}>
-                {digits(percentText(row.apyPct), lang)}
+              <Cell end tone={row.apyPct === null ? 'dim' : 'up'} className={e.lead}>
+                {row.apyPct === null ? '—' : digits(percentText(row.apyPct), lang)}
               </Cell>
               <span role="cell" className={e.cellEnd}>
                 <Quiet size="s" disabled={held} onClick={() => onStake(row)} className={e.rowAct} data-earn-pick="">
@@ -98,6 +115,7 @@ export function StakingList({ stakes, facts, frontKey, held, reading, onStake, p
           );
         })}
       </Table>
+      {foot}
     </Panel>
   );
 }

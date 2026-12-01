@@ -41,7 +41,7 @@ import s from "./pulse.module.css";
  * Solana's tokens — Нові · Майже на DEX · Вийшли на DEX · Тренди — with the
  * person's filters, each row one tap from its page and four quick sums from
  * its Review. The day's movers are a list of «Ринки зараз», not a feed here:
- * Home draws one list of markets and Pulse (SOL-C5, аудит UX 21.10: UX-103). Markets launched on Ryntra stand first wherever their
+ * Home draws one list of markets and Pulse. Markets launched on Ryntra stand first wherever their
  * own data meets the feed's condition, marked as Ryntra's. «Топ-трейдери»
  * comes with the signals task, not before.
  *
@@ -146,7 +146,7 @@ export function usePulseFeed({ key, url, pollMs }: Readonly<{ key: string; url: 
 
 /**
  * `rows`: how many rows show before «Показати ще» — Home opens Pulse as a block
- * of its own (B2b) with a few, and «Показати ще» adds the usual page.
+ * of its own with a few, and «Показати ще» adds the usual page.
  */
 export function Pulse({ locale, rows: first = PAGE }: { locale: WorkspaceLocale; rows?: number }) {
   const word = pulseWords(locale);
@@ -211,13 +211,13 @@ export function Pulse({ locale, rows: first = PAGE }: { locale: WorkspaceLocale;
     tabs.current[next]?.focus();
   };
 
-  /* People's tokens only: the team's technical validations are not on a public feed (B15 for the board, B2b for Home),
+  /* People's tokens only: the team's technical validations are not on a public feed,
      and a name with a hate word is never offered — the server leaves it out too; an edge copy from before may not. */
   const source = useMemo(
     () => (answer?.rows ?? []).filter((row) => !row.ryntra?.technicalValidation && !isOffensiveName(row.name, row.symbol)),
     [answer],
   );
-  /* Copies of one name among the feed's rows: each row says how many others share it, by its own address (UX-154). */
+  /* Copies of one name among the feed's rows: each row says how many others share it, by its own address. */
   const twins = useMemo(() => twinsOf(source), [source]);
   const rows = useMemo(() => source.filter((row) => passesFilter(row, filter, view.window, now)), [source, filter, view.window, now]);
   const active = activeFilters(filter);
@@ -359,7 +359,7 @@ function levelOf(flags: readonly PulseFlag[], unstated: number): "unread" | 0 | 
 
 /**
  * `plainMark`: the token's letters instead of its picture — for the feeds of tokens minutes old (Нові, Майже на DEX),
- * whose pictures nobody has looked at, on a page every guest opens (B2b); a launch on Ryntra in every feed — no check
+ * whose pictures nobody has looked at, on a page every guest opens; a launch on Ryntra in every feed — no check
  * reads a launch's image yet.
  */
 export function PulseLine({ row, window, now, locale, numbers, hintId, plainMark, twins = 0, onOpen }: { row: PulseRow; window: TokenWindow; now: number; locale: WorkspaceLocale; numbers: string; hintId: string; plainMark: boolean; /** How many other rows of the feed share this row's ticker and name. */ twins?: number; /** Market Radar: the token's name opens its card in place; a modified click still opens the page. */ onOpen?: (row: PulseRow) => void }) {
@@ -370,7 +370,7 @@ export function PulseLine({ row, window, now, locale, numbers, hintId, plainMark
   const change = figures.changePct;
   const age = ageText(ageHoursOf(row, now), locale);
   /* A launch paired with a community token keeps its own amounts on its page: the dollar sums would do nothing there; and
-     a token with no price or no stated pool offers no sum — there is nothing to quote yet (UX-165). A launch on Ryntra is
+     a token with no price or no stated pool offers no sum — there is nothing to quote yet. A launch on Ryntra is
      priced by its own curve on its page. */
   const quick = row.ryntra === null ? row.price !== null && row.liquidityUsd !== null : row.ryntra.dollarPair;
   const flags = pulseFlagsOf(row, now);

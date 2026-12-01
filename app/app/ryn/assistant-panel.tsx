@@ -16,7 +16,7 @@ import { RynSurface } from "./ryn-surface";
 import { rynWordsFor } from "./ryn-words";
 
 /**
- * The assistant Ryntra beside the page (AI-06a): the header's button on every
+ * The assistant Ryntra beside the page: the header's button on every
  * page of Ryntra on Solana opens this panel, and «Пояснити рух» on a token's
  * page opens it with the question asked. It is the same conversation as the
  * full page `/app/ryn` — the guest's or the proven wallet's, «Нова розмова»
@@ -79,7 +79,7 @@ export function AssistantPanel({ locale }: { locale: WorkspaceLocale }) {
     else if (openedOn.current !== pathname) closeAssistant();
   }, [open, pathname]);
 
-  /* AI-06b: the credits on the header's button live with the panel — mounted on every page the shell draws. */
+  /* The credits on the header's button live with the panel — mounted on every page the shell draws. */
   const badge = <AssistantCreditsBadge locale={locale} pathname={pathname} />;
   if (!open) return badge;
   return (

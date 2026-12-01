@@ -48,7 +48,7 @@ const NO_SHARES: readonly ShareRow[] = [];
 const PICTURES = 'image/png,image/jpeg,image/webp,image/gif';
 
 /**
- * «Raise your tower» (`docs/research/ryntra-launch-2026-10-29/SPEC.md` «Створення»): the cost line first; a
+ * «Raise your tower»: the cost line first; a
  * picture, a name and a ticker over a live preview of the tower; then the rules — the bot shield, two facts and one line
  * of who gets what, the rest behind «i»; then one signature in the creator's wallet. The rules of the fields are the
  * engine's own (`checkLaunchForm`), so the sheet says at once what the engine would refuse; the picture goes to the

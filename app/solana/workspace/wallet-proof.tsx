@@ -26,7 +26,7 @@ import { useSolanaConnection } from "./connection";
  * proof while it lasts), a proven address asks for nothing. `link()` binds the
  * address to the account signed in right now.
  *
- * A link proves the wallet for reading only (decision 62). `canAct` says the
+ * A link proves the wallet for reading only. `canAct` says the
  * wallet's own signature stands behind the proof; `act()` asks for it when it
  * does not — a sign-in, or the short `prove` for a person signed in by another
  * door — and every mounted hook offers that to `ensureWalletActs()`, which a

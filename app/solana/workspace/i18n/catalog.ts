@@ -9,7 +9,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
  * pass through this table.
  */
 export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
-  /* `.skr` names in the wallet, «Надіслати», the Portfolio and the receipts; the look-alike address (SKR-4, SEC-2). */
+  /* `.skr` names in the wallet, «Надіслати», the Portfolio and the receipts; the look-alike address. */
   "Name": "Ім'я",
   "Solana address or .skr name": "Адреса Solana або ім'я .skr",
   "Finding the name…": "Шукаю ім'я…",
@@ -20,7 +20,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "Looks like your own address, but it is another. Check the whole address.": "Схожа на твою адресу, але інша. Перевір усю адресу.",
   "Looks like a recent address, but it is another. Check the whole address.": "Схожа на адресу з нещодавніх, але інша. Перевір усю адресу.",
   "It is the right address": "Адреса правильна",
-  /* The first transfer to a new address, and the standing fact of every Review (SEC-2) — the phone's words
+  /* The first transfer to a new address, and the standing fact of every Review — the phone's words
      (`apps/mobile/src/features/money/pay-copy.ts`, `features/wallet/signing-copy.ts`). */
   "Nothing was sent to this address yet. Match its first and last characters with whoever gave it.":
     "На цю адресу переказів ще не було. Звір перші й останні символи з тим, хто її дав.",
@@ -146,7 +146,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   /* Spot — the coin as a stock has it: what it is, its position, its capitalisation. */
   "Less": "Менше",
   "Your position": "Твоя позиція",
-  /* SOL-R2 — the exit plan's level named in its sale's Review. */
+  /* The exit plan's level named in its sale's Review. */
   "Exit plan": "План виходу",
   "This level's sale is already on its way or sold — see the exit plan.": "Продаж цього рівня вже в дорозі або завершений — дивись план виходу.",
   "This level's sale is open in another tab.": "Продаж цього рівня відкрито в іншій вкладці.",
@@ -160,7 +160,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "The description and the links are set by the token's creator; Ryntra has not checked them.": "Опис і посилання задає творець токена; Ryntra їх не перевіряла.",
   "The chart shows": "Графік показує",
   "Market cap at today's circulating supply": "Капіталізація за нинішньої кількості в обігу",
-  /* The spot chart on the core's chart (CH-17): the marks' words, the look and full screen. */
+  /* The spot chart on the core's chart: the marks' words, the look and full screen. */
   "Large buy": "Велика купівля",
   "Large sale": "Великий продаж",
   "Chart look": "Вигляд графіка",
@@ -543,7 +543,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "Robinhood Chain address": "Адреса в Robinhood Chain",
   "Use my Robinhood Chain wallet": "Взяти з мого гаманця Robinhood Chain",
   "Connect a Robinhood Chain wallet": "Підключити гаманець Robinhood Chain",
-  /* Arc as a network money arrives on (B9, 15.10). */
+  /* Arc as a network money arrives on. */
   "Arc": "Arc",
   "To your Arc address": "На твою адресу в Arc",
   "Arc address": "Адреса в Arc",
@@ -643,7 +643,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   /* Swap and Bridge became two pages on 2026-09-10, and these are the sentences
      that keep a person from walking into the wall between them. */
   "Funds on another network?": "Кошти в іншій мережі?",
-  /* SOL-C13: Swap as simple as Spot — the pair beside the converter, «Поповнити» for an empty wallet, «Немає зв'язку». */
+  /* Swap as simple as Spot — the pair beside the converter, «Поповнити» for an empty wallet, «Немає зв'язку». */
   "Swap one asset for another inside Solana at Jupiter's best route. Review shows every cost before your wallet signs.":
     "Обмін одного активу на інший у Solana найкращим маршрутом Jupiter. Перевірка перед підписом гаманця показує всі витрати.",
   "The pair": "Пара",
@@ -1171,11 +1171,11 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
     "Транзакцію надіслали, але вона не потрапила в мережу, а потрібний їй блок уже минув. Нічого не переміщено й переміститися вже не може. Можна торгувати далі.",
   "The transaction was never sent and the block it needed has passed. Nothing moved. You can trade again.":
     "Транзакцію не надсилали, а потрібний їй блок уже минув. Нічого не переміщено. Можна торгувати далі.",
-  /* One name for the work, «Між мережами» — never «Міст» (B18; the core's menu word). */
+  /* One name for the work, «Між мережами» — never «Міст» (the core's menu word). */
   "Bridge": "Між мережами",
   "Cross-chain": "Між мережами",
   "Between networks": "Між мережами",
-  /* «Гроші» (B18): the name once, the side column, the chips under «Кому». */
+  /* «Гроші»: the name once, the side column, the chips under «Кому». */
   "One transfer on Solana: what leaves, where it goes and the network fee — all of it before your wallet signs.":
     "Один переказ у Solana: що йде, куди й плата мережі — усе це до підпису в гаманці.",
   "Paste": "Вставити",
@@ -2355,7 +2355,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "No wallet in this browser": "У цьому браузері немає гаманця",
   "On a phone, Ryntra opens inside your wallet app.": "На телефоні Ryntra відкривається всередині застосунку гаманця.",
   "Install Phantom, Solflare or Backpack, then reload this page.": "Встанови Phantom, Solflare або Backpack і онови сторінку.",
-  /* B14: the header's panel with no wallet in the browser. */
+  /* The header's panel with no wallet in the browser. */
   "Open in Solflare": "Відкрити в Solflare",
   "On a Seeker? Connect with Seeker": "Маєш Seeker? Підключи через Seeker",
   "Seeker didn't answer. This button opens the wallet on a Seeker phone; on another phone, open Ryntra in Phantom or Solflare.":
@@ -3234,7 +3234,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "The plan is no longer active, so nothing was sent under it.": "План уже не активний, тому за ним нічого не відправлено.",
   "The confirmed wallet is not the one placing this order.": "Підтверджений гаманець — не той, що робить цей ордер.",
   "The plan could not record the Review. Nothing was sent — try again.": "План не зміг записати Review. Нічого не відправлено — спробуй ще раз.",
-  /* Spot limits (B3): the «Ліміт» ticket and «Мої ордери» — app/solana/workspace/spot/limit-ticket.tsx, my-orders.tsx. */
+  /* Spot limits: the «Ліміт» ticket and «Мої ордери» — app/solana/workspace/spot/limit-ticket.tsx, my-orders.tsx. */
   "Limit": "Ліміт",
   "Limit price": "Ціна ліміту",
   "per": "за",
@@ -3282,7 +3282,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "Cancelled. The amount is back in your wallet.": "Скасовано. Сума повернулась у гаманець.",
   "Order": "Ордер",
   "Take back": "Забрати",
-  /* The core's Review before a limit's cancellation (SOL-C14). */
+  /* The core's Review before a limit's cancellation. */
   "Cancel the limit order": "Скасувати лімітний ордер",
   "Take back the converted order": "Забрати виконаний ордер",
   "the order account's rent": "рента рахунку ордера",
@@ -3301,7 +3301,7 @@ export const SOLANA_UK_TEXT: Readonly<Record<string, string>> = {
   "Part filled": "Частково виконано",
   "Cancelling": "Скасовується",
   "Cancelled": "Скасовано",
-  /* B16 — the terminal as a workplace: the bottom panel's account tabs, «Аналітика», «Про токен». */
+  /* The terminal as a workplace: the bottom panel's account tabs, «Аналітика», «Про токен». */
   "Orders": "Ордери",
   "Position": "Позиція",
   "Mine": "Мої",

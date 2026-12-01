@@ -1,8 +1,7 @@
 /**
- * Orders on Phoenix's perpetuals from the person's own Solana wallet (B6b, decision 64; spec §4.2–§4.3; the collateral
- * model of B6 — `collateral.ts`): open or add to a position with a market or a limit order, set its take profit and
+ * Orders on Phoenix's perpetuals from the person's own Solana wallet: open or add to a position with a market or a limit order, set its take profit and
  * stop loss, cut it, close it, cancel a resting order — each a transaction the wallet itself signs. The trader account
- * is the wallet's PDA 0, cross-margin subaccount 0, the one phoenix.trade opens for the same wallet (B7a §7).
+ * is the wallet's PDA 0, cross-margin subaccount 0, the one phoenix.trade opens for the same wallet.
  *
  * Pure: the gate, the request, the plan of instructions an order is, the exact bytes each one must carry, what a built
  * transaction may call, and the ticket that seals what a Review showed. The chain and Phoenix's API are
@@ -51,7 +50,7 @@ export * from "./orders-model.ts";
 /** Phoenix's log authority and global configuration (SDK `core/constants.ts`): the first accounts of every instruction. */
 export const PHOENIX_LOG_AUTHORITY = "GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS";
 export const PHOENIX_GLOBAL_CONFIG = "2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ";
-/** Flight, Phoenix's builder-code proxy (B7a §5): an order through it pays the builder's fee on its taker part. */
+/** Flight, Phoenix's builder-code proxy: an order through it pays the builder's fee on its taker part. */
 export const FLIGHT_PROGRAM = "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W";
 const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 const COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111";
@@ -70,6 +69,22 @@ export function flightGlobalState(): string {
 
 export function flightBuilderState(builder: string): string {
   const [pda] = PublicKey.findProgramAddressSync([new PublicKey(PHOENIX_PROGRAM).toBuffer(), new PublicKey(builder).toBuffer(), Buffer.from("builder_state")], new PublicKey(FLIGHT_PROGRAM));
+  return pda.toBase58();
+}
+
+/**
+ * The two accounts Flight's proxy carries after an order the trader's delegate signed (SDK `flight/pdas.ts`):
+ * Flight's collateral-transfer authority and the permission Phoenix's root authority gave it, through which Flight
+ * takes the builder's fee by `AuthorizedTransferCollateral` when the owner did not sign. One permission for everyone,
+ * Phoenix's own.
+ */
+export function flightCollateralAuthority(): string {
+  const [pda] = PublicKey.findProgramAddressSync([Buffer.from("collateral_transfer_authority"), new PublicKey(PHOENIX_PROGRAM).toBuffer()], new PublicKey(FLIGHT_PROGRAM));
+  return pda.toBase58();
+}
+
+export function flightCollateralPermission(rootAuthority: string): string {
+  const [pda] = PublicKey.findProgramAddressSync([Buffer.from("permission"), new PublicKey(rootAuthority).toBuffer(), new PublicKey(flightCollateralAuthority()).toBuffer()], new PublicKey(PHOENIX_PROGRAM));
   return pda.toBase58();
 }
 
@@ -103,6 +118,36 @@ export function admitOrders(owner: string | null, env: Env): OrdersAdmission {
   return { ok: false, code: "ORDERS_CLOSED" };
 }
 
+/**
+ * Trades in one tap through the trader's delegate (Phoenix's position authority): who may have them, set at
+ * runtime as the orders' gate — `CLOSED` (the default, and any other value), `CANARY` (the orders' canary wallet only)
+ * or `OPEN`. Only ever within the orders' own gate: a wallet that may not trade has no delegate either. The operator opens
+ * it to people (the research's §2: a delegate's key can trade the collateral away, it never reaches the wallet).
+ */
+export const PHOENIX_DELEGATE_ENV = "RYNTRA_PHOENIX_DELEGATE";
+export type DelegateAdmission = Readonly<{ ok: true; mode: "CANARY" | "OPEN" }> | Readonly<{ ok: false; code: "DELEGATE_CLOSED" }>;
+
+export function admitDelegate(owner: string | null, env: Env): DelegateAdmission {
+  if (!admitOrders(owner, env).ok) return { ok: false, code: "DELEGATE_CLOSED" };
+  const mode = env[PHOENIX_DELEGATE_ENV]?.trim().toUpperCase();
+  if (mode === "OPEN") return { ok: true, mode };
+  if (mode === "CANARY") {
+    const wallet = env[PHOENIX_CANARY_WALLET_ENV]?.trim();
+    if (wallet && owner !== null && owner === wallet) return { ok: true, mode };
+  }
+  return { ok: false, code: "DELEGATE_CLOSED" };
+}
+
+/** A key that can sign: on the curve (a program's address has no one to sign for it), and not the owner itself. */
+export function delegateKeyOk(signer: unknown, owner: string): signer is string {
+  if (typeof signer !== "string" || !WALLET.test(signer) || signer === owner) return false;
+  try {
+    return PublicKey.isOnCurve(new PublicKey(signer).toBytes());
+  } catch {
+    return false;
+  }
+}
+
 /** The builder the orders route through, when one is set and is a key; null — straight to Phoenix. */
 export function builderOf(env: Env): string | null {
   const value = env[PHOENIX_BUILDER_ENV]?.trim();
@@ -122,7 +167,11 @@ const SYMBOL = /^[A-Za-z0-9]{1,20}$/;
 const DIGITS = /^\d{1,20}$/;
 const MAX_U64 = 18_446_744_073_709_551_615n;
 
-type Base = Readonly<{ owner: string; symbol: string; format?: "v1" }>;
+/**
+ * `signer` — the trader's delegate that signs and pays for this order instead of the wallet: the key of this
+ * person's device the wallet named as its Phoenix position authority. Absent — the wallet signs, as always.
+ */
+type Base = Readonly<{ owner: string; symbol: string; format?: "v1"; signer?: string }>;
 export type OrderRequest =
   | (Base &
       Readonly<{
@@ -152,7 +201,7 @@ const slippage = (value: unknown): number | null => (value === undefined ? DEFAU
 export function parseOrderRequest(body: unknown): OrderRequest | null {
   if (!body || typeof body !== "object") return null;
   const raw = body as Record<string, unknown>;
-  const { kind, owner, symbol, format } = raw;
+  const { kind, owner, symbol, format, signer } = raw;
   if (typeof owner !== "string" || !WALLET.test(owner)) return null;
   try {
     new PublicKey(owner);
@@ -161,7 +210,8 @@ export function parseOrderRequest(body: unknown): OrderRequest | null {
   }
   if (typeof symbol !== "string" || !SYMBOL.test(symbol)) return null;
   if (format !== undefined && format !== "legacy" && format !== "v1") return null;
-  const base: Base = format === "v1" ? { owner, symbol, format } : { owner, symbol };
+  if (signer !== undefined && !delegateKeyOk(signer, owner)) return null;
+  const base: Base = { owner, symbol, ...(format === "v1" ? { format } : {}), ...(signer !== undefined ? { signer: signer as string } : {}) };
   if (kind === "open") {
     const side = raw.side;
     const type = raw.type;
@@ -440,6 +490,13 @@ export type OrderExpectation = Readonly<{
   spline: string;
   /** The builder the routed steps go through, or null. */
   builder: string | null;
+  /**
+   * The trader's delegate that signs and pays instead of the wallet, or null — the wallet signs. The wallet
+   * then stays only where Phoenix names the account's owner, never as a signer.
+   */
+  signer?: string | null;
+  /** Phoenix's root authority, for the permission Flight's proxy carries after a delegate's order through the builder. */
+  flightRoot?: string | null;
 }>;
 
 export type BuiltCheck = Readonly<{ ok: true }> | Readonly<{ ok: false; reason: string }>;
@@ -450,8 +507,10 @@ type Key = Readonly<{ pubkey: string; isSigner: boolean; isWritable: boolean }>;
 /** One Phoenix instruction against its step: the bytes exactly, the wallet in its places, its own trader account, the market's accounts. */
 function phoenixMatches(keys: readonly Key[], data: Uint8Array, step: PlanStep, expected: OrderExpectation): string | null {
   if (!Buffer.from(data).equals(Buffer.from(stepData(step)))) return `A Phoenix instruction does not carry the reviewed ${step.ix} exactly.`;
-  const owner = expected.owner;
-  const trader = traderAccountOf(owner);
+  const wallet = expected.owner;
+  /* Who signs and pays: the wallet, or its delegate. The trader account is always the wallet's own. */
+  const owner = expected.signer ?? wallet;
+  const trader = traderAccountOf(wallet);
   const at = (index: number) => keys[index]?.pubkey;
   if (at(0) !== PHOENIX_PROGRAM || at(1) !== PHOENIX_LOG_AUTHORITY || at(2) !== PHOENIX_GLOBAL_CONFIG) return "A Phoenix instruction does not start with Phoenix's own accounts.";
   const pubkeys = keys.map((key) => key.pubkey);
@@ -469,8 +528,9 @@ function phoenixMatches(keys: readonly Key[], data: Uint8Array, step: PlanStep, 
       if (at(keys.length - 2) !== expected.orderbook || at(keys.length - 1) !== expected.spline) return "An order carries accounts after the market's own.";
       return null;
     case "createConditional":
-      /* [3] the wallet pays, [4] it owns, [5] its trader account, [6] the TP/SL account of that trader, [7] the system program. */
-      if (at(3) !== owner || at(4) !== owner || at(5) !== trader || at(6) !== conditional || at(7) !== SYSTEM_PROGRAM) return "The TP/SL account is not the wallet's own.";
+      /* [3] the wallet (or its delegate) pays, [4] the one who signs for the account, [5] its trader account, [6] the
+         TP/SL account of that trader, [7] the system program. */
+      if (at(3) !== owner || !keys[3]!.isSigner || at(4) !== owner || at(5) !== trader || at(6) !== conditional || at(7) !== SYSTEM_PROGRAM) return "The TP/SL account is not the wallet's own.";
       return null;
     case "cancelConditional":
       /* [3] the trader account, [4] the wallet signs, [5] the market's book, [6] the TP/SL account. */
@@ -492,10 +552,13 @@ function phoenixMatches(keys: readonly Key[], data: Uint8Array, step: PlanStep, 
 export function orderCallsOnly(built: Transaction | TxView, expected: OrderExpectation): BuiltCheck {
   const view = built instanceof Transaction ? legacyView(built) : built;
   const owner = expected.owner;
-  if (view.payer !== owner) return no("The built transaction is paid by someone other than the wallet.");
+  /* The one who signs and pays: the wallet, or the delegate it named — never both, never anyone else. */
+  const signer = expected.signer ?? owner;
+  const delegated = signer !== owner;
+  if (view.payer !== signer) return no(delegated ? "The built transaction is paid by someone other than the delegate." : "The built transaction is paid by someone other than the wallet.");
   let next = 0;
   for (const instruction of view.instructions) {
-    if (instruction.keys.some((key) => key.isSigner && key.pubkey !== owner)) return no(`An instruction of ${instruction.programId} names a signer other than the wallet.`);
+    if (instruction.keys.some((key) => key.isSigner && key.pubkey !== signer)) return no(`An instruction of ${instruction.programId} names a signer other than ${delegated ? "the delegate" : "the wallet"}.`);
     if (instruction.programId === COMPUTE_BUDGET) continue;
     const step = expected.steps[next];
     if (!step) return no(`The built transaction has an instruction of ${instruction.programId} beyond the order.`);
@@ -507,10 +570,26 @@ export function orderCallsOnly(built: Transaction | TxView, expected: OrderExpec
       const builder = expected.builder!;
       if (instruction.programId !== FLIGHT_PROGRAM) return no(`The ${step.ix} does not route through Ryntra's builder.`);
       if (!Buffer.from(data.subarray(0, 8)).equals(PROXY_TAG)) return no("The builder's proxy is not the plain one (a fee override, or another call).");
+      /*
+       * A delegate's order names the delegate in the proxy's sixth place and carries Flight's two accounts after
+       * Phoenix's, so the builder's fee moves by Phoenix's permission (SDK: «signing as a position authority ⇒ declare
+       * it»). A TP/SL never pays the builder: the SDK wraps it as the owner's, with no tail, whoever signs inside.
+       */
+      const tailed = delegated && step.ix !== "positionConditional";
       const head = keys.slice(0, 6).map((key) => key.pubkey);
-      const flightAccounts = [flightGlobalState(), PHOENIX_PROGRAM, builder, traderAccountOf(builder), flightBuilderState(builder), owner];
+      const flightAccounts = [flightGlobalState(), PHOENIX_PROGRAM, builder, traderAccountOf(builder), flightBuilderState(builder), tailed ? signer : owner];
       if (head.length !== 6 || head.some((key, index) => key !== flightAccounts[index])) return no("The builder's proxy names accounts other than Ryntra's builder and the wallet.");
       keys = keys.slice(6);
+      if (tailed) {
+        if (!expected.flightRoot) return no("Phoenix's root authority was not read: a delegate's order through the builder is not built.");
+        const tail = keys.slice(-2);
+        const authority = tail[0];
+        const permission = tail[1];
+        if (keys.length < 2 || authority?.pubkey !== flightCollateralAuthority() || authority.isSigner || authority.isWritable || permission?.pubkey !== flightCollateralPermission(expected.flightRoot) || permission.isSigner || !permission.isWritable) {
+          return no("A delegate's order through the builder does not carry exactly Flight's collateral-transfer accounts after Phoenix's.");
+        }
+        keys = keys.slice(0, -2);
+      }
       data = data.subarray(8);
     } else if (instruction.programId !== PHOENIX_PROGRAM) {
       return no(`The built transaction has an instruction of ${instruction.programId} outside the order.`);
@@ -538,7 +617,8 @@ export const TICKET_KEY_ENV = "BETA_TOKEN_SECRET";
 const PURPOSE = "phoenix.orders.v1";
 
 /** `depositMicro` — the margin the same transaction brings from the wallet: the collateral's gate is asked for it at the relay too. */
-export type OrderTicket = Readonly<{ v: 1; owner: string; kind: PerpOrderKind; symbol: string; notionalMicro: string; depositMicro?: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
+/** `signer` — the delegate that signs and pays instead of the wallet: the relay holds the bytes to it. */
+export type OrderTicket = Readonly<{ v: 1; owner: string; signer?: string; kind: PerpOrderKind; symbol: string; notionalMicro: string; depositMicro?: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
 
 function secretOf(env: Env): string | null {
   const value = env[TICKET_KEY_ENV];
@@ -580,6 +660,7 @@ export function readOrderTicket(value: unknown, env: Env, now = Date.now()): Ord
     parsed.v !== 1 ||
     typeof parsed.owner !== "string" ||
     !WALLET.test(parsed.owner) ||
+    (parsed.signer !== undefined && (typeof parsed.signer !== "string" || !WALLET.test(parsed.signer) || parsed.signer === parsed.owner)) ||
     typeof parsed.kind !== "string" ||
     !KINDS.has(parsed.kind) ||
     typeof parsed.symbol !== "string" ||

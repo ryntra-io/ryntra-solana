@@ -1,5 +1,5 @@
 /**
- * A regular buy of a fixed size with its price held on chain (decision 95 (b)).
+ * A regular buy of a fixed size with its price held on chain.
  *
  * The person says: buy this much every so often, never above this price. The policy then pins the input to exactly the
  * size, the output's mint, and the minimum it must bring — so the highest price she pays is the size over the floor,

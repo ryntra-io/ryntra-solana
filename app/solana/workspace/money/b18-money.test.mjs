@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 /*
- * B18 «Гроші» — the B13 review's item 12 and its blueprint (`audit/2026-10/solana-web-review/critics/money.md` §5):
+ * B18 «Гроші» — the review's item 12 and its blueprint (`audit/2026-10/solana-web-review/critics/money.md` §5):
  * logos instead of letters, one name instead of repeats, a 560 px form with a side column, USDC by default, «Між
  * мережами» everywhere, old addresses by their content. Each rule here is one the review found broken.
  */
@@ -105,7 +105,7 @@ test("«Поповнити»: a guest sees what a purchase needs and every way, 
   const guest = deposit.slice(deposit.indexOf("function GuestTopUp"), deposit.indexOf("function Ways"));
   assert.match(guest, /<FundLine symbol="USDC"[^>]*value="—"/);
   assert.match(guest, /<Ways mode=\{mode\}/, "the ways are open to read before connecting");
-  assert.equal((guest.match(/<ConnectWalletButton/g) ?? []).length, 1, "one connect button (B14)");
+  assert.equal((guest.match(/<ConnectWalletButton/g) ?? []).length, 1, "one connect button");
   const ways = deposit.slice(deposit.indexOf("function Ways"), deposit.indexOf("function AddressAside"));
   /* A card, an exchange, another network, another wallet — the order a person reaches for them. */
   const order = ["way=\"card\"", "way=\"exchange\"", "way=\"network\"", "way=\"receive\""].map((needle) => ways.indexOf(needle));

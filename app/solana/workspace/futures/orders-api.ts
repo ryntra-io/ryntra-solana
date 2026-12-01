@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The order panel's calls, typed (B6b): whether the wallet may place orders now, the Review, the wallet's signature
+ * The order panel's calls, typed: whether the wallet may place orders now, the Review, the wallet's signature
  * between the Review and the relay, and the chain's word — with Phoenix's record of the fills — on a relay whose answer
  * was lost or came before the fills. The collateral's carrier (`collateral-api.ts`) for an order. The routes decide;
  * this file only carries.
@@ -78,8 +78,7 @@ export function signableMsOfOrder(review: OrderReview): number {
  * `REVIEW_AGED` asks for a fresh Review. Once the wallet has signed, a lost answer is never «nothing was sent».
  *
  * `onSigned` is called with the signature the moment the wallet has signed and the bytes go to the relay, so the screen
- * can show that step for the up-to-forty seconds the relay takes to send them and wait for the landing (PERP-5, spec
- * §10 step 3). It says the wallet signed and the bytes are on their way — not that Solana has them: the relay may still
+ * can show that step for the up-to-forty seconds the relay takes to send them and wait for the landing. It says the wallet signed and the bytes are on their way — not that Solana has them: the relay may still
  * refuse before sending (an aged ticket, a closed gate, a rate limit), and then nothing was sent at all. «The position
  * is open» waits for the chain's own word, two steps further on.
  */

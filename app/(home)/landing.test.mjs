@@ -158,7 +158,7 @@ const WORKS_NOW = {
   purchase: () => {
     assert.equal(MIN_BUY_USD, 1, "a purchase from $1");
     const sheet = read("../app/stocks/[ticker]/buy-sheet.tsx");
-    /* The core's ticket: the form, Review over the exact order, the receipt (SOL-T3). */
+    /* The core's ticket: the form, Review over the exact order, the receipt. */
     assert.match(sheet, /<TradeTicket\b/);
     assert.match(sheet, /const sheetName = view\.stage === "review" \? "review" : view\.stage === "result" \? \(outcome \? "receipt" : "recovery"\) : "compose";/);
     assert.match(sheet, /data-sheet=\{sheetName\}/);

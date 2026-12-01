@@ -17,7 +17,7 @@ export type TeamRecord = Readonly<{
   network: TeamNetwork;
   name: string;
   kind: TeamKind;
-  /** The team's Squads v4 multisig (SOL-4), or null: high-risk rights run only through it. */
+  /** The team's Squads v4 multisig, or null: high-risk rights run only through it. */
   treasury: string | null;
   createdBy: string;
   createdAt: string;

@@ -1,5 +1,5 @@
 /**
- * The Exchange's chart source: the core chart's feed for a Phoenix perpetual (B7), unchanged — Phoenix's traded-price
+ * The Exchange's chart source: the core chart's feed for a Phoenix perpetual, unchanged — Phoenix's traded-price
  * and mark bars from the engine's `/api/solana/futures/candles`, the contract `ryntra.chart/2.2`. The city reads it from
  * the futures page's file, where the chart line keeps it, as the tower chart reads the spot feed (`city/lib/chart/feed.ts`).
  */

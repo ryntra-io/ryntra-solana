@@ -1,5 +1,5 @@
 /**
- * Perps in «Портфель» (C4f, the web's SOL-C6: `app/app/portfolio-value.ts` and `holdings/phoenix-block.tsx` on line A) —
+ * Perps in «Портфель» —
  * pure. A trade opened on the computer must be found on the phone where a person looks
  * for their money. The Phoenix account is read by the wallet's address (`/api/solana/futures/account`), so a position
  * opened anywhere — the web, phoenix.trade — is the same position here.
@@ -100,7 +100,7 @@ export type ValueWithPhoenix = Readonly<{
 }>
 
 /**
- * Portfolio's value with the collateral on Phoenix (SOL-C6): the wallet decides whether there is a number; the account
+ * Portfolio's value with the collateral on Phoenix: the wallet decides whether there is a number; the account
  * adds its USDC and its SOL at the wallet's SOL price. An account that is there but did not state its dollars, or SOL
  * posted with no SOL price, is not read — the number then stands for the wallet, and says so.
  */

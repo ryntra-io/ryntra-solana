@@ -22,7 +22,7 @@ type BotsWord = keyof typeof BOTS_WORDS;
 
 /**
  * What a live type shows beside the library's words: its mark, its button, where it has one the second path, and its
- * row of the authority matrix — its honest state as a word (EXE-1); what it does by itself is the library's `runs` line,
+ * row of the authority matrix — its honest state as a word; what it does by itself is the library's `runs` line,
  * and in full on «Боти».
  */
 const CARD: Readonly<Partial<Record<StrategyTypeId, Readonly<{ icon: typeof Repeat; action: BotsWord; scope?: BotsWord; mine?: BotsWord; authority: BotsAuthorityId }>>>> = {
@@ -32,12 +32,11 @@ const CARD: Readonly<Partial<Record<StrategyTypeId, Readonly<{ icon: typeof Repe
 };
 
 /**
- * «Боти → Каталог» (Menu 3, NAV-1; B10): the strategy library (`lib/product/strategy-types.ts`) as it stands on
+ * «Боти → Каталог»: the strategy library (`lib/product/strategy-types.ts`) as it stands on
  * Solana — every type that is live, with what it is, how it runs and where it is set up: the grid on DLMM, the
  * recurring buy and the trade plan. A type that is not live is drawn nowhere — never before it is on production
- * (rule 10). The recurring buy's «Обрати токен» is the same picker «Боти» opens, straight to the rule's sheet
- * (SOL-C15, UX-701); no card glows at rest — three equal choices, none of them the page's one orange action (UX-715).
- * Each card says its honest state, from the authority matrix (EXE-1).
+ * (rule 10). The recurring buy's «Обрати токен» is the same picker «Боти» opens, straight to the rule's sheet; no card glows at rest — three equal choices, none of them the page's one orange action.
+ * Each card says its honest state, from the authority matrix.
  */
 export default async function BotsCatalogPage() {
   const locale = await solanaServerLocale();

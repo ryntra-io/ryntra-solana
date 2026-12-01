@@ -82,12 +82,12 @@ export const STRATEGY_TYPES: readonly StrategyType[] = [
       uk: "Сума в ритмі, на падінні чи з кожної оплати.",
     },
     runs: { en: "Ryntra reminds you; you sign every buy and the money stays in your wallet.", uk: "Ryntra нагадує; кожну купівлю підписуєш ти, гроші — у твоєму гаманці." },
-    /* SOL-C15 (UX-701): set up from «Боти» — «Обрати токен» opens the picker, then the rule's sheet; no detour through Markets. */
+    /* Set up from «Боти» — «Обрати токен» opens the picker, then the rule's sheet; no detour through Markets. */
     setup: "/app/bots",
   },
   {
     id: "grid",
-    /* Live since B10 (20.10.2026): Meteora DLMM, the pool's bins are the levels. */
+    /* Live: Meteora DLMM, the pool's bins are the levels. */
     readiness: "available",
     name: { en: "Grid", uk: "Грід" },
     blurb: {

@@ -1,5 +1,5 @@
 /**
- * «Ранковий огляд» as the person's page reads and writes it (AI-10): the
+ * «Ранковий огляд» as the person's page reads and writes it: the
  * settings, when the next brief comes, where it goes and the latest one — the
  * contract's `AssistantBriefResponse`. The pass that makes briefs is
  * `run.ts`; this reads what it made and writes only the person's own

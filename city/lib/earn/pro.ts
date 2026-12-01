@@ -30,10 +30,10 @@ export type ProSummary = EarnProReviewResponse['summary'];
 export type ProAction = EarnProReviewResponse['action'];
 
 /**
- * The least one opening takes — the engine's own (`lib/earn-pro/actions.server.ts`), said before the Review. The most is
- * gone: `PRO_MAX_LAMPORTS` stays only for the frozen city window, which never hears it now.
+ * The least one opening takes — the engine's own (`lib/earn-pro/actions.server.ts`): more than nothing. What the network asks on top — the position's rent, back when it is closed, and the fee — the Review says before
+ * the signature; an amount too small for both sides of the price the pool itself refuses. The most is gone: `PRO_MAX_LAMPORTS` stays only for the frozen city window, which never hears it now.
  */
-export const PRO_MIN_LAMPORTS = 50_000_000n;
+export const PRO_MIN_LAMPORTS = 1n;
 export const PRO_MAX_LAMPORTS = 10n ** 30n;
 /** SOL kept aside for the position's rent (it comes back when the position is closed) and the network. */
 export const PRO_RESERVE_LAMPORTS = 60_000_000n;
@@ -56,11 +56,12 @@ export function proGoalsShown(waveOpen: boolean): readonly ProGoal[] {
 }
 
 /**
- * The terminal's switch for a position in any pool of SOL (MET/SOL and the like), not only against the coins
- * Earn checked: `NEXT_PUBLIC_RYNTRA_EARN_PRO_ANY_POOL=open` (exactly). The server's own switch
- * (`RYNTRA_EARN_PRO_ANY_POOL`) decides what it serves; this one, whether a screen offers it.
+ * The terminal's switch for a position in any pool of SOL (MET/SOL and the like), not only against
+ * the coins Earn checked: open — the code's own state; `NEXT_PUBLIC_RYNTRA_EARN_PRO_ANY_POOL=closed` is only
+ * the emergency switch. The server's own switch (`RYNTRA_EARN_PRO_ANY_POOL`) decides what it serves; this one, whether a
+ * screen offers it.
  */
-export const EARN_PRO_ANY_POOL_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_ANY_POOL === 'open';
+export const EARN_PRO_ANY_POOL_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_ANY_POOL?.trim().toLowerCase() !== 'closed';
 
 /**
  * The terminal's switch for a position in a pool of SOL against a checked stock of the stocks engine's shelf

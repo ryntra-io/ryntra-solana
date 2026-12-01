@@ -6,7 +6,7 @@
  *
  * - **Before the wallet** (`SOLANA_SWAP_REVIEW_GUARD`, with `ownerLockFreeStep`
  *   ahead of any venue): the wallet holds no outstanding signature (an
- *   unsigned Review is replaced, SOL-S1); the provider bytes
+ *   unsigned Review is replaced); the provider bytes
  *   pass the pre-sign transaction check; a simulation of those exact bytes
  *   proves what they do to the signer (the effect firewall); the asset and
  *   the swap policy are judged on that proof; the trade's own risk verdict is
@@ -25,8 +25,9 @@
  * wallet says the network never saw the bytes.
  */
 
-import { getBase58Decoder, getTransactionDecoder } from "@solana/kit";
+import { getBase58Decoder } from "@solana/kit";
 import type { z } from "zod";
+import { decodeAnyWireTransaction, simulationStateAddressesOf } from "../../solana/swap-wire.ts";
 
 import {
   SPL_TRANSFER_ACTION_REF,
@@ -75,7 +76,8 @@ import {
 import { buildSwapPolicyIntent, evaluateSwapPolicy } from "../../solana/swap-policy.ts";
 import { proveBuildFee } from "../../solana/build-fee-proof.ts";
 import { buildSwapQuoteReview } from "../../solana/swap-review.ts";
-import { readTokenRiskFacts, type TokenRiskReading } from "../../solana/risk-facts.ts";
+import { RISK_READ_TIMEOUT_MS, type TokenRiskReading } from "../../solana/risk-facts.ts";
+import { readRiskFactsForOrder, riskFactsWithin } from "../../solana/risk-facts-shared.server.ts";
 import { swapTradeRisk } from "../../solana/trade-risk.server.ts";
 import type { TradeRiskVerdict } from "../../solana/trade-risk.ts";
 import { inspectJupiterSwapTransaction } from "../../solana/swap-transaction-check.ts";
@@ -89,6 +91,7 @@ type Simulation = z.output<typeof SwapExecutionSimulationSchema>;
 /** What the guard before the wallet reads and writes. */
 export type SwapReviewGuardContext = {
   readonly input: Readonly<{ inputMint: string; outputMint: string; amountRaw: string; taker: string }>;
+  readonly format?: "v0" | "v1";
   store: GuardStore | null;
   handle: SolanaRpcHandle | null;
   issuerKey: IssuerKey | null;
@@ -232,6 +235,7 @@ const transactionCheck: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
     const inspection = await inspectJupiterSwapTransaction({
       wireBase64: unsigned.wireBase64,
       expectedTaker: context.input.taker,
+      allowV1: context.format === "v1",
     });
     if (!inspection.ok) {
       return refuse(409, `TRANSACTION_${inspection.code}`, inspection.reason);
@@ -258,12 +262,16 @@ const effectFirewall: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
     const inspection = need(context.inspection, "inspection");
     let order = need(context.order, "order");
     const unsigned = need(context.unsigned, "unsigned");
-    /* Read beside the simulation, not before it (SOL-S1): neither waits on the other, and every millisecond here is spent of the bytes' ~30 s life. */
+    /* Read beside the simulation, not before it: neither waits on the other, and every millisecond here is spent of the bytes' ~30 s life. */
     const rentRead = readRentParameters(handle).catch(() => null);
     /* Every static account but the programs themselves: an account the
        transaction opens for the taker is always static, and a program's
        bytecode is the one large answer nothing here needs. */
-    const stateAddresses: readonly string[] = inspection.staticAccounts.filter((account) => !inspection.programs.includes(account));
+    const stateAddresses: readonly string[] = simulationStateAddressesOf(
+      unsigned.wireBase64,
+      inspection.staticAccounts,
+      inspection.programs,
+    );
     let simulation: Simulation;
     try {
       const [response, rent] = await Promise.all([withRpcDiscipline(handle, (abortSignal) =>
@@ -431,12 +439,22 @@ const reviewPolicy: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
  * extra wait for it. It cannot refuse anything and never throws — the reader
  * answers "not read" with a reason instead — so a gateway that is down slows
  * nothing and stops nothing.
+ *
+ * The facts are as young as an order has always had them — the copy every instance shares while its facts
+ * are at most a minute old (the quote before this order has usually just read them), else the gateway asked now
+ * (`readRiskFactsForOrder`) — and the wait for them is the Review's own, as before: at most `RISK_READ_TIMEOUT_MS` from
+ * this ask, then the reader's «did not answer in time». A read past that runs on behind the answer, so the next Review
+ * (the bytes are renewed while the person reads) has them.
  */
+export function askRiskFacts(mint: string): Promise<TokenRiskReading> {
+  return riskFactsWithin(readRiskFactsForOrder(mint), RISK_READ_TIMEOUT_MS, mint);
+}
+
 const riskFactsAsk: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
   stage: "guard",
   name: "risk-facts-ask",
   run(context) {
-    context.riskFacts ??= readTokenRiskFacts({ mint: context.input.outputMint });
+    context.riskFacts ??= askRiskFacts(context.input.outputMint);
     return NEXT;
   },
 };
@@ -467,7 +485,7 @@ const tradeRisk: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
     context.risk = await swapTradeRisk({
       order: quoteView(order),
       assetReview: context.outputAssetVerdict,
-      chain: await (context.riskFacts ?? readTokenRiskFacts({ mint: context.input.outputMint })),
+      chain: await (context.riskFacts ?? askRiskFacts(context.input.outputMint)),
     });
     return NEXT;
   },
@@ -486,6 +504,9 @@ const reviewProof: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
     const inspection = need(context.inspection, "inspection");
     const simulation = need(context.simulation, "simulation");
     const verdict = need(context.verdict, "verdict");
+    /* The risk verdict is part of the Review. However fast the price came, no signable bundle is made before
+       the verdict over the trade stands — a line that dropped or reordered `trade-risk` fails here, loudly. */
+    need(context.risk, "risk verdict");
     const { bundleOrigin, planReview } = context;
     const review = buildSwapQuoteReview(quoteView(order));
     const bundle: SwapExecutionBundle = {
@@ -631,9 +652,11 @@ const signedBytesChecked: PipelineStep<SwapSignedGuardContext, SwapRefusal> = {
   name: "signed-bytes-checked",
   async run(context) {
     const { bundle, signedTransactionBase64, reviewedTransactionBase64 } = context;
+    const allowV1 = bundle.inspection.version === 1;
     const signedInspection = await inspectJupiterSwapTransaction({
       wireBase64: signedTransactionBase64,
       expectedTaker: bundle.taker,
+      allowV1,
     });
     if (!signedInspection.ok) {
       return refuseBeforeSubmit(409, `SIGNED_${signedInspection.code}`, signedInspection.reason);
@@ -650,6 +673,7 @@ const signedBytesChecked: PipelineStep<SwapSignedGuardContext, SwapRefusal> = {
       const reviewedInspection = await inspectJupiterSwapTransaction({
         wireBase64: reviewedTransactionBase64,
         expectedTaker: bundle.taker,
+        allowV1,
       });
       if (!reviewedInspection.ok || reviewedInspection.messageHashHex !== bundle.inspection.messageHashHex) {
         return refuseBeforeSubmit(409, "REVIEWED_BYTES_MISMATCH", "The bytes offered as the reviewed message are not the ones this Review was issued over.");
@@ -677,8 +701,8 @@ const signedBytesChecked: PipelineStep<SwapSignedGuardContext, SwapRefusal> = {
 
     /* The transaction signature is the taker's signature over these bytes. */
     try {
-      const decoded = getTransactionDecoder().decode(Buffer.from(signedTransactionBase64, "base64"));
-      const raw = (decoded.signatures as unknown as Record<string, Uint8Array | null>)[bundle.taker];
+      const decoded = decodeAnyWireTransaction(Buffer.from(signedTransactionBase64, "base64"));
+      const raw = decoded.signatures[bundle.taker];
       if (!raw) throw new Error("no taker signature");
       context.signature = getBase58Decoder().decode(raw);
     } catch {
@@ -789,7 +813,11 @@ const adoptedBytesReproved: PipelineStep<SwapSignedGuardContext, SwapRefusal> = 
          adopted bytes open for the taker must hold precisely the network's
          rent-exempt minimum for their size. */
       const rent = await readRentParameters(submitHandle).catch(() => null);
-      const stateAddresses: readonly string[] = signedInspection.staticAccounts.filter((account) => !signedInspection.programs.includes(account));
+      const stateAddresses: readonly string[] = simulationStateAddressesOf(
+        signedTransactionBase64,
+        signedInspection.staticAccounts,
+        signedInspection.programs,
+      );
       const response = await withRpcDiscipline(submitHandle, (abortSignal) =>
         submitHandle.rpc
           .simulateTransaction(signedTransactionBase64 as never, {

@@ -8,8 +8,8 @@ import { readRewardRuleMoments, readRewardRulesInForce } from "./rank-store.ts";
 import { REWARD_CLAIM_ASSET } from "./treasury.server.ts";
 
 /**
- * The programme's facts as this deployment holds them now (Ryntra Partners, R2): the operator's terms (decision 93,
- * `city/lib/partners/terms.ts`) beside the rules in force and when they came into force, read only — nothing is
+ * The programme's facts as this deployment holds them now (Ryntra Partners, R2): the operator's terms
+ * beside the rules in force and when they came into force, read only — nothing is
  * started by asking — the weekly partner payouts' switch, the friend's discount and the rewards activation instant.
  * Null when the store does not answer: no figure is offered that could not be checked.
  */

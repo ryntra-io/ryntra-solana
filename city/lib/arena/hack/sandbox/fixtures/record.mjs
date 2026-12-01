@@ -1,7 +1,7 @@
 // Writes the recorded scenario of the Hack sandbox's stand: `scenario.json` beside this file — the copy
 // (snapshot), the order's target and check, and two attempts with what they were recorded to give: «the finding
 // reproduces» and «the finding does not reproduce». The tests (`../stand.test.mjs`) and the stand
-// (`docs/research/city-224-hack-sandbox/stand.mjs`) replay it and compare the log hashes on any machine.
+// replay it and compare the log hashes on any machine.
 //
 //   node city/lib/arena/hack/sandbox/fixtures/record.mjs
 //

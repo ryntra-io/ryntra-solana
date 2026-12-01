@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { changeMoment, changePhrase, hoursLine, hoursState, hoursTone } from "./market-hours-words.ts";
 
-/* The exchange's hours under a company's price (SOL-K1): the issuer's period, when it changes on the reader's clock,
+/* The exchange's hours under a company's price: the issuer's period, when it changes on the reader's clock,
    with the day when it is not today, and never a time that has passed. */
 
 const KYIV = "Europe/Kyiv";

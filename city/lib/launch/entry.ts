@@ -15,7 +15,7 @@ import { engineCall, type Answer } from './engine.ts';
  * «Your people first» from the people's side: the creator's link opens one window on the early launch, and
  * the window has one thing to do at each moment — come in with USDC while the window is open, start the one buy for
  * everyone in the hour before trading, then take the tokens and whatever the vault did not spend. The engine reads the
- * vault on chain and builds every byte (`/api/v1/launch/{mint}/early-access/*`, SOL-L5); the city reads the bytes back
+ * vault on chain and builds every byte (`/api/v1/launch/{mint}/early-access/*`); the city reads the bytes back
  * before the wallet (`entry-check.ts`) and signs nothing by itself.
  *
  * Coming in is behind the early door (`early.ts`): the city's switch, the engine's bounds, the network. Taking one's own
@@ -54,7 +54,11 @@ export function httpEntryEngine(fetcher: typeof fetch = (input, init) => fetch(i
 
 /* ---------------------------------------------------------------- the link */
 
-/** The link the creator hands their people: the city with the coin, nothing of a wallet in it. */
+/**
+ * The link the creator hands their people: the city with the coin, nothing of a wallet in it. The home page's address
+ * keeps it whichever view stands there — with the terminal as the home page the address layer leads `?early=` to the
+ * city at its own address (`homeAsk`, `terminal/shell/home.ts`).
+ */
 export function earlyLink(origin: string, mint: string): string {
   return `${origin.replace(/\/$/, '')}/?early=${mint}`;
 }

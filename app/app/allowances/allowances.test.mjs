@@ -26,7 +26,7 @@ registerHooks({
 });
 
 /**
- * «Ліміти витрат» (SOL-7): the page and its row of the menu live only where the deployment names the limits' network —
+ * «Ліміти витрат»: the page and its row of the menu live only where the deployment names the limits' network —
  * devnet first, mainnet by the operator's canary — and both read the same one variable.
  */
 

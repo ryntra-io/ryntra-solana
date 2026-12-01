@@ -237,7 +237,7 @@ const EN = {
   // the microphone: Android's own speech to text; voice is input only
   speak: 'Speak your question',
   speakPrompt: 'Ask Ryntra',
-  // the language spoken, and the recording Ryntra's server hears where the phone cannot (AI-08)
+  // the language spoken, and the recording Ryntra's server hears where the phone cannot
   voiceLang: (language: 'en' | 'uk') => (language === 'uk' ? 'UA' : 'EN'),
   voiceLangSwitch: (language: 'en' | 'uk') =>
     language === 'uk' ? 'Voice: Ukrainian — switch to English' : 'Voice: English — switch to Ukrainian',

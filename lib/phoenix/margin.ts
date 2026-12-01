@@ -1,5 +1,5 @@
 /**
- * The ticket's margin by Phoenix's own calculator (PERP-4; spec §12 «Rise SDK, not home-made formulas»; REVIEW §6.1):
+ * The ticket's margin by Phoenix's own calculator:
  * the margin an order takes, the most it may be at the picked leverage, the account's health and the estimated
  * liquidation price after it — every figure from the margin module of `@ellipsis-labs/rise` 0.6.2, the same module the
  * SDK's own trader-state pipeline feeds (`buildSubaccountMarginInputsFromSnapshot`), never a formula of Ryntra's.
@@ -9,7 +9,7 @@
  * the collateral assets (`/v1/collateral/assets`). Out: plain numbers for the ticket. Read only — nothing is built,
  * signed or sent; the Review (Hawkeye on the simulated transaction) stays the figure that counts before a signature.
  *
- * The SDK is ~1 MB with its WebSocket machinery, so it stays on the server (B6's rule); the page asks
+ * The SDK is ~1 MB with its WebSocket machinery, so it stays on the server; the page asks
  * `/api/solana/futures/ticket`.
  */
 

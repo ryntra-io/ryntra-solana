@@ -34,7 +34,7 @@ export function launchDecodedIndex(store: GuardStore, cluster: string, feeWallet
       const key = `${prefix(token)}${signature}`;
       const row = { cluster, token, feeWallet: fee, signature, decoded };
       if (await collection.insertIfAbsent(key, row)) return;
-      /* Written once — except a decode made before `marks` (SOL-L2), which the same transaction read again replaces. */
+      /* Written once — except a decode made before `marks`, which the same transaction read again replaces. */
       const kept = await collection.get(key);
       if (kept && !kept.decoded.marks && decoded.marks) await collection.set(key, row);
     },

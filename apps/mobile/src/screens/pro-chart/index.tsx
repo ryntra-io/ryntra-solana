@@ -87,7 +87,7 @@ export function ChartLicences({ label }: { label: string }) {
 export type CoreChartRead = Omit<CandlesMessage, 'v' | 'type'>
 
 /**
- * The core's chart (`@ryntra/core/chart`, the web's own) in a WebView (CH-21) — one chart for the professional chart
+ * The core's chart (`@ryntra/core/chart`, the web's own) in a WebView — one chart for the professional chart
  * and a Phoenix market's page (C4c). The caller reads the candles and puts each read in (`read`); the chart's own
  * interval switch says which interval it wants (`onTimeframe`). The theme and the language are the app's; a change in
  * Settings reaches the open chart at once. The page loads nothing from the network and can say only «ready», an
@@ -287,7 +287,7 @@ export function CoreChart({
 }
 
 /**
- * The professional chart (CH-21): the core's chart ({@link CoreChart}) on the candles the app reads from the Ryntra
+ * The professional chart: the core's chart ({@link CoreChart}) on the candles the app reads from the Ryntra
  * API — the asset page's simple chart stays native.
  *
  * Trading stays the asset page's: «Купити» and «Продати» show only where the page under the chart offers them, and
@@ -349,7 +349,7 @@ export function ProChartScreen({ mint, symbol: givenSymbol }: { mint: string; sy
   // A price without the server's time is not put on the chart: its age would be the phone's guess.
   const live = useMemo(() => (Number.isFinite(liveAt) ? { price: livePrice, at: liveAt } : null), [livePrice, liveAt])
 
-  // A limiter's refusal is a quiet wait for its window, then one ask (ST-5 r10) — never «не відповідає».
+  // A limiter's refusal is a quiet wait for its window, then one ask — never «не відповідає».
   const limitWait = limited ? chartLimitWaitMs(candles.error) : 0
   const refetch = candles.refetch
   useEffect(() => {

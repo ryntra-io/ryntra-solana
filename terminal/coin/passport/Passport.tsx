@@ -38,11 +38,11 @@ export function PassportFigures({ passport, status = 'ready' }: { passport: Coin
   );
 }
 
-/** The one sentence of risk (`riskSentence`) with its quiet sign; none worth a look — nothing at all. */
-export function PassportRiskSentence({ passport }: { passport: CoinPassport | null }) {
+/** The one sentence of risk (`riskSentence`, or a stock's off-hours line) with its quiet sign; none worth a look — nothing at all. */
+export function PassportRiskSentence({ passport, fallback }: { passport: CoinPassport | null; fallback?: string | null }) {
   const w = useWords(PASSPORT);
   const lang = useLang();
-  const text = riskSentence(passport, lang);
+  const text = riskSentence(passport, lang) ?? fallback ?? null;
   if (!text) return null;
   return (
     <p className={p.sentence} role="note">

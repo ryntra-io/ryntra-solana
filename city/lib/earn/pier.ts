@@ -7,7 +7,7 @@ import type { Holdings } from '../trade/wallet.ts';
 import { LST_BY_MINT, SOL_MINT, type Lst } from './lst.ts';
 
 /**
- * The SOL Pier (`docs/research/ryntra-earn-2026-10-29/SPEC.md` E2): the Harbor inside the Earn window. A pier
+ * The SOL Pier: the Harbor inside the Earn window. A pier
  * is a Meteora DLMM pool of SOL against an LST or against USDC; the person types an amount in SOL, picks one of three
  * styles, and the engine's Liquidity Studio builds the position around the price. The SOL alone is
  * enough: the engine's Zap (Meteora's Zap program) swaps the part the other coin needs and opens the position, in one
@@ -84,7 +84,11 @@ export const PIER_LOST_SHARE = 20n;
  */
 export const PIER_RESERVE_LAMPORTS = 65_000_000n;
 
-export type PierPair = 'lst' | 'usdc';
+/**
+ * What the pier's other coin is: a staked SOL of the SOL Saver, USDC — the city's own list — or any other
+ * coin (`other`): a pool of SOL a person opens a position in from its own page, which no agent looks after.
+ */
+export type PierPair = 'lst' | 'usdc' | 'other';
 
 export type Pier = Readonly<{
   pool: HarborPool;
@@ -96,7 +100,10 @@ export type Pier = Readonly<{
   lst: Lst | null;
 }>;
 
-/** A Harbor pool as a SOL pier: DLMM, one side SOL, the other an LST of the SOL Saver or USDC; null for anything else. */
+/**
+ * A Harbor pool as a SOL pier: DLMM, one side SOL, the other any coin — an LST of the SOL Saver (`lst`), USDC (`usdc`),
+ * or any other (`other`, what the protocol takes, a person may do); null for anything else.
+ */
 export function pierOf(pool: HarborPool): Pier | null {
   if (pool.kind !== 'dlmm' || !(pool.binStepBps && pool.binStepBps > 0) || !(pool.price > 0)) return null;
   const xSol = pool.x.mint === SOL_MINT;
@@ -104,10 +111,15 @@ export function pierOf(pool: HarborPool): Pier | null {
   if (xSol === ySol) return null;
   const other = xSol ? pool.y : pool.x;
   const lst = LST_BY_MINT.get(other.mint) ?? null;
-  const pair: PierPair | null = other.mint === USDC_MINT ? 'usdc' : lst ? 'lst' : null;
-  if (!pair) return null;
+  const pair: PierPair = other.mint === USDC_MINT ? 'usdc' : lst ? 'lst' : 'other';
   return { pool, pair, solSide: xSol ? 'x' : 'y', sol: xSol ? pool.x : pool.y, other, lst };
 }
+
+/** A pier of the city's own list — SOL against USDC or a staked SOL; null for any other pool. */
+export const cityPierOf = (pool: HarborPool): Pier | null => {
+  const pier = pierOf(pool);
+  return pier && pier.pair !== 'other' ? pier : null;
+};
 
 /** The SOL piers of a pools list, the most paid in a day first (in SOL), LST piers before USDC ones on a tie. */
 export function solPiers(pools: readonly HarborPool[]): Pier[] {
@@ -234,6 +246,18 @@ export type PierRestBody = Readonly<{
   request: Readonly<{ pool: string; owner: string; otherBefore: string }>;
 }>;
 
+export type PierZapOutBody = Readonly<{
+  action: 'zap_out';
+  venue: 'meteora-dlmm';
+  request: Readonly<{ pool: string; position: string; owner: string; slippageBps: number }>;
+}>;
+
+export type PierRepositionBody = Readonly<{
+  action: 'reposition';
+  venue: 'meteora-dlmm';
+  request: Readonly<{ pool: string; position: string; owner: string; half: number; shape?: LiquidityShape; slippageBps: number }>;
+}>;
+
 /** A Zap of this much SOL into a new position of the style — or of the person's own width — around the price: the engine counts the bins from the active bin. */
 export function pierZapBody(pier: Pier, owner: string, lamports: bigint, style: PierStyle, goal: PierGoal = 'even', own: number | null = null): PierZapBody {
   const shape = GOAL_SHAPE[goal];
@@ -243,6 +267,21 @@ export function pierZapBody(pier: Pier, owner: string, lamports: bigint, style: 
 /** «Take the rest» of a Zap that landed in part: what the wallet held of the other coin before stays untouched. */
 export function pierRestBody(pool: string, owner: string, otherBefore: string): PierRestBody {
   return { action: 'zap_rest', venue: 'meteora-dlmm', request: { pool, owner, otherBefore } };
+}
+
+/** Single-position Zap Out to SOL: withdraws & closes the position and swaps the withdrawn non-SOL coin to SOL. */
+export function pierZapOutBody(pool: string, position: string, owner: string): PierZapOutBody {
+  return { action: 'zap_out', venue: 'meteora-dlmm', request: { pool, position, owner, slippageBps: PIER_SLIPPAGE_BPS } };
+}
+
+/** One-ticket range move: withdraws old position, rebalances if skewed, opens a new range around the active price. */
+export function pierRepositionBody(pool: string, position: string, owner: string, style: PierStyle, goal: PierGoal = 'even', own: number | null = null): PierRepositionBody {
+  const shape = GOAL_SHAPE[goal];
+  return {
+    action: 'reposition',
+    venue: 'meteora-dlmm',
+    request: { pool, position, owner, half: pierHalf(style, own), ...(shape === 'spot' ? {} : { shape }), slippageBps: PIER_SLIPPAGE_BPS },
+  };
 }
 
 /** Ryntra's fee on a Zap as one short figure: the rate on the swap, or nothing when the pool's own swap carries none. */

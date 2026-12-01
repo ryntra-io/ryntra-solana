@@ -9,11 +9,11 @@ import { reportError } from "@/lib/monitor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/* AI-07: an update may be a question to the model or a voice message heard on the server — the agent's own minute. */
+/* An update may be a question to the model or a voice message heard on the server — the agent's own minute. */
 export const maxDuration = 60;
 
 /**
- * Ryntra's bot ( @RyntraBeta_bot ) webhook — since AI-07 the assistant «Ryntra»
+ * Ryntra's bot ( @RyntraBeta_bot ) webhook — the assistant «Ryntra»
  * in Telegram (lib/telegram/handlers.ts → lib/assistant/telegram/**): /start,
  * questions and voice for a chat bound to an account in Settings, /watch
  * /plans /brief /credits /settings /help, the notifications' buttons.
@@ -38,7 +38,7 @@ async function ensureWebhookConfig(reqUrl: string) {
   webhookChecked = true;
   const target = new URL("/api/telegram", reqUrl);
   if (target.hostname !== "ryntra.io") return; // never re-point the webhook from preview deployments
-  /* AI-07: the bot's profile and commands, set by the bot itself once per instance (no BotFather). */
+  /* The bot's profile and commands, set by the bot itself once per instance (no BotFather). */
   await ensureBotProfileOnce(tg);
   const wi = await tg<{ url?: string; allowed_updates?: string[] }>("getWebhookInfo", {});
   if (!wi) return;
@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
       secret_token: SECRET,
       allowed_updates: ["message", "callback_query"],
     });
-    /* AI-07: the assistant's profile and commands, read and written where they differ (lib/assistant/telegram/profile.ts). */
+    /* The assistant's profile and commands, read and written where they differ (lib/assistant/telegram/profile.ts). */
     const profile = await ensureBotProfile(tg);
     const wi = await tg("getWebhookInfo", {});
     return NextResponse.json({ ok: true, webhookUrl, setWebhook: wh !== null, profile, webhookInfo: wi });

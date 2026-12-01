@@ -1,6 +1,6 @@
 /**
  * «Report» on a launch's tower: into the inbox the team already reads first, as it reads security (`/api/feedback`,
- * topic `report`, MC-1), in the same words the token's own page sends, so the takedown procedure
+ * topic `report`), in the same words the token's own page sends, so the takedown procedure
  * (`docs/security/LAUNCH-TAKEDOWN.md`) reads both alike. What Ryntra does with a report is that procedure; a report
  * hides nothing by itself.
  */

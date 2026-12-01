@@ -198,7 +198,7 @@ export function HistoryScreen({
     )
   }
 
-  // Without a wallet nothing is read — no «Loading» over «Під'єднати гаманець» (ST-5).
+  // Without a wallet nothing is read — no «Loading» over «Під'єднати гаманець».
   const subtitle = !account.address
     ? undefined
     : mint

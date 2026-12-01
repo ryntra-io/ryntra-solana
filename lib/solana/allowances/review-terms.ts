@@ -12,7 +12,7 @@ const fixedTerms = (review: AllowanceReview) =>
   });
 
 /**
- * Whether a build made again at signing carries what the person agreed to on the Review (SOL-7): who, how much, how
+ * Whether a build made again at signing carries what the person agreed to on the Review: who, how much, how
  * often, the plan's terms and where it pays, what is approved or replaced, what stays, what a merchant may still take
  * and until when — and a new limit's end («now + term») within a few minutes of the one read. Otherwise the new
  * Review is shown to the person again, never handed to the wallet.

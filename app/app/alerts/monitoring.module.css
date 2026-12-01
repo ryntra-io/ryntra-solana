@@ -1,4 +1,4 @@
-/* Нагляд is the core's action page (SOL-C19): one column in the middle of the canvas — the notes, the positions and
+/* Нагляд is the core's action page: one column in the middle of the canvas — the notes, the positions and
    where the notes go — the frame's canvas giving the edges. */
 .page:global(.ryntra-page--action) {
   width: 100%;
@@ -36,7 +36,7 @@
 }
 
 /* A card that needs the person, or a note not read yet, stands out by a firmer line — the orange is its one action's
-   (SOL-C19: the accent marks only the focus, the active step and the main action). */
+   (the accent marks only the focus, the active step and the main action). */
 .card[data-tone="attention"],
 .card[data-unread="true"] {
   border-color: var(--ry-border-strong);
@@ -139,7 +139,7 @@
   border-radius: var(--ry-r-card);
 }
 
-/* The gate's action under its centred line, not at the card's left edge (UX-713): the page's buttons start at the
+/* The gate's action under its centred line, not at the card's left edge: the page's buttons start at the
    left everywhere else. */
 .page .gate :global(.rw-btn) {
   justify-self: center;

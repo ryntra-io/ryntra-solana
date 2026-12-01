@@ -186,9 +186,14 @@ test("the accent is light and edges, never a banner; the words say «private», 
       for (const said of Object.values(half).map((value) => (typeof value === "string" ? value : value(1)))) assert.doesNotMatch(said, /anonym|анонім|untrace|невідстеж|\bfirst\b|перш/i, said);
     }
   }
-  // The «i» promises no more than every band before a signature: a swap by market route or a stock is seen in full,
-  // so the line says what is always true — the balance — and sends the rest to the band.
-  assert.equal(PRIVATE_KIT.uk.hides, "Баланс сховано, у переказах — монету й суму. Що бачать інші — перед підписом.");
-  assert.equal(PRIVATE_KIT.en.hides, "Balance hidden; in transfers, coin and amount too. What others see — before you sign.");
+  // The «i» promises no more than the ring gives: money in and out is seen, so a balance nobody sent to
+  // privately is counted by anyone — the line says so, and says «can't be counted» only once a private transfer came or went.
+  assert.equal(PRIVATE_KIT.uk.hides, "У переказі сховано монету й суму. Вхід і вихід видно — баланс можна порахувати.");
+  assert.equal(PRIVATE_KIT.en.hides, "A transfer hides its coin and amount. Money in and out is seen, so your balance can be counted.");
+  assert.equal(PRIVATE_KIT.uk.hidesMore, "У переказі сховано монету й суму — із самого входу й виходу баланс уже не скласти. Їх видно.");
+  assert.equal(PRIVATE_KIT.en.hidesMore, "A transfer hides its coin and amount — money in and out alone no longer adds up to your balance. Both are seen.");
+  for (const half of [PRIVATE_KIT.en, PRIVATE_KIT.uk]) for (const line of [half.hides, half.hidesMore]) assert.doesNotMatch(line, /balance (is )?hidden|баланс сховано/i, line);
+  const toggle = read("./PrivacyToggle.tsx");
+  assert.match(toggle, /\(balance \?\? now\) === 'blurred' \? w\.hidesMore : w\.hides/, "the line follows the person's own state; the safe side is «counted»");
   assert.match(read("../../app/(terminal)/terminal/kit/private/page.tsx"), /if \(!kitOpen\(\) \|\| !privateNetwork\(\)\) notFound\(\);/, "the stand needs both switches");
 });

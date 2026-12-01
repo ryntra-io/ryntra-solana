@@ -1,5 +1,5 @@
 /**
- * The attacker/defender step runner's tools (spec `docs/research/city-hack-2026-11-08/SPEC.md`). An agent
+ * The attacker/defender step runner's tools. An agent
  * works a Hack order's copy through four tools, no more — the shape of the Ring's `CodeSandbox` (`lib/ring/duel/code.ts`)
  * for a contract:
  *

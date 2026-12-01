@@ -31,7 +31,7 @@ import {
   withSpokenWords,
 } from './voice.ts'
 
-/* ST-8 «Помічник у телефоні працює, як у вебі»: the guest, the credits the phone spends, the cards, the brief's note. */
+/* «Помічник у телефоні працює, як у вебі»: the guest, the credits the phone spends, the cards, the brief's note. */
 
 const here = dirname(fileURLToPath(import.meta.url))
 const SOL = 'So11111111111111111111111111111111111111112'
@@ -254,7 +254,7 @@ test('the guest meter never goes back when answers come out of order', () => {
   assert.equal(meter.day.used, 1)
 })
 
-test('voice on the server (AI-08): the language the person speaks, the price per started 30 s, its refusals', () => {
+test('voice on the server: the language the person speaks, the price per started 30 s, its refusals', () => {
   assert.equal(speechLanguage('en', 'uk-UA', null), 'uk')
   assert.equal(speechLanguage('en', 'en-US', null), 'en')
   assert.equal(speechLanguage('uk', 'en-US', null), 'uk')
@@ -274,7 +274,7 @@ test('voice on the server (AI-08): the language the person speaks, the price per
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
 })
 
-test('the assistant’s notes and links open their own places on the phone (AI-13): a watch, a task, a plan, a followed wallet', () => {
+test('the assistant’s notes and links open their own places on the phone: a watch, a task, a plan, a followed wallet', () => {
   const WATCH = 'wch_0123456789abcdef01234567'
   const TASK = 't_0123456789ab'
   const WALLET = 'So11111111111111111111111111111111111111112'
@@ -323,7 +323,7 @@ test('the Lens is the phone’s own place: a link to it opens it', () => {
   assert.deepEqual(mapDeepLink('https://ryntra.io/app/ryn?order=ord_1'), { path: '/ryn?order=ord_1', kind: 'native' })
 })
 
-test('the next question’s price is never hidden by the voice’s line (ST-13 critic r2)', () => {
+test('the next question’s price is never hidden by the voice’s line', () => {
   const composer = readFileSync(join(here, '../../screens/agent/composer.tsx'), 'utf8')
   assert.doesNotMatch(composer, /line \?\? footLine/)
   assert.match(composer, /\{footLine \?\? ''\}/)

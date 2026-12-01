@@ -6,7 +6,7 @@ import { playOpen } from "./flag.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("Play's switch and dock stand only where its flag says `open` (decision 86: one menu of seven places)", () => {
+test("Play's switch and dock stand only where its flag says `open`", () => {
   assert.equal(playOpen("open"), true);
   for (const value of [undefined, "", "closed", "OPEN", "true"]) assert.equal(playOpen(value), false, String(value));
   // Without it: the brand alone, the Deck in Play's places too, and home is the City.

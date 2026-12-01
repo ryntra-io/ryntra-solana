@@ -69,17 +69,17 @@ import styles from "./swap-card.module.css";
  */
 
 const NETWORK = "mainnet";
-/* 300 ms after the last key, as the phone settles it since ST-3 (SOL-S1: the estimate within a second). */
+/* 300 ms after the last key, as the phone settles it (the estimate within a second). */
 const QUOTE_DEBOUNCE_MS = 300;
 const SEARCH_DEBOUNCE_MS = 250;
-/* SOL-C13, UX-907: the pair's prices are read again this often while the page is in sight and online — so their age is
+/* The pair's prices are read again this often while the page is in sight and online — so their age is
    the age of a read, and a price left on screen is never older than this without saying so. */
 const PRICE_REFRESH_MS = 30_000;
 /* USDC and USDT on Solana: the dollar side of a pair, never the market Spot opens on. */
 const DOLLAR_MINTS: ReadonlySet<string> = new Set([USDC_MINT, USDT_MINT]);
 const ATTEMPT_STORAGE_KEY = "ryntra.solana.m2.swap-client-attempt.v1";
 const MINT_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-/* A blockhash lives ~30 s on 200 ms slots (AG-1); this bound stays 150 s as a fallback, never the verdict — the chain
+/* A blockhash lives ~30 s on 200 ms slots; this bound stays 150 s as a fallback, never the verdict — the chain
    says when bytes can no longer land. Reading past that adds nothing
    the chain has not already decided, so the wait is bounded rather than
    endless — and what it waits for is an answer, not a button press. */
@@ -151,14 +151,14 @@ type OrderResponse = Readonly<{
   proof: Readonly<{ status: "SIGNED" | "UNSIGNED"; digest?: string }>;
   preSign: Readonly<{ ready: boolean; code: string; reason: string }>;
   expiresAt: string;
-  /** AG-1: how long from arriving these bytes may still be signed. */
+  /** How long from arriving these bytes may still be signed. */
   signableMs?: number;
 }>;
 
 /** One asset as Jupiter's catalogue describes it, plus what a swap needs. */
 type TokenRow = SwapTokenRow;
 
-/** How long from arriving an order's bytes may still be signed; a server from before AG-1 sent no figure. */
+/** How long from arriving an order's bytes may still be signed. */
 function signableMsOfOrder(order: OrderResponse): number {
   return typeof order.signableMs === "number" && Number.isFinite(order.signableMs) ? order.signableMs : MAX_SIGNABLE_WINDOW_MS;
 }
@@ -276,7 +276,7 @@ function describeToken(mint: string, known: Readonly<Record<string, TokenRow>>) 
 }
 
 /**
- * One request, bounded (SOL-S1). The card had no timeout at all, so a request
+ * One request, bounded. The card had no timeout at all, so a request
  * that hung held «Готуємо обмін…» until the tab was closed. A bound that runs
  * out answers `TIMEOUT`; an abort by the card itself still answers `NETWORK`
  * to a caller that has already moved on.
@@ -307,7 +307,7 @@ async function post<T>(url: string, payload: unknown, signal?: AbortSignal, time
   const parsedBody = await response.json().then((json: unknown) => ({ ok: true as const, json }), () => ({ ok: false as const }));
   if (timer !== null) window.clearTimeout(timer);
   signal?.removeEventListener("abort", forward);
-  /* A 2xx whose body was cut off — the bound ran out mid-read, the connection dropped — is no answer at all (SOL-S1):
+  /* A 2xx whose body was cut off — the bound ran out mid-read, the connection dropped — is no answer at all:
      never an empty success. An execute read this way is then recovered by its signature. */
   if (!parsedBody.ok && (response.ok || response.status === 202)) {
     return { ok: false, failure: timedOut ? { code: "TIMEOUT", message: "The server did not answer in time." } : { code: "NETWORK", message: "The answer did not arrive whole." } };
@@ -341,12 +341,12 @@ async function postAskingOnceMore<T>(url: string, payload: unknown, timeoutMs: n
   return post<T>(url, payload, signal, timeoutMs);
 }
 
-/** The rules a Review warns on — a fresh order with a warning the Review did not carry is shown before any wallet (SOL-S1). */
+/** The rules a Review warns on — a fresh order with a warning the Review did not carry is shown before any wallet. */
 function reviewWarningRules(order: OrderResponse): readonly string[] {
   return order.policy.verdict.findings.filter((finding) => finding.outcome === "REVIEW").map((finding) => finding.rule);
 }
 
-/** A moment of the swap, for reading each step's time on production (SOL-S1) — Performance marks, nothing sent anywhere. */
+/** A moment of the swap, for reading each step's time on production — Performance marks, nothing sent anywhere. */
 function markSwap(step: string): void {
   try {
     performance.mark(`ryntra-swap:${step}`);
@@ -453,7 +453,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
 }) {
   const { text, locale } = useSolanaI18n();
   const { connection, connecting } = useSolanaConnection();
-  /* B14: the one way to a wallet — the header's panel, or Phantom's browser on a phone that has none. */
+  /* The one way to a wallet — the header's panel, or Phantom's browser on a phone that has none. */
   const { openInWallet, reach } = useWalletReach();
   const walletCashback = useOptionalWalletData()?.cashback ?? null;
   const [quickSums] = useQuickBuySums();
@@ -482,10 +482,10 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   const [quoteFailure, setQuoteFailure] = useState<Failure | null>(null);
   const [holdingsRead, setHoldingsRead] = useState<{ owner: string; rows: readonly Holding[]; tokenRead: HoldingsTokenRead } | null>(null);
   const [holdingsFailed, setHoldingsFailed] = useState(false);
-  /* UX-907: the browser's own word on the connection. While it is down nothing is asked, the action says «Немає
+  /* The browser's own word on the connection. While it is down nothing is asked, the action says «Немає
      зв'язку», and a price is never shown as read a moment ago. */
   const [offline, setOffline] = useState(false);
-  /* The dollar price of each asset with the moment it was read (UX-907: the age is the read's, never the clock's). */
+  /* The dollar price of each asset with the moment it was read (the age is the read's, never the clock's). */
   const [priceReads, setPriceReads] = useState<Readonly<Record<string, Readonly<{ usd: string; at: number }>>>>({});
   const [priceTick, setPriceTick] = useState(0);
   const recordPrices = useCallback((rows: readonly Readonly<{ mint: string | null; usd: string | null | undefined }>[]) => {
@@ -525,11 +525,11 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   const [reviewInvalidated, setReviewInvalidated] = useState(false);
   const [attempt, setAttempt] = useState<SwapClientAttempt | null>(null);
   const attemptState = attempt;
-  /* The recovery read, reachable from the sign step declared above it (SOL-S1). */
+  /* The recovery read, reachable from the sign step declared above it. */
   const recoverRef = useRef<(given?: SwapClientAttempt) => Promise<void>>(async () => undefined);
   /* The Review's bytes were renewed (while read, or at the press) and a figure moved: "refreshed" when no worse, "worse" when the new figures are worse — said, never hidden. */
   const [priceNote, setPriceNote] = useState<"renewed" | "refreshed" | "worse" | null>(null);
-  /* SOL-S1 — the bytes renewed while the Review is read: the renewal in flight (a press waits for it), how many this Review has had, and when the figures last got worse. */
+  /* The bytes renewed while the Review is read: the renewal in flight (a press waits for it), how many this Review has had, and when the figures last got worse. */
   const renewalRef = useRef<Promise<OrderResponse | null> | null>(null);
   const renewalsRef = useRef(0);
   const worseAtRef = useRef(0);
@@ -547,7 +547,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
      trade with the other pair's symbols and decimals. */
   const [settledPair, setSettledPair] = useState<Readonly<{ sell: { code: string; decimals: number }; buy: { code: string; decimals: number } }> | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  /* Ticks twice a second while a Review is open, so its readiness below is read against the clock (SOL-S1: the
+  /* Ticks twice a second while a Review is open, so its readiness below is read against the clock (the
      button no longer turns on it — a Review past its window confirms in one press with fresh bytes). */
   const [, setReviewSecondsLeft] = useState<number | null>(null);
   const [refreshTicket, setRefreshTicket] = useState(0);
@@ -558,7 +558,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   /* Consecutive automatic refreshes that produced another dead quote. */
   const chasedQuotes = useRef(0);
   const actionTicket = useRef(0);
-  /* When the Review on screen arrived, on this device's clock: its bytes' signable window counts from here (AG-1). */
+  /* When the Review on screen arrived, on this device's clock: its bytes' signable window counts from here. */
   const preparedAt = useRef(0);
   /* The two legs' pickers: the focus comes back to the one that opened the list. */
   const sellButtonRef = useRef<HTMLDivElement>(null);
@@ -807,7 +807,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
     };
   }, [buyMint, known, recordPrices, sellMint]);
 
-  /* The connection as the browser knows it; coming back reads the prices again at once (UX-907). */
+  /* The connection as the browser knows it; coming back reads the prices again at once. */
   const wasOffline = useRef(false);
   useEffect(() => {
     const update = () => {
@@ -825,7 +825,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
     };
   }, []);
 
-  /* The two legs' prices, read again while the page is in sight (UX-907). One catalogue row per leg — the same read
+  /* The two legs' prices, read again while the page is in sight. One catalogue row per leg — the same read
      the card names an asset with — and nothing while the connection is down. */
   useEffect(() => {
     if (offline) return;
@@ -952,7 +952,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
       return;
     }
     const parsed = parseHumanAmount(amount, sellDecimals);
-    /* Without a connection there is nothing to ask; the ticket says so, and coming back asks again (UX-907). */
+    /* Without a connection there is nothing to ask; the ticket says so, and coming back asks again. */
     if (!parsed.ok || offline) {
       setQuote(null);
       setQuoteFailure(null);
@@ -1154,7 +1154,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
 
     /* Quote A is discovery only. This asks for executable order B and stops in
        REVIEW; no wallet is opened by the same user action. A second order
-       replaces an unsigned Review of this wallet at once (SOL-S1), so the one
+       replaces an unsigned Review of this wallet at once, so the one
        repeat after a timeout costs nothing but the wait. */
     markSwap("review:press");
     const ordered = await postAskingOnceMore<OrderResponse>("/api/solana/swap/order", {
@@ -1176,7 +1176,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
         };
         rememberAttempt(outstanding);
         setPhase("RECOVERY");
-        /* The wallet's earlier signature is read by itself (SOL-S1). */
+        /* The wallet's earlier signature is read by itself. */
         void recoverRef.current(outstanding);
       } else if (ordered.failure.ownerLock?.state === "REVIEW_ISSUED") {
         setLockedReview({ owner: connection.address, requestId: ordered.failure.ownerLock.requestId });
@@ -1206,7 +1206,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   }, [amount, attempt, buyMint, connection, rememberAttempt, sellDecimals, sellMint]);
 
   /**
-   * AG-1 — fresh bytes at the moment of signing; SOL-S1 — at once.
+   * Fresh bytes at the moment of signing; at once.
    *
    * The Review stays readable for its window (at least thirty seconds, so a
    * person can read it — `MINIMUM_HUMAN_REVIEW_WINDOW_MS`), but its bytes live
@@ -1263,7 +1263,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
         };
         rememberAttempt(outstanding);
         setPhase("RECOVERY");
-        /* The wallet's earlier signature is read by itself (SOL-S1). */
+        /* The wallet's earlier signature is read by itself. */
         void recoverRef.current(outstanding);
       } else if (ordered.failure.ownerLock?.state === "REVIEW_ISSUED") {
         setLockedReview({ owner: connection.address, requestId: ordered.failure.ownerLock.requestId });
@@ -1331,7 +1331,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
      * anyway. A short grace is added so a wallet answering on the last second
      * still wins the race rather than being thrown away.
      */
-    /* AG-1: the bytes' own signable window, never longer than the Review's. */
+    /* The bytes' own signable window, never longer than the Review's. */
     const bytesSignableMs = signableMsOfOrder(prepared);
     const signingDeadlineMs = Math.max(0, Math.min(Date.parse(prepared.expiresAt), preparedAt.current + bytesSignableMs) - Date.now()) + 5_000;
     let walletTimedOut = false;
@@ -1428,7 +1428,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
      * would trade a clean "too slow, try again" for a permanent dead end.
      * Check the window against the same predicate the server will use.
      */
-    /* AG-1: the bytes themselves aged out while the wallet was open — the network would refuse them. They are never
+    /* The bytes themselves aged out while the wallet was open — the network would refuse them. They are never
        sent; the swap is built again and the person reads the fresh Review instead of a refusal. */
     if (walletAnswerRoute({ receivedAtMs: preparedAt.current, signableMs: bytesSignableMs }) === "FRESH_REVIEW") {
       await refreshReviewedBytes(prepared, "review");
@@ -1485,7 +1485,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
       if (executed.failure.submitBoundary === "NOT_CROSSED") {
         forgetAttempt();
         refreshHoldings();
-        /* SOL-S1: the Review was replaced by another order of this wallet, or its window closed while the wallet was
+        /* The Review was replaced by another order of this wallet, or its window closed while the wallet was
            open — nothing was sent, and the honest next step is a fresh Review for one press, not a button to find it. */
         /* The window closed while the wallet was open: a fresh Review for one press. */
         if (/^(ORDER_EXPIRED|REVIEW_NOT_FRESH)$/.test(executed.failure.code)) {
@@ -1536,7 +1536,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
         receipt: null,
         recovery: text("The execute answer is unknown. Recover only by this signature; never request or sign another order."),
       }, connection.address);
-      /* SOL-S1: read the signature by itself, at once — never a second send, never a button to press first. */
+      /* Read the signature by itself, at once — never a second send, never a button to press first. */
       setPhase("RECOVERY");
       void recoverRef.current(unknown);
       return;
@@ -1565,7 +1565,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
 
   /**
    * The person pressed sign. Bytes with enough of their life left go to the wallet as they are; bytes that are about
-   * to die — the Review was read for longer than they live — are fetched fresh first (AG-1, `refreshReviewedBytes`).
+   * to die — the Review was read for longer than they live — are fetched fresh first (`refreshReviewedBytes`).
    */
   const signReviewedOrder = useCallback(async () => {
     if (!connection || !prepared || attempt) return;
@@ -1598,7 +1598,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
       ownerEffectsStatus: prepared.simulation.ownerEffects?.status ?? "MISSING",
       expiresAt: prepared.expiresAt,
     });
-    /* SOL-S1: one press — bytes with life left open the wallet now; aged bytes or a closed Review window are built
+    /* One press — bytes with life left open the wallet now; aged bytes or a closed Review window are built
        again at once (`swap-press.ts`). */
     const route = pressRoute({ readinessCode: readiness.code, ready: readiness.ready, receivedAtMs: preparedAt.current, signableMs: signableMsOfOrder(prepared) });
     if (route === "FRESH_BYTES") {
@@ -1610,7 +1610,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   }, [attempt, bytesChanged, connection, prepared, refreshReviewedBytes, reviewInvalidated, signOrder]);
 
   /**
-   * SOL-S1 — the Review's bytes renewed while it is read.
+   * The Review's bytes renewed while it is read.
    *
    * Bytes live ~30 s; a person reads a Review for longer than that often enough
    * that the press used to find dead bytes and wait. Shortly before they fall
@@ -1722,7 +1722,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
    * nothing; it reads.
    */
   const recoverAttempt = useCallback(async (given?: SwapClientAttempt) => {
-    /* The attempt just written is passed in: the state above may not hold it yet in this render (SOL-S1). */
+    /* The attempt just written is passed in: the state above may not hold it yet in this render. */
     const attempt = given ?? attemptState;
     if (!attempt || attempt.state === "SETTLED") return;
     const my = ++actionTicket.current;
@@ -1739,7 +1739,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
       }, undefined, SWAP_TIMEOUT_MS.recover);
       if (actionTicket.current !== my) return;
       if (!recovered.ok) {
-        /* A read that did not arrive is read again by itself, once, before the person is asked to press (SOL-S1). */
+        /* A read that did not arrive is read again by itself, once, before the person is asked to press. */
         if (askOnceMore(recovered.failure.code) && missedReads === 0 && Date.now() < deadline) {
           missedReads += 1;
           await new Promise((resolve) => window.setTimeout(resolve, RECOVERY_INTERVAL_MS));
@@ -1822,7 +1822,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   }, [attemptState, forgetAttempt, recordSettlement, rememberAttempt, text]);
   recoverRef.current = recoverAttempt;
 
-  /* SOL-S1: a signature this tab left unresolved — a reload, a closed answer — is read by itself once the wallet is
+  /* A signature this tab left unresolved — a reload, a closed answer — is read by itself once the wallet is
      back, never left behind a button. Once per signature; reading only. */
   const autoRecovered = useRef<string | null>(null);
   useEffect(() => {
@@ -1874,7 +1874,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   }, [attempt, connection, prepared, requestExactReview, text]);
 
   const cancelIssuedReview = useCallback(async () => {
-    /* An unsigned Review of this card's own is replaced by the next order on the server (SOL-S1): no cancel first. */
+    /* An unsigned Review of this card's own is replaced by the next order on the server: no cancel first. */
     if (!lockedReview) {
       if (attempt) return;
       setPrepared(null);
@@ -1931,7 +1931,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   const settledOut = settled?.observation ? Number(plainAmount(settled.observation.actualOutputRaw, settledBuy.decimals)) : null;
   const settledRate = achievedPrice(settledIn, settledOut);
   const settledFee = settled?.facts?.fees?.serviceFee ?? null;
-  /* The trade's cashback is written as it settles; the history read before it does not hold it yet (SOL-X1). */
+  /* The trade's cashback is written as it settles; the history read before it does not hold it yet. */
   const settledCashback = walletCashback === null ? null : settled && walletCashback.some((row) => row.signature === settled.signature) ? walletCashback : "PENDING";
   const settledSentence = (() => {
     if (!settledOutcome || !settled) return null;
@@ -1960,13 +1960,13 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
       })
     : null;
 
-  /* SOL-S1: a Review refused only by time (its window closed, too little left) still confirms in one press — the
+  /* A Review refused only by time (its window closed, too little left) still confirms in one press — the
      press builds fresh bytes (`pressRoute`). A structural refusal still asks for a new quote. */
   const preparedConfirmable = preparedReadiness !== null &&
     (preparedReadiness.ready || preparedReadiness.code === "ORDER_EXPIRED" || preparedReadiness.code === "ORDER_TOO_SHORT");
 
   /* The account a first purchase of a token opens: a reserve the wallet gets back when it closes it, not a cost — said
-     beside Review's costs, never counted in them (UX-263). */
+     beside Review's costs, never counted in them. */
   const accountReserveSol = prepared
     ? (Number(BigInt(prepared.order.rentFeeLamports)) / 1e9).toFixed(6)
     : "0";
@@ -1978,7 +1978,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
 
   let ctaLabel = text("Swap");
   let ctaDisabled = true;
-  /* The coin a shortfall is topped up with, when «Поповнити» can bring it (UX-902). */
+  /* The coin a shortfall is topped up with, when «Поповнити» can bring it. */
   let topUp: "sol" | "usdc" | null = null;
   if (attempt) {
     if (phase === "RECOVERING") {
@@ -1991,10 +1991,10 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
     ctaLabel = phase === "PREPARING" ? text("Refreshing…") : text("Get a new quote");
     ctaDisabled = phase === "PREPARING";
   } else if (offline && !prepared && !busy) {
-    /* UX-907: nothing can be asked or sent, and the action says why rather than offering a press that fails. */
+    /* Nothing can be asked or sent, and the action says why rather than offering a press that fails. */
     ctaLabel = text("No connection");
   } else if (!connection) {
-    /* One action for a guest (B14): it opens the header's wallet panel — the choice, the install and the failure live
+    /* One action for a guest: it opens the header's wallet panel — the choice, the install and the failure live
        there — or, on a phone with no wallet, this page inside Phantom. */
     ctaLabel = openInWallet ? text("Open in Phantom") : text("Connect wallet");
     ctaDisabled = connecting;
@@ -2024,10 +2024,10 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   } else if (!amountParsed) {
     ctaLabel = text("Enter an amount");
   } else if (insufficientBalance) {
-    /* Short of the token itself first — the line under the amount says so with the number (SOL-C13: an empty wallet
+    /* Short of the token itself first — the line under the amount says so with the number (an empty wallet
        is told about the dollars it lacks, not only about the fee). */
     ctaLabel = text("Insufficient balance");
-    /* UX-902: short of SOL or of dollars, the way to more is the action itself; another token has no top-up. */
+    /* Short of SOL or of dollars, the way to more is the action itself; another token has no top-up. */
     topUp = sellMint === WRAPPED_SOL_MINT ? "sol" : sellMint === USDC_MINT ? "usdc" : null;
   } else if (cannotPayNetworkFee) {
     /* Before the quote, before Review, and in the person's own terms: the
@@ -2124,7 +2124,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   const [amountUnit, setAmountUnit] = useState<"token" | "usd">("token");
   const [usdText, setUsdText] = useState("");
   /* A sum typed in dollars becomes the amount at the price of the moment it was typed, and the ticket keeps counting at
-     that price while the sum stands (SOL-C13): a price read again 30 s later must move neither the amount Jupiter is
+     that price while the sum stands: a price read again 30 s later must move neither the amount Jupiter is
      asked for nor what the ticket says is paid — else the quote, and the Review built on it, no longer match the sum. */
   const usdAsked = `${usdText}|${sellMint}|${sellDecimals}`;
   /* The pin is the sum, the price it was converted at and the amount that conversion gave: it holds only while all three
@@ -2145,7 +2145,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
     const timer = window.setInterval(() => setTicketNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
-  /* When the prices on screen were read: the older of the two legs' reads (UX-907 — the age is the read's, never the
+  /* When the prices on screen were read: the older of the two legs' reads (the age is the read's, never the
      ticket's clock). Nothing read yet: the clock, with no price to age. */
   const legReads = [priceReads[sellMint]?.at, priceReads[buyMint]?.at].filter((at): at is number => typeof at === "number");
   const pricesAt = legReads.length > 0 ? Math.min(...legReads) : ticketNow;
@@ -2213,7 +2213,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
     setAmount((current) => (current === next ? current : next));
   }, [amountUnit, pinnedPay, busy, phase, prepared, typedUnits, usdText, payUsdNow, usdAsked, sellDecimals]);
   /* The order's figures in the ticket's words. Every cost the order states is counted — on a discovery quote too, as
-     Spot counts it (SOL-C13, UX-257): Ryntra's rate and Jupiter's own are known before a wallet, and a zero the venue
+     Spot counts it: Ryntra's rate and Jupiter's own are known before a wallet, and a zero the venue
      cannot know yet is simply not a line. The network's fee stands apart from the quote's fees so «Max», which already
      keeps the reserve, never spends it twice. */
   const figuresOf = (order: QuoteResponse["order"], expiresAt: number) => {
@@ -2225,7 +2225,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
     const { figures } = figuresOf(order, expiresAt);
     return ticketQuote({ figures, side: ticketSide, market: ticketMarketOf, pay: sellCoin, get: buyCoin, executor: "Jupiter", venueId: "jupiter" });
   };
-  /* «Витрати» of an order and their lines — one count, so the lines Review prints add up to its total (UX-263). */
+  /* «Витрати» of an order and their lines — one count, so the lines Review prints add up to its total. */
   const costsOf = (order: QuoteResponse["order"] | null) => {
     if (!order) return null;
     const { figures, gas } = figuresOf(order, ticketNow);
@@ -2243,7 +2243,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   /* A signature whose answer is still looked for is a result, not a Review to sign again. */
   const ticketStage = settledView || attempt ? "result" : prepared ? "review" : "form";
   const liveQuote = !prepared && quote ? ticketQuoteOf(quote.order, Date.parse(quote.expiresAt)) : null;
-  /* Without a connection an amount gets no quote and the ticket says why, with nothing to retry yet (UX-907). */
+  /* Without a connection an amount gets no quote and the ticket says why, with nothing to retry yet. */
   const offlineQuote = offline && amountParsed;
   const formInput: TicketInput = {
     ...ticketBase,
@@ -2254,7 +2254,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
         ? { quoteFailed: failureCopy(quoteFailure.code, text) }
         : {}),
   };
-  /* The form's «Витрати»: the live quote's every cost, one count (UX-257). */
+  /* The form's «Витрати»: the live quote's every cost, one count. */
   const formCosts = ticketStage === "form" && liveQuote && quote && !offline ? costsOf(quote.order) : null;
   /* A quote that leaves the tolerance to the exact order (none stated, its minimum the expected amount): before Review
      the ticket names neither a minimum nor a tolerance it does not have, as in Spot; the Review states both. */
@@ -2325,16 +2325,16 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
   } else if (ticketStage === "result") {
     ticketResult = { state: "unknown", time: new Intl.DateTimeFormat(lang === "uk" ? "uk-UA" : "en-US", { hour: "2-digit", minute: "2-digit" }).format(new Date(ticketNow)) };
   }
-  /* Review's costs from the same count as its total — Jupiter, Ryntra, the network (UX-263); the account's reserve is
+  /* Review's costs from the same count as its total — Jupiter, Ryntra, the network; the account's reserve is
      its own row beside them, returned when the account closes. The form's «Витрати» is the live quote's total. */
   const reviewCosts = ticketStage === "review" ? costsOf(prepared?.order ?? null) : null;
   const reviewRows = prepared && BigInt(prepared.order.rentFeeLamports) > 0n ? [{ label: text("Account reserve, returned when the account closes"), value: `${accountReserveSol} SOL` }] : undefined;
   /* The action the ticket does not own: the answer looked for, a Review to clear, a wallet that changed the bytes. */
   const hostCta = Boolean(attempt) || Boolean(lockedReview) || bytesChanged || (prepared !== null && (!preparedConfirmable || settlingFigures));
 
-  /* The pair beside the converter (SOL-C13): its two assets as the catalogue and the wallet know them, the one price
+  /* The pair beside the converter: its two assets as the catalogue and the wallet know them, the one price
      with the age of its read, and the doors to Spot for this very pair and to «Між мережами». */
-  /* An amount as the page's language writes it: «2,397» in Ukrainian, «2.397» in English (UX-271). */
+  /* An amount as the page's language writes it: «2,397» in Ukrainian, «2.397» in English. */
   const localAmount = (value: string) => (lang === "uk" ? value.replace(/,/g, "\u00a0").replace(".", ",") : value);
   const pairSide = (mint: string, described: ReturnType<typeof describeToken>): SwapPairSide => {
     const held = holdingFor(mint);
@@ -2350,10 +2350,10 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
       balance: !connection ? null : held ? `${localAmount(displayAmount(held.spendableRaw, held.decimals))} ${described.code}` : wholeRead ? `0 ${described.code}` : null,
     };
   };
-  /* Spot opens on the token bought here — or, when that is a dollar, on the one paid with (UX-017). */
+  /* Spot opens on the token bought here — or, when that is a dollar, on the one paid with. */
   const spotMint = [buyMint, sellMint].find((mint) => !DOLLAR_MINTS.has(mint));
   const routeText = quote && !offline ? quote.order.route.map((hop) => hop.label).filter(Boolean).join(" → ") || null : null;
-  /* «Поповнити» brings the person back to Swap once the money is there (UX-902); the top-up takes a cabinet path only. */
+  /* «Поповнити» brings the person back to Swap once the money is there; the top-up takes a cabinet path only. */
   const topUpHref = topUp ? `/app/top-up?${topUp === "sol" ? "need=sol&" : ""}from=${encodeURIComponent("/app/swap")}` : null;
 
   return (
@@ -2421,8 +2421,8 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
             </p>
           ) : null}
 
-          {/* The core's ticket as Spot draws it (UX-255): the pair is named by the legs above, so the ticket's own head, the
-              «Купити · Продати» switch (UX-259) and the market-only type (UX-260) are not drawn; the tolerance is the
+          {/* The core's ticket as Spot draws it: the pair is named by the legs above, so the ticket's own head, the
+              «Купити · Продати» switch and the market-only type are not drawn; the tolerance is the
               route's, so there is nothing to choose before Review. */}
           <div
             className={styles.ticketHost}
@@ -2489,7 +2489,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
                 setPriceNote(null);
                 setPhase("IDLE");
               }}
-              /* Without a connection Review cannot be confirmed — nothing could be sent (UX-907, as Spot greys it). */
+              /* Without a connection Review cannot be confirmed — nothing could be sent (as Spot greys it). */
               onConfirm={offline ? undefined : onCta}
               onVerify={settled && settledOutcome?.kind !== "NOTHING_HAPPENED" ? () => window.open(explorerTxUrl(NETWORK, settled.signature), "_blank", "noopener,noreferrer") : undefined}
               onAgain={newSwap}
@@ -2499,7 +2499,7 @@ export function SwapCard({ initialSell, initialBuy, initialAmount, embedded, onF
           {/* The estimate's refusal says nothing once the Review has answered for
               itself — its own refusal below, or its exact order — unless no
               press can change it: then it is the reason the button gives. */}
-          {/* …and on the form it says nothing the ticket already says for this amount (UX-275). */}
+          {/* …and on the form it says nothing the ticket already says for this amount. */}
           {quoteFailure && !(ticketStage === "form" && amountParsed) && ((!prepared && !actionFailure && phase === "IDLE") || !swapFailureCopy(quoteFailure.code, text).retryable) ? (
             <div className={styles.errorRow}>{failureCopy(quoteFailure.code, text)}</div>
           ) : null}

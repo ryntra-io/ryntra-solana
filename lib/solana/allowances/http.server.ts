@@ -1,5 +1,5 @@
 /**
- * The spending limits' routes' answers (SOL-7): JSON, never cached, a failure as `{ error: { code, message, issues? } }`
+ * The spending limits' routes' answers: JSON, never cached, a failure as `{ error: { code, message, issues? } }`
  * — the shape every Ryntra route answers with, so the page reads one.
  */
 

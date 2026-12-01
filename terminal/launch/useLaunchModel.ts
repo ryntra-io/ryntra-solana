@@ -10,10 +10,13 @@ import { useWords } from '@/city/lib/i18n/dict';
 import { launchEngine, launchPoolEngine, launchPrep, launchWallet, poolLanded, readLaunchPresets, useLaunch, type Draft } from '@/city/lib/launch/district';
 import type { Network } from '@/city/lib/launch/engine';
 import { pictureRefused, runLaunch, type Phase } from '@/city/lib/launch/flow';
+import { earlyCaps, earlyDoorOpen, earlyRules, type EarlyChoice } from '@/city/lib/launch/early';
+import { runEarlyAccess } from '@/city/lib/launch/early-flow';
 import { cityLaunchOpen, cityPresets } from '@/city/lib/launch/gate';
 import { POOL_DEFAULT, poolDoorOpen, usePool, type PoolChoice, type PoolListed } from '@/city/lib/launch/pool';
 import { POOL_HALF_WAY, runPoolLaunch } from '@/city/lib/launch/pool-flow';
 import { FIELDS_REFUSED, NO_ABOUT, fieldsKey, type About, type PrepFields } from '@/city/lib/launch/prepare';
+import { othersOf, shareOpen, shareProblem, sharesOf, type ShareRow } from '@/city/lib/launch/share';
 import { cityShieldOpen, shieldServed } from '@/city/lib/launch/shield';
 import { tickerAfterName } from '@/city/lib/launch/ticker';
 import { useWallet } from '@/city/lib/trade/wallet';
@@ -62,6 +65,10 @@ export function useLaunchModel() {
   const simulated = useLaunch((st) => st.costLamports);
   const poolSwitch = usePool((st) => st.switchOpen);
   const choice = usePool((st) => st.choice);
+  // Early access — the engine's bounds where it serves the format here, and the creator's goal.
+  const early = useLaunch((st) => st.early);
+  const earlyBounds = useLaunch((st) => st.earlyBounds);
+  const earlySwitch = useLaunch((st) => st.earlySwitch);
   const wallet = useWallet((st) => st.connection);
   const connection = useMemo<Connection | null>(() => (wallet ? { wallet: wallet.wallet, address: wallet.address } : null), [wallet]);
 
@@ -79,17 +86,28 @@ export function useLaunchModel() {
   const simulations = useRef<Readonly<{ count: number; last: string | null }>>({ count: 0, last: null });
 
   // The engine's presets, once for the page: the district's own read, without the city's feed, towers and moments.
-  // An early-access launch the city set up is the city's own card: the terminal starts from its form.
   useEffect(() => {
     void readLaunchPresets();
-    if (useLaunch.getState().phase?.step === 'opened') useLaunch.getState().setPhase(null);
   }, []);
 
   const poolOpen = poolDoorOpen(network, poolSwitch);
-  const format: Format = formatOf(choice, poolOpen);
+  // «Your people first» shows where the engine names the format's bounds here — the city's own door.
+  const earlyOpen = earlyDoorOpen(network as Network | null, earlyBounds, earlySwitch);
+  const format: Format = formatOf(choice, poolOpen, early, earlyOpen);
   const open = status === 'ready' && preset !== null && cityLaunchOpen(network as Network | null);
-  const working = phase !== null && phase.step !== 'failed' && phase.step !== 'done' && phase.step !== 'pooled';
-  const settled = phase?.step === 'done' || phase?.step === 'pooled';
+  const working = phase !== null && phase.step !== 'failed' && phase.step !== 'done' && phase.step !== 'pooled' && phase.step !== 'opened';
+  const settled = phase?.step === 'done' || phase?.step === 'pooled' || phase?.step === 'opened';
+  // The goals the engine's bounds take, read once the bounds are named; and what the chosen goal makes of them now.
+  const [capsAt] = useState(() => Math.floor(Date.now() / 1000));
+  const caps = useMemo(() => (earlyOpen && earlyBounds ? earlyCaps(earlyBounds, capsAt) : []), [earlyOpen, earlyBounds, capsAt]);
+  // The team — the other wallets and their parts of the creator's fees (the city's «Share earnings», the
+  // engine's typed shares): on the curve, where its door is open. The creator keeps the rest.
+  const team = useLaunch((st) => st.shares);
+  const shareSwitch = useLaunch((st) => st.shareSwitch);
+  const teamOpen = format === 'curve' && shareOpen(network as Network | null, undefined, shareSwitch);
+  const teamOn = teamOpen && team.length > 0;
+  const teamProblem = teamOn ? shareProblem(team, connection?.address ?? null) : null;
+  const others = useMemo(() => (teamOn && teamProblem === null ? othersOf(team) : null), [teamOn, teamProblem, team]);
 
   const check: FormCheck = useMemo(() => checkLaunchForm({ name: draft.name, symbol: draft.symbol, ...about }), [draft.name, draft.symbol, about]);
   const symbol = check.clean.symbol;
@@ -127,15 +145,18 @@ export function useLaunchModel() {
   const metadataUri = storedOk && answer?.ok ? answer.data.metadataUri : null;
   useEffect(() => {
     if (format !== 'curve' || !open || !fields || !connection || !metadataUri || working || settled || !preset || !network) return;
-    const launchKey = `${network}|${connection.address}|${preset.id}|${metadataUri}`;
+    // A team whose rows do not hold yet is not built for: the press says what to fix first.
+    if (teamOn && !others) return;
+    const shares = others ? sharesOf(connection.address, team) : null;
+    const launchKey = `${network}|${connection.address}|${preset.id}|${metadataUri}|${(shares ?? []).map((share) => `${share.address}:${share.bps}`).join(',')}`;
     const done = simulations.current;
     if (done.last === launchKey || done.count >= SIMULATIONS_MAX) return;
     const timer = setTimeout(() => {
       simulations.current = { count: done.count + 1, last: launchKey };
-      void launchPrep().simulate({ fields, creator: connection.address, preset, network });
+      void launchPrep().simulate({ fields, creator: connection.address, preset, network, shares });
     }, SIMULATE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [format, open, fields, connection, metadataUri, working, settled, preset, network]);
+  }, [format, open, fields, connection, metadataUri, working, settled, preset, network, teamOn, others, team]);
 
   // A build the wallet was asked on is that launch's own: another name, picture or preset lets its figure go.
   useEffect(() => setCurveSigned(null), [metadataUri, preset?.id]);
@@ -163,7 +184,13 @@ export function useLaunchModel() {
   const setAbout = (next: Partial<About>) => useAbout.setState((st) => ({ typed: { ...st.typed, ...next } }));
   /** A field about the coin left: its link may now be said wrong, and the words go to the background's store. */
   const leave = (field: keyof About) => useAbout.setState((st) => ({ left: st.typed, touched: st.touched.has(field) ? st.touched : new Set([...st.touched, field]) }));
-  const chooseFormat = (next: Format) => usePool.getState().setChoice(next === 'pool' ? (choice ?? POOL_DEFAULT) : null);
+  /** One way at a time: the pool's choice and the early goal never stand together. */
+  const chooseFormat = (next: Format) => {
+    usePool.getState().setChoice(next === 'pool' ? (choice ?? POOL_DEFAULT) : null);
+    useLaunch.getState().setEarly(next === 'early' ? (early ?? (caps.length ? { capUsd: caps[Math.min(1, caps.length - 1)]! } : null)) : null);
+  };
+  const setEarly = (next: EarlyChoice) => useLaunch.getState().setEarly(next);
+  const setTeam = (rows: readonly ShareRow[]) => useLaunch.getState().setShares(rows);
   const setChoice = (next: PoolChoice) => usePool.getState().setChoice(next);
   const chooseShield = (on: boolean) => useLaunch.getState().choosePreset(on ? 'protected' : 'classic');
 
@@ -184,18 +211,28 @@ export function useLaunchModel() {
     setAttempted(true);
     if (busy.current || working || !open || !connection || !preset || !network) return;
     if (!half && (!valid || !pressFields)) return;
+    // A team that does not hold is fixed first: the line under its rows says what.
+    if (!half && teamOn && teamProblem !== null) return;
     busy.current = true;
     try {
       const signer = (await launchWallet()).signer(connection);
       const prep = launchPrep();
       const coin = { name: check.clean.name, symbol: check.clean.symbol, picture: draft.picture ?? { base64: '', url: '' }, about: cleanAbout };
+      // Early access is the city's own flow as it is — the engine builds the coin, its pool and the vault, the
+      // city reads the bytes back, the wallet signs the three under one approval.
+      if (!half && format === 'early' && early && earlyBounds && pressFields) {
+        const goal = early;
+        const bounds = earlyBounds;
+        await runEarlyAccess({ engine: launchEngine(), signer, fields: coin, network, bounds, rulesAt: (now) => earlyRules(goal, bounds, now), onPhase, earlySwitch, stored: prep.store(pressFields) });
+        return;
+      }
       if (half || (format === 'pool' && choice)) {
         const result = await runPoolLaunch({ engine: launchEngine(), pool: await launchPoolEngine(), signer, fields: coin, network, choice: choice ?? POOL_DEFAULT, resume: half, onPhase, poolSwitch, stored: half || !pressFields ? null : prep.store(pressFields) });
         if (result.step === 'pooled') poolLanded(result.pooled, connection.address);
         return;
       }
       if (!pressFields) return;
-      const result = await runLaunch({ engine: launchEngine(), signer, fields: coin, preset, network, onPhase, stored: prep.store(pressFields), takePrebuilt: prep.take });
+      const result = await runLaunch({ engine: launchEngine(), signer, fields: coin, preset, network, onPhase, stored: prep.store(pressFields), takePrebuilt: prep.take, ...(others ? { others, shareSwitch } : {}) });
       if (result.step === 'done') prep.reset();
     } finally {
       busy.current = false;
@@ -244,6 +281,8 @@ export function useLaunchModel() {
     simulations.current = { count: 0, last: null };
     launchPrep().reset();
     usePool.getState().setChoice(null);
+    useLaunch.getState().setEarly(null);
+    useLaunch.getState().setShares([]);
     setDraft({ name: '', symbol: '', picture: null } satisfies Draft);
     useAbout.setState({ typed: NO_ABOUT, left: NO_ABOUT });
     forget();
@@ -254,7 +293,7 @@ export function useLaunchModel() {
     clearPhase();
   };
 
-  const free = format === 'pool' || (preset !== null && LAUNCH_PRESETS[preset.id as keyof typeof LAUNCH_PRESETS]?.poolCreationFeeLamports === 0);
+  const free = format === 'pool' || format === 'early' || (preset !== null && LAUNCH_PRESETS[preset.id as keyof typeof LAUNCH_PRESETS]?.poolCreationFeeLamports === 0);
 
   return {
     w,
@@ -273,6 +312,17 @@ export function useLaunchModel() {
     working,
     settled,
     poolOpen,
+    earlyOpen,
+    early,
+    earlyBounds,
+    caps,
+    setEarly,
+    teamOpen,
+    team,
+    teamProblem,
+    /** Whether the team's problem is said yet: after a press, or once every row has its wallet typed. */
+    teamSaid: teamProblem !== null && (attempted || team.every((row) => row.address.trim().length > 0)),
+    setTeam,
     format,
     choice,
     shield,

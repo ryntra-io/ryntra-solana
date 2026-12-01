@@ -5,8 +5,7 @@ import { PAY } from './words.ts';
 
 /**
  * The tab and the link preview of the payer's page, and of a link that does not exist. The server writes
- * English (the city's first language); a payment link is never offered to the index; the preview is home's card
- * (`/opengraph-image`, the one `/` shares — the terminal's, decision 105) — never the old face's picture or line, which the site's root would otherwise
+ * English (the city's first language); a payment link is never offered to the index; the preview is home's card — never the old face's picture or line, which the site's root would otherwise
  * lend it.
  */
 export function payMetadata(view: PublicPaymentView | null): Metadata {

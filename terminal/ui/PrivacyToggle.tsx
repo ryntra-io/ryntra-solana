@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useWords } from '@/city/lib/i18n/dict';
 import { privateNetwork } from '@/lib/privacy/network';
+import { useSeenNow } from '@/lib/privacy/seen-now';
+import type { BalanceSeen } from '@/lib/privacy/seen-state';
 import { Icon } from './icons';
 import { Info } from './Info';
 import { PRIVATE_ATTR, modeIn, settle, writeMode, MODE_KEY, OLD_KEYS, type ModeShown, type PrivateMode } from './private-mode';
@@ -134,9 +136,27 @@ const TOLD_MS = 3_200;
  * A phone's header has room for the shield alone (the home page's «Connect» beside it, 360 px): «Public here» is an eye
  * on the shield, and the line — what private hides, or that this screen works in public — shows under it for a moment
  * when private turns on, through a live region that stays mounted so a reader announces it.
+ *
+ * The line says what private hides for this person: a balance nobody sent to privately and that sent nothing
+ * privately is counted from its way in and out, and the line says so; `balance` — held from outside (the kit's stand),
+ * absent — the page's own (`seen-now.ts`).
  */
-export function PrivateSwitch({ shown, onTurn, live = false, privateHere = shown !== 'open-here' }: { shown: Exclude<ModeShown, 'hidden'>; onTurn: () => void; live?: boolean; privateHere?: boolean }) {
+export function PrivateSwitch({
+  shown,
+  onTurn,
+  live = false,
+  privateHere = shown !== 'open-here',
+  balance,
+}: {
+  shown: Exclude<ModeShown, 'hidden'>;
+  onTurn: () => void;
+  live?: boolean;
+  privateHere?: boolean;
+  balance?: BalanceSeen;
+}) {
   const w = useWords(PRIVATE_KIT);
+  const now = useSeenNow((st) => st.balance);
+  const hides = (balance ?? now) === 'blurred' ? w.hidesMore : w.hides;
   const on = shown !== 'open';
   const here = shown === 'open-here';
   const [told, setTold] = useState<string | null>(null);
@@ -151,7 +171,7 @@ export function PrivateSwitch({ shown, onTurn, live = false, privateHere = shown
     };
   }, [told]);
   const turn = () => {
-    setTold(!on && window.matchMedia(NARROW).matches ? (privateHere ? w.hides : w.openHereLine) : null);
+    setTold(!on && window.matchMedia(NARROW).matches ? (privateHere ? hides : w.openHereLine) : null);
     onTurn();
   };
   return (
@@ -178,7 +198,7 @@ export function PrivateSwitch({ shown, onTurn, live = false, privateHere = shown
         <span className={p.capsuleRule} aria-hidden="true" />
         <span className={p.capsuleInfo}>
           <Info label={w.hidesLabel}>
-            <span className={p.hides}>{w.hides}</span>
+            <span className={p.hides}>{hides}</span>
           </Info>
         </span>
       </div>

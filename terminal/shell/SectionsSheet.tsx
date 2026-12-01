@@ -24,7 +24,7 @@ const LEAVE_MS = 200;
 
 /**
  * The phone's menu, opened by the menu's button in the header: a sheet over the whole screen but a strip at its
- * top, with the wallet, the Market and the menu's groups — the same as the rail's (decision 109), folded but for the one
+ * top, with the wallet, the Market and the menu's groups — the same as the rail's, folded but for the one
  * the person is in, each opened with a tap and remembered as the rail remembers it — then the city, the language and the
  * site's pages. The place the person is in is lit. It goes with its close control, a pull down, the phone's «Back», a tap
  * on the strip above it and Escape; it rises and leaves smoothly.

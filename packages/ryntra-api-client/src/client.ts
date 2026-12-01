@@ -450,7 +450,7 @@ export function createRyntraApiClient(options: RyntraApiClientOptions) {
     },
     /*
      * The assistant Ryntra's own surfaces, the same routes the web calls
-     * (AI-13, the mobile line's request 68): every call needs the bearer; a
+     * (the mobile line's request 68): every call needs the bearer; a
      * price is spent only when the call carries the `acceptCredits` the person
      * was shown. A credits order is a `lib/pay` request under the same id —
      * it is paid with `pay.transaction(order.id, …)` and `pay.submit`, the

@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * «Реальність послідовника» (SOL-R3) in both languages: on a wallet's page, before any copying — what a person copying
+ * «Реальність послідовника» in both languages: on a wallet's page, before any copying — what a person copying
  * it would have kept, where the rest went, and copying on paper. On «ти»; an estimate, never advice or a promise.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

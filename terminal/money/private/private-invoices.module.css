@@ -109,6 +109,14 @@
   color: var(--lilac);
 }
 
+/* The payer's confirmation for the recipient: one quiet press, its «i» beside it. */
+.confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
 /* ── My invoices ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 .list {

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * month's model calls from the durable meter, the receipts of the last
  * fortnight by day and by model (calls, tokens, dollars, distinct wallets and
  * guests counted — never listed — and outcomes), whether the model is switched
- * on and which model each class calls (AI-02), and the tools the agent has. Admin session only; never a key, never a
+ * on and which model each class calls, and the tools the agent has. Admin session only; never a key, never a
  * word of a conversation.
  */
 export async function GET(request: Request) {

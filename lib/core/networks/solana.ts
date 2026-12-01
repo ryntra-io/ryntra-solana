@@ -39,7 +39,7 @@ export function settlementOf(signature: string, read: Awaited<ReturnType<typeof 
 
 /**
  * A definite refusal of these bytes: the RPC's preflight simulated them and they failed (-32002), not for a blockhash
- * the node had not seen yet. Sending the same bytes again is refused the same way (SOL-S1). An unhealthy node, a rate
+ * the node had not seen yet. Sending the same bytes again is refused the same way. An unhealthy node, a rate
  * limit or a blockhash the RPC is behind on is not this: those are the sends a re-send lands.
  */
 function preflightRefused(cause: unknown): boolean {

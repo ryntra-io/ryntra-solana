@@ -24,10 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * «Боти → Грід» in one pool (B10): the pool as its program holds it now — the price, the active bin and the step — and
+ * «Боти → Грід» in one pool: the pool as its program holds it now — the price, the active bin and the step — and
  * the grid's form, which goes to the pools' own Review, one signature and a receipt. Only a DLMM pool: anything else
- * is not a grid's pool and is not found here. The form and its levels are a centred pair in the core's action page
- * (SOL-C19); a pool that could not be read is one line in its column.
+ * is not a grid's pool and is not found here. The form and its levels are a centred pair in the core's action page; a pool that could not be read is one line in its column.
  */
 export default async function GridPoolPage({ params }: { params: Promise<{ pool: string }> }) {
   const [{ pool: address }, locale] = await Promise.all([params, solanaServerLocale()]);

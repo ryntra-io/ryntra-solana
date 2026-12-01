@@ -1,5 +1,5 @@
 /**
- * The treasury's build and submit (SOL-4): the routes' whole logic. A build checks the request against the chain's
+ * The treasury's build and submit: the routes' whole logic. A build checks the request against the chain's
  * own state and the rules of `model.ts`, makes the transactions for the person's wallet, keeps their unsigned bytes and
  * answers them with a Review; a submit takes the signed bytes, compares each with the kept one (the wallet may add only
  * its own fee and guard instructions), sends them once, in order, and stops at the first that does not land.
@@ -122,7 +122,7 @@ type BuildRecord = Readonly<{
   /** v1 bytes or legacy; a build kept before v1 existed has none and is legacy. */
   format?: "legacy" | "v1";
   /**
-   * SOL-L1d: what the revenue journal records once it lands — a launch-claims proposal's lines, or an execution of one
+   * What the revenue journal records once it lands — a launch-claims proposal's lines, or an execution of one
    * with the batch's items each transaction runs, in order.
    */
   journal?: Readonly<{ kind: "proposal"; vault: string; lines: readonly PartnerJournalLine[] }> | Readonly<{ kind: "execution"; items: readonly number[] }>;
@@ -159,7 +159,7 @@ export async function treasuryInfo(deps: TreasuryDeps): Promise<TreasuryInfo> {
 /**
  * The deps the partner's launch claims read with — only where Launch is served on the treasury's own network and the
  * claims are open there (`launchClaimsV2Open`: the devnet stand; mainnet by the operator's switch). Closed, the page offers
- * no launch claims, and a claims proposal is voted on and run in Squads' own app, as before SOL-L1d.
+ * no launch claims, and a claims proposal is voted on and run in Squads' own app.
  */
 function launchClaimDeps(deps: TreasuryDeps) {
   const launch = launchMarketDeps();
@@ -854,13 +854,13 @@ export async function submitTreasury(deps: TreasuryDeps, input: TreasurySubmitRe
   }
   /* Parts held back only behind one not yet confirmed are pending too: the outcome is still the chain's to say. */
   const state = failed.some((part) => part.code !== NOT_SENT.pending[0]) ? "PARTIAL" : pending.length ? "PENDING" : "CONFIRMED";
-  /* SOL-L1d: the revenue journal — the proposal with its claims once anything of it landed, each line run by its transaction. */
+  /* The revenue journal — the proposal with its claims once anything of it landed, each line run by its transaction. */
   await journalOf(deps, build, signatures, pending, state).catch((error) => console.error("[treasury] the revenue journal was not written", error instanceof Error ? error.message : error));
   return { ok: true, submit: { state, signatures, pending, failed, kind: build.kind, multisig: build.multisig, index: build.index, at: deps.now().toISOString() } };
 }
 
 /**
- * What a landed build writes in the revenue journal (SOL-L1d). A proposal: its claims, with the transactions that made
+ * What a landed build writes in the revenue journal. A proposal: its claims, with the transactions that made
  * it — `complete` only when every one landed (a draft cut short is still the multisig's, and said as such). An execution:
  * each confirmed transaction with the batch item it ran, in order; one still pending is left for the chain to say.
  */

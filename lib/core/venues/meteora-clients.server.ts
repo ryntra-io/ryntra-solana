@@ -1,10 +1,10 @@
 /**
- * Meteora's SDK clients, one per connection (SOL-P1). Each client builds its programs' coders from their IDLs when it
+ * Meteora's SDK clients, one per connection. Each client builds its programs' coders from their IDLs when it
  * is made — hundreds of milliseconds of processor — and holds nothing of a request: made once per connection, not
  * once per read. Under a crowd the server was busy building coders more than answering (profile 19.10: Anchor's
  * `typeDefLayout`/`fieldLayout` the hottest code on a token's page).
  *
- * The DBC client is the adapter's (`./meteora-dbc/sdk.server.ts`, SOL-L9): SDK 1.5.13 unless the flag names 2.0.0.
+ * The DBC client is the adapter's (`./meteora-dbc/sdk.server.ts`): SDK 1.5.13 unless the flag names 2.0.0.
  */
 
 import { CpAmm } from "@meteora-ag/cp-amm-sdk";

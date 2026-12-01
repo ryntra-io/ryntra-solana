@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BUSY, currentMarket, useExchange } from '@/city/lib/exchange/store';
 import { useWords } from '@/city/lib/i18n/dict';
+import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { Page, Tabs } from '@/terminal/ui';
 import { Desk } from '@/terminal/coin/Desk';
@@ -15,6 +16,7 @@ import { FuturesHead } from './FuturesHead';
 import { FuturesTicket } from './FuturesTicket';
 import { FuturesUnder, type UnderTab } from './FuturesUnder';
 import { DEFAULT_MARKET, futuresHref } from './market';
+import { readPerp, sizeFor, type PerpSay } from './say';
 import { useFutures } from './useFutures';
 import { FUT } from './words';
 import u from '@/terminal/coin/coin.module.css';
@@ -62,6 +64,35 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
     router.replace(futuresHref(DEFAULT_MARKET), { scroll: false });
   }, [lost, router]);
 
+  // A perpetual said to the agent's line — «лонг SOL 5x на 50» — opens here with its ticket
+  // filled, once the market said stands, so the leverage is one the market allows: the side, the leverage and the
+  // position the money put in carries at it (its Margin line shows that money). The person reads the ticket and presses
+  // Long or Short; nothing is signed here. A market Phoenix does not list fills nothing on another one.
+  const [said, setSaid] = useState<PerpSay | null>(null);
+  const [filled, setFilled] = useState(0);
+  useAskHere((ask) => setSaid(readPerp(ask.said)));
+  const standing = useExchange((st) => st.symbol);
+  const standingListed = useExchange((st) => currentMarket(st)?.symbol ?? null);
+  const listed = useExchange((st) => st.markets.status === 'ready');
+  useEffect(() => {
+    if (!said) return;
+    // The store as it is now: the address's market is chosen in the same turn as the sentence is taken.
+    const st = useExchange.getState();
+    const wanted = said.symbol.toUpperCase();
+    const market = currentMarket(st);
+    if (!market || market.symbol.toUpperCase() !== wanted) {
+      if (st.markets.status === 'ready' && st.symbol && st.symbol.toUpperCase() !== wanted) setSaid(null);
+      return;
+    }
+    setSaid(null);
+    if (BUSY.has(st.phase)) return;
+    if (!st.pending && (st.result || st.asking)) st.back();
+    st.setDraft({ side: said.side, type: 'market', ...(said.leverage ? { leverage: said.leverage } : {}) });
+    const size = sizeFor(said, useExchange.getState().draft.leverage);
+    if (size) useExchange.getState().setDraft({ size: { kind: 'usd', text: size } });
+    setFilled((n) => n + 1);
+  }, [said, standing, standingListed, listed]);
+
   // A tab picked on a folded bottom panel opens it.
   const pickTab = useCallback((next: UnderTab) => {
     setTab(next);
@@ -72,7 +103,7 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
     <Page kind="desk" data-futures="">
       <FuturesHead />
       {narrow ? (
-        <PhoneDesk view={view} onView={setView} connected={connected} />
+        <PhoneDesk view={view} onView={setView} connected={connected} filled={filled} />
       ) : (
         <Desk
           chart={<FuturesChart />}
@@ -94,7 +125,7 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
 }
 
 /** The phone's views — Chart · Book · Positions · Orders · History — and the ticket under Long and Short. */
-function PhoneDesk({ view, onView, connected }: { view: PhoneView; onView: (view: PhoneView) => void; connected: boolean }) {
+function PhoneDesk({ view, onView, connected, filled }: { view: PhoneView; onView: (view: PhoneView) => void; connected: boolean; filled: number }) {
   const fw = useWords(FUT);
   const [open, setOpen] = useState(false);
   const setDraft = useExchange((st) => st.setDraft);
@@ -107,6 +138,10 @@ function PhoneDesk({ view, onView, connected }: { view: PhoneView; onView: (view
   useEffect(() => {
     if (pending || result || asking) setOpen(true);
   }, [pending, result, asking]);
+  // A ticket the agent's line filled comes up at once: the person reads it there.
+  useEffect(() => {
+    if (filled > 0) setOpen(true);
+  }, [filled]);
   // Closed with nothing under a signature, the sheet lets the action go: the next one starts from the ticket.
   const close = useCallback(() => {
     setOpen(false);

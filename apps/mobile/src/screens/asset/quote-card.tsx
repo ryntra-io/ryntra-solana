@@ -34,7 +34,7 @@ function wholeDollars(usd: number, locale: Locale): string {
 }
 
 /**
- * The typed amount to the cent, as typed — «25,5» is $25.50, never $26 (ST-5 r8) — or null when it is not an amount
+ * The typed amount to the cent, as typed — «25,5» is $25.50, never $26 — or null when it is not an amount
  * inside the quotable range; a comma marks the fraction too. A sum past the range is refused, never quoted as another.
  */
 export function parseAmount(text: string): number | null {
@@ -67,7 +67,7 @@ export function QuoteCard({
 }: {
   asset: StockAsset
   now: number
-  /** A Buy quote's price for one share, told to the page so its pool warning follows the freshest figure (ST-5 r8). */
+  /** A Buy quote's price for one share, told to the page so its pool warning follows the freshest figure. */
   onLive?: (live: LiveShareQuote) => void
 }) {
   const { colors } = useTheme()
@@ -84,7 +84,7 @@ export function QuoteCard({
   const quote = useStockQuote(rep.mint, side, usd)
   const refetch = quote.refetch
   const fetching = quote.isFetching
-  // The same sum asked again is asked again (ST-5 r10: «Котирувати» on an unchanged $10 left a stale quote standing).
+  // The same sum asked again is asked again.
   const askAgain = () => {
     if (!fetching) void refetch()
   }
@@ -137,8 +137,7 @@ export function QuoteCard({
         nowMs: now,
       })
     : null
-  /* What a person receives is the token (ST-5 r10: «4,565736 NVDA отримаєш за $1 000» — the share count under the
-     share's ticker): the tokens by the raw amount and the mint's decimals, the shares they stand for beside them. */
+  /* What a person receives is the token: the tokens by the raw amount and the mint's decimals, the shares they stand for beside them. */
   const decimals = 'error' in asset.onchain ? null : asset.onchain.decimals
   const shareCount = result && result.multiplier !== null ? numberOf(result.tokenScaled) : null
   const tokenCount = result
@@ -153,7 +152,7 @@ export function QuoteCard({
   // The quote ages by the reference's own rule: past five minutes it is marked stale, as the reference beside it is.
   const quotedMs = result ? Date.parse(result.observedAt) : Number.NaN
   const quoteStale = result !== undefined && (!Number.isFinite(quotedMs) || now - quotedMs > REFERENCE_STALE_AFTER_MS)
-  /* A quote that went stale while the card is open is asked again by itself, once per answer (ST-5 r10): an answer
+  /* A quote that went stale while the card is open is asked again by itself, once per answer: an answer
      that comes back as old stays marked, never asked in a loop. */
   const staleKey =
     quoteStale && result && !fetching && !quote.isError && !quote.isPlaceholderData
@@ -165,7 +164,7 @@ export function QuoteCard({
     askedStale.current = staleKey
     void refetch()
   }, [staleKey, refetch])
-  /* A price for the share far from the reference (ST-5 r7: SGOVx, «+4 689 447%» beside «Вплив на ціну +1,00%»): the
+  /* A price for the share far from the reference: the
      distance is the figure that matters, said over the rows; the price impact — the pool's own move — is then no cost
      to read and is not shown. With no reference, no distance is claimed. */
   const far = result ? quoteFar(result.deviationPct, result.reference.perShare) : false
@@ -173,11 +172,11 @@ export function QuoteCard({
   const livePerShare =
     result && side === 'BUY' && !quote.isPlaceholderData && !quote.isError ? result.executablePerShare : null
   const liveUsd = result?.usd ?? null
-  // With its own time: the page judges its warning only by a figure for the sum about to be bought, and a fresh one (ST-5 r9).
+  // With its own time: the page judges its warning only by a figure for the sum about to be bought, and a fresh one.
   const liveAtMs = Number.isFinite(quotedMs) ? quotedMs : null
   useEffect(() => {
     if (onLive && livePerShare !== null && liveUsd !== null && liveAtMs !== null)
-      // The quote card's engine: kept apart, it never judges the purchase's warning (ST-5 r10).
+      // The quote card's engine: kept apart, it never judges the purchase's warning.
       onLive({ perShare: livePerShare, usd: liveUsd, at: liveAtMs, source: 'stock-quote' })
   }, [onLive, livePerShare, liveUsd, liveAtMs])
 
@@ -246,7 +245,7 @@ export function QuoteCard({
           <Txt variant="ui" tone="danger">
             {words.quoteDown}
           </Txt>
-          {/* The app's own words, never the server's raw message (ST-5 r9). */}
+          {/* The app's own words, never the server's raw message. */}
           <Txt variant="ui" tone="faint">
             {isNetworkError(quote.error) ? words.quoteNeedsNetwork : words.quoteDownLine}
           </Txt>

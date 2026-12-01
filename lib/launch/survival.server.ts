@@ -1,5 +1,5 @@
 /**
- * The public survival of markets launched on Ryntra at 7, 30 and 90 days (SOL-L3, audit SOL-L0 finding З19), read
+ * The public survival of markets launched on Ryntra at 7, 30 and 90 days, read
  * from the chain by the definition of `../core/launch/survival-stats.ts`.
  *
  * Every launch the chain confirmed on this network is counted. A market whose outcome at a horizon is decided — it

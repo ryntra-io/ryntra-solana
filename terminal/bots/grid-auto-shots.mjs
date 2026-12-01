@@ -24,6 +24,8 @@ const SETTINGS = "7Xu4WsKYsHWbJyfAZrmFCmTyn1Nj3oCSkw9BLMm2YwcP";
 const row = (vaultIndex, status, fields) => ({ key: `g:mainnet:stand:${vaultIndex}`, pool: MARKET.pool, coin: MET, settings: SETTINGS, vaultIndex, status, policies: false, left: true, orders: 0, vault: { coinRaw: "0", quoteRaw: "0", lamports: "0" }, expiresAt, shape: { lower: 0.3, upper: 0.42, levels: 8 }, amount: 50, ...fields });
 /* At work; half-started (the money in the vault, no rule yet); past its end; stopped with money still in the vault; sent and not yet read back. */
 const GRIDS = [
+  /* A grid her stop under the band ended — every order off, the coin in her vault. */
+  row(205, "working", { policies: true, orders: 0, vault: { coinRaw: "61000000", quoteRaw: "2100000", lamports: "88000000" }, stop: { pct: 10, price: 0.27 }, halted: true }),
   row(200, "working", { policies: true, orders: 3, vault: { coinRaw: "0", quoteRaw: "4210000", lamports: "88000000" }, shape: { lower: 0.3, upper: 0.42, levels: 12 }, amount: 200 }),
   row(201, "partial", { vault: { coinRaw: "1000000", quoteRaw: "40000000", lamports: "100000000" } }),
   row(202, "expired", { policies: true, orders: 2 }),
@@ -136,6 +138,15 @@ for (const size of SIZES) {
       await page.waitForTimeout(500);
       await shot("self-info");
       await page.keyboard.press("Escape").catch(() => {});
+      /* Her stop under the band — picked, its one line says what it does and what it does not. */
+      const stopRule = page.locator("[data-grid-auto-stop-rule]");
+      if (await stopRule.count()) {
+        await tap(stopRule.getByRole("radio", { name: /10/ }).first()).catch(() => tap(stopRule.getByText(/10/).first()));
+        await page.locator("[data-grid-auto-stop-line]").waitFor({ timeout: 10_000 }).catch(() => {});
+        await stopRule.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await shot("self-stop");
+        report.push(`${size.name}/${lang} stop line: «${(await page.locator("[data-grid-auto-stop-line]").first().textContent({ timeout: 1_000 }).catch(() => "—"))?.trim()}»`);
+      } else report.push(`${size.name}/${lang}: no stop on the ticket`);
       /* What the one approval costs in SOL, its parts behind the «i». */
       await tap(page.getByRole("button", { name: T.cost }).first());
       await page.waitForTimeout(500);

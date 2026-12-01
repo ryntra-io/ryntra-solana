@@ -1,5 +1,5 @@
 /**
- * Scalp Check (PERP-7; spec §8 «Scalp Check — власна функція Ryntra»): what one round trip of a given size costs
+ * Scalp Check: what one round trip of a given size costs
  * right now, counted by walking the book that is on screen — the asks to get in and the bids to get out for a long,
  * the other way for a short.
  *

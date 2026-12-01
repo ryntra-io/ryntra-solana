@@ -89,6 +89,8 @@ export function createJupiterSwapVenue(args: Readonly<{
     onChoice?: (choice: Readonly<{ flow: FeeFlow; lane: "BUILD" | "ORDER" }>) => void;
     /** The taker's discount on Ryntra's fee as a partner's friend, basis points of the fee (`../referee-discount.ts`); 0 or absent: none. */
     feeDiscountBps?: number;
+    /** Transaction wire format (`v1` for wallets advertising Solana v1, `v0` otherwise). */
+    txFormat?: "v0" | "v1";
   }>;
 }>): JupiterSwapVenue {
   const { endpoint, referral, config, lanes } = args;
@@ -106,6 +108,7 @@ export function createJupiterSwapVenue(args: Readonly<{
           handle: lanes.handle,
           config,
           ...(lanes.feeDiscountBps ? { feeDiscountBps: lanes.feeDiscountBps } : {}),
+          ...(lanes.txFormat ? { txFormat: lanes.txFormat } : {}),
         });
         if (!choice.ok) throw new JupiterOrderRefusal(choice.failure);
         lanes.onChoice?.({ flow: choice.flow, lane: choice.lane });

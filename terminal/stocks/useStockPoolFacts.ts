@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { useLang } from '@/city/lib/i18n/lang';
-import { offHoursRiskLine, type PoolFacts } from '@/lib/stocks/pool-facts';
+import { knownNotAStock, offHoursRiskLine, type PoolFacts } from '@/lib/stocks/pool-facts';
 
 /**
  * One pool's stock facts in the browser: read once per mint from the one public door
@@ -21,6 +21,9 @@ const flights = new Map<string, Promise<PoolFacts | null>>();
 
 /** The read itself, shared by every caller that asks for one mint at once. */
 export function readStockPoolFacts(mint: string): Promise<PoolFacts | null> {
+  // The money and the main coins are no stock — known here, never asked (the bots asked about SOL on every coin).
+  const plain = knownNotAStock(mint);
+  if (plain) return Promise.resolve(plain);
   const held = kept.get(mint);
   if (held && Date.now() - held.at < FACTS_KEEP_MS) return Promise.resolve(held.facts);
   const flying = flights.get(mint);
@@ -41,17 +44,29 @@ export function readStockPoolFacts(mint: string): Promise<PoolFacts | null> {
 
 /** The facts of a pool's coin: the ones given, else the ones read for `mint`; null until read, or with no mint. */
 export function useStockPoolFacts(mint: string | null | undefined, given?: PoolFacts | null): PoolFacts | null {
-  const [read, setRead] = useState<PoolFacts | null>(() => (mint ? (kept.get(mint)?.facts ?? null) : null));
+  const [read, setRead] = useState<PoolFacts | null>(() => (mint ? (knownNotAStock(mint) ?? kept.get(mint)?.facts ?? null) : null));
   useEffect(() => {
     if (given !== undefined || !mint) return;
     let live = true;
     let timer: number | undefined;
-    const attempt = (tries: number) => {
+    const attempt = (tries: number, force = false) => {
+      if (force) kept.delete(mint);
       void readStockPoolFacts(mint).then((facts) => {
         if (!live) return;
         setRead(facts);
         // A read that failed is asked again a few times, further apart each time, while the page stays.
-        if (facts === null && tries < RETRY_MS.length) timer = window.setTimeout(() => attempt(tries + 1), RETRY_MS[tries]);
+        if (facts === null && tries < RETRY_MS.length) {
+          timer = window.setTimeout(() => attempt(tries + 1), RETRY_MS[tries]);
+          return;
+        }
+        // Live session transition: refresh right after the exchange's nextChangeAt boundary so open/close chips stay current.
+        if (facts?.isStock && facts.nextChangeAt) {
+          const nextMs = Date.parse(facts.nextChangeAt);
+          if (Number.isFinite(nextMs)) {
+            const wait = Math.min(3_600_000, Math.max(5_000, nextMs - Date.now() + 2_000));
+            timer = window.setTimeout(() => attempt(0, true), wait);
+          }
+        }
       });
     };
     attempt(0);

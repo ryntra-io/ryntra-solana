@@ -1,7 +1,7 @@
 /**
  * The partners' weekly payout: what each partner is owed for the week, counted from the engine's own records.
  *
- * The terms are `PARTNER_TERMS` (decision 93): a share of Ryntra's own fee on what the people a partner brought did —
+ * The terms are `PARTNER_TERMS`: a share of Ryntra's own fee on what the people a partner brought did —
  * 40 % for each person's first 90 days with the partner, 30 % after —, the smallest payout $5, paid weekly in USDC. The
  * currency and the first week are the supervisor's call (D-P2: USDC; D-P5: the week that
  * began on Monday 2.11.2026, 00:00 UTC).
@@ -39,7 +39,7 @@ import { referrerAt, type RewardAccount } from "../rewards/referral.ts";
 
 /** D-P5: the first week counted — Monday 2 November 2026, 00:00 UTC. Nothing before it is a partner's. */
 export const PAYOUTS_FIRST_WEEK = "2026-11-02";
-/** The most partners one proposal pays: the treasury's own ceiling for a batch (`MAX_PAYOUTS`, SOL-4). */
+/** The most partners one proposal pays: the treasury's own ceiling for a batch (`MAX_PAYOUTS`). */
 export const MAX_PAYOUTS_PER_WEEK = 40;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -313,7 +313,7 @@ export function prepareStatement(input: PrepareInput): Statement {
     partners: out.length,
     paid: out.filter((row) => big(row.payMicros) > 0n).length,
   };
-  /* Decision 88: every payout together is never more than Ryntra received. The share is at most the first share of the fee. */
+  /* Every payout together is never more than Ryntra received. The share is at most the first share of the fee. */
   const ceiling = (big(totals.feeMicros) * BigInt(terms.share?.firstBps ?? 0)) / BPS;
   if (big(totals.accruedMicros) > ceiling) throw new Error("the week's share is more than the terms allow of what Ryntra received");
   if (big(totals.payMicros) > big(totals.accruedMicros) + sum((row) => row.carriedInMicros)) throw new Error("the week pays more than it owes");

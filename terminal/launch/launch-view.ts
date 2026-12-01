@@ -3,6 +3,7 @@ import { LINK_KINDS, type FieldProblem, type FormCheck, type LinkKind } from '..
 import type { HoldAsk } from '../../city/lib/command/hold.ts';
 import { bookOf, parse, type Command } from '../../city/lib/command/parse.ts';
 import { wordsNow, type Same } from '../../city/lib/i18n/dict.ts';
+import { EARLY_ACCESS_POOL_FEE } from '../../lib/core/launch/early-access.ts';
 import { POOL_FEE, POOL_LADDER, POOL_SPLIT, phaseAt, poolChoiceOf, type PoolChoice, type PoolListed } from '../../city/lib/launch/pool.ts';
 import { poolAskOf, withoutPoolWords } from '../../city/lib/launch/pool-ask.ts';
 import { readRefusal, type LaunchFailure, type Refusal } from '../../city/lib/launch/refusal.ts';
@@ -25,18 +26,28 @@ import type { LAUNCH_SCREEN } from './words.ts';
 
 type W = Same<(typeof LAUNCH_SCREEN)['en']>;
 
-/** The two ways a coin starts: on its curve (the launch every deployment serves), or straight into its own pool. */
-export type Format = 'curve' | 'pool';
+export type Format = 'curve' | 'pool' | 'early';
 
-/** The way the launch goes: into a pool while that door is open here and the creator chose it; on its curve otherwise. */
-export function formatOf(choice: PoolChoice | null, poolOpen: boolean): Format {
+/**
+ * The way the launch goes: with the creator's people first while that door is open here and the creator chose it; into
+ * a pool while that door is open and chosen; on its curve otherwise. The two doors never stand together: early access
+ * is its own launch.
+ */
+export function formatOf(choice: PoolChoice | null, poolOpen: boolean, early: unknown = null, earlyOpen = false): Format {
+  if (earlyOpen && early !== null) return 'early';
   return poolOpen && choice !== null ? 'pool' : 'curve';
 }
 
-/** How many times the creator's wallet signs: once on the curve; the coin, the pool and the supply for a pool. */
+/**
+ * How many times the creator's wallet is asked: once on the curve; the coin, the pool and the supply for a pool; once
+ * for early access — its three transactions go under one approval.
+ */
 export function signaturesOf(format: Format): number {
   return format === 'pool' ? 3 : 1;
 }
+
+/** The fee the first public buyers pay after an early-access window: the engine's own schedule, falling with the minutes. */
+export const EARLY_FEE = { startBps: EARLY_ACCESS_POOL_FEE.startBps, endBps: EARLY_ACCESS_POOL_FEE.endBps, seconds: EARLY_ACCESS_POOL_FEE.seconds } as const;
 
 /**
  * The creator's part of the fees, in basis points: the locked liquidity's split for a pool, the part of every trading
@@ -44,6 +55,8 @@ export function signaturesOf(format: Format): number {
  */
 export function shareBpsOf(format: Format, preset: Pick<LaunchPresetView, 'terms'> | null): number | null {
   if (format === 'pool') return POOL_SPLIT.creatorBps;
+  /* Early access: the locked pool's fees are the creator's, and Ryntra takes none — said in words behind «i», not as a figure of a split. */
+  if (format === 'early') return null;
   return preset?.terms?.curveSplit.creatorBps ?? null;
 }
 
@@ -56,6 +69,7 @@ export function lineShareBpsOf(preset: Pick<LaunchPresetView, 'terms'> | null): 
 export type Sniper = Readonly<{ startBps: number; endBps: number; seconds: number | null; multiple: number | null }>;
 
 export function sniperOf(format: Format, preset: Pick<LaunchPresetView, 'sniperFee'> | null): Sniper | null {
+  if (format === 'early') return { ...EARLY_FEE, multiple: null };
   if (format === 'pool') return { startBps: POOL_FEE.startBps, endBps: POOL_FEE.endBps, seconds: null, multiple: POOL_FEE.priceMultiple };
   return preset ? { startBps: preset.sniperFee.startBps, endBps: preset.sniperFee.endBps, seconds: preset.sniperFee.seconds, multiple: null } : null;
 }
@@ -74,6 +88,8 @@ export const POOL_COST_ABOUT_LAMPORTS = '100000000';
 
 /** The network deposit a tile shows: the pool's step figure (or about it), the curve's simulated cost — null until said. */
 export function costOf(format: Format, curve: string | null, pool: string | null): string | null {
+  /* Early access is its own creation: neither the curve's simulated figure nor a pool step's is its cost. */
+  if (format === 'early') return null;
   if (format === 'pool') return pool !== null && /^\d+$/.test(pool) ? pool : POOL_COST_ABOUT_LAMPORTS;
   return curve !== null && /^\d+$/.test(curve) ? curve : null;
 }

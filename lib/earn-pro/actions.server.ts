@@ -23,7 +23,9 @@
 import { Keypair, type Connection } from "@solana/web3.js";
 
 import { stepBpsOfSpacing } from "../earn-pools/bins.ts";
+import { coinHoldReason } from "../earn-pools/coin-door.ts";
 import { farFrom, firstDeposit, swapJumpPct } from "../earn-pools/first-deposit.ts";
+import { MARKET_UNPRICED_MESSAGE, MARKET_UNREAD_MESSAGE } from "../earn-pools/first-deposit.server.ts";
 import { signatureStates, type LiquidityRelay, type RelayState } from "../liquidity/studio/actions.ts";
 import { PRO_CARE_STOP_PCTS, isProCareStopPct, stopBelowOf, watchOf } from "./care.ts";
 import { endProCare, holdProCare, proCareGate, recordProCare, type ProCareDeps, type ProCareHold } from "./care.server.ts";
@@ -37,9 +39,12 @@ import { CARE_RIGHTS, CUSTOM_GOAL, DlmmProRefusal, earnProConnection, earnProVen
 type Env = Readonly<Record<string, string | undefined>>;
 
 /**
- * The least SOL one opening takes: under it the rent outweighs the position. No most — the person's own amount and wallet are the bound, the price band holds the opening to its moment.
+ * The least one opening takes: more than nothing. What the network asks
+ * on top — the position's rent, which comes back when it is closed, and the fee — the Review says before the signature;
+ * an amount too small to stand on both sides of the price the pool itself refuses (`AMOUNT_ZERO` → `AMOUNT_LOW`). No most — the person's own amount and wallet are the bound, the price band
+ * holds the opening to its moment.
  */
-export const EARN_PRO_MIN_LAMPORTS = 50_000_000n;
+export const EARN_PRO_MIN_LAMPORTS = 1n;
 /** The band of the price a person's opening asks for; the venue holds it to an eighth of the way to the range's nearer edge. */
 export const OPEN_BAND_BPS = 100;
 /** The band «take and put back» is built for, and a removal's. */
@@ -208,7 +213,7 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
   const venue = deps.venue ?? earnProVenue(gate.network, connection, env);
   try {
     /* New money reads the market's price beside the pool; taking out never waits on that read. */
-    const read = await readPier(gate.network, input.pool, { env, connection, venue, priced: input.action === "open", ...(deps.stocks ? { stocks: deps.stocks } : {}), ...(deps.market ? { market: deps.market } : {}) });
+    const read = await readPier(gate.network, input.pool, { env, connection, venue, now, priced: input.action === "open", ...(deps.stocks ? { stocks: deps.stocks } : {}), ...(deps.market ? { market: deps.market } : {}) });
     if (!read) return fail(404, "NOT_A_PIER", "No DLMM Pro pier lives at this address.");
     /* New money and a new care only where the pier is served; taking out and taking back wherever the person holds. */
     if (heldByStop(input.action) && !read.served) return fail(404, "NOT_A_PIER", "No DLMM Pro pier lives at this address.");
@@ -222,14 +227,21 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
 
     if (input.action === "open") {
       const lamports = BigInt(input.lamports);
-      if (lamports < EARN_PRO_MIN_LAMPORTS) return fail(422, "AMOUNT_LOW", "The least one opening takes is 0.05 SOL.");
+      if (lamports < EARN_PRO_MIN_LAMPORTS) return fail(422, "AMOUNT_LOW", "The amount is zero.");
+      /* The coin's own mint — a hook, its issuer's pause, a step of its units (a dividend, a split) — holds it back. */
+      if (pier.hold) return fail(409, "PIER_NOT_OPEN", coinHoldReason(pier.hold.code, pier.hold.until));
       if (!pier.takesDeposits) return fail(409, "PIER_NOT_OPEN", "The pier takes no deposit now.");
       /*
        * Nothing at the pool's price, and the price far from the market's — a deposit would go in at the old
        * price and the first arbitrage would take the difference out of it. No swap can pull the price there first: the
        * program swaps an exact input whole, with no price limit, and there is nothing at the price to swap against.
+       * Nothing at the pool's price and no market's price to set it against — not read now, or the coin not
+       * priced at all — is no proof the price is the market's: no deposit either, and the person is told what to do.
        */
-      if (firstDeposit(pier.market, pier.empty) === "held") return fail(409, "PIER_NOT_OPEN", `The pool's price stands ${pctWord(pier.market!.gapPct)} % ${pier.market!.gapPct > 0 ? "above" : "below"} the market's and nothing is in it at that price: a deposit would go in at the old price and arbitrage would take the difference. Nothing was built.`);
+      const first = firstDeposit(pier.market, pier.empty, read.market);
+      if (first === "held") return fail(409, "PIER_NOT_OPEN", `The pool's price stands ${pctWord(pier.market!.gapPct)} % ${pier.market!.gapPct > 0 ? "above" : "below"} the market's and nothing is in it at that price: a deposit would go in at the old price and arbitrage would take the difference. Nothing was built.`);
+      if (first === "unread") return fail(503, "UNAVAILABLE", MARKET_UNREAD_MESSAGE);
+      if (first === "unpriced") return fail(409, "PIER_NOT_OPEN", MARKET_UNPRICED_MESSAGE);
       const fresh = (deps.freshKey ?? Keypair.generate)();
       nftMint = fresh.publicKey.toBase58();
       const opening = { pool: input.pool, wallet: input.owner, nftMint, goal: input.goal, style: input.style, ...(input.columns ? { columns: input.columns } : {}), pay: { mint: SOL_MINT, amountRaw: input.lamports }, slippageBps: OPEN_BAND_BPS };

@@ -19,8 +19,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -1442,8 +1442,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -2562,8 +2562,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -3715,8 +3715,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -3754,8 +3754,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -3786,8 +3786,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -3823,8 +3823,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -3860,8 +3860,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -3897,8 +3897,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -3934,8 +3934,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, total",
      "vercel-cdn-cache-control": "no-store"
@@ -3975,8 +3975,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, total",
      "vercel-cdn-cache-control": "no-store"
@@ -4016,8 +4016,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, total",
      "vercel-cdn-cache-control": "no-store"
@@ -4040,7 +4040,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "order",
@@ -4060,8 +4060,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -5156,7 +5156,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "order",
@@ -5176,8 +5176,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -6272,13 +6272,13 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
     "setup": true,
     "status": 202,
-    "sha256": "de3f7bbf963be23969d166403bca94d93f0817b1687e5e480c3620ce7fe29a11"
+    "sha256": "3566c4a219b0fec25915ee8d4d1de8709ce9e46d8f6ae80b003046222d253988"
    },
    {
     "route": "order",
@@ -6298,8 +6298,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, total",
      "vercel-cdn-cache-control": "no-store"
@@ -6410,8 +6410,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, total",
      "vercel-cdn-cache-control": "no-store"
@@ -6569,8 +6569,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -7753,8 +7753,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, total",
      "vercel-cdn-cache-control": "no-store"
@@ -7874,8 +7874,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -9044,8 +9044,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, total",
      "vercel-cdn-cache-control": "no-store"
@@ -9161,8 +9161,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, total",
      "vercel-cdn-cache-control": "no-store"
@@ -9324,8 +9324,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, total",
      "vercel-cdn-cache-control": "no-store"
@@ -9479,8 +9479,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, total",
      "vercel-cdn-cache-control": "no-store"
@@ -9698,7 +9698,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -9711,8 +9711,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -10688,7 +10688,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -10701,8 +10701,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11321,7 +11321,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11337,8 +11337,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11387,7 +11387,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11402,8 +11402,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11463,8 +11463,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11487,7 +11487,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11500,8 +11500,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11550,7 +11550,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11563,8 +11563,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11613,13 +11613,13 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "cc2f07ba883c956f7db7437d71a5104782c7d7d68540af8f073b05ebd3bf24c5"
+    "sha256": "0e9dc19b02bc3221b7438ed1d2064b7cc12bba334c6231d15a7fb1e25a018fd5"
    },
    {
     "route": "execute",
@@ -11632,8 +11632,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11682,7 +11682,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11695,8 +11695,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11745,7 +11745,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11758,8 +11758,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11808,7 +11808,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11821,8 +11821,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11872,7 +11872,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11888,8 +11888,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -11938,7 +11938,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -11954,8 +11954,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -12004,7 +12004,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -12017,8 +12017,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -12378,8 +12378,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -12663,7 +12663,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -12676,8 +12676,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -12798,7 +12798,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -12811,8 +12811,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -13119,7 +13119,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -13132,8 +13132,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -13286,7 +13286,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -13299,8 +13299,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -14284,7 +14284,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -14297,8 +14297,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -15084,7 +15084,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -15097,8 +15097,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -15786,7 +15786,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -15799,8 +15799,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -15876,7 +15876,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -15889,8 +15889,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -15948,8 +15948,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -16799,7 +16799,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "execute",
@@ -16812,8 +16812,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -17177,8 +17177,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -17673,8 +17673,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -17696,7 +17696,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "cancel-review",
@@ -17712,8 +17712,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -17773,7 +17773,7 @@
     "route": "order",
     "setup": true,
     "status": 200,
-    "sha256": "7fda5e9e703ecc87a73486e25bb50f267101a78dce0cb1045437661a3ed1800e"
+    "sha256": "436a97b7fbfdff1f6d3d65d3602e8c649a2fb87ebadc4346f57f03503c71f925"
    },
    {
     "route": "cancel-review",
@@ -17789,8 +17789,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "12",
-     "ratelimit-remaining": "11",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -17861,8 +17861,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "server-timing": "passports, price, total",
      "vercel-cdn-cache-control": "no-store"
@@ -18467,8 +18467,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -18579,8 +18579,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -18691,8 +18691,8 @@
      "cache-control": "private, no-store, max-age=0",
      "cdn-cache-control": "no-store",
      "content-type": "application/json",
-     "ratelimit-limit": "120",
-     "ratelimit-remaining": "119",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
      "ratelimit-reset": "60",
      "vercel-cdn-cache-control": "no-store"
     },
@@ -18707,5 +18707,1791 @@
    }
   ],
   "store": {}
+ },
+ "quote: the price does not wait for the token's facts, and its verdict says they are still being read": {
+  "steps": [
+   {
+    "route": "quote",
+    "request": {
+     "headers": {},
+     "env": {
+      "MD_GATEWAY_URL": "https://gateway.golden.invalid"
+     },
+     "body": {
+      "inputMint": "So11111111111111111111111111111111111111112",
+      "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "amountRaw": "10000000"
+     }
+    },
+    "status": 200,
+    "headers": {
+     "cache-control": "private, no-store, max-age=0",
+     "cdn-cache-control": "no-store",
+     "content-type": "application/json",
+     "ratelimit-limit": "360",
+     "ratelimit-remaining": "359",
+     "ratelimit-reset": "60",
+     "server-timing": "passports, price, total",
+     "vercel-cdn-cache-control": "no-store"
+    },
+    "body": {
+     "order": {
+      "schema": "ryntra.solana.jupiter-order-quote",
+      "schemaVersion": "1.0.0",
+      "provider": "jupiter",
+      "path": "ORDER_EXECUTE",
+      "execution": "NOT_EXECUTED",
+      "taker": null,
+      "transactionBase64": null,
+      "access": "production",
+      "tier": "pro",
+      "swapType": "aggregator",
+      "swapMode": "ExactIn",
+      "router": "metis",
+      "mode": "manual",
+      "inputMint": "So11111111111111111111111111111111111111112",
+      "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "inAmountRaw": "10000000",
+      "outAmountRaw": "1500000",
+      "minReceivedRaw": "1492500",
+      "slippageBps": 50,
+      "priceImpactPct": "0.0005",
+      "inUsdValue": "1.5075",
+      "outUsdValue": "1.5",
+      "swapUsdValue": "1.5",
+      "totalFeeBasisPoints": 50,
+      "totalFeeMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "platformFee": {
+       "basisPoints": 50,
+       "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "amountRaw": null
+      },
+      "providerFee": {
+       "basisPoints": null,
+       "mint": null,
+       "amountRaw": null
+      },
+      "ryntraFee": {
+       "mechanism": "JUPITER_REFERRAL",
+       "state": "QUOTED",
+       "basisPoints": 50,
+       "requestedBasisPoints": 50,
+       "asset": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "symbol": null,
+       "decimals": null,
+       "amountRaw": null,
+       "usd": null,
+       "accrual": "JUPITER_REFERRAL_TOKEN_ACCOUNT",
+       "providerRetainedPercent": 20,
+       "settlement": null,
+       "note": null
+      },
+      "providerReferralAccount": "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+      "signatureFeeLamports": "5000",
+      "signatureFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "priorityFeeLamports": "1000",
+      "priorityFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "rentFeeLamports": "0",
+      "rentFeePayer": null,
+      "gasless": false,
+      "guaranteedPrice": false,
+      "jitOptimized": false,
+      "route": [
+       {
+        "ammKey": "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+        "label": "Whirlpool",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "inAmountRaw": "10000000",
+        "outAmountRaw": "1500000",
+        "basisPoints": 10000
+       }
+      ],
+      "routeAffectingOptions": [
+       "excludeRouters=jupiterz",
+       "referralFee=50",
+       "referralAccount=set"
+      ],
+      "requestId": "golden-order-0001",
+      "providerExpiresAt": null,
+      "reviewExpiresAt": "2026-10-01T12:00:45.000Z",
+      "latencyMs": 0,
+      "observedAt": "2026-10-01T12:00:00.000Z",
+      "source": {
+       "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "label": "Jupiter Swap API V2, keyed production (api.jup.ag)"
+      }
+     },
+     "review": {
+      "schema": "ryntra.solana.swap-quote-review",
+      "schemaVersion": "1.0.0",
+      "state": "FRESH",
+      "execution": "NOT_EXECUTED",
+      "quoteDigest": "0x5dc98cebc7612e6f633604fcc65ccf2387df90cb2bfea613a3dcd9175e929f96",
+      "reviewDigest": "0xaf3cd7e78ba32f7c8c44f6d8ba24bbfd5c3e927ae50a2f5758d2127c0cc691d2",
+      "quote": {
+       "schema": "ryntra.solana.jupiter-order-quote",
+       "schemaVersion": "1.0.0",
+       "provider": "jupiter",
+       "path": "ORDER_EXECUTE",
+       "access": "production",
+       "tier": "pro",
+       "execution": "NOT_EXECUTED",
+       "router": "metis",
+       "mode": "manual",
+       "swapType": "aggregator",
+       "swapMode": "ExactIn",
+       "requestId": "golden-order-0001",
+       "inputMint": "So11111111111111111111111111111111111111112",
+       "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "inputRaw": "10000000",
+       "quotedOutputRaw": "1500000",
+       "minimumOutputRaw": "1492500",
+       "slippageBps": 50,
+       "priceImpactPct": "0.0005",
+       "inUsdValue": "1.5075",
+       "outUsdValue": "1.5",
+       "swapUsdValue": "1.5",
+       "totalFeeBasisPoints": 50,
+       "totalFeeMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "platformFee": {
+        "basisPoints": 50,
+        "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "amountRaw": null
+       },
+       "providerFee": {
+        "basisPoints": null,
+        "mint": null,
+        "amountRaw": null
+       },
+       "ryntraFee": {
+        "mechanism": "JUPITER_REFERRAL",
+        "state": "QUOTED",
+        "basisPoints": 50,
+        "requestedBasisPoints": 50,
+        "asset": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "symbol": null,
+        "decimals": null,
+        "amountRaw": null,
+        "usd": null,
+        "accrual": "JUPITER_REFERRAL_TOKEN_ACCOUNT",
+        "providerRetainedPercent": 20,
+        "settlement": null,
+        "note": null
+       },
+       "providerReferralAccount": "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+       "signatureFeeLamports": "5000",
+       "signatureFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "priorityFeeLamports": "1000",
+       "priorityFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "rentFeeLamports": "0",
+       "rentFeePayer": null,
+       "gasless": false,
+       "guaranteedPrice": false,
+       "jitOptimized": false,
+       "route": [
+        {
+         "ammKey": "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+         "label": "Whirlpool",
+         "inputMint": "So11111111111111111111111111111111111111112",
+         "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "inAmountRaw": "10000000",
+         "outAmountRaw": "1500000",
+         "basisPoints": 10000
+        }
+       ],
+       "routeAffectingOptions": [
+        "excludeRouters=jupiterz",
+        "referralFee=50",
+        "referralAccount=set"
+       ],
+       "taker": null,
+       "transactionBase64": null,
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "providerExpiresAt": null,
+       "reviewExpiresAt": "2026-10-01T12:00:45.000Z",
+       "latencyMs": 0,
+       "sourceRef": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "sourceLabel": "Jupiter Swap API V2, keyed production (api.jup.ag)"
+      },
+      "limitations": [
+       "QUOTE_ONLY",
+       "NO_SIGNATURE",
+       "NO_EXECUTION",
+       "NO_RECEIPT"
+      ]
+     },
+     "verdict": {
+      "schema": "ryntra.solana.policy-verdict",
+      "schemaVersion": "0.1.0",
+      "verdict": "NO_KNOWN_BLOCKER",
+      "findings": [
+       {
+        "rule": "NETWORK_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "Network mainnet is allowed by the policy."
+       },
+       {
+        "rule": "MINT_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "The mint is allowed by the policy."
+       },
+       {
+        "rule": "TOKEN_PROGRAM_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "Token program SPL_TOKEN is allowed by the policy."
+       },
+       {
+        "rule": "NOT_STRUCTURALLY_DOOMED",
+        "outcome": "ALLOWED",
+        "detail": "The mint's own configuration does not make this transfer impossible."
+       },
+       {
+        "rule": "PERMANENT_DELEGATE_ACCEPTED",
+        "outcome": "ALLOWED",
+        "detail": "The mint carries no permanent delegate."
+       },
+       {
+        "rule": "TRANSFER_HOOK_ALLOWLISTED",
+        "outcome": "ALLOWED",
+        "detail": "No transfer-hook program runs on this transfer."
+       },
+       {
+        "rule": "FEE_WITHIN_CAP",
+        "outcome": "ALLOWED",
+        "detail": "The policy sets no fee ceiling; the mint charges 0 bps (0 raw) on this transfer."
+       },
+       {
+        "rule": "RECIPIENT_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "The recipient is allowed by the policy."
+       },
+       {
+        "rule": "AMOUNT_WITHIN_LIMIT",
+        "outcome": "ALLOWED",
+        "detail": "The amount is within the policy's limit."
+       },
+       {
+        "rule": "DEFAULT_FROZEN_ACCEPTED",
+        "outcome": "ALLOWED",
+        "detail": "New token accounts on this mint do not start frozen."
+       },
+       {
+        "rule": "EVIDENCE_FRESH",
+        "outcome": "ALLOWED",
+        "detail": "The evidence is 0s old, within the policy's 300s budget."
+       },
+       {
+        "rule": "EXTENSIONS_UNDERSTOOD",
+        "outcome": "ALLOWED",
+        "detail": "Every extension on the mint decodes with written semantics."
+       },
+       {
+        "rule": "HUMAN_APPROVAL",
+        "outcome": "ALLOWED",
+        "detail": "The policy does not require a separate human approval for this transfer."
+       }
+      ],
+      "evaluatedAt": "2026-10-01T12:00:00.000Z"
+     },
+     "decimals": {
+      "So11111111111111111111111111111111111111112": 9,
+      "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": 6
+     },
+     "outputFee": {
+      "basisPoints": 0,
+      "feeRaw": "0",
+      "capApplied": false
+     },
+     "passports": {
+      "So11111111111111111111111111111111111111112": {
+       "schema": "ryntra.solana.asset-passport",
+       "schemaVersion": "0.1.0",
+       "network": "mainnet",
+       "identity": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "programKind": "SPL_TOKEN",
+        "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "decimals": {
+         "value": 9,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Amounts divide into 9 decimal places."
+        },
+        "supply": {
+         "value": "0",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Total raw supply at the observed slot, in base units."
+        },
+        "mintAuthority": {
+         "value": null,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "No mint authority: the supply is fixed and nobody can mint more."
+        },
+        "freezeAuthority": {
+         "value": null,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "No freeze authority: nobody can freeze holders' token accounts."
+        },
+        "isInitialized": {
+         "value": true,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "The mint is initialized."
+        }
+       },
+       "extensions": [],
+       "unsupportedKinds": [],
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "source": {
+        "ref": "solana:mainnet:rpc:getAccountInfo/So11111111111111111111111111111111111111112",
+        "label": "Solana mainnet JSON-RPC (rpc-primary.golden.test)"
+       }
+      },
+      "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+       "schema": "ryntra.solana.asset-passport",
+       "schemaVersion": "0.1.0",
+       "network": "mainnet",
+       "identity": {
+        "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "programKind": "SPL_TOKEN",
+        "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "decimals": {
+         "value": 6,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Amounts divide into 6 decimal places."
+        },
+        "supply": {
+         "value": "3839904153376769",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Total raw supply at the observed slot, in base units."
+        },
+        "mintAuthority": {
+         "value": "Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "This authority can mint new tokens and change the supply."
+        },
+        "freezeAuthority": {
+         "value": "Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "This authority can freeze any holder's token account."
+        },
+        "isInitialized": {
+         "value": true,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "The mint is initialized."
+        }
+       },
+       "extensions": [],
+       "unsupportedKinds": [],
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "source": {
+        "ref": "solana:mainnet:rpc:getAccountInfo/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "label": "Solana mainnet JSON-RPC (rpc-primary.golden.test)"
+       }
+      }
+     },
+     "expiresAt": "2026-10-01T12:00:45.000Z",
+     "check": null,
+     "risk": {
+      "schema": "ryntra.solana.trade-risk-verdict",
+      "schemaVersion": "1.0.0",
+      "trade": {
+       "kind": "SWAP",
+       "network": "mainnet",
+       "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+      },
+      "verdict": "INCOMPLETE",
+      "findings": [
+       {
+        "fact": "MINT_AND_PROGRAM",
+        "outcome": "INCOMPLETE",
+        "detail": "The token's mint account was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "The token's mint account was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "TOKEN_EXTENSIONS",
+        "outcome": "INCOMPLETE",
+        "detail": "The mint's Token-2022 extensions were not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "The mint's Token-2022 extensions were not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "MINT_AUTHORITY",
+        "outcome": "INCOMPLETE",
+        "detail": "Who may still mint more of the token was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "Who may still mint more of the token was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "FREEZE_AUTHORITY",
+        "outcome": "INCOMPLETE",
+        "detail": "Who may freeze holders' accounts was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "Who may freeze holders' accounts was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "TOKEN_RESTRICTIONS",
+        "outcome": "INCOMPLETE",
+        "detail": "What the mint itself does to a transfer was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "What the mint itself does to a transfer was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "SLIPPAGE",
+        "outcome": "ALLOWED",
+        "detail": "This trade allows 50 bps between the quote and the least it may receive, and the chain enforces that least. The quote is 1500000 raw units and the least this trade may receive is 1492500.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "LIQUIDITY_PATH",
+        "outcome": "ALLOWED",
+        "detail": "10000000 → 1500000 on Whirlpool.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "QUOTE_FRESHNESS",
+        "outcome": "ALLOWED",
+        "detail": "The quote was read 0s ago, inside the 30s this Review reads as current.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "VENUE_STATUS",
+        "outcome": "ALLOWED",
+        "detail": "Jupiter metis is live and taking this trade. Priced on its keyed lane (pro), manual.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "HOLDER_CONCENTRATION",
+        "outcome": "INCOMPLETE",
+        "detail": "How much of the supply sits in few hands was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "How much of the supply sits in few hands was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "CREATOR_BEHAVIOUR",
+        "outcome": "INCOMPLETE",
+        "detail": "Who created the token and what they still hold was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed.",
+        "source": null,
+        "missing": "Who created the token and what they still hold was not read: The token's chain facts are still being read; the Review waits for them before anything can be signed."
+       },
+       {
+        "fact": "RWA_ELIGIBILITY",
+        "outcome": "ALLOWED",
+        "detail": "Ryntra's registry records no issuer event and no withdrawal for this mint, so no issuer's own window governs this trade.",
+        "source": {
+         "ref": "ryntra.stocks.lifecycle-events",
+         "label": "Ryntra · issuer events and withdrawn tokens (2026-09-25.2)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "TRADE_BUDGET",
+        "outcome": "ALLOWED",
+        "detail": "This trade is made by hand and signed by you, not by a saved rule, so the month's ceiling for rules' purchases does not govern it.",
+        "source": {
+         "ref": "ryntra.autoinvest-budget",
+         "label": "Ryntra · the month's ceiling for rules' purchases",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       }
+      ],
+      "limits": {
+       "slippageReviewBps": 300,
+       "slippageBlockBps": 2000,
+       "quoteFreshSeconds": 30,
+       "factsFreshSeconds": 600,
+       "topPlainHolderReviewShare": 0.2,
+       "topFivePlainHoldersReviewShare": 0.5,
+       "creatorHoldsReviewShare": 0.1,
+       "transferFeeReviewBps": 100
+      },
+      "evaluatedAt": "2026-10-01T12:00:00.000Z"
+     }
+    },
+    "bodyBytesSha256": "a0bb153ecd5d1e65e92b1e0dbf435a5d3be6a95656cfdbd266c25081165ac118",
+    "calls": [
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+       {
+        "encoding": "base64",
+        "dataSlice": {
+         "offset": 40,
+         "length": 32
+        },
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "So11111111111111111111111111111111111111112",
+       {
+        "encoding": "base64",
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       {
+        "encoding": "base64",
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "http",
+      "method": "GET",
+      "host": "api.jup.ag",
+      "path": "/swap/v2/order",
+      "query": [
+       [
+        "amount",
+        "10000000"
+       ],
+       [
+        "excludeRouters",
+        "jupiterz"
+       ],
+       [
+        "inputMint",
+        "So11111111111111111111111111111111111111112"
+       ],
+       [
+        "outputMint",
+        "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+       ],
+       [
+        "referralAccount",
+        "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95"
+       ],
+       [
+        "referralFee",
+        "50"
+       ]
+      ],
+      "providerKey": "SENT",
+      "body": null
+     },
+     {
+      "kind": "http",
+      "method": "GET",
+      "host": "gateway.golden.invalid",
+      "path": "/v1/risk",
+      "query": [
+       [
+        "mint",
+        "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+       ]
+      ],
+      "providerKey": "ABSENT",
+      "body": null
+     }
+    ]
+   }
+  ],
+  "store": {}
+ },
+ "order: with the token's facts still on their way, the Review waits its own time and carries the verdict": {
+  "steps": [
+   {
+    "route": "order",
+    "request": {
+     "headers": {},
+     "env": {
+      "MD_GATEWAY_URL": "https://gateway.golden.invalid"
+     },
+     "body": {
+      "input": {
+       "inputMint": "So11111111111111111111111111111111111111112",
+       "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "amountRaw": "10000000",
+       "taker": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW"
+      }
+     }
+    },
+    "status": 200,
+    "headers": {
+     "cache-control": "private, no-store, max-age=0",
+     "cdn-cache-control": "no-store",
+     "content-type": "application/json",
+     "ratelimit-limit": "60",
+     "ratelimit-remaining": "59",
+     "ratelimit-reset": "60",
+     "server-timing": "intent-terms, owner-lock-free, venue-endpoint, asset-passports, venue-order, risk-facts-ask, transaction-check, effect-firewall, review-policy, plan-review, trade-risk, review-proof, owner-lock-reserve, signable-and-check, total",
+     "vercel-cdn-cache-control": "no-store"
+    },
+    "body": {
+     "order": {
+      "schema": "ryntra.solana.jupiter-executable-order",
+      "execution": "EXECUTABLE_NOT_SUBMITTED",
+      "taker": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "transactionBase64": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQADCDASCkP0ajHbO97wIeA1roxHqeJ5zyO/jQdTTrrfxqubEANGIuPfC7sglYaPnbN5gGkC52Jbc5x++L5pwtjtmCJrStj+mpQPkx740v88aNcijT3je4vNBLfgsNlKUcAkb8uZ/6I8EwEFAj59z6vsJSFhm7O6WqUdj4r0zXGlIB4r3TBlH1b5HK8xkQh4po9BtL1nD/gn/FLySAyHQyJrVUUDBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAAR51VvyMcBu7nTFbs5oFQf9sbLeo/SOUQKxzaJWvBOPBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkptbRFmUV8YJusrK48pmhMhzlrXEQJy+JNcYi1QnNvcAMFAAUCQA0DAAUACQOIEwAAAAAAAAYGAAQBAgMHFOUXy5eAlpgAAAAAABTGFgAAAAAAAA==",
+      "lastValidBlockHeight": "300000000",
+      "access": "production",
+      "tier": "pro",
+      "swapType": "aggregator",
+      "swapMode": "ExactIn",
+      "router": "metis",
+      "mode": "manual",
+      "inputMint": "So11111111111111111111111111111111111111112",
+      "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "inAmountRaw": "10000000",
+      "outAmountRaw": "1500000",
+      "minReceivedRaw": "1492500",
+      "slippageBps": 50,
+      "priceImpactPct": "0.0005",
+      "inUsdValue": "1.5075",
+      "outUsdValue": "1.5",
+      "swapUsdValue": "1.5",
+      "totalFeeBasisPoints": 50,
+      "totalFeeMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "platformFee": {
+       "basisPoints": 50,
+       "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "amountRaw": null
+      },
+      "providerFee": {
+       "basisPoints": null,
+       "mint": null,
+       "amountRaw": null
+      },
+      "ryntraFee": {
+       "mechanism": "JUPITER_REFERRAL",
+       "state": "QUOTED",
+       "basisPoints": 50,
+       "requestedBasisPoints": 50,
+       "asset": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "symbol": null,
+       "decimals": null,
+       "amountRaw": null,
+       "usd": null,
+       "accrual": "JUPITER_REFERRAL_TOKEN_ACCOUNT",
+       "providerRetainedPercent": 20,
+       "settlement": null,
+       "note": null
+      },
+      "providerReferralAccount": "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+      "signatureFeeLamports": "5000",
+      "signatureFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "priorityFeeLamports": "1000",
+      "priorityFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "rentFeeLamports": "0",
+      "rentFeePayer": null,
+      "gasless": false,
+      "guaranteedPrice": false,
+      "jitOptimized": false,
+      "route": [
+       {
+        "ammKey": "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+        "label": "Whirlpool",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "inAmountRaw": "10000000",
+        "outAmountRaw": "1500000",
+        "basisPoints": 10000
+       }
+      ],
+      "routeAffectingOptions": [
+       "excludeRouters=jupiterz",
+       "referralFee=50",
+       "referralAccount=set"
+      ],
+      "requestId": "golden-order-0001",
+      "providerExpiresAt": null,
+      "reviewExpiresAt": "2026-10-01T12:00:45.000Z",
+      "latencyMs": 0,
+      "observedAt": "2026-10-01T12:00:00.000Z",
+      "source": {
+       "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "label": "Jupiter Swap API V2, keyed production (api.jup.ag)"
+      },
+      "schemaVersion": "1.0.0",
+      "provider": "jupiter",
+      "path": "ORDER_EXECUTE"
+     },
+     "review": {
+      "schema": "ryntra.solana.swap-quote-review",
+      "schemaVersion": "1.0.0",
+      "state": "FRESH",
+      "execution": "NOT_EXECUTED",
+      "quoteDigest": "0x5dc98cebc7612e6f633604fcc65ccf2387df90cb2bfea613a3dcd9175e929f96",
+      "reviewDigest": "0xaf3cd7e78ba32f7c8c44f6d8ba24bbfd5c3e927ae50a2f5758d2127c0cc691d2",
+      "quote": {
+       "schema": "ryntra.solana.jupiter-order-quote",
+       "schemaVersion": "1.0.0",
+       "provider": "jupiter",
+       "path": "ORDER_EXECUTE",
+       "access": "production",
+       "tier": "pro",
+       "execution": "NOT_EXECUTED",
+       "router": "metis",
+       "mode": "manual",
+       "swapType": "aggregator",
+       "swapMode": "ExactIn",
+       "requestId": "golden-order-0001",
+       "inputMint": "So11111111111111111111111111111111111111112",
+       "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "inputRaw": "10000000",
+       "quotedOutputRaw": "1500000",
+       "minimumOutputRaw": "1492500",
+       "slippageBps": 50,
+       "priceImpactPct": "0.0005",
+       "inUsdValue": "1.5075",
+       "outUsdValue": "1.5",
+       "swapUsdValue": "1.5",
+       "totalFeeBasisPoints": 50,
+       "totalFeeMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "platformFee": {
+        "basisPoints": 50,
+        "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "amountRaw": null
+       },
+       "providerFee": {
+        "basisPoints": null,
+        "mint": null,
+        "amountRaw": null
+       },
+       "ryntraFee": {
+        "mechanism": "JUPITER_REFERRAL",
+        "state": "QUOTED",
+        "basisPoints": 50,
+        "requestedBasisPoints": 50,
+        "asset": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "symbol": null,
+        "decimals": null,
+        "amountRaw": null,
+        "usd": null,
+        "accrual": "JUPITER_REFERRAL_TOKEN_ACCOUNT",
+        "providerRetainedPercent": 20,
+        "settlement": null,
+        "note": null
+       },
+       "providerReferralAccount": "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+       "signatureFeeLamports": "5000",
+       "signatureFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "priorityFeeLamports": "1000",
+       "priorityFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "rentFeeLamports": "0",
+       "rentFeePayer": null,
+       "gasless": false,
+       "guaranteedPrice": false,
+       "jitOptimized": false,
+       "route": [
+        {
+         "ammKey": "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+         "label": "Whirlpool",
+         "inputMint": "So11111111111111111111111111111111111111112",
+         "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "inAmountRaw": "10000000",
+         "outAmountRaw": "1500000",
+         "basisPoints": 10000
+        }
+       ],
+       "routeAffectingOptions": [
+        "excludeRouters=jupiterz",
+        "referralFee=50",
+        "referralAccount=set"
+       ],
+       "taker": null,
+       "transactionBase64": null,
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "providerExpiresAt": null,
+       "reviewExpiresAt": "2026-10-01T12:00:45.000Z",
+       "latencyMs": 0,
+       "sourceRef": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "sourceLabel": "Jupiter Swap API V2, keyed production (api.jup.ag)"
+      },
+      "limitations": [
+       "QUOTE_ONLY",
+       "NO_SIGNATURE",
+       "NO_EXECUTION",
+       "NO_RECEIPT"
+      ]
+     },
+     "inspection": {
+      "messageHashHex": "8666ab92d589e9b308918493c1a8512dec81bbca7afda45a87fedc4672f99293",
+      "version": 0,
+      "feePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "signerAddresses": [
+       "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW"
+      ],
+      "providerPresignedCount": 0,
+      "blockhash": "3opR7TTkD8H7XEQBgkBmAq1HATJukgwYb8oR5uMonfpB",
+      "programs": [
+       "ComputeBudget111111111111111111111111111111",
+       "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+      ],
+      "tokenProgramIndices": [
+       7
+      ],
+      "staticAccountCount": 8,
+      "staticAccounts": [
+       "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "25WRHSSboV4fQTjnpZf7cbMwxrbh86dsnYbK9YKH36vV",
+       "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+       "EhmxfdrvhFG9YQ7ShnqsjfYeWKnhTCGozWJj4Df37ivN",
+       "FtRuKKRfvtV5WNcPXbwuwCFLHQELv9vKcrUtTqDHAjGG",
+       "ComputeBudget111111111111111111111111111111",
+       "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      ],
+      "lookupTables": [],
+      "instructionCount": 3,
+      "wireBytes": 409,
+      "nativeWrapRoundTrip": null,
+      "nativeWrapCandidate": null
+     },
+     "simulation": {
+      "status": "OK",
+      "unitsConsumed": "118000",
+      "error": null,
+      "sourceHost": "rpc-primary.golden.test",
+      "observedAt": "2026-10-01T12:00:00.000Z",
+      "ownerEffects": {
+       "status": "VERIFIED",
+       "method": "SIMULATION_OWNER_DELTAS_V1",
+       "tokenInstructionAudit": "NO_UNSAFE_MUTATIONS",
+       "nativeWrapRoundTrip": false,
+       "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+       ],
+       "taker": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "inputMint": "So11111111111111111111111111111111111111112",
+       "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "inputAmountRaw": "10000000",
+       "outputAmountRaw": "1500000",
+       "minimumOutputRaw": "1492500",
+       "inputRepresentation": "NATIVE_SOL",
+       "outputRepresentation": "TOKEN",
+       "feeLamports": "6000",
+       "takerLamportDelta": "-10006000",
+       "ownerTokenDeltas": [
+        {
+         "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "rawDelta": "1500000"
+        }
+       ],
+       "accountVectorCount": 8,
+       "durableRentLamports": "0",
+       "rentProof": "NONE"
+      }
+     },
+     "passports": {
+      "So11111111111111111111111111111111111111112": {
+       "schema": "ryntra.solana.asset-passport",
+       "schemaVersion": "0.1.0",
+       "network": "mainnet",
+       "identity": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "programKind": "SPL_TOKEN",
+        "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "decimals": {
+         "value": 9,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Amounts divide into 9 decimal places."
+        },
+        "supply": {
+         "value": "0",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Total raw supply at the observed slot, in base units."
+        },
+        "mintAuthority": {
+         "value": null,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "No mint authority: the supply is fixed and nobody can mint more."
+        },
+        "freezeAuthority": {
+         "value": null,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "No freeze authority: nobody can freeze holders' token accounts."
+        },
+        "isInitialized": {
+         "value": true,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "The mint is initialized."
+        }
+       },
+       "extensions": [],
+       "unsupportedKinds": [],
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "source": {
+        "ref": "solana:mainnet:rpc:getAccountInfo/So11111111111111111111111111111111111111112",
+        "label": "Solana mainnet JSON-RPC (rpc-primary.golden.test)"
+       }
+      },
+      "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+       "schema": "ryntra.solana.asset-passport",
+       "schemaVersion": "0.1.0",
+       "network": "mainnet",
+       "identity": {
+        "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "programKind": "SPL_TOKEN",
+        "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "decimals": {
+         "value": 6,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Amounts divide into 6 decimal places."
+        },
+        "supply": {
+         "value": "3839904153376769",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "Total raw supply at the observed slot, in base units."
+        },
+        "mintAuthority": {
+         "value": "Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "This authority can mint new tokens and change the supply."
+        },
+        "freezeAuthority": {
+         "value": "Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi",
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "This authority can freeze any holder's token account."
+        },
+        "isInitialized": {
+         "value": true,
+         "provenance": "ONCHAIN_VERIFIED",
+         "meaning": "The mint is initialized."
+        }
+       },
+       "extensions": [],
+       "unsupportedKinds": [],
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "source": {
+        "ref": "solana:mainnet:rpc:getAccountInfo/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "label": "Solana mainnet JSON-RPC (rpc-primary.golden.test)"
+       }
+      }
+     },
+     "decimals": {
+      "So11111111111111111111111111111111111111112": 9,
+      "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": 6
+     },
+     "assetReview": {
+      "schema": "ryntra.solana.policy-verdict",
+      "schemaVersion": "0.1.0",
+      "verdict": "NO_KNOWN_BLOCKER",
+      "findings": [
+       {
+        "rule": "NETWORK_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "Network mainnet is allowed by the policy."
+       },
+       {
+        "rule": "MINT_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "The mint is allowed by the policy."
+       },
+       {
+        "rule": "TOKEN_PROGRAM_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "Token program SPL_TOKEN is allowed by the policy."
+       },
+       {
+        "rule": "NOT_STRUCTURALLY_DOOMED",
+        "outcome": "ALLOWED",
+        "detail": "The mint's own configuration does not make this transfer impossible."
+       },
+       {
+        "rule": "PERMANENT_DELEGATE_ACCEPTED",
+        "outcome": "ALLOWED",
+        "detail": "The mint carries no permanent delegate."
+       },
+       {
+        "rule": "TRANSFER_HOOK_ALLOWLISTED",
+        "outcome": "ALLOWED",
+        "detail": "No transfer-hook program runs on this transfer."
+       },
+       {
+        "rule": "FEE_WITHIN_CAP",
+        "outcome": "ALLOWED",
+        "detail": "The policy sets no fee ceiling; the mint charges 0 bps (0 raw) on this transfer."
+       },
+       {
+        "rule": "RECIPIENT_ALLOWED",
+        "outcome": "ALLOWED",
+        "detail": "The recipient is allowed by the policy."
+       },
+       {
+        "rule": "AMOUNT_WITHIN_LIMIT",
+        "outcome": "ALLOWED",
+        "detail": "The amount is within the policy's limit."
+       },
+       {
+        "rule": "DEFAULT_FROZEN_ACCEPTED",
+        "outcome": "ALLOWED",
+        "detail": "New token accounts on this mint do not start frozen."
+       },
+       {
+        "rule": "EVIDENCE_FRESH",
+        "outcome": "ALLOWED",
+        "detail": "The evidence is 0s old, within the policy's 300s budget."
+       },
+       {
+        "rule": "EXTENSIONS_UNDERSTOOD",
+        "outcome": "ALLOWED",
+        "detail": "Every extension on the mint decodes with written semantics."
+       },
+       {
+        "rule": "HUMAN_APPROVAL",
+        "outcome": "ALLOWED",
+        "detail": "The policy does not require a separate human approval for this transfer."
+       }
+      ],
+      "evaluatedAt": "2026-10-01T12:00:00.000Z"
+     },
+     "risk": {
+      "schema": "ryntra.solana.trade-risk-verdict",
+      "schemaVersion": "1.0.0",
+      "trade": {
+       "kind": "SWAP",
+       "network": "mainnet",
+       "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+      },
+      "verdict": "INCOMPLETE",
+      "findings": [
+       {
+        "fact": "MINT_AND_PROGRAM",
+        "outcome": "INCOMPLETE",
+        "detail": "The token's mint account was not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "The token's mint account was not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "TOKEN_EXTENSIONS",
+        "outcome": "INCOMPLETE",
+        "detail": "The mint's Token-2022 extensions were not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "The mint's Token-2022 extensions were not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "MINT_AUTHORITY",
+        "outcome": "INCOMPLETE",
+        "detail": "Who may still mint more of the token was not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "Who may still mint more of the token was not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "FREEZE_AUTHORITY",
+        "outcome": "INCOMPLETE",
+        "detail": "Who may freeze holders' accounts was not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "Who may freeze holders' accounts was not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "TOKEN_RESTRICTIONS",
+        "outcome": "INCOMPLETE",
+        "detail": "What the mint itself does to a transfer was not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "What the mint itself does to a transfer was not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "SLIPPAGE",
+        "outcome": "ALLOWED",
+        "detail": "This trade allows 50 bps between the quote and the least it may receive, and the chain enforces that least. The quote is 1500000 raw units and the least this trade may receive is 1492500.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "LIQUIDITY_PATH",
+        "outcome": "ALLOWED",
+        "detail": "10000000 → 1500000 on Whirlpool.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "QUOTE_FRESHNESS",
+        "outcome": "ALLOWED",
+        "detail": "The quote was read 0s ago, inside the 30s this Review reads as current.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "VENUE_STATUS",
+        "outcome": "ALLOWED",
+        "detail": "Jupiter metis is live and taking this trade. Priced on its keyed lane (pro), manual.",
+        "source": {
+         "ref": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "label": "Jupiter Swap API V2, keyed production (api.jup.ag)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "HOLDER_CONCENTRATION",
+        "outcome": "INCOMPLETE",
+        "detail": "How much of the supply sits in few hands was not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "How much of the supply sits in few hands was not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "CREATOR_BEHAVIOUR",
+        "outcome": "INCOMPLETE",
+        "detail": "Who created the token and what they still hold was not read: The market-data gateway did not answer in time, so the token's chain facts were not read.",
+        "source": null,
+        "missing": "Who created the token and what they still hold was not read: The market-data gateway did not answer in time, so the token's chain facts were not read."
+       },
+       {
+        "fact": "RWA_ELIGIBILITY",
+        "outcome": "ALLOWED",
+        "detail": "Ryntra's registry records no issuer event and no withdrawal for this mint, so no issuer's own window governs this trade.",
+        "source": {
+         "ref": "ryntra.stocks.lifecycle-events",
+         "label": "Ryntra · issuer events and withdrawn tokens (2026-09-25.2)",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       },
+       {
+        "fact": "TRADE_BUDGET",
+        "outcome": "ALLOWED",
+        "detail": "This trade is made by hand and signed by you, not by a saved rule, so the month's ceiling for rules' purchases does not govern it.",
+        "source": {
+         "ref": "ryntra.autoinvest-budget",
+         "label": "Ryntra · the month's ceiling for rules' purchases",
+         "readAt": "2026-10-01T12:00:00.000Z",
+         "slot": null
+        },
+        "missing": null
+       }
+      ],
+      "limits": {
+       "slippageReviewBps": 300,
+       "slippageBlockBps": 2000,
+       "quoteFreshSeconds": 30,
+       "factsFreshSeconds": 600,
+       "topPlainHolderReviewShare": 0.2,
+       "topFivePlainHoldersReviewShare": 0.5,
+       "creatorHoldsReviewShare": 0.1,
+       "transferFeeReviewBps": 100
+      },
+      "evaluatedAt": "2026-10-01T12:00:00.000Z"
+     },
+     "policy": {
+      "intent": {
+       "schema": "ryntra.solana.swap-intent",
+       "schemaVersion": "1.0.0",
+       "intentId": "swap:golden-order-0001",
+       "revision": 1,
+       "network": "mainnet",
+       "signer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "inputMint": "So11111111111111111111111111111111111111112",
+       "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "inputAmountRaw": "10000000",
+       "quotedOutputRaw": "1500000",
+       "minimumOutputRaw": "1492500",
+       "slippageBps": 50,
+       "priceImpactPct": "0.0005",
+       "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+       ],
+       "usd": {
+        "inValue": "1.5075",
+        "outValue": "1.5",
+        "swapValue": "1.5",
+        "sourceRef": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+       },
+       "reviewExpiresAt": "2026-10-01T12:00:45.000Z"
+      },
+      "verdict": {
+       "schema": "ryntra.solana.swap-verdict",
+       "schemaVersion": "1.0.0",
+       "decision": "ALLOW",
+       "policyId": "ryntra-solana-swap-v1",
+       "policyDigest": "0xe08fc984feb4b0cce1dc1fffe6dbf721fdcdd59df691ee3dd5c5848bf8a80507",
+       "intentDigest": "0xf1d9f5a9ab4bed17cd5bff2b97ec064310e9313dfd2b0bfd5c2200b3887fcc63",
+       "findings": [
+        {
+         "rule": "NETWORK_MAINNET",
+         "outcome": "PASS",
+         "detail": "The reviewed swap is pinned to Solana mainnet."
+        },
+        {
+         "rule": "PAIR_DISTINCT",
+         "outcome": "PASS",
+         "detail": "The two legs name two different mints, each read live from the chain."
+        },
+        {
+         "rule": "OUTPUT_ASSET_REVIEWED",
+         "outcome": "PASS",
+         "detail": "The review policy over the mint you would receive returned NO_KNOWN_BLOCKER."
+        },
+        {
+         "rule": "PAYOUT_TO_SIGNER",
+         "outcome": "PASS",
+         "detail": "The proven simulation deltas land on the wallet that signs, and no other."
+        },
+        {
+         "rule": "FEE_PAYER_IS_SIGNER",
+         "outcome": "PASS",
+         "detail": "The signer pays its own network fee; no gasless or third-party payer lane is used."
+        },
+        {
+         "rule": "BYTES_INSPECTED",
+         "outcome": "PASS",
+         "detail": "The exact provider message decoded: 3 instructions over 2 top-level programs, none of them a token authority, delegate, mint, burn or freeze mutation."
+        },
+        {
+         "rule": "SIMULATION_OK",
+         "outcome": "PASS",
+         "detail": "Those exact bytes were simulated against mainnet state without error."
+        },
+        {
+         "rule": "OWNER_EFFECTS_PROVEN",
+         "outcome": "PASS",
+         "detail": "The simulation proves the signer loses exactly the reviewed input and receives at least the reviewed minimum, and nothing else moves."
+        },
+        {
+         "rule": "SLIPPAGE_BOUNDED",
+         "outcome": "PASS",
+         "detail": "Slippage is 50 bps, and the minimum received is enforced against the chain."
+        },
+        {
+         "rule": "PRICE_IMPACT_DISCLOSED",
+         "outcome": "PASS",
+         "detail": "The venue states a price impact of 0.0005% for this size on this route."
+        },
+        {
+         "rule": "VALUE_DISCLOSED",
+         "outcome": "PASS",
+         "detail": "Both legs carry the venue's own USD valuation, stated with its source."
+        },
+        {
+         "rule": "REVIEW_FRESH",
+         "outcome": "PASS",
+         "detail": "The reviewed order is inside its window; the bytes are still the ones judged here."
+        }
+       ],
+       "evaluatedAt": "2026-10-01T12:00:00.000Z"
+      }
+     },
+     "bundle": {
+      "review": {
+       "schema": "ryntra.solana.swap-quote-review",
+       "schemaVersion": "1.0.0",
+       "state": "FRESH",
+       "execution": "NOT_EXECUTED",
+       "quoteDigest": "0x5dc98cebc7612e6f633604fcc65ccf2387df90cb2bfea613a3dcd9175e929f96",
+       "reviewDigest": "0xaf3cd7e78ba32f7c8c44f6d8ba24bbfd5c3e927ae50a2f5758d2127c0cc691d2",
+       "quote": {
+        "schema": "ryntra.solana.jupiter-order-quote",
+        "schemaVersion": "1.0.0",
+        "provider": "jupiter",
+        "path": "ORDER_EXECUTE",
+        "access": "production",
+        "tier": "pro",
+        "execution": "NOT_EXECUTED",
+        "router": "metis",
+        "mode": "manual",
+        "swapType": "aggregator",
+        "swapMode": "ExactIn",
+        "requestId": "golden-order-0001",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "inputRaw": "10000000",
+        "quotedOutputRaw": "1500000",
+        "minimumOutputRaw": "1492500",
+        "slippageBps": 50,
+        "priceImpactPct": "0.0005",
+        "inUsdValue": "1.5075",
+        "outUsdValue": "1.5",
+        "swapUsdValue": "1.5",
+        "totalFeeBasisPoints": 50,
+        "totalFeeMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "platformFee": {
+         "basisPoints": 50,
+         "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "amountRaw": null
+        },
+        "providerFee": {
+         "basisPoints": null,
+         "mint": null,
+         "amountRaw": null
+        },
+        "ryntraFee": {
+         "mechanism": "JUPITER_REFERRAL",
+         "state": "QUOTED",
+         "basisPoints": 50,
+         "requestedBasisPoints": 50,
+         "asset": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+         "symbol": null,
+         "decimals": null,
+         "amountRaw": null,
+         "usd": null,
+         "accrual": "JUPITER_REFERRAL_TOKEN_ACCOUNT",
+         "providerRetainedPercent": 20,
+         "settlement": null,
+         "note": null
+        },
+        "providerReferralAccount": "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+        "signatureFeeLamports": "5000",
+        "signatureFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+        "priorityFeeLamports": "1000",
+        "priorityFeePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+        "rentFeeLamports": "0",
+        "rentFeePayer": null,
+        "gasless": false,
+        "guaranteedPrice": false,
+        "jitOptimized": false,
+        "route": [
+         {
+          "ammKey": "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+          "label": "Whirlpool",
+          "inputMint": "So11111111111111111111111111111111111111112",
+          "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "inAmountRaw": "10000000",
+          "outAmountRaw": "1500000",
+          "basisPoints": 10000
+         }
+        ],
+        "routeAffectingOptions": [
+         "excludeRouters=jupiterz",
+         "referralFee=50",
+         "referralAccount=set"
+        ],
+        "taker": null,
+        "transactionBase64": null,
+        "observedAt": "2026-10-01T12:00:00.000Z",
+        "providerExpiresAt": null,
+        "reviewExpiresAt": "2026-10-01T12:00:45.000Z",
+        "latencyMs": 0,
+        "sourceRef": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "sourceLabel": "Jupiter Swap API V2, keyed production (api.jup.ag)"
+       },
+       "limitations": [
+        "QUOTE_ONLY",
+        "NO_SIGNATURE",
+        "NO_EXECUTION",
+        "NO_RECEIPT"
+       ]
+      },
+      "taker": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+      "lastValidBlockHeight": "300000000",
+      "inspection": {
+       "messageHashHex": "8666ab92d589e9b308918493c1a8512dec81bbca7afda45a87fedc4672f99293",
+       "version": 0,
+       "feePayer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "signerAddresses": [
+        "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW"
+       ],
+       "providerPresignedCount": 0,
+       "blockhash": "3opR7TTkD8H7XEQBgkBmAq1HATJukgwYb8oR5uMonfpB",
+       "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+       ],
+       "tokenProgramIndices": [
+        7
+       ],
+       "staticAccountCount": 8,
+       "staticAccounts": [
+        "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+        "25WRHSSboV4fQTjnpZf7cbMwxrbh86dsnYbK9YKH36vV",
+        "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+        "EhmxfdrvhFG9YQ7ShnqsjfYeWKnhTCGozWJj4Df37ivN",
+        "FtRuKKRfvtV5WNcPXbwuwCFLHQELv9vKcrUtTqDHAjGG",
+        "ComputeBudget111111111111111111111111111111",
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+       ],
+       "lookupTables": [],
+       "instructionCount": 3,
+       "wireBytes": 409,
+       "nativeWrapRoundTrip": null,
+       "nativeWrapCandidate": null
+      },
+      "simulation": {
+       "status": "OK",
+       "unitsConsumed": "118000",
+       "error": null,
+       "sourceHost": "rpc-primary.golden.test",
+       "observedAt": "2026-10-01T12:00:00.000Z",
+       "ownerEffects": {
+        "status": "VERIFIED",
+        "method": "SIMULATION_OWNER_DELTAS_V1",
+        "tokenInstructionAudit": "NO_UNSAFE_MUTATIONS",
+        "nativeWrapRoundTrip": false,
+        "programs": [
+         "ComputeBudget111111111111111111111111111111",
+         "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+        ],
+        "taker": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "inputAmountRaw": "10000000",
+        "outputAmountRaw": "1500000",
+        "minimumOutputRaw": "1492500",
+        "inputRepresentation": "NATIVE_SOL",
+        "outputRepresentation": "TOKEN",
+        "feeLamports": "6000",
+        "takerLamportDelta": "-10006000",
+        "ownerTokenDeltas": [
+         {
+          "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "rawDelta": "1500000"
+         }
+        ],
+        "accountVectorCount": 8,
+        "durableRentLamports": "0",
+        "rentProof": "NONE"
+       }
+      },
+      "policyIntent": {
+       "schema": "ryntra.solana.swap-intent",
+       "schemaVersion": "1.0.0",
+       "intentId": "swap:golden-order-0001",
+       "revision": 1,
+       "network": "mainnet",
+       "signer": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+       "inputMint": "So11111111111111111111111111111111111111112",
+       "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       "inputAmountRaw": "10000000",
+       "quotedOutputRaw": "1500000",
+       "minimumOutputRaw": "1492500",
+       "slippageBps": 50,
+       "priceImpactPct": "0.0005",
+       "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"
+       ],
+       "usd": {
+        "inValue": "1.5075",
+        "outValue": "1.5",
+        "swapValue": "1.5",
+        "sourceRef": "jupiter:mainnet:swap-v2:order:So11111111111111111111111111111111111111112->Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+       },
+       "reviewExpiresAt": "2026-10-01T12:00:45.000Z"
+      },
+      "policyVerdict": {
+       "schema": "ryntra.solana.swap-verdict",
+       "schemaVersion": "1.0.0",
+       "decision": "ALLOW",
+       "policyId": "ryntra-solana-swap-v1",
+       "policyDigest": "0xe08fc984feb4b0cce1dc1fffe6dbf721fdcdd59df691ee3dd5c5848bf8a80507",
+       "intentDigest": "0xf1d9f5a9ab4bed17cd5bff2b97ec064310e9313dfd2b0bfd5c2200b3887fcc63",
+       "findings": [
+        {
+         "rule": "NETWORK_MAINNET",
+         "outcome": "PASS",
+         "detail": "The reviewed swap is pinned to Solana mainnet."
+        },
+        {
+         "rule": "PAIR_DISTINCT",
+         "outcome": "PASS",
+         "detail": "The two legs name two different mints, each read live from the chain."
+        },
+        {
+         "rule": "OUTPUT_ASSET_REVIEWED",
+         "outcome": "PASS",
+         "detail": "The review policy over the mint you would receive returned NO_KNOWN_BLOCKER."
+        },
+        {
+         "rule": "PAYOUT_TO_SIGNER",
+         "outcome": "PASS",
+         "detail": "The proven simulation deltas land on the wallet that signs, and no other."
+        },
+        {
+         "rule": "FEE_PAYER_IS_SIGNER",
+         "outcome": "PASS",
+         "detail": "The signer pays its own network fee; no gasless or third-party payer lane is used."
+        },
+        {
+         "rule": "BYTES_INSPECTED",
+         "outcome": "PASS",
+         "detail": "The exact provider message decoded: 3 instructions over 2 top-level programs, none of them a token authority, delegate, mint, burn or freeze mutation."
+        },
+        {
+         "rule": "SIMULATION_OK",
+         "outcome": "PASS",
+         "detail": "Those exact bytes were simulated against mainnet state without error."
+        },
+        {
+         "rule": "OWNER_EFFECTS_PROVEN",
+         "outcome": "PASS",
+         "detail": "The simulation proves the signer loses exactly the reviewed input and receives at least the reviewed minimum, and nothing else moves."
+        },
+        {
+         "rule": "SLIPPAGE_BOUNDED",
+         "outcome": "PASS",
+         "detail": "Slippage is 50 bps, and the minimum received is enforced against the chain."
+        },
+        {
+         "rule": "PRICE_IMPACT_DISCLOSED",
+         "outcome": "PASS",
+         "detail": "The venue states a price impact of 0.0005% for this size on this route."
+        },
+        {
+         "rule": "VALUE_DISCLOSED",
+         "outcome": "PASS",
+         "detail": "Both legs carry the venue's own USD valuation, stated with its source."
+        },
+        {
+         "rule": "REVIEW_FRESH",
+         "outcome": "PASS",
+         "detail": "The reviewed order is inside its window; the bytes are still the ones judged here."
+        }
+       ],
+       "evaluatedAt": "2026-10-01T12:00:00.000Z"
+      }
+     },
+     "proof": {
+      "schema": "ryntra.solana.swap-execution-proof",
+      "schemaVersion": "1.0.0",
+      "status": "SIGNED",
+      "algorithm": "Ed25519",
+      "digest": "0xbc1b1a6fd1e9299fa273fdf0e9e9954160f7ede56b19dde9ef960ab408415744",
+      "keyId": "ryntra-issuer-e55d72c9bfe4ae41",
+      "publicKey": "MCowBQYDK2VwAyEAXsjIwPY/rspBCLc7FAoPSaGaZONLYDuoC7Y2/gbTe2o=",
+      "signature": "dMefPd6ly95CxFChbREHKLMZJwG5r1TL8pBL8UUHO97t1u5hp1wLlP6rQ8G+6VXFtMgM81oIntgTX1yMPKJsCw==",
+      "issuedAt": "2026-10-01T12:00:00.000Z"
+     },
+     "preSign": {
+      "ready": true,
+      "code": "READY_FOR_HUMAN_APPROVAL",
+      "reason": "The exact reviewed order is ready for the wallet's visible approval."
+     },
+     "expiresAt": "2026-10-01T12:00:45.000Z",
+     "signableMs": 19000,
+     "planReview": null,
+     "check": null
+    },
+    "bodyBytesSha256": "5942a741a38f60aea06aa9a41edbe1f3bfb3700edacad92a1f20b6dc9d1781e6",
+    "calls": [
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95",
+       {
+        "encoding": "base64",
+        "dataSlice": {
+         "offset": 40,
+         "length": 32
+        },
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "So11111111111111111111111111111111111111112",
+       {
+        "encoding": "base64",
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+       {
+        "encoding": "base64",
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "http",
+      "method": "GET",
+      "host": "api.jup.ag",
+      "path": "/swap/v2/order",
+      "query": [
+       [
+        "amount",
+        "10000000"
+       ],
+       [
+        "excludeRouters",
+        "jupiterz"
+       ],
+       [
+        "inputMint",
+        "So11111111111111111111111111111111111111112"
+       ],
+       [
+        "outputMint",
+        "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+       ],
+       [
+        "referralAccount",
+        "5jB1d1kaDWieDnwgqaGBq3tN2rvk844rrQNopZidep95"
+       ],
+       [
+        "referralFee",
+        "50"
+       ],
+       [
+        "taker",
+        "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW"
+       ]
+      ],
+      "providerKey": "SENT",
+      "body": null
+     },
+     {
+      "kind": "http",
+      "method": "GET",
+      "host": "gateway.golden.invalid",
+      "path": "/v1/risk",
+      "query": [
+       [
+        "mint",
+        "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+       ]
+      ],
+      "providerKey": "ABSENT",
+      "body": null
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getAccountInfo",
+      "params": [
+       "SysvarRent111111111111111111111111111111111",
+       {
+        "encoding": "base64",
+        "commitment": "confirmed"
+       }
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "simulateTransaction",
+      "params": [
+       "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQADCDASCkP0ajHbO97wIeA1roxHqeJ5zyO/jQdTTrrfxqubEANGIuPfC7sglYaPnbN5gGkC52Jbc5x++L5pwtjtmCJrStj+mpQPkx740v88aNcijT3je4vNBLfgsNlKUcAkb8uZ/6I8EwEFAj59z6vsJSFhm7O6WqUdj4r0zXGlIB4r3TBlH1b5HK8xkQh4po9BtL1nD/gn/FLySAyHQyJrVUUDBkZv5SEXMv/srbpyw5vnvIzlu8X3EmssQ5s6QAAAAAR51VvyMcBu7nTFbs5oFQf9sbLeo/SOUQKxzaJWvBOPBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkptbRFmUV8YJusrK48pmhMhzlrXEQJy+JNcYi1QnNvcAMFAAUCQA0DAAUACQOIEwAAAAAAAAYGAAQBAgMHFOUXy5eAlpgAAAAAABTGFgAAAAAAAA==",
+       {
+        "encoding": "base64",
+        "sigVerify": false,
+        "replaceRecentBlockhash": false,
+        "innerInstructions": true,
+        "commitment": "confirmed",
+        "accounts": {
+         "encoding": "base64",
+         "addresses": [
+          "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+          "25WRHSSboV4fQTjnpZf7cbMwxrbh86dsnYbK9YKH36vV",
+          "8DppX5xzJJyLTKw8zs83tw1QdW7efWmrnzX9vmzyB1FL",
+          "EhmxfdrvhFG9YQ7ShnqsjfYeWKnhTCGozWJj4Df37ivN",
+          "FtRuKKRfvtV5WNcPXbwuwCFLHQELv9vKcrUtTqDHAjGG",
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getRecentPerformanceSamples",
+      "params": [
+       5
+      ]
+     },
+     {
+      "kind": "rpc",
+      "host": "rpc-primary.golden.test",
+      "method": "getEpochInfo",
+      "params": [
+       {
+        "commitment": "confirmed"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "store": {
+   "solanaSwapOwnerLocks": {
+    "mainnet:4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW": {
+     "schema": "ryntra.solana.swap-owner-lock",
+     "schemaVersion": "1.0.0",
+     "version": 0,
+     "owner": "4EeXQa4MKrBSwDj9pHEoZXjiiUaZmWzveGq5X9dUKPGW",
+     "requestId": "golden-order-0001",
+     "messageDigest": "0x8666ab92d589e9b308918493c1a8512dec81bbca7afda45a87fedc4672f99293",
+     "reviewDigest": "0xbc1b1a6fd1e9299fa273fdf0e9e9954160f7ede56b19dde9ef960ab408415744",
+     "reviewExpiresAt": "2026-10-01T12:00:45.000Z",
+     "state": "REVIEW_ISSUED",
+     "signature": null,
+     "submissionLane": null,
+     "receiptHash": null,
+     "receipt": null,
+     "bundle": {
+      "sha256": "77ce1e19c7b9b07ac4ce6cc3dc658f8fde3f3e4aba28a7eb5317ddf52ddd91b6"
+     },
+     "proof": {
+      "sha256": "ab461f5444216499002d2356f21ece3cc2b75044e40efbd84c8bd0b4842fc0e5"
+     },
+     "createdAt": "2026-10-01T12:00:00.000Z",
+     "updatedAt": "2026-10-01T12:00:00.000Z"
+    }
+   }
+  }
  }
 }

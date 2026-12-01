@@ -1,5 +1,5 @@
 /**
- * The Exchange asks its executors at once and keeps every answer (B9).
+ * The Exchange asks its executors at once and keeps every answer.
  *
  * «Беремо 2–3 котировки паралельно, показуємо найкращу після всіх комісій і
  * пишемо, хто виконавець». This module does the first half: every

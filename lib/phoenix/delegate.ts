@@ -1,0 +1,293 @@
+/**
+ * Trades in one tap through the trader's delegate.
+ *
+ * Phoenix lets a trader account name one position authority — a key that places, cuts, closes and cancels orders and
+ * TP/SL for the account, but never withdraws and never names another (mainnet simulations of 29.11). Here that key is
+ * the person's own device key, made in the browser and never sent anywhere (`terminal/futures/delegate-key.ts`). Three
+ * transactions belong to it, and each is built by the server, held byte for byte to what the person asked, sealed and
+ * relayed once:
+ *
+ * - **enable** — the wallet signs and pays: names the device key the account's delegate (`DelegateTrader`), tops the key
+ *   up to the SOL its trades' network fees take, and opens the account's TP/SL account if it is not there (its rent is
+ *   more than the key holds). Any of the three that the chain already shows is left out; none left — nothing to sign.
+ * - **stop** — the wallet signs and pays: names the wallet itself again (Phoenix's own revocation). From the next
+ *   instruction the key trades nothing.
+ * - **sweep** — the key signs and pays: what SOL it still holds goes back to the wallet, to the last lamport.
+ *
+ * Pure: the request, the plan, the exact instructions each step is, what a built transaction may call, and the seal.
+ * The chain and the relay are `delegate-flow.ts`; the wiring `delegate.server.ts`.
+ */
+
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+import { buildCreateConditionalOrdersAccountIx, buildDelegateTraderIx, getCreateConditionalOrdersAccountEncoder, DISCRIMINANTS } from "@ellipsis-labs/rise";
+import { PublicKey, SystemProgram, Transaction, type TransactionInstruction } from "@solana/web3.js";
+
+import { legacyView, type TxView } from "../solana/v1-tx.ts";
+
+import { PHOENIX_PROGRAM, traderAccountOf, web3Instruction, type KitInstruction } from "./collateral.ts";
+import { CONDITIONAL_CAPACITY, conditionalOrdersOf, delegateKeyOk, PHOENIX_GLOBAL_CONFIG, PHOENIX_LOG_AUTHORITY, type Env } from "./orders.ts";
+
+/* ------------------------------------------------------------------ sums */
+
+/**
+ * What the enable tops the device key up to: the network fees of its trades, a few hundred of them at the engine's
+ * priority (≈5 000 + 11 000 … 15 000 lamports a trade — research §3). The person sees the sum before the signature;
+ * «Stop» and the sweep bring back what is left.
+ */
+export const DELEGATE_FLOAT_LAMPORTS = 10_000_000;
+/**
+ * Below this the key asks to be topped up. A payer may not drop under its rent floor (890 880 lamports for a plain
+ * account) — only to zero — so what the key can spend on fees is what it holds above that floor: the mark is the floor
+ * and some fifty trades' fees. The enable then tops it up again.
+ */
+export const RENT_FLOOR_LAMPORTS = 890_880;
+export const DELEGATE_LOW_LAMPORTS = RENT_FLOOR_LAMPORTS + 1_000_000;
+/** A top-up smaller than this is not worth a signature of its own: the key is left as it is. */
+export const DELEGATE_TOPUP_MIN_LAMPORTS = 1_000_000;
+/** The TP/SL account Ryntra opens (capacity 32), bytes as the chain held it in a simulation of 29.11: its rent is shown before the enable. */
+export const CONDITIONAL_ACCOUNT_BYTES = 3_680;
+/** The network's fee for one signature: what the sweep keeps back so the key ends at exactly zero. */
+export const SIGNATURE_FEE_LAMPORTS = 5_000;
+
+/* --------------------------------------------------------------- request */
+
+export type DelegateAction = "status" | "enable" | "stop" | "sweep";
+export type DelegateRequest = Readonly<{ action: DelegateAction; owner: string; key: string | null }>;
+
+const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+function walletOk(value: unknown): value is string {
+  if (typeof value !== "string" || !WALLET.test(value)) return false;
+  try {
+    return PublicKey.isOnCurve(new PublicKey(value).toBytes());
+  } catch {
+    return false;
+  }
+}
+
+/** The browser's body, field by field: the wallet, the action and — for all but «stop» — the device key. */
+export function parseDelegateRequest(body: unknown): DelegateRequest | null {
+  if (!body || typeof body !== "object") return null;
+  const raw = body as Record<string, unknown>;
+  const { action, owner, key } = raw;
+  if (action !== "status" && action !== "enable" && action !== "stop" && action !== "sweep") return null;
+  if (!walletOk(owner)) return null;
+  if (key === undefined || key === null) return action === "stop" || action === "status" ? { action, owner, key: null } : null;
+  if (!delegateKeyOk(key, owner)) return null;
+  return { action, owner, key };
+}
+
+/* ------------------------------------------------------------------ plan */
+
+/** What the chain holds now, read at the build: the account's delegate, the key's SOL, the TP/SL account. */
+export type DelegateFacts = Readonly<{
+  /** The wallet's trader account stands on the chain, owned by Phoenix. */
+  account: boolean;
+  /** The trader account's position authority; null — no account, or bytes this SDK does not read. */
+  authority: string | null;
+  keyLamports: number;
+  conditionalAccount: boolean;
+}>;
+
+export type DelegateStep =
+  | Readonly<{ ix: "delegate"; to: string }>
+  | Readonly<{ ix: "fund"; lamports: number }>
+  | Readonly<{ ix: "createConditional" }>
+  | Readonly<{ ix: "sweep"; lamports: number }>;
+
+export type DelegatePlan = Readonly<{ ok: true; payer: string; steps: readonly DelegateStep[] }> | Readonly<{ ok: false; code: string; reason: string }>;
+
+/** The steps a request is, from the chain's facts — never the browser's. No steps: nothing to sign. */
+export function planDelegate(request: DelegateRequest, facts: DelegateFacts): DelegatePlan {
+  const { owner, key } = request;
+  if (!facts.account) return { ok: false, code: "ACCOUNT_NEEDED", reason: "This wallet has no Phoenix account yet." };
+  /* «Stop» is the way out: `DelegateTrader` back to the wallet is harmless whatever the account's bytes read as now. */
+  if (request.action === "stop") return { ok: true, payer: owner, steps: facts.authority === owner ? [] : [{ ix: "delegate", to: owner }] };
+  if (request.action === "enable") {
+    if (facts.authority === null) return { ok: false, code: "PHOENIX_UNREADABLE", reason: "Phoenix's account could not be read. Nothing was built." };
+    const steps: DelegateStep[] = [];
+    if (facts.authority !== key) steps.push({ ix: "delegate", to: key! });
+    const topUp = DELEGATE_FLOAT_LAMPORTS - facts.keyLamports;
+    if (topUp >= DELEGATE_TOPUP_MIN_LAMPORTS) steps.push({ ix: "fund", lamports: topUp });
+    if (!facts.conditionalAccount) steps.push({ ix: "createConditional" });
+    return { ok: true, payer: owner, steps };
+  }
+  if (request.action === "sweep") {
+    /* The live delegate's SOL pays its trades: never brought back while the chain still names the key. */
+    if (facts.authority === key) return { ok: false, code: "DELEGATE_ACTIVE", reason: "The key is still the account's delegate: turn it off first." };
+    const lamports = facts.keyLamports - SIGNATURE_FEE_LAMPORTS;
+    return { ok: true, payer: key!, steps: lamports > 0 ? [{ ix: "sweep", lamports }] : [] };
+  }
+  return { ok: false, code: "BAD_REQUEST", reason: "A status is read, not built." };
+}
+
+/** Each step's instruction — Phoenix's by its SDK's own pure builders, SOL by the system program. */
+export function stepInstruction(step: DelegateStep, owner: string, key: string | null): TransactionInstruction {
+  const trader = traderAccountOf(owner);
+  switch (step.ix) {
+    case "delegate":
+      return web3Instruction(buildDelegateTraderIx({ traderWallet: owner as never, traderAccount: trader as never, newPositionAuthority: step.to as never }) as unknown as KitInstruction);
+    case "fund":
+      return SystemProgram.transfer({ fromPubkey: new PublicKey(owner), toPubkey: new PublicKey(key!), lamports: step.lamports });
+    case "createConditional":
+      return web3Instruction(buildCreateConditionalOrdersAccountIx({ payer: owner as never, traderWallet: owner as never, traderAccount: trader as never, traderConditionalOrders: conditionalOrdersOf(trader) as never, capacity: CONDITIONAL_CAPACITY }) as unknown as KitInstruction);
+    case "sweep":
+      return SystemProgram.transfer({ fromPubkey: new PublicKey(key!), toPubkey: new PublicKey(owner), lamports: step.lamports });
+  }
+}
+
+/* ------------------------------------------------- what a build may call */
+
+const COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111";
+const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+
+export type DelegateExpectation = Readonly<{ owner: string; key: string | null; payer: string; steps: readonly DelegateStep[] }>;
+export type DelegateCheck = Readonly<{ ok: true }> | Readonly<{ ok: false; reason: string }>;
+const no = (reason: string): DelegateCheck => ({ ok: false, reason });
+
+type Key = Readonly<{ pubkey: string; isSigner: boolean; isWritable: boolean }>;
+const keyIs = (key: Key | undefined, pubkey: string, signer: boolean, writable: boolean) => key !== undefined && key.pubkey === pubkey && key.isSigner === signer && key.isWritable === writable;
+
+/** A system transfer of exactly `lamports` from `from` (signing) to `to`: its four-byte tag 2, then the amount. */
+function transferMatches(keys: readonly Key[], data: Uint8Array, from: string, to: string, lamports: number): boolean {
+  if (keys.length !== 2 || !keyIs(keys[0], from, true, true) || keys[1]?.pubkey !== to || !keys[1].isWritable || keys[1].isSigner) return false;
+  if (data.length !== 12) return false;
+  const bytes = Buffer.from(data);
+  return bytes.readUInt32LE(0) === 2 && bytes.readBigUInt64LE(4) === BigInt(lamports);
+}
+
+function stepMatches(instruction: Readonly<{ programId: string; keys: readonly Key[]; data: Uint8Array }>, step: DelegateStep, expected: DelegateExpectation): string | null {
+  const { owner, key } = expected;
+  const trader = traderAccountOf(owner);
+  const { keys, data } = instruction;
+  switch (step.ix) {
+    case "delegate": {
+      /* `DelegateTrader`: Phoenix's three, the wallet signing, its own trader account, the new authority — and only its tag. */
+      if (instruction.programId !== PHOENIX_PROGRAM) return "The delegate is not named by Phoenix's program.";
+      if (!Buffer.from(data).equals(Buffer.from(DISCRIMINANTS.DELEGATE_TRADER!))) return "The delegate's instruction carries more than Phoenix's own tag.";
+      const ok =
+        keys.length === 6 &&
+        keyIs(keys[0], PHOENIX_PROGRAM, false, false) &&
+        keyIs(keys[1], PHOENIX_LOG_AUTHORITY, false, false) &&
+        keyIs(keys[2], PHOENIX_GLOBAL_CONFIG, false, false) &&
+        /* The wallet signs; it is writable in the message whenever it also pays, which the flags carry for every place. */
+        keys[3]?.pubkey === owner &&
+        keys[3].isSigner &&
+        keyIs(keys[4], trader, false, true) &&
+        keys[5]?.pubkey === step.to &&
+        /* The new authority signs for nothing here — save «stop», where it is the wallet itself, a signer anyway. */
+        (!keys[5].isSigner || step.to === owner);
+      return ok ? null : "The delegate is not the wallet's own account naming the asked key.";
+    }
+    case "fund":
+      if (instruction.programId !== SYSTEM_PROGRAM || !transferMatches(keys, data, owner, key!, step.lamports)) return "The top-up is not the asked SOL from the wallet to its device key.";
+      return null;
+    case "sweep":
+      if (instruction.programId !== SYSTEM_PROGRAM || !transferMatches(keys, data, key!, owner, step.lamports)) return "The sweep is not the key's SOL back to the wallet.";
+      return null;
+    case "createConditional": {
+      /* [3] the wallet pays, [4] it owns, [5] its trader account, [6] that trader's TP/SL account, [7] the system program. */
+      if (instruction.programId !== PHOENIX_PROGRAM) return "The TP/SL account is not opened by Phoenix's program.";
+      if (!Buffer.from(data).equals(Buffer.from(getCreateConditionalOrdersAccountEncoder().encode(CONDITIONAL_CAPACITY)))) return "The TP/SL account is not the asked size.";
+      const ok =
+        keys.length === 8 &&
+        keyIs(keys[0], PHOENIX_PROGRAM, false, false) &&
+        keys[1]?.pubkey === PHOENIX_LOG_AUTHORITY &&
+        keys[2]?.pubkey === PHOENIX_GLOBAL_CONFIG &&
+        keys[3]?.pubkey === owner &&
+        keys[3].isSigner &&
+        keys[4]?.pubkey === owner &&
+        keys[5]?.pubkey === trader &&
+        keys[6]?.pubkey === conditionalOrdersOf(trader) &&
+        keys[7]?.pubkey === SYSTEM_PROGRAM;
+      return ok ? null : "The TP/SL account is not the wallet's own.";
+    }
+  }
+}
+
+/**
+ * A built transaction before it is shown: legacy, paid by the one the plan names, signed by no one else, and nothing in
+ * it but the plan's steps in the plan's order — each exactly — and a compute budget.
+ */
+export function delegateCallsOnly(built: Transaction | TxView, expected: DelegateExpectation): DelegateCheck {
+  const view = built instanceof Transaction ? legacyView(built) : built;
+  if (view.format !== "legacy") return no("A delegate's transaction is built as legacy bytes only.");
+  if (view.payer !== expected.payer) return no("The built transaction is paid by someone other than the plan names.");
+  let next = 0;
+  for (const instruction of view.instructions) {
+    if (instruction.keys.some((key) => key.isSigner && key.pubkey !== expected.payer)) return no(`An instruction of ${instruction.programId} names a signer the plan does not.`);
+    if (instruction.programId === COMPUTE_BUDGET) continue;
+    const step = expected.steps[next];
+    if (!step) return no(`The built transaction has an instruction of ${instruction.programId} beyond the plan.`);
+    const mismatch = stepMatches(instruction, step, expected);
+    if (mismatch) return no(mismatch);
+    next += 1;
+  }
+  if (next !== expected.steps.length) return no("The built transaction is missing a step of the plan.");
+  return { ok: true };
+}
+
+/* ---------------------------------------------------------------- ticket */
+
+/** The seal between a build and the relay, under its own purpose: the wallet, the key, the action and the bytes' digest. */
+export const DELEGATE_TICKET_KEY_ENV = "BETA_TOKEN_SECRET";
+const PURPOSE = "phoenix.delegate.v1";
+
+export type DelegateTicket = Readonly<{ v: 1; owner: string; key: string | null; action: "enable" | "stop" | "sweep"; payer: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
+
+function secretOf(env: Env): string | null {
+  const value = env[DELEGATE_TICKET_KEY_ENV];
+  return value && value.length >= 16 ? value : null;
+}
+
+const mac = (payload: string, secret: string) => createHmac("sha256", secret).update(`${PURPOSE}.${payload}`).digest("base64url");
+
+export const delegateTicketKeyConfigured = (env: Env): boolean => secretOf(env) !== null;
+
+export function issueDelegateTicket(input: Omit<DelegateTicket, "v" | "issuedAt" | "expiresAt">, env: Env, now: number, ttlMs: number): string | null {
+  const secret = secretOf(env);
+  if (!secret) return null;
+  const ticket: DelegateTicket = { v: 1, ...input, issuedAt: now, expiresAt: now + Math.max(0, ttlMs) };
+  const payload = Buffer.from(JSON.stringify(ticket)).toString("base64url");
+  return `${payload}.${mac(payload, secret)}`;
+}
+
+export type DelegateTicketRead = Readonly<{ ok: true; ticket: DelegateTicket }> | Readonly<{ ok: false; code: "TICKET_INVALID" | "TICKET_EXPIRED" }>;
+
+export function readDelegateTicket(value: unknown, env: Env, now = Date.now()): DelegateTicketRead {
+  const secret = secretOf(env);
+  if (!secret || typeof value !== "string" || value.length > 4096) return { ok: false, code: "TICKET_INVALID" };
+  const dot = value.lastIndexOf(".");
+  if (dot < 1) return { ok: false, code: "TICKET_INVALID" };
+  const payload = value.slice(0, dot);
+  const given = Buffer.from(value.slice(dot + 1), "base64url");
+  const expected = Buffer.from(mac(payload, secret), "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { ok: false, code: "TICKET_INVALID" };
+  let parsed: Partial<DelegateTicket>;
+  try {
+    parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Partial<DelegateTicket>;
+  } catch {
+    return { ok: false, code: "TICKET_INVALID" };
+  }
+  const action = parsed.action;
+  if (
+    parsed.v !== 1 ||
+    typeof parsed.owner !== "string" ||
+    !WALLET.test(parsed.owner) ||
+    (parsed.key !== null && (typeof parsed.key !== "string" || !WALLET.test(parsed.key))) ||
+    (action !== "enable" && action !== "stop" && action !== "sweep") ||
+    typeof parsed.payer !== "string" ||
+    parsed.payer !== (action === "sweep" ? parsed.key : parsed.owner) ||
+    !Array.isArray(parsed.messages) ||
+    parsed.messages.length !== 1 ||
+    !parsed.messages.every((digest) => typeof digest === "string" && /^[0-9a-f]{64}$/.test(digest)) ||
+    typeof parsed.issuedAt !== "number" ||
+    typeof parsed.expiresAt !== "number"
+  ) {
+    return { ok: false, code: "TICKET_INVALID" };
+  }
+  if (parsed.issuedAt > now + 60_000) return { ok: false, code: "TICKET_INVALID" };
+  if (now > parsed.expiresAt) return { ok: false, code: "TICKET_EXPIRED" };
+  return { ok: true, ticket: parsed as DelegateTicket };
+}

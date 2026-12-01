@@ -23,7 +23,7 @@ type State = 'hire' | 'working';
 /**
  * «Your agents» on top of «Bots → Start»: the workers a person hires — the Trader, the Autopilot, the pool
  * keeper, the Launcher — each one job, its state in one word, one tap to its own card. An agent shut on this deployment
- * has no tile: never a «soon» (decision 108, p. 5). What each may do (its skills),
+ * has no tile: never a «soon». What each may do (its skills),
  * how it is paid (a fee inside its trades, never credits) and that rules decide wait behind «How agents work». The
  * consultant is not here: it is Ryntra in the top bar.
  */

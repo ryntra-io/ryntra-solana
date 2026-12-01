@@ -21,6 +21,7 @@ import { stopAgent, useAgentsData, type StopResult } from '@/terminal/agents/use
 import { refusalLine } from '@/terminal/agents/refusal';
 import { AGENTS } from '@/terminal/agents/words';
 import { DriveWeek } from '@/terminal/agents/drive/DriveWeek';
+import { dayUsd } from '@/terminal/shell/ask-live';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { Figure, Info, Kick, Panel, usePrivateMode } from '@/terminal/ui';
@@ -127,10 +128,10 @@ export function BudgetMine({ rows, owner, views, solUsd, note, stopping, onStop,
   const mine = { rows, owner, views, solUsd, note, stopping, onStop, agent };
   return (
     <>
-      <div className={b.deskOnly}>
+      <div className={b.deskOnly} data-agent-mine="">
         <MineTable {...mine} />
       </div>
-      <div className={b.cards}>
+      <div className={b.cards} data-agent-mine="">
         <MineCards {...mine} />
       </div>
     </>
@@ -147,8 +148,7 @@ function solDecimal(lamports: bigint): string {
 const LISTED_STOCKS: ReadonlySet<string> = new Set(KNOWN_STOCKS.filter((one) => one.kind !== 'private').map((one) => one.mint));
 
 /**
- * «Recurring buys» (decision 109, p. 3: a rule, so a bot — the card that was the Agents screen's «Trader», its engine as
- * it is): the coin, the budget a day and what follows from it, one signature in the person's wallet; or practice on
+ * «Recurring buys»: the coin, the budget a day and what follows from it, one signature in the person's wallet; or practice on
  * paper first. Beside it, the coin and what the plan did on its history; under it, every recurring buy at work for the
  * wallet — as many as she started — each with its own «Stop». A sentence for this bot from the agent's line fills the
  * card; it never signs.
@@ -157,6 +157,10 @@ const LISTED_STOCKS: ReadonlySet<string> = new Set(KNOWN_STOCKS.filter((one) => 
  * the budget a day or a week, «only while the exchange is open» on for a stock (the plan's `hours`, a wait and never a
  * buy), the exchange's state over the chart and the issuer's rights before the signature. A coin that is no stock keeps
  * the card exactly as it was.
+ *
+ * A stock's budget is signed with the agent's own sale, as a coin's is: the stop alone, on the ticket in one
+ * line before her signature (`terminal/agents/Exit.tsx`), sold in the exchange's hours while «only while the exchange is
+ * open» is on. Her «Stop» takes everything home at any hour, as ever.
  *
  * `agent`: the same card as the AI trader's plan on the Agents shelf (`/agent?ai=trader`), where a sentence
  * such as «Trade JUP every day» opens: the agent's name and what it does over the coin, the budget a day, the trade, the
@@ -182,6 +186,10 @@ export function RecurringBot({ lay, agent = false }: { lay: (parts: BotParts) =>
   const stockMints = useMemo(() => new Set(stocks.map((one) => one.mint)), [stocks]);
   const isStock = BOTS_STOCKS_OPEN && !agent && coin !== null && (stockMints.has(coin.mint) || LISTED_STOCKS.has(coin.mint));
   const [hours, setHours] = useState(true);
+  // The agent's own stop on a stock — hers to turn on. Off (as it starts), the stock is only bought, into her
+  // wallet, exactly as before: a stock kept in her vault and sold by the agent has had no run on a chain yet (devnet has no
+  // stocks) — it starts on once that run on a fork of mainnet is done (the report's §3).
+  const [stockSell, setStockSell] = useState(false);
   const plan = useAutopilot((st) => st.plan);
   // The exchange's hours ride the plan the card signs: on for a stock while the switch is, never on any other coin.
   useEffect(() => {
@@ -205,6 +213,11 @@ export function RecurringBot({ lay, agent = false }: { lay: (parts: BotParts) =>
   // A budget a day said to the agent («trade JUP for me, 1 SOL a day»): the card fills with it, as said.
   useAskHere((ask) => {
     const command = ask.command;
+    // «stop my agent» — the agents at work and their «Stop», in sight; the person presses it there.
+    if (ask.intent?.kind === 'stop') {
+      requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>('[data-agent-mine]')].find((box) => box.offsetParent !== null)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      return;
+    }
     // A regular purchase: the coin, the rhythm
     // and the sum as said — a sum in dollars at SOL's price now, the dollars beside the field; nothing said, nothing put in.
     if (command.kind === 'instruct' && command.instruction.kind === 'recurring') {
@@ -230,7 +243,10 @@ export function RecurringBot({ lay, agent = false }: { lay: (parts: BotParts) =>
       return;
     }
     if (command.kind !== 'autopilot' || command.ask.kind !== 'trade') return;
-    useAutopilot.getState().show(command.ask);
+    // Dollars a day («trade JUP for $20 a day») are SOL at its price now, as a regular purchase's are.
+    const usd = command.ask.perDaySol === null ? dayUsd(ask.said) : null;
+    const day = usd === null ? null : lamportsOfUsd(usd, solUsd);
+    useAutopilot.getState().show(day === null ? command.ask : { ...command.ask, perDaySol: solDecimal(day) });
     // On mainnet the bot buys a named coin: a sentence that named none keeps an example's coin, at once.
     if (MANDATE_NET === 'mainnet' && !useMandate.getState().coin) {
       const first = sayCoin(bookOf(towers));
@@ -251,11 +267,14 @@ export function RecurringBot({ lay, agent = false }: { lay: (parts: BotParts) =>
     : {
     coins: <StockPicks stocks={stocks} />,
     budget: <RecurringBudget solUsd={solUsd} />,
-    terms: isStock && coin ? <StockTerms mint={coin.mint} hours={hours} onHours={setHours} /> : null,
+    terms: isStock && coin ? <StockTerms mint={coin.mint} hours={hours} onHours={setHours} {...(MANDATE_EXIT ? { sell: stockSell, onSell: setStockSell } : {})} /> : null,
+    // The shelf also tells the card which coin is a stock — its ticket carries the stock's own exit (the stop
+    // alone, in the exchange's hours while that switch is on), so the agent sells the stock on her stop and no longer
+    // only buys it.
     apart: stockMints,
+    // A stock's stop is hers to turn on (`StockTerms`) — off, its budget is signed without the sale, as before.
+    exit: !isStock || stockSell,
     closed: isStock && !ENGINE_BUYS_STOCKS ? s.coming : null,
-    // A stock's regular buys hold — the agent's own stop never sells it without her choosing so.
-    exit: !isStock,
   };
   const form = <Trader note={mandateNote} onAct={() => undefined} parts={agent ? parts : stockPartsOn(BOTS_STOCKS_OPEN, parts)} />;
   // What the plan did on the coin's history, once it was tried on paper; nothing before — the chart says the coin.
@@ -286,7 +305,7 @@ export function RecurringBot({ lay, agent = false }: { lay: (parts: BotParts) =>
 }
 
 /**
- * The money autopilot (decision 109: one plan a person sets for her whole budget — a bot), where its engine is open: the plan's shares and what they hold, on paper first, then one signature. Beside it,
+ * The money autopilot, where its engine is open: the plan's shares and what they hold, on paper first, then one signature. Beside it,
  * the plan at work; under it, its row with «Stop». A sentence for one plan fills the card; it never signs.
  */
 export function AutopilotBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {

@@ -11,8 +11,7 @@ import s from './shell.module.css';
 
 /**
  * The phone's tab bar: Market · Swap · Agent · Earn · Portfolio, the agent in the middle on its amber diamond. A tab
- * stands once its shelf is on (on the kit page, all five); with none on, there is no bar. A bot is not the agent
- * (decision 109): the bots' pages stand on the Agents shelf, but light no tab here (QA 19.11 ніч, m14).
+ * stands once its shelf is on (on the kit page, all five); with none on, there is no bar. A bot is not the agent: the bots' pages stand on the Agents shelf, but light no tab here (QA 19.11 ніч, m14).
  */
 export function PhoneBar() {
   const { view, shelf, pathname } = useWhere();

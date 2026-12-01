@@ -11,7 +11,7 @@
  * - Ryntra's fee (`./fee.ts`) lands only in Ryntra's fee account, at most the table's highest rate: in Jupiter's
  *   fee slot, or — on devnet — a transfer from the budget to that account and nowhere else.
  *
- * A regular buy of a fixed size (decision 95 (b)) pins more: the input is exactly the size, the output mint is pinned,
+ * A regular buy of a fixed size pins more: the input is exactly the size, the output mint is pinned,
  * and the quote may not fall under the person's floor — the highest price she pays, held on chain.
  *
  * Coins of Token-2022 (every coin of Ryntra's launchpad): the person's and the vault's accounts are token
@@ -35,7 +35,8 @@
  * program refuses to lower any vault account of a coin its policy names no limit for (`account_tracking.rs` of the smart
  * account program): the sale's policy names the coin with a day's limit — what her day's cap buys at the price she signs
  * at, twice (`heldDailyMax`), so a stolen key sells no more of it in a day than her own day's cap brought in, and only into
- * her wallet — and names no limit of the budget's token, so no sale spends the budget; the buy's policy names no limit of
+ * her wallet — from now on with no day's ceiling (`HELD_SALE_WHOLE`), so her stop sells the whole position at
+ * once — and names no limit of the budget's token, so no sale spends the budget; the buy's policy names no limit of
  * the coin, so no buy takes the coin. Jupiter's quote and its share of positive slippage are the route's own: a sale pins
  * the share at zero, so no quote the key writes sends what the route makes over it anywhere but to her. Her withdraw takes
  * the coin back like the budget (`./human.ts`).
@@ -72,7 +73,7 @@ export const DLMM_SWAP2 = Uint8Array.of(65, 75, 63, 76, 235, 91, 91, 136);
 
 /**
  * Where each instruction keeps what the policy pins (read off Jupiter's IDL and live `/swap/v2/build` routes;
- * DLMM — its IDL, EXE-0 §3.1). `receiver` is the account the output finally lands on; `inputMint` and `outputMint` —
+ * DLMM — its IDL). `receiver` is the account the output finally lands on; `inputMint` and `outputMint` —
  * the route's two mints (the recorded routes of `./fixtures`). `platformFee` and
  * `positiveSlippage` are the route's u16 rates; `feeAccount` — where the platform fee goes, the first account after the
  * instruction's own (Jupiter's on-chain IDL and live `/build` routes with `platformFeeBps`).
@@ -159,16 +160,35 @@ export function copyChunkOf(coins: readonly CopyCoin[], mint: PublicKey): number
 }
 
 /**
- * How many days' buys the sale's daily limit holds: two. The rules' deepest stop is −50 % (`./exit.ts` `EXIT_BOUNDS`), and
- * at half the price she signed at her day's cap buys twice the coins — the stop still sells a whole day's buying in a day.
+ * Still the copy's rule
+ * (`copyDailyMax`: its buys keep what the vault holds of a coin within one day's sale of it, so every exit of a copy fits).
  */
 export const HELD_DAY_ROOM = 2n;
 
 /**
- * The promise for the agent's own sales: in a day the sale's policy lets out of the vault no
- * more of the coin than her day's cap buys at the price she signs at, `HELD_DAY_ROOM` times — `dayCoins`, the venue's own
- * quote of her day's cap in the coin, read before her signature. What the agent bought over several days is sold over
- * several: the rest of a stop goes the next day.
+ * The coin's limit of every agent's sale signed from now on: the whole of a u64, so the limit the program needs for
+ * the coin never binds, and her stop sells the whole position in one sale (`./exit.ts` `SALE_WHOLE_RAW`).
+ *
+ * The worst day with a stolen agent key, in the open: the buy's policy still holds the budget to her day's cap, and the
+ * sale's policy now lets the whole position leave the vault in one day — but only through Jupiter's two routes, from the
+ * vault's own account of the coin, into her own account of the budget's token pinned by address, slippage at most 1 %
+ * of the quote the key writes, no share of positive slippage, Ryntra's fee at most the table's highest (it goes to
+ * Ryntra's fee account). Nothing else can be sent anywhere but to her; what such a key can do is sell what the vault
+ * holds of the coin at a bad price (a route through a thin pool it trades against) and buy a day's cap at a bad price.
+ * Three things the reader must not miss:
+ * - the key is one for every mandate (KMS), so a stolen key reaches every person's position at once;
+ * - the limit is the vault account's, not the budget's: every budget of her smart account keeps its coin in the same
+ *   account of vault 0, so this sale's policy can sell that coin bought by another of her budgets, or put
+ *   there by her;
+ * - the program holds the limit (`account_tracking.rs`); a u64 that never binds is accepted (devnet, 30.11), and how it
+ *   counts a period's use with it is checked on devnet with a real sale before the release.
+ */
+export const HELD_SALE_WHOLE = U64_MAX;
+
+/**
+ * What
+ * the agent bought over several days is sold over several: the rest of a stop goes the next day. The copy's day keeps it
+ * (`copyDailyMax`).
  */
 export function heldDailyMax(dayCoins: bigint): bigint {
   if (dayCoins <= 0n) throw new Error("The day's cap buys none of the coin.");

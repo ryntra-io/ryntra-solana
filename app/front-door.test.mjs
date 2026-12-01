@@ -136,7 +136,7 @@ test("Home has words of its own as the app's page, at both of its addresses, wit
     assert.equal(metadata.openGraph?.url, pair[locale]);
     assert.equal(metadata.openGraph?.locale, locale === "uk" ? "uk_UA" : "en_US");
     assert.equal(metadata.openGraph?.images?.[0]?.url, landingOgImage(locale), "the landing's card in the page's language (plan §6)");
-    assert.equal(metadata.openGraph?.images?.[0]?.alt, SHARE_WORDS.home[locale].alt, "the alt is home's card's own words (decision 105)");
+    assert.equal(metadata.openGraph?.images?.[0]?.alt, SHARE_WORDS.home[locale].alt, "the alt is home's card's own words");
     assert.equal(metadata.twitter?.card, "summary_large_image");
     assert.equal(metadata.twitter?.title, HOME_WORDS[locale].title);
     assert.equal(metadata.twitter?.description, description);

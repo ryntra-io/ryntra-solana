@@ -1,5 +1,5 @@
 /**
- * The spending limits' calls from the page (SOL-7) and what a send's answer means: the routes' answers read as one
+ * The spending limits' calls from the page and what a send's answer means: the routes' answers read as one
  * shape; the submit's failures that are final told from those that leave it not known whether the bytes reached the
  * chain; and the read of a sent build until the chain's word is final. No React here: the tests read the same rules.
  */

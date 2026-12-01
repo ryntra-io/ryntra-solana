@@ -1,4 +1,4 @@
-// SOL-R1 «Market Radar — мем-режим»: «Ринки» → «Меми» is the Radar — six feeds with live data and the time of the
+// «Market Radar — мем-режим»: «Ринки» → «Меми» is the Radar — six feeds with live data and the time of the
 // read; from a row's card — the chart, the risks and the total fees before buying. Read-only: nothing here signs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -38,7 +38,7 @@ const raw = (overrides = {}) => ({
 test("«Ринки» → «Меми» is Market Radar: its own feeds in place of the table, no order select of the table above it", () => {
   assert.match(SCREENER, /const radar = tab === "memes";/);
   assert.match(SCREENER, /\{radar \? \(\s*<MemeRadar locale=\{locale\} query=\{query\} watched=\{watchlist\.mints\} onToggleWatch=\{watchlist\.toggle\} \/>/);
-  /* SOL-R4: «Гаманці» hides the order select too; DSC-1: so does «Події». */
+  /* «Гаманці» hides the order select too; so does «Події». */
   assert.match(SCREENER, /\{radar \|\| wallets \|\| events \? null : \(\s*<label className=\{styles\.sort\}>/);
 });
 
@@ -94,12 +94,12 @@ test("read-only: the card's one action opens the token's Review; no signature, n
   assert.match(COST_ROUTE, /lane: choice\.lane/, "the lane decides what the quote has sized");
 });
 
-test("no geoblock (decision 38), and the words carry none of the engine's jargon", () => {
+test("no geoblock, and the words carry none of the engine's jargon", () => {
   for (const source of [RADAR, CARD, COST_ROUTE]) assert.doesNotMatch(source, /x-vercel-ip-country|geoip|request\.geo|blockedCountr/i);
   for (const [key, pair] of Object.entries(RADAR_WORDS)) {
     for (const text of [pair.en, pair.uk]) {
       assert.doesNotMatch(text, /драбин|ladder|DAMM|DLMM|bin step|Шлях до DEX|Крива повна|Curve full/i, key);
-      assert.doesNotMatch(text, /біржа|біржі|біржу/u, `${key}: «DEX», one word for one thing (B17)`);
+      assert.doesNotMatch(text, /біржа|біржі|біржу/u, `${key}: «DEX», one word for one thing`);
       assert.doesNotMatch(text, /\bRyn\b/, `${key}: the assistant is «Ryntra»`);
     }
     assert.ok(pair.en.trim() && pair.uk.trim(), `${key}: both languages`);
@@ -123,12 +123,12 @@ test("the card's risks: the rights and Jupiter's flag as the token page says the
   assert.deepEqual(curve.at(-1), { code: "CURVE", tone: "plain", value: 61.5 });
 });
 
-test("the card's risks agree with its row (SOL-C5): a borrowed name first among them, the creator's tokens, a thin pool, few holders and minutes on the market in the caution colour", () => {
+test("the card's risks agree with its row: a borrowed name first among them, the creator's tokens, a thin pool, few holders and minutes on the market in the caution colour", () => {
   const copy = pulseRowOf(raw({ name: "OFFICIAL TRUMP", symbol: "TRUMP", liquidity: undefined, holderCount: 3, firstPool: { id: MINT, createdAt: new Date(NOW - 60_000).toISOString() }, audit: { mintAuthorityDisabled: true, freezeAuthorityDisabled: true, devMints: 446, devMigrations: 0 } }), NOW);
   const facts = cardFactsOf(copy, NOW);
   assert.deepEqual(facts.find((fact) => fact.code === "BORROWED"), { code: "BORROWED", tone: "notice", value: null, label: "Donald Trump" });
   assert.deepEqual(facts.filter((fact) => fact.tone === "notice").map((fact) => fact.code), ["BORROWED", "CREATOR_HISTORY", "LIQUIDITY", "HOLDERS", "AGE"]);
-  assert.match(CARD, /<MintCopy mint=\{row\.mint\} locale=\{locale\} \/>/, "the card shows the token's own address, one press to copy (UX-154)");
+  assert.match(CARD, /<MintCopy mint=\{row\.mint\} locale=\{locale\} \/>/, "the card shows the token's own address, one press to copy");
   assert.match(RADAR, /twins=\{twins\.get\(row\.mint\) \?\? 0\}/, "a feed's copies of one name show their address in the Radar as on Home");
 });
 

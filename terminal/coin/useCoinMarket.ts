@@ -28,10 +28,19 @@ const TRADERS_MS = 30_000;
 
 type Status = 'reading' | 'ready' | 'failed' | 'none';
 
+const POLL_TIMEOUT_MS = 10_000;
+
+function withTimeout(parent: AbortSignal, ms: number): AbortSignal {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.any([parent, AbortSignal.timeout(ms)]);
+  }
+  return parent;
+}
+
 /** The engine's answer, or its refusal with its status and body (a refusal names the pools it would read). */
 async function readJson<T>(url: string, signal: AbortSignal): Promise<Readonly<{ ok: true; body: T } | { ok: false; status: number; body: unknown }>> {
   try {
-    const response = await fetch(url, { headers: { accept: 'application/json' }, signal });
+    const response = await fetch(url, { headers: { accept: 'application/json' }, signal: withTimeout(signal, POLL_TIMEOUT_MS) });
     const body = (await response.json().catch(() => null)) as unknown;
     return response.ok ? { ok: true, body: body as T } : { ok: false, status: response.status, body };
   } catch {
@@ -58,24 +67,32 @@ function usePolled<T, A>(
   useEffect(() => {
     if (!url) return;
     const stop = new AbortController();
+    let inFlight = false;
+    let seq = 0;
     setState((was) => (was.url === url ? was : { url, status: 'reading', value: null, stale: false }));
     const read = async () => {
-      if (document.visibilityState !== 'visible') return;
-      const answer = await readJson<A>(url, stop.signal);
-      if (stop.signal.aborted) return;
-      // An answer that was no JSON is a failed read, as before.
-      let value = answer.ok && answer.body !== null && typeof answer.body === 'object' ? takeRef.current(answer.body) : null;
-      if (!answer.ok && (answer.status === 429 || answer.status === 503) && rescueRef.current) {
-        value = await rescueRef.current(answer.body, stop.signal);
-        if (stop.signal.aborted) return;
+      if (document.visibilityState !== 'visible' || inFlight) return;
+      inFlight = true;
+      const my = ++seq;
+      try {
+        const answer = await readJson<A>(url, stop.signal);
+        if (stop.signal.aborted || my !== seq) return;
+        // An answer that was no JSON is a failed read, as before.
+        let value = answer.ok && answer.body !== null && typeof answer.body === 'object' ? takeRef.current(answer.body) : null;
+        if (!answer.ok && (answer.status === 429 || answer.status === 503) && rescueRef.current) {
+          value = await rescueRef.current(answer.body, stop.signal);
+          if (stop.signal.aborted || my !== seq) return;
+        }
+        setState((was) => {
+          const same = was.url === url ? was : { url, status: 'reading' as Status, value: null, stale: false };
+          if (value === 'none') return { url, status: 'none', value: null, stale: false };
+          // A read that failed keeps what is on screen, said as stale until the next good one.
+          if (value === null) return same.value !== null ? { ...same, stale: true } : { url, status: 'failed', value: null, stale: false };
+          return { url, status: 'ready', value, stale: false };
+        });
+      } finally {
+        inFlight = false;
       }
-      setState((was) => {
-        const same = was.url === url ? was : { url, status: 'reading' as Status, value: null, stale: false };
-        if (value === 'none') return { url, status: 'none', value: null, stale: false };
-        // A read that failed keeps what is on screen, said as stale until the next good one.
-        if (value === null) return same.value !== null ? { ...same, stale: true } : { url, status: 'failed', value: null, stale: false };
-        return { url, status: 'ready', value, stale: false };
-      });
     };
     void read();
     const timer = setInterval(() => void read(), every);
@@ -94,8 +111,16 @@ type NoneAnswer = Readonly<{ none?: Readonly<{ code: string }> }>;
 
 /** The coin's market as the engine reads it from Jupiter: the head's figures, the facts under the ticket, its links. */
 export function useSpotMarket(mint: string): SpotMarket | null {
+  return useSpotMarketRead(mint).value;
+}
+
+/**
+ * The same read with its state: «reading» until its first answer, so a screen that names a coin some other
+ * way waits for it instead of asking the same market at the same moment.
+ */
+export function useSpotMarketRead(mint: string): Readonly<{ status: Status; value: SpotMarket | null }> {
   const read = usePolled<SpotMarket, Readonly<{ market?: SpotMarket }>>(`/api/spot/market?mint=${encodeURIComponent(mint)}`, MARKET_MS, (body) => (body.market && body.market.mint === mint ? body.market : null));
-  return read.value;
+  return { status: read.status, value: read.value };
 }
 
 /**
@@ -160,10 +185,11 @@ export function usePools(mint: string, on: boolean): Readonly<{ status: Status; 
   return usePolled<readonly TokenPool[], Readonly<{ pools?: readonly TokenPool[] }> & NoneAnswer>(on ? `/api/spot/token?mint=${encodeURIComponent(mint)}&part=pools` : null, POOLS_MS, (body) => (body.none ? 'none' : Array.isArray(body.pools) ? body.pools : null));
 }
 
-/** A clock for «12s ago»: it ticks every few seconds while something on screen counts from it. */
+/** A clock for «12s ago»: it ticks every few seconds while something on screen counts from it. Starts at 0 for clean SSR hydration. */
 export function useNow(every = 5_000): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), every);
     return () => clearInterval(timer);
   }, [every]);

@@ -504,7 +504,7 @@ function WatchCard({
 
 /* ------------------------------------------------------------ the tab */
 
-/** «Стежу» — the wallet's token watches, and «Доручення» under them (AI-05, AI-19). */
+/** «Стежу» — the wallet's token watches, and «Доручення» under them. */
 export function WatchPanel({ session, focusId, token, onAsk, taskId, onOpenConversation }: WatchPanelProps) {
   const copy = useCopy(WATCH_COPY)
   const shared = useSharedCopy()

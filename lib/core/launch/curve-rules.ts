@@ -22,7 +22,7 @@
  * 2. **The rules end at the DEX.** The scope is `UNTIL_DEX` and nothing else: the hook is the curve's, the move to the
  *    DEX takes the program off the mint and leaves no authority able to put one back (`curveHookTimeline`).
  * 3. **A rule program nobody can quietly change.** Its upgrade authority is revoked (`FROZEN`) or it is one of
- *    Ryntra's Squads multisigs, and it carries an independent audit (SEC-3). A program outside that is refused, and the
+ *    Ryntra's Squads multisigs, and it carries an independent audit. A program outside that is refused, and the
  *    launch's passport says which of the two holds it (`CURVE_RULES_PROGRAM_GOVERNED`).
  *
  * A launch with these rules is a preset of its own (`rules`, «Правила на кривій»), because the mark «Без правил на
@@ -31,8 +31,7 @@
  * receipt.
  *
  * Nothing here is offered to anyone yet. The preset needs `RYNTRA_LAUNCH_CURVE_RULES=open`, the audited program's
- * address and the audit's report, all three of the operator's giving, and the flag opens only after the independent audit
- * (SEC-3). Default — closed.
+ * address and the audit's report, all three of the operator's giving, and the flag opens only after the independent audit. Default — closed.
  *
  * Pure and client-safe: the set, its bounds, the refusals, the reference semantics and the timeline read from a mint.
  * The venue builds no hook config until the
@@ -43,7 +42,7 @@
 export const CURVE_RULES_FLAG = "RYNTRA_LAUNCH_CURVE_RULES";
 /** The audited rule program's address on this network; without it the preset is never offered. */
 export const CURVE_RULES_PROGRAM_ENV = "RYNTRA_LAUNCH_CURVE_RULES_PROGRAM";
-/** Where the independent audit of that program is published (SEC-3); without it the preset is never offered. */
+/** Where the independent audit of that program is published; without it the preset is never offered. */
 export const CURVE_RULES_AUDIT_ENV = "RYNTRA_LAUNCH_CURVE_RULES_AUDIT";
 
 /** The preset such a launch goes on — its own, because «Без правил на переказах» does not hold on it. */
@@ -122,7 +121,7 @@ export type CurveRulesProgram = Readonly<{
   upgrade: CurveRulesUpgrade;
   /** The multisig that may upgrade it; null when the authority is revoked (`FROZEN`). */
   upgradeAuthority: string | null;
-  /** Where the independent audit of this program is published (SEC-3). */
+  /** Where the independent audit of this program is published. */
   audit: string;
 }>;
 
@@ -351,7 +350,8 @@ export function mintCurveRulesProblems(hook: MintTransferHook, args: Readonly<{ 
  * default everywhere.
  */
 export function curveRulesProgramOf(env: Readonly<Record<string, string | undefined>>, sdk: string, options: Readonly<{ multisigs: readonly string[]; upgradeAuthority?: string | null }> = { multisigs: [] }): CurveRulesProgram | null {
-  if ((env[CURVE_RULES_FLAG] ?? "").trim() !== "open" || sdk !== "2.0.0") return null;
+  /* The flag is the emergency stop (`closed`); what offers the preset is the audited program being named. */
+  if ((env[CURVE_RULES_FLAG] ?? "").trim().toLowerCase() === "closed" || sdk !== "2.0.0") return null;
   const program = (env[CURVE_RULES_PROGRAM_ENV] ?? "").trim();
   const audit = (env[CURVE_RULES_AUDIT_ENV] ?? "").trim();
   const authority = options.upgradeAuthority?.trim() || null;

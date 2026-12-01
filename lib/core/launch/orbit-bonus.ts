@@ -1,11 +1,11 @@
 /**
- * Orbit Bonus (MC-3, decision 68): a mission's crew is paid a part of what Ryntra has already received from that very
+ * Orbit Bonus: a mission's crew is paid a part of what Ryntra has already received from that very
  * mission, for keeping its market alive through the checks of days 7, 30 and 90. It adds nothing to what a trade pays:
  * it is Ryntra's own share, given back, inside one ceiling of every payout of a launch — at most 70 % of what Ryntra
  * received. The crew's bonus 20 %,
  * the trader's cashback 30 %, the friend 15 %, the creator's partner 5 % — together 70 %.
  *
- * SOL-L3's check (`survival-stats.ts`) with the crew's own wallets also
+ * The check (`survival-stats.ts`) with the crew's own wallets also
  * excluded — a trade by the crew proves nothing; the market in orbit by the check; checks settled in order, a lost one
  * ends the course. Received is only what is on Ryntra's own account by the check — a partner's share still in the pool
  * counts once claimed. The amounts are cumulative, so a check settled twice pays nothing twice.
@@ -31,7 +31,7 @@ export const ORBIT_BONUS_LIVE = false;
 
 const BPS = 10_000n;
 const DAY = 86_400;
-/** A crew is its creator and up to four people (MC-2): the vault's rows. */
+/** A crew is its creator and up to four people: the vault's rows. */
 const CREW_ROWS_MAX = 5;
 
 if (Object.values(LAUNCH_PAYOUT_RATES_BPS).reduce((sum, bps) => sum + bps, 0) > LAUNCH_PAYOUT_CEILING_BPS) {
@@ -55,7 +55,7 @@ export function bonusExcluded(creator: string, crew: readonly Readonly<{ wallet:
 }
 
 /**
- * One check for the bonus from a read of its own week (`windowTrades`, as SOL-L3 reads it) — SOL-L3's definition with
+ * One check for the bonus from a read of its own week — the definition with
  * `excluded` from `bonusExcluded`. `orbitAt`: when the curve migrated to its DAMM v2 pool, unix seconds; null while not.
  */
 export function bonusCheck(
@@ -157,7 +157,7 @@ export type BonusCourse = Readonly<{
   ended: boolean;
   /**
    * What the crew would have had and will not: on a lost signal, or a Day 90 lived off orbit, the bonus so far less what
-   * was paid — for the season's prize fund (`SPEC.md`), which is MC-4's and the Growth line's; until it exists, unpaid.
+   * was paid; until it exists, unpaid.
    */
   forfeitRaw: bigint;
 }>;

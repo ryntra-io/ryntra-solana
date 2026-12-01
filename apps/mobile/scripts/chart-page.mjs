@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the professional chart's page (CH-21) — `chart-page/main.tsx`, the core's `RyntraChart` on the app's reads —
+ * Builds the professional chart's page — `chart-page/main.tsx`, the core's `RyntraChart` on the app's reads —
  * into one HTML file the app's WebView opens: `chart-page/page.generated.ts`.
  *
  * The core comes from the newest archive on `origin/master` (`scripts/core-archive.mjs`, the same one

@@ -66,8 +66,7 @@ export const SOL_MINT = "So11111111111111111111111111111111111111112";
 export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 /**
- * Names people use for a coin besides its ticker, lower case — only the coins the data and routes come from (decision
- * 108: no coin is advertised), so that «солана» is the person's word for SOL. A tower's own name from the market is
+ * Names people use for a coin besides its ticker, lower case — only the coins the data and routes come from, so that «солана» is the person's word for SOL. A tower's own name from the market is
  * never one of them: a coin's name is someone else's text.
  */
 export const COIN_NAMES: Readonly<Record<string, readonly string[]>> = {

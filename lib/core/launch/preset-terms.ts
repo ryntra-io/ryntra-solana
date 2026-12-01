@@ -93,7 +93,7 @@ export type PresetTerms = Readonly<{
    * Ryntra's executor's share of the market's budget from Ryntra's part of the curve's fees and of its locked position;
    * the executor presets only. `waitsInPool` — on a market launched by people the executor claims nothing while Ryntra's
    * operator keeps people's markets closed, so the budget
-   * waits in Meteora's pool; while they are open (SOL-L6, `peopleServed`) — and always on Ryntra's own demo market — it
+   * waits in Meteora's pool; while they are open (`peopleServed`) — and always on Ryntra's own demo market — it
    * claims the budget for the ladder.
    */
   budget: Readonly<{ feeShareBps: number; waitsInPool: boolean }> | null;
@@ -109,7 +109,7 @@ export type PresetTerms = Readonly<{
   /** What creating the launch costs beyond the network's rent: nothing. */
   creationFeeLamports: number;
   /**
-   * «Правила на кривій» (SOL-L8): whether this preset's token carries Ryntra's verified transfer-hook rules until the
+   * «Правила на кривій»: whether this preset's token carries Ryntra's verified transfer-hook rules until the
    * DEX — and so whether the mark «Без правил на переказах» holds on it. False on every other preset.
    */
   curveRules: boolean;
@@ -170,7 +170,7 @@ export function termsOf(preset: LaunchPreset, options: Readonly<{ peopleServed?:
 
 /**
  * The terms of a preset by its id; null for an id that is no preset. `peopleServed` — Ryntra's executor claims the budget
- * on people's Micro markets on this network now (the operator's switch, SOL-L6).
+ * on people's Micro markets on this network now (the operator's switch).
  */
 export function presetTerms(id: string, options: Readonly<{ peopleServed?: boolean }> = {}): PresetTerms | null {
   const preset = (Object.keys(LAUNCH_PRESETS) as LaunchPresetId[]).includes(id as LaunchPresetId) ? LAUNCH_PRESETS[id as LaunchPresetId] : null;

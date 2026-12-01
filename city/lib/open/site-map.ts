@@ -3,7 +3,7 @@
  *
  * Until 31.10 the sitemap named 103 addresses and 102 of them were the old site's pages — the documentation in two
  * languages, About, Contact, Security, Stats, the legal texts — each still drawn in the old interface, which nobody is to
- * see (decision 75). The city's own pages are listed here as they come: a document the city's windows take over at its
+ * see. The city's own pages are listed here as they come: a document the city's windows take over at its
  * own address moves from `AWAITING_CITY` to `CITY_PAGES` in the same change.
  *
  * `/c/<mint>` (a coin's tower) is not listed: one page per mint, scams' among them — shared, never offered to the index
@@ -35,7 +35,7 @@ export const CITY_PAGES: readonly CityPage[] = [
   { path: '/docs', updated: '2026-11-18', priority: 0.7, changeFrequency: 'weekly' },
   /* The documentation's sections, each at its own address — the terminal's (`app/docs/_book/book.ts`
      SECTION_IDS, in its order); the city's old ones that lead there are not listed. «Say it» and «Stocks» came on 20.11. */
-  ...['start', 'say', 'market', 'trade', 'spot', 'stocks', 'launch', 'bots', 'agent', 'earn', 'portfolio', 'money', 'rewards', 'meteora', 'keys', 'help'].map((id): CityPage => ({ path: `/docs/${id}`, updated: id === 'say' || id === 'stocks' ? '2026-11-20' : '2026-11-18', priority: 0.6, changeFrequency: 'weekly' })),
+  ...['start', 'say', 'market', 'trade', 'spot', 'futures', 'predictions', 'stocks', 'launch', 'bots', 'agent', 'earn', 'portfolio', 'money', 'private', 'rewards', 'meteora', 'keys', 'help'].map((id): CityPage => ({ path: `/docs/${id}`, updated: id === 'futures' || id === 'predictions' || id === 'private' ? '2026-11-30' : id === 'say' || id === 'stocks' ? '2026-11-20' : '2026-11-18', priority: 0.6, changeFrequency: 'weekly' })),
   { path: '/developers', updated: '2026-10-31', priority: 0.6, changeFrequency: 'monthly' },
   /* Ryntra in AI chats: the connector's documentation. */
   { path: '/connector', updated: '2026-10-31', priority: 0.6, changeFrequency: 'monthly' },

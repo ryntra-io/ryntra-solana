@@ -1,14 +1,15 @@
 import type { ProBoat } from '../../city/lib/earn/pro.ts';
+import type { EntryStatus } from '../../lib/earn/entries.ts';
 import type { PositionView } from '../../lib/liquidity/catalog/positions.ts';
-import type { PoolResult, ProLedger } from '../../lib/portfolio/pool-result.ts';
+import { entryMatches, positionResult, type PositionEntry, type PositionResult } from '../../lib/liquidity/catalog/track.ts';
+import type { PoolResult, ProLedger, ResultUnknown } from '../../lib/portfolio/pool-result.ts';
 import type { PositionRow } from '../earn/rows.ts';
 import type { MineRange } from './pool-view.ts';
 
 /**
  * One of the person's own positions in the pool on the pool's page: its range over «Liquidity by price», in
- * range or not, what it is worth now, the fees it holds to collect, and — for a DLMM Pro position this device saw open —
- * its result against holding and its history. Every figure is the engine's read or this device's entry; nothing is
- * worked out that the venue did not state. Pure: the screen and the tests read it alike.
+ * range or not, what it is worth now, the fees it holds to collect, and its honest result against holding (when entry
+ * data was read — never inventing zeros when unread). Pure: the screen and the tests read it alike.
  */
 export type MineEntry = Readonly<{
   key: string;
@@ -23,6 +24,14 @@ export type MineEntry = Readonly<{
   unclaimedUsd: number | null;
   /** A DLMM Pro position's whole result, in SOL; null where not known. */
   result: PoolResult | null;
+  /** A classic DLMM or DAMM v2 position's result against holding, in USD; null when unread or changed. */
+  poolResult?: PositionResult | null;
+  /** What went in, USD, when tracked and priced; null otherwise. */
+  investedUsd?: number | null;
+  /** Entry timestamp, ms; null when unread. */
+  sinceMs?: number | null;
+  /** Why a classic DLMM / DAMM v2 result is unread; null when counted. */
+  unknown?: ResultUnknown | null;
   /** What this device saw of it: when it opened, what went in, the fees taken and put back; null where it saw nothing. */
   history: Readonly<{ openedAt: number; inUsd: number | null; collectedUsd: number | null; addedUsd: number | null }> | null;
 }>;
@@ -55,9 +64,11 @@ export function mineEntryOfPro(boat: ProBoat, row: PositionRow, ledger: ProLedge
   };
 }
 
-/** A DLMM or DAMM v2 position from the wallet's positions: the venue's dollars, its range and its state. */
-export function mineEntryOfView(view: PositionView, mark: Mark): MineEntry {
+/** A DLMM or DAMM v2 position from the wallet's positions: the venue's dollars, its range, and honest result when entry is read. */
+export function mineEntryOfView(view: PositionView, mark: Mark, entry: PositionEntry | null = null, status: EntryStatus | null = null): MineEntry {
   const range = rangeOf(view.lower, view.upper);
+  const poolResult = status === 'changed' ? null : positionResult(view, entry);
+  const unknown: ResultUnknown | null = poolResult ? null : !entry ? 'entry' : status === 'changed' || !entryMatches(view, entry) ? 'changed' : 'price';
   return {
     key: `pool:${view.address}`,
     mark: mark(view.lower, view.upper),
@@ -66,6 +77,10 @@ export function mineEntryOfView(view: PositionView, mark: Mark): MineEntry {
     nowUsd: view.valueUsd,
     unclaimedUsd: view.unclaimedUsd,
     result: null,
+    poolResult,
+    investedUsd: poolResult && entry && entry.usd !== null ? entry.usd : null,
+    sinceMs: entry?.at ?? null,
+    unknown,
     history: null,
   };
 }

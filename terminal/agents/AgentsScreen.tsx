@@ -54,7 +54,7 @@ function askAnalyst(question: string): void {
  * sets is a bot's, on «Bots». Open now: the Analyst — a question about any coin or the market, and Ryntra's
  * answer from the market's own read; advice only, it never signs or trades. Its field, the questions ready in one tap,
  * the answer under them; under the analyst, the coin it is about — its figures as the market reads them; beside them the coins an example
- * may name (decision 108) — a tap asks about one. An agent of its own stands here, and in the menu, once its screen is
+ * may name — a tap asks about one. An agent of its own stands here, and in the menu, once its screen is
  * ready (the AI trader, the Scout, your own AI): never a «soon». A sentence that is a bot's job or a trade goes to its
  * own screen; it never signs here.
  */
@@ -74,7 +74,7 @@ export function AgentsScreen() {
   // The coin under the analyst: the one tapped beside it, then the first the answer is about; SOL until either.
   const [picked, setPicked] = useState<string | null>(null);
 
-  // The coins an example may name: SOL, JUP and MET (decision 108), as the market reads them.
+  // The coins an example may name: SOL, JUP and MET, as the market reads them.
   const coins = useMemo(() => {
     const sol = towers.find((tower) => tower.id === SOL.mint);
     const named = sayCoins(book).flatMap((coin) => towers.filter((tower) => tower.id === coin.mint));
@@ -95,7 +95,8 @@ export function AgentsScreen() {
 
   // A question from the header's line, left for this screen: asked here.
   useAskHere((ask) => {
-    if (ask.command.kind === 'ask') askAnalyst(ask.command.question);
+    // A live sentence left for another screen of the shelf — the Scout's, the AI trader's — is never a question.
+    if (ask.command.kind === 'ask' && !ask.intent) askAnalyst(ask.command.question);
   });
 
   /**
@@ -106,7 +107,8 @@ export function AgentsScreen() {
     const said = sentence.trim();
     if (!said) return;
     const row = askRows(said, book, { subject }, onShelf, engineGates())[0];
-    const elsewhere = row && !['ask', 'coin', 'chart', 'learn'].includes(row.command.kind) && (row.target.shelf !== 'agents' || Boolean(row.target.path));
+    // A live sentence is never a question for the analyst.
+    const elsewhere = row && (Boolean(row.intent) || (!['ask', 'coin', 'chart', 'learn'].includes(row.command.kind) && (row.target.shelf !== 'agents' || Boolean(row.target.path))));
     if (elsewhere && say(said, row)) return setText('');
     askAnalyst(said);
     setText('');

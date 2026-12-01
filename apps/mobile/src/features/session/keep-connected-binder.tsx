@@ -11,7 +11,7 @@ import { useKeep } from './keep-store'
 import { useAccount } from './use-account'
 
 /**
- * Ends the connection at the one moment the person chose (ST-2): when the
+ * Ends the connection at the one moment the person chose: when the
  * time picked in «Тримати під’єднаним» runs out — checked at launch, on every
  * return to the app and by a timer while it stays open. The session ends as
  * a sign-out does, the wallet is forgotten on this phone without raising its

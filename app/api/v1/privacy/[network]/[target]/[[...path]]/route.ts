@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getGuardRuntime } from "@/lib/guard/runtime";
 import { FixedWindowLimiter } from "@/lib/http-control";
+import { relayGate } from "@/lib/privacy/gate/sources.server";
+import { logBudget, relayBudget } from "@/lib/privacy/relay-budget.server";
 import { relayCall } from "@/lib/privacy/relay-handler.server";
 import { servedNetwork } from "@/lib/privacy/relay-key.server";
 import { RELAY_LIMIT } from "@/lib/privacy/relay-limit.server";
@@ -28,6 +30,11 @@ export const maxDuration = 60;
  * only as the call the relay checked — rebuilt, never the bytes as they came. The limit is shared by every instance
  * (`relay-limit.server.ts`) — there by the address's /64 and by the session's wallet, a proof by its own ceiling besides:
  * when its store does not answer, the call is refused (503), never let through.
+ *
+ * `session` by `POST` gives a private link its own session — the read of that one link, proved with the link's
+ * key; a transaction is held to the rules before money here, on the server (`relayGate`: the list, the pause); and the
+ * whole network has a ceiling of proofs and reads for the day and the billing cycle (`relayBudget`), its signal a line in
+ * this server's log.
  */
 
 /* Per address, per warm instance: a cheap floor in front of the shared count, so one hot loop never reaches the store. */
@@ -45,6 +52,10 @@ async function relay(request: Request, { params }: Params): Promise<Response> {
     limiter,
     now: () => Date.now(),
     walletProof: (incoming) => readWalletProofFrom(incoming.headers),
+    gate: (addresses) => relayGate(addresses, served.network),
+    budget: relayBudget(),
+    // Counts only — the network, the window, the kind, how many of how many. Never a caller.
+    signal: logBudget,
   });
 }
 

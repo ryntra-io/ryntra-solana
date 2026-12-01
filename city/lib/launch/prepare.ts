@@ -6,7 +6,7 @@ import { cityLaunchOpen } from './gate.ts';
 import { sameShares } from './share.ts';
 
 /**
- * The launch made ready before the press (`docs/research/ryntra-launch-2026-10-29/SPEC.md` «Створення»):
+ * The launch made ready before the press:
  * the picture and the words go to the engine's store in the background while the creator types, and once a wallet is
  * there the engine builds the launch once, so the sheet's cost line says what Solana simulated before anything is
  * signed. Nothing here signs or sends: the same `/api/v1/launch` routes every client calls, only earlier.

@@ -1,5 +1,5 @@
 /**
- * Pool names on a company's page (UX-505, UX-954): a pool whose name or other
+ * Pool names on a company's page: a pool whose name or other
  * token carries a hate word is left out of the card and its counts; every
  * other pool, the primary among them, stays as the venue named it.
  */

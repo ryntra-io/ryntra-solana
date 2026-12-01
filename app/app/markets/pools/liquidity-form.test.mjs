@@ -48,7 +48,7 @@ test("DLMM ranges from the active bin: around holds both tokens; above only the 
   assert.ok(Math.abs(priceAtOffset(100, 4, 10) - 100 * 1.0004 ** 10) < 1e-9);
 });
 
-test("a rebalance opens the add form at the preset nearest the old position's width (SOL-2b)", async () => {
+test("a rebalance opens the add form at the preset nearest the old position's width", async () => {
   const { widthNear } = await import("./liquidity-form.ts");
   const { halfBinsOfSpan } = await import("../../../../lib/liquidity/catalog/track.ts");
   assert.equal(widthNear(halfBinsOfSpan(1.0025 ** 30, 25)), "medium");

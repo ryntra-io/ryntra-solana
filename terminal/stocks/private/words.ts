@@ -8,8 +8,7 @@ import { words } from '../../../city/lib/i18n/dict.ts';
  */
 export const PRIVATE_STOCK = words(
   {
-    // Buy
-    seen: 'Others see the amount leaving your private balance and the stock you get. The rest of your balance stays hidden.',
+    seen: 'Others see the amount leaving your private balance and the stock you get.',
     stockLabel: 'Where the stock goes',
     stockStays: 'The stock lands in your wallet. Your private balance can’t hold stock tokens yet: two features every stock token has are not on the private balance’s list. It opens once Helius adds them.',
     stockStaysMore: 'The money you pay with comes out of your private balance in one approval. Nothing goes to anyone but you.',
@@ -37,12 +36,14 @@ export const PRIVATE_STOCK = words(
     paused: 'Private deposits are paused — nothing moved.',
     flagged: 'This address is flagged — nothing moved.',
     unchecked: 'The address check is not answering. Nothing moved — try again in a minute.',
+    stale: 'The address list is out of date. New private moves wait — returning to your wallet works.',
+    budget: 'Private actions are paused for now — the service is at capacity. Nothing moved, your money is safe.',
     noBalance: 'Turn on your private balance in the Portfolio first.',
     failed: 'Something went wrong. Your coins are where the network says — read it again.',
     issuerWhy: (issuer: string) => `${issuer} issues this token. It can pause every transfer of it, freeze one account — yours included — and move or burn the token in any wallet. It can also set a check every transfer must pass.`,
     // Income
     incomeSwitch: 'Fees to private balance',
-    incomeSeen: 'Others see the fees going into your private balance. What you hold there stays hidden.',
+    incomeSeen: 'Others see the fees going into your private balance.',
     incomeStays: (amount: string, stock: string) => `${amount} ${stock} of the fees stays in your wallet.`,
     incomeLabel: 'Which fees go private',
     incomeWhy: 'SOL and USDC fees go into your private balance in the same approval. The stock’s part of the fees stays in your wallet: the private balance can’t hold stock tokens yet.',
@@ -52,7 +53,7 @@ export const PRIVATE_STOCK = words(
     incomeSoon: 'Fees to your private balance are coming: the private balance runs on the test network for now.',
   },
   {
-    seen: 'Інші бачать суму, що виходить із приватного балансу, і акцію, яку ти отримуєш. Решта балансу лишається прихованою.',
+    seen: 'Інші бачать суму, що виходить із приватного балансу, і акцію, яку ти отримуєш.',
     stockLabel: 'Куди йде акція',
     stockStays: 'Акція приходить на твій гаманець. Приватний баланс поки не тримає токенів акцій: двох властивостей, що є в кожного токена акції, немає в його переліку. Відкриється, щойно Helius їх додасть.',
     stockStaysMore: 'Гроші для покупки виходять із приватного балансу одним схваленням. Нікому, крім тебе, нічого не йде.',
@@ -80,11 +81,13 @@ export const PRIVATE_STOCK = words(
     paused: 'Приватні внески на паузі — нічого не рухалось.',
     flagged: 'Цю адресу позначено — нічого не рухалось.',
     unchecked: 'Перевірка адреси зараз не відповідає. Нічого не рухалось — спробуй за хвилину.',
+    stale: 'Список перевірки адрес застарів. Нові приватні дії чекають — повернути на свій гаманець можна.',
+    budget: 'Приватні дії зараз на паузі — сервіс на межі навантаження. Нічого не рухалось, гроші в безпеці.',
     noBalance: 'Спершу увімкни приватний баланс у «Портфелі».',
     failed: 'Щось пішло не так. Монети там, де каже мережа, — прочитай ще раз.',
     issuerWhy: (issuer: string) => `${issuer} випускає цей токен. Він може зупинити всі його перекази, заморозити окремий рахунок — і твій, — а також перемістити чи спалити токен у будь-якому гаманці. Ще він може призначити перевірку, яку має пройти кожен переказ.`,
     incomeSwitch: 'Комісії в приватний баланс',
-    incomeSeen: 'Інші бачать комісії, що йдуть у приватний баланс. Що ти там тримаєш, лишається прихованим.',
+    incomeSeen: 'Інші бачать комісії, що йдуть у приватний баланс.',
     incomeStays: (amount: string, stock: string) => `${amount} ${stock} з комісій лишається в гаманці.`,
     incomeLabel: 'Які комісії йдуть приватно',
     incomeWhy: 'Комісії в SOL і USDC ідуть у приватний баланс тим самим схваленням. Частка комісій в акції лишається в гаманці: приватний баланс поки не тримає токенів акцій.',

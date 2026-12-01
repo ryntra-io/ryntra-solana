@@ -63,6 +63,8 @@ function lineOf(code: string, w: Words): string {
   if (code === 'GATE_PAUSED') return w.paused;
   if (code === 'GATE_FLAGGED' || code === 'GATE_FLAGGED_TO' || code === 'GATE_BACK_ONLY') return w.flagged;
   if (code === 'GATE_UNCHECKED') return w.unchecked;
+  if (code === 'GATE_STALE') return w.stale;
+  if (code === 'RELAY_BUDGET') return w.budget;
   if (code === 'NOT_REGISTERED') return w.noBalance;
   return w.failed;
 }

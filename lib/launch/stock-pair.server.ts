@@ -152,7 +152,7 @@ export async function prepareStockPairConfig(deps: LaunchDeps, input: Readonly<{
   const sized = stockPairThreshold({ priceUsd: asset.priceUsd, decimals: asset.record.decimals, liquidityUsd: asset.shelf?.liquidityUsd ?? null });
   if (!sized.ok) return fail("QUOTE_PAUSED", `A launch paired with this stock is closed: ${THRESHOLD_WORDS[sized.reason]}. Nothing was built.`);
   if (!asset.facts || !asset.shelf || asset.priceUsd === null) return fail("QUOTE_PAUSED", "The stock could not be checked now; nothing was built.");
-  /* SOL-L12: a stock whose issuer changed its mint since Ryntra first read it waits for Ryntra's check. */
+  /* A stock whose issuer changed its mint since Ryntra first read it waits for Ryntra's check. */
   if (await quotePaused(deps.store, deps.network.cluster, asset.record.mint)) return fail("QUOTE_PAUSED", "The stock's issuer changed its token's rules; launches on it wait for Ryntra's check. Nothing was built.");
   const threshold = sized.threshold;
   const built = await buildOneLaunchConfig(deps, {

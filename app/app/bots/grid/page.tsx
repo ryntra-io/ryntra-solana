@@ -25,9 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * «Боти → Грід», the first step (B10): which pool the grid stands in. Only Meteora DLMM — a grid's levels are the
+ * «Боти → Грід», the first step: which pool the grid stands in. Only Meteora DLMM — a grid's levels are the
  * pool's own bins — by the day's volume, with the step between levels each pool would give. `?q=` searches all of
- * Meteora, as «Пули» does. A step of a wizard: the core's action column in the middle of the canvas (SOL-C19).
+ * Meteora, as «Пули» does. A step of a wizard: the core's action column in the middle of the canvas.
  */
 export default async function GridPoolsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [locale, params] = await Promise.all([solanaServerLocale(), searchParams]);
@@ -43,7 +43,7 @@ export default async function GridPoolsPage({ searchParams }: { searchParams: Pr
       <Link href="/app/bots" className={styles.back} prefetch={false}>
         ← {word("toBots")}
       </Link>
-      {/* EXE-1: the grid's honest state and what it does by itself, from the authority matrix. */}
+      {/* The grid's honest state and what it does by itself, from the authority matrix. */}
       <p className={styles.gridTruth} data-authority="meteora-dlmm.grid">
         <HonestStateChip state={grid.state} locale={locale} />
         <span>{word("gridAlone")}</span>

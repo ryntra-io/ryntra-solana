@@ -1,5 +1,5 @@
 /**
- * Spot's ticket on the core's trade ticket (B16 on SOL-T1): what the core's `TradeTicket` reads, made from what Spot's
+ * Spot's ticket on the core's trade ticket: what the core's `TradeTicket` reads, made from what Spot's
  * own flow already has — the market, the wallet's balances, the engine's quote, the exact order the Review signs, the
  * limit route's Review and the settled answer. The money flow is not touched: the quote, the exact order,
  * the signature checks, the one execute and the recovery stay `use-spot-ticket.ts`'s; the limits stay `limit-api.ts`'s.
@@ -266,7 +266,7 @@ export const LIMIT_VENUE_NAMES: Readonly<Record<LimitReviewFacts["venue"], strin
 /**
  * A limit order's Review: what waits in the venue's account, what arrives at its price, each fee on what arrives,
  * the network's in SOL. Its bytes live about thirty seconds and the ticket builds them again at the signature when
- * they aged (AG-1), so the Review itself carries no clock.
+ * they aged, so the Review itself carries no clock.
  */
 export function reviewedFromLimit(args: Readonly<{ review: LimitReviewFacts; market: TicketMarket; pay: TicketToken; get: TicketToken; scale: Scale; prices: Prices; price: bigint }>): TicketReviewed {
   const { review, market, pay, get, scale } = args;

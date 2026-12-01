@@ -1,5 +1,5 @@
 /**
- * A stored receipt's execution truth (SOL-X1): the swap's or the launch trade's signed facts, put back together from
+ * A stored receipt's execution truth: the swap's or the launch trade's signed facts, put back together from
  * the receipt's own observed effects and read by `lib/core/execution-truth.ts`, with the scale of every mint it names.
  *
  * The scale comes from where the product already knows it: the launch facts state both sides; a swap's fee states its

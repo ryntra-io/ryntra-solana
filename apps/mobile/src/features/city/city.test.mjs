@@ -601,7 +601,7 @@ test('the city opens on its own site; a coin’s link opens its tower', () => {
   assert.equal(cityRouteOf(`/c/${MINT}`), `/?at=%2Fc%2F${MINT}`)
 })
 
-test('every link opens the city: a coin’s tower on its tower, anything else the city itself (decision 75)', () => {
+test('every link opens the city: a coin’s tower on its tower, anything else the city itself', () => {
   const tower = `/?at=%2Fc%2F${MINT}`
   assert.equal(cityRouteOfLink('https://ryntra.io/'), '/')
   assert.equal(cityRouteOfLink('https://ryntra.io'), '/')
@@ -944,7 +944,7 @@ test('the screen holds the rules: the user agent, Back through the page’s hist
   assert.match(host, /wallet\.signMessage\(message\)/)
 })
 
-/* ---- the app is the city and nothing else (decision 75) ---- */
+/* ---- the app is the city and nothing else ---- */
 
 test('one place: the routes are the city, its links and its fallback — no old screen is reachable', () => {
   const app = new URL('../../app/', import.meta.url)

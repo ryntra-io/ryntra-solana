@@ -19,7 +19,7 @@ import { OrderRow, PositionRow } from '../futures/account-card'
 const clockOf = (ms: number) => formatClock(new Date(ms).toISOString())
 
 /**
- * «Perps на Phoenix» in Portfolio's «Активи» (C4f; the web's «На Phoenix», SOL-C6): the collateral, what is free for a
+ * «Perps на Phoenix» in Portfolio's «Активи»: the collateral, what is free for a
  * trade, every open position with its entry and its result at the mark — each opens its market, where it is cut,
  * protected or closed — and the account's time. The collateral is in Portfolio's value; the results are beside it.
  */

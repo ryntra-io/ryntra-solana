@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * The news digests' hourly cron (AI-09): the followed tokens refreshed from
+ * The news digests' hourly cron: the followed tokens refreshed from
  * the watchlists, every digest rebuilt, items older than three days removed.
  * Internal — the cron's bearer only. No model call.
  */

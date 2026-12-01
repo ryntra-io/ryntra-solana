@@ -1,6 +1,6 @@
 /**
  * The words of «Перевірено Seeker» and of `.skr` names (M41.2) — the web's own
- * (`app/solana/workspace/i18n/catalog.ts`, SKR-3 and SKR-4), said to one person
+ * (`app/solana/workspace/i18n/catalog.ts`), said to one person
  * the way the phone speaks («ти»). The mark explains itself one tap deep,
  * behind «?», never in a line.
  */

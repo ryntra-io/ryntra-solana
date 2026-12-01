@@ -9,7 +9,7 @@ import type { Place } from './doors';
 import { BRIDGE_PATH, showMoney } from './state';
 
 /**
- * Where a door of the Swap and Bridge screens leads (decision 109): the bridge to its own page, a transfer to the
+ * Where a door of the Swap and Bridge screens leads: the bridge to its own page, a transfer to the
  * Portfolio's panel — one step, the address replaced, so «Back» never returns to a screen that only passed it on. A way
  * the engine keeps shut leads nowhere, and the page a door already stands on is not opened again.
  */

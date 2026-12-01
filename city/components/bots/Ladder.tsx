@@ -307,7 +307,6 @@ function LiveRow({ ladder, who }: Readonly<{ ladder: LiveLadder; who: Who }>) {
           <div className={s.controlRow}>
             {view.proposal ? (
               <button type="button" className={s.strong} disabled={busy !== null} onClick={act}>
-                {/* The sale after «Sell all» is B6's proposal: here the button does — and says — the taking back only. */}
                 {w.proposal[view.proposal.action === 'takeBackAndSell' ? 'takeBack' : view.proposal.action]}
               </button>
             ) : null}

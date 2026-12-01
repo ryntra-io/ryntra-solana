@@ -1,6 +1,6 @@
 /**
  * The owner's week of demand: five figures that say whether people came and stayed, so the next build is
- * chosen by what they did (`docs/research/launchpad-market-2026-11-04/REPORT.md` §0 п. 5, §7 пп. 1 і 5).
+ * chosen by what they did.
  *
  * 1. Launches by people — coins launched on mainnet in the week by a wallet that is not Ryntra's own.
  * 2. Agents at work — people's agents with a budget that traded in the week, and their turnover (buys and sales, SOL).

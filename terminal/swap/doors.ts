@@ -9,7 +9,7 @@ import { addFill, sayTrade, showMoney } from './state.ts';
  * The doors a sentence from the agent's line may knock on at the Swap and Bridge screens (`city/lib/command/run.ts`):
  * «swap 1 SOL to JUP» puts the ticket on its coin and side and leaves what pays and the amount for it to write once it
  * stands there; «bridge», «top up» and «send …» turn the money panel to the bridge or to a transfer, fill the transfer's
- * fields through the money store's own setters, and lead to the page that holds them (decision 109): the bridge's own
+ * fields through the money store's own setters, and lead to the page that holds them: the bridge's own
  * page, the transfer in the Portfolio — `go`, one step, the address replaced. No door here builds an order or a
  * transfer, asks the wallet for anything or sends anything: the person reads the filled screen and confirms there.
  */

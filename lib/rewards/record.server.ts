@@ -358,7 +358,7 @@ export async function recordOperationRewards(store: GuardStore, args: Parameters
     || !eligibleForRewards(args.settledAt, rewardsActivation(args.env ?? process.env))) return recordRewardsCore(store, args);
   try {
     if (!args.jobReplay) await enqueueBenefitJob(store, { kind: "REWARDS", wallet: args.trader, operationId: `${fee.mechanism}:${operationId}`,
-      settledAt: args.settledAt, fee, providerUsd: args.providerUsd, ...(args.price !== undefined ? { price: args.price } : {}) }, now);
+      settledAt: args.settledAt, fee, providerUsd: args.providerUsd, ...(args.price ? { price: args.price } : {}) }, now);
     const result = await recordRewardsCore(store, args);
     if ((result.state === "RECORDED" && !result.pending) || (result.state === "SKIPPED" && result.retryable === false)) await completeBenefitJob(store, { wallet: args.trader, kind: "REWARDS", operationId: `${fee.mechanism}:${operationId}` });
     return result;

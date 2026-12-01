@@ -10,8 +10,7 @@
  * stop: everything out, to the wallet); the fees (enough of them waiting, not too soon after the last: to the wallet,
  * with the rewards); wait.
  *
- * **It does not move the range.** A delegate that puts liquidity back pays from its own accounts — rehearsed
- * (`docs/research/meteora-dlmm-pro-2026-11-14/results/REHEARSAL.md` §15): what it takes out lands in the owner's
+ * **It does not move the range.** A delegate that puts liquidity back pays from its own accounts — rehearsed: what it takes out lands in the owner's
  * wallet, and those accounts only the owner moves. Out of its range a position waits for its owner, who is told.
  *
  * Public data only.

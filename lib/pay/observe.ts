@@ -43,8 +43,7 @@ const SIGNATURE_PAGES_MAX = 10;
  * How many landed transactions one read follows one by one. The reference is
  * public: anyone can land empty transactions carrying it, and a read that kept
  * only the newest few would let them push a real payment out of sight; a read
- * that refused a long history would let them hold the request in «checking»
- * (SEC-1, FIX-PAY-1). With the store, a read takes the next ones after the
+ * that refused a long history would let them hold the request in «checking». With the store, a read takes the next ones after the
  * last it judged, oldest first, so the history is read through over a few
  * visits and nothing is read twice.
  */
@@ -305,7 +304,7 @@ export async function readReferencePayments(
     if (!facts.transactionSucceeded) continue;
     const credited = creditedToRecipient(facts, request);
     /* Carrying the reference is not paying: a transaction that credited the
-       recipient nothing is nobody's payment (SEC-1, FIX-PAY-1). */
+       recipient nothing is nobody's payment. */
     if (BigInt(credited.amountRaw) <= 0n) continue;
     credits = addCredit(
       credits,
@@ -352,8 +351,7 @@ export async function readReferencePayments(
  * A credit is the recipient's own balance going up: the wallet's lamports for
  * SOL, the recipient-owned accounts of the mint for a token (owner as the
  * ledger reports it after the transaction). A transaction that carries the
- * reference and moves nothing to the recipient comes back as "0" — no payment
- * (SEC-1, FIX-PAY-1).
+ * reference and moves nothing to the recipient comes back as "0" — no payment.
  *
  * For a Token-2022 mint the transfer fee the token withholds is read from the
  * same transaction: the mint's balances across every account fall by exactly
@@ -449,7 +447,7 @@ export async function refreshPaymentSettlement(args: {
   let next = read.ok
     ? settlementFromMatch({ previous, request: args.request, observed: read.payments, now, partial: !read.complete })
     : settlementAfterFailedRead(previous, now, read.reason);
-  /* MC-1: a payment sent and never seen, whose bytes can no longer land (or that the node refused), is no payment —
+  /* A payment sent and never seen, whose bytes can no longer land (or that the node refused), is no payment —
      the request is payable again. Only a complete read says so; a failed one keeps the wait. */
   if (read.ok && next.state === "PENDING") {
     const attempt = await readPaymentAttempt(args.store, args.request.id);

@@ -137,8 +137,7 @@ export function keptReads(dir) {
 }
 
 /**
- * A flight log, in the shape of `GET /api/v1/launch/{mint}/journal`, from the evidence of a devnet rehearsal
- * (docs/research/launch-devnet-rehearsal-*): the launch's receipt (its creation transaction and time) and the
+ * A flight log, in the shape of `GET /api/v1/launch/{mint}/journal`, from the evidence of a devnet rehearsal: the launch's receipt (its creation transaction and time) and the
  * migration transaction with its block time. Only what the chain recorded.
  */
 export function journalFromRehearsal(evidence, preset = Object.keys(evidence?.launches ?? {})[0]) {

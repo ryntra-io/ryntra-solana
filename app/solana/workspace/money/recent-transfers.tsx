@@ -23,7 +23,7 @@ function belongs(action: SolanaWalletAction, kind: RecentKind): boolean {
 }
 
 /**
- * The page's own recent money, beside its form (B18): what this wallet sent, received or moved between networks —
+ * The page's own recent money, beside its form: what this wallet sent, received or moved between networks —
  * read from the wallet's history on the server, so a phone and a laptop show the same rows. One line per operation,
  * in History's own words (`describeAction`), each opening its row in History; «Усі» opens the whole of it.
  *

@@ -3,7 +3,7 @@
  *
  * Credits are the service's own units, not a token and not money: they do not
  * move between people, are never paid out and never mix with the Growth line's
- * points. 1 000 credits = 1 USDC (AI-12 sells them). Every figure here is a
+ * points. 1 000 credits = 1 USDC. Every figure here is a
  * setting: the defaults are the plan's table, each one overridable by its env
  * variable, so a price changes without a release of code.
  */
@@ -18,7 +18,7 @@ export const DEFAULT_CREDIT_PRICES: Readonly<Record<CreditAction, number>> = {
   alertExplain: 2,
   tokenReport: 5,
   priceMove: 5,
-  /** Per each started 30 s of voice heard on the server, up to 2 min (AI-08). */
+  /** Per each started 30 s of voice heard on the server, up to 2 min. */
   voice: 6,
   deep: 60,
   plan: 130,

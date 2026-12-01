@@ -227,7 +227,7 @@ function Berth({ cabinet, rows, wallet, title }: { cabinet: LaunchCreatorCabinet
   const cards = cardsOf(row, graduation);
   /* The two cards to share: the cabinet's launch, the chart's mark of the move, the feed's holders — nothing else. */
   const facts = { graduation, holders: tower?.holders != null ? { count: tower.holders, atLeast: tower.holdersAtLeast } : null, tag: cardTag(network, stub) };
-  /* Shared only for a coin the city's feed knows is up: one Ryntra took down (MC-1), or one the feed did not read, keeps
+  /* Shared only for a coin the city's feed knows is up: one Ryntra took down, or one the feed did not read, keeps
      its cards in the berth unshared. */
   const shared = tower && !tower.hidden ? { born: creatorCard('born', row, facts), graduated: creatorCard('graduated', row, facts) } : { born: null, graduated: null };
   const sharing = useShareCard();

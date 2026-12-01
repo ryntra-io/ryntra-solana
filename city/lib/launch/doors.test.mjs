@@ -30,9 +30,9 @@ const wire = (tx) => tx.serialize({ requireAllSignatures: false, verifySignature
 
 /* ---------------------------------------------------------------- «Share earnings»: the rules */
 
-test("the share door opens behind its switch where the engine shares typed wallets: the stand, and mainnet only where the engine opens typed shares", () => {
-  assert.equal(CITY_SHARE_SWITCH, false, "the city's switch is closed unless a deployment opens it");
-  assert.equal(shareOpen("solana:devnet"), false, "closed by default");
+test("the share door is open where the engine shares typed wallets — the stand, and mainnet where the engine opens typed shares — unless the deployment says closed", () => {
+  assert.equal(CITY_SHARE_SWITCH, true, "open by default — the variable is the emergency stop");
+  assert.equal(shareOpen("solana:devnet"), true, "open by default");
   assert.equal(shareOpen("solana:devnet", undefined, true), true);
   assert.equal(shareOpen("solana:mainnet", undefined, true), true, "open on mainnet by the opening word of 9.11");
   assert.equal(shareOpen("solana:mainnet", false, true), false, "without the word, shut on mainnet");
@@ -249,16 +249,17 @@ test("the engine shares typed wallets on Classic and Protected only by its own w
 
 const NOW = Math.floor(Date.parse("2026-11-06T12:00:00Z") / 1000);
 
-test("the early door stays shut by default, and on mainnet whatever the engine says", () => {
-  assert.equal(CITY_EARLY_ACCESS_SWITCH, false, "the city's switch is closed unless a deployment opens it");
+test("the early door is open by default where the engine names its bounds; the switch and the word still shut it", () => {
+  assert.equal(CITY_EARLY_ACCESS_SWITCH, true, "open by default — the variable is the emergency stop");
   assert.equal(CITY_EARLY_ACCESS_MAINNET, true, "the opening word of 9.11, after the fork and devnet passes");
-  assert.equal(earlyDoorOpen("solana:devnet", DEVNET_EARLY_ACCESS_BOUNDS), false, "closed by default");
+  assert.equal(earlyDoorOpen("solana:devnet", DEVNET_EARLY_ACCESS_BOUNDS), true, "open by default");
+  assert.equal(earlyDoorOpen("solana:devnet", DEVNET_EARLY_ACCESS_BOUNDS, false), false, "the switch shuts it");
   assert.equal(earlyDoorOpen("solana:devnet", DEVNET_EARLY_ACCESS_BOUNDS, true), true);
   assert.equal(earlyDoorOpen("solana:devnet", null, true), false, "the engine names no bounds");
   assert.equal(earlyDoorOpen("solana:mainnet", DEVNET_EARLY_ACCESS_BOUNDS, true), true, "open on mainnet by the word, behind its switch and the bounds");
   assert.equal(earlyDoorOpen("solana:mainnet", DEVNET_EARLY_ACCESS_BOUNDS, true, false), false, "without the word, shut on mainnet");
   assert.equal(earlyDoorOpen("solana:mainnet", DEVNET_EARLY_ACCESS_BOUNDS, false), false, "the switch shuts it on mainnet too");
-  assert.match(read("lib/launch/early-access.server.ts"), /export const EARLY_ACCESS_OWNER_WORD = true;/, "the engine's word on mainnet — given 9.11; the bounds still come from the deployment");
+  assert.match(read("lib/launch/early-access.server.ts"), /export const EARLY_ACCESS_OWNER_WORD = true;/, "the engine's word on mainnet — given 9.11");
 });
 
 test("the goal becomes rules inside the engine's bounds: Pro Rata, opening in five minutes, an hour for the creator's people", () => {

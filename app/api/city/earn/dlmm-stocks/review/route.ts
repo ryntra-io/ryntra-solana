@@ -28,7 +28,8 @@ export async function POST(request: Request) {
   if (input.action === 'add') {
     // A stock's thin pool lags the market most often — nothing on its active bin and the price far from the
     // market's, the deposit would go in at the old price and arbitrage would take the difference.
-    const held = await dlmmFirstDepositHold(input.request.pool);
+    // Two coins, no other check of the price: a pool not read in time waits («try again in a moment»).
+    const held = await dlmmFirstDepositHold(input.request.pool, { unread: 'hold' });
     if (held) return liquidityFailure(409, held.code, held.message, door.rate);
   }
   const reviewed = input.action === 'add' ? await reviewDlmmStockAction(door.body) : await reviewLiquidityAction(door.body);

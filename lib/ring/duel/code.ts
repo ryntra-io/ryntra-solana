@@ -19,7 +19,7 @@ import type { Seat } from "./rounds.ts";
 
 export const CODE = { id: "code", version: "1" } as const;
 
-/** One standard Code match: 20 steps of tool calls (decision 72), 64 KiB of code at most. */
+/** One standard Code match: 20 steps of tool calls, 64 KiB of code at most. */
 export const CODE_DEFAULTS = { steps: 20, maxBytes: 65_536 } as const;
 
 /** The task as both agents get it; the hidden tests stay with the sandbox — only their hash is in the rules. */

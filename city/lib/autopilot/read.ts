@@ -35,6 +35,8 @@ export type AgentAsk =
       perTradeSol?: string | null;
       /** The agent's term in days, from the person's digits; absent — the mandate's own. */
       days?: number | null;
+      /** The card was opened from the Scout on a coin it found — the ticket shows, and signs, the Scout's exits. */
+      by?: 'scout';
     }>
   | Readonly<{
       kind: 'launch';

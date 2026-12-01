@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/solana/allowances/build` (SOL-7) — the one transaction for a spending-limit action on the Subscriptions
+ * `POST /api/solana/allowances/build` — the one transaction for a spending-limit action on the Subscriptions
  * program, for the person's wallet to sign as the fee payer, with the Review that says what it does. The server keeps
  * the unsigned bytes to compare the signed ones with and signs nothing.
  */

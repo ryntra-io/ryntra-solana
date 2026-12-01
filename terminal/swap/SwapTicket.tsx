@@ -27,7 +27,7 @@ import { Action, CoinLogo, Icon, Kick, Quiet, Shares, amountText, cx, priceText,
 import { FEE } from '@/terminal/ui/words';
 import { PrivateSwapPart, startPrivateSwap, usePrivateButton, type Unit } from './PrivateSwap';
 import { FILL_LIFE_MS, pickSubject, putFill, useSwapScreen } from './state';
-import { feeShort, flipText, noRouteOf, pickList, pickPlan, pickStart, rateOf, reasonOf, searchable, solThin, subjectCarry, unitsOf, usdWorth, withFound, type Field } from './swap-view';
+import { estimateText, feeShort, flipText, noRouteOf, pickList, pickPlan, pickStart, rateOf, reasonOf, searchable, solThin, subjectCarry, unitsOf, usdWorth, withFound, type Field } from './swap-view';
 import { useDepthCoins } from './useDepthCoins';
 import { SWAP } from './words';
 import t from '@/terminal/coin/ticket.module.css';
@@ -40,7 +40,7 @@ const PICK_WAIT_MS = 6_000;
 const LIST_MOST = 40;
 
 /**
- * The swap: what you pay, one flip, what you get — any coin for any coin (decision 109), at the engine's best price
+ * The swap: what you pay, one flip, what you get — any coin for any coin, at the engine's best price
  * across Solana's markets (Jupiter). It is the trade card's logic as it is (`city/lib/trade/**`) on its plain swap face,
  * through the coin ticket's own rhythm (`useTicket`): the price, the route, Ryntra's fee, the exact order built while
  * the person reads, the wallet's signature and the reading of the outcome. Only the screen is new.
@@ -381,7 +381,7 @@ function GetField({ asset, balance, choice, onAsset }: { asset: PayAsset; balanc
   const typed = useTrade((st) => st.typed);
   const figures = useFigures(choice, quote, review);
   const failed = quote.status === 'error' && quote.key === choice.key;
-  // A shortfall of the balance is its own line: the price for the amount still stands (B1).
+  // A shortfall of the balance is its own line: the price for the amount still stands.
   const priceable = !choice.problem || choice.problem.kind === 'balance';
   const waiting = priceOnItsWay(choice, typed, figures, failed);
   // The dollars: what the engine's own amount out is worth at the market's price.
@@ -389,6 +389,9 @@ function GetField({ asset, balance, choice, onAsset }: { asset: PayAsset; balanc
   const out = shown && figures && priceable ? unitsOf(shown.order.outAmountRaw, decimalsOf(shown, choice.outputMint)) : null;
   const usd = useUsd(asset, out);
   const value = figures && priceable ? digits(figures.get) : null;
+  // While the exact price is on its way, the market's own estimate stands in «You get» at once — «≈», a step
+  // quieter; the exact figure replaces it, and only the exact one is signed. A refusal shows no estimate: its line says.
+  const estimate = useEstimate(choice, typed, waiting);
   return (
     <BigField
       label={w.get}
@@ -399,7 +402,11 @@ function GetField({ asset, balance, choice, onAsset }: { asset: PayAsset; balanc
       pickLabel={w.pickGet}
     >
       <span className={s.bigOut} aria-live="polite">
-        {waiting ? (
+        {estimate ? (
+          <span className={cx(s.bigAmount, s.bigEstimate)} role="status" aria-label={tr.gettingPrice}>
+            ≈ {digits(estimate)}
+          </span>
+        ) : waiting ? (
           <span className={cx(t.shimmer, s.bigShimmer)} role="status" aria-label={tr.gettingPrice} />
         ) : (
           <span className={cx(s.bigAmount, !value && s.bigNone)}>{value ?? '0'}</span>
@@ -410,12 +417,25 @@ function GetField({ asset, balance, choice, onAsset }: { asset: PayAsset; balanc
 }
 
 /**
+ * The estimate «You get» shows while `wanted`: the amount typed at the live market's prices of both coins — a
+ * dollar coin is a dollar. Never from the bundled snapshot (its prices are a month old): until the market's live read is
+ * there, null, and the field shimmers as before.
+ */
+function useEstimate(choice: Choice, typed: string, wanted: boolean): string | null {
+  const market = useMarket();
+  const prices = usePrices();
+  if (!wanted || market.source !== 'live' || !/^\d*\.?\d+$/.test(typed)) return null;
+  const priceOf = (mint: string) => (mint === USDC.mint ? 1 : prices.get(mint));
+  return estimateText(Number(typed), priceOf(choice.inputMint), priceOf(choice.outputMint));
+}
+
+/**
  * The price for the amount on screen is on its way: asked and not yet answered, or the coin's decimals still being read
  * (the amount is a real one a moment later). «You get» shimmers then, never «0», and the terms line under the shares
  * shimmers in its reserved place — never an empty band over the button (eyes pass 20.11, №18).
  */
 function priceOnItsWay(choice: Choice, typed: string, figures: Figures | null, failed: boolean): boolean {
-  // A shortfall of the balance is its own line: the price for the amount still stands (B1).
+  // A shortfall of the balance is its own line: the price for the amount still stands.
   const priceable = !choice.problem || choice.problem.kind === 'balance';
   const reading = choice.spendDecimals === null && !choice.problem && !decimalsUnread(choice.inputMint) && /^\d*\.?\d+$/.test(typed) && Number(typed) > 0;
   return !figures && !failed && (Boolean(choice.askRaw) || reading) && priceable;
@@ -692,7 +712,7 @@ function MarketPart({ tower, choice, press, onTopUp }: { tower: TowerRef; choice
   // The rate the engine's amounts imply: the exact order's once it stands, else the price's.
   const amounts = shown?.order.order ?? priced?.order ?? null;
   const body = shown?.order ?? priced ?? null;
-  // A shortfall of the balance is its own line under the price, never in its place (B1).
+  // A shortfall of the balance is its own line under the price, never in its place.
   const priceable = !choice.problem || choice.problem.kind === 'balance';
   const rate =
     amounts && body && priceable
@@ -787,7 +807,7 @@ function MarketPart({ tower, choice, press, onTopUp }: { tower: TowerRef; choice
       </div>
       {details && figures && priceable ? (
         <ExplainBox id={detailsId}>
-          <Details figures={figures} off={off} review={shown} quoteAt={quote.status === 'ready' ? quote.at : null} getUnit={getUnit} />
+          <Details figures={figures} off={off} review={shown} quoteAt={quote.status === 'ready' ? quote.at : null} getUnit={getUnit} checking={phase === 'preparing' && !shown} />
         </ExplainBox>
       ) : null}
       {note ? (

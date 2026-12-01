@@ -43,7 +43,7 @@ function movementText(movement: SolanaWalletAction["out"], locale: string): stri
  * «Холдери», «Ліквідність», «Ризик» and, where the creator lists any,
  * «Соцмережі» — readable without a wallet; «Аналітика» — what the market did on
  * the chain; then, after a rule, the account's own: «Ордери (n) · Позиція ·
- * Історія» (B16), one «Мої» on a phone. A tab a token has nothing for is not
+ * Історія», one «Мої» on a phone. A tab a token has nothing for is not
  * drawn.
  */
 export type TradingStateTab = "holding" | "fills" | "orders" | "mine" | "analytics" | TokenTab;
@@ -70,7 +70,7 @@ export function TradingState({
   limits?: LimitOrdersRead | null;
   pro: boolean;
   onRefresh: () => void;
-  /** «Аналітика»: what the market did on the chain, on request (B16: a tab of the panel rather than a card under the chart). */
+  /** «Аналітика»: what the market did on the chain, on request (a tab of the panel rather than a card under the chart). */
   analytics?: ReactNode;
   /** A phone's segment: the account's three as one «Мої». */
   phone?: boolean;
@@ -90,12 +90,12 @@ export function TradingState({
   const account = useAccountViews({ market, holdings, fills, limits, onRefresh });
   const { rows, guestLine, readNote, holdingView, fillsView } = account;
   const ordersCount = limits ? openLimitCount(limits.orders) : 0;
-  /* The account's three, each with its count (B16): what waits, what is held, what was done. On a phone they are one
+  /* The account's three, each with its count: what waits, what is held, what was done. On a phone they are one
      «Мої» — the segment keeps four places. */
   const accountTabs: readonly Readonly<{ id: TradingStateTab; label: string }>[] = phone
     ? [{ id: "mine", label: `${text("Mine")}${ordersCount > 0 ? ` · ${ordersCount}` : ""}` }]
     : [
-        /* B3: the wallet's limit orders at Jupiter and on DLMM, with «Скасувати» and «Забрати». */
+        /* The wallet's limit orders at Jupiter and on DLMM, with «Скасувати» and «Забрати». */
         { id: "orders", label: `${text("Orders")}${ordersCount > 0 ? ` · ${ordersCount}` : ""}` },
         { id: "holding", label: text("Position") },
         { id: "fills", label: `${text("History")}${rows.length > 0 ? ` · ${rows.length}` : ""}` },
@@ -239,7 +239,7 @@ export function useAccountViews({
   const guestLine = (
     <div className={styles.empty}>
       <span>{text("Connect a wallet to see what you hold and what you have traded here.")}</span>
-      {/* A button, not a pointer at the header (B14); secondary — the ticket's is the screen's orange action. */}
+      {/* A button, not a pointer at the header; secondary — the ticket's is the screen's orange action. */}
       <ConnectWalletButton variant="secondary" />
     </div>
   );
@@ -325,7 +325,7 @@ export function useAccountViews({
 }
 
 /**
- * One of the account's three as a panel of its own (B16, the terminal): «Ордери» with «Скасувати» and «Забрати»,
+ * One of the account's three as a panel of its own: «Ордери» with «Скасувати» and «Забрати»,
  * «Позиція» — what the wallet holds here and what it is worth, «Історія» — its fills in this market. A guest reads one
  * sentence and connects from the header.
  */

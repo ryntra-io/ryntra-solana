@@ -15,7 +15,7 @@ import type { Locale } from '@/lib/i18n'
 import { planFailureOf } from './plans-model'
 
 /**
- * Plans with Ryntra (AI-11, 1.61.0) for the proven wallet: the list with its prices, one plan with its critic and
+ * Plans with Ryntra for the proven wallet: the list with its prices, one plan with its critic and
  * «План проти реальності», and the person's words on it. Every write's answer is the plan as it stands — it replaces
  * the read; a paid call (composing, «Перевірити ще раз») carries exactly the price the phone showed and leaves the
  * credits to be read again. Nothing here signs or trades: an approved plan's trade lives on its own page.

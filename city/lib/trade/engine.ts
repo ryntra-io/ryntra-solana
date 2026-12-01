@@ -51,7 +51,7 @@ export type OrderRequest = Readonly<{ inputMint: string; outputMint: string; amo
 
 export type Engine = Readonly<{
   quote: (input: QuoteRequest) => Promise<EngineResult<QuoteBody>>;
-  order: (input: OrderRequest, origin?: SwapOriginRequest) => Promise<EngineResult<OrderBody>>;
+  order: (input: OrderRequest, origin?: SwapOriginRequest, format?: 'v0' | 'v1') => Promise<EngineResult<OrderBody>>;
   execute: (body: Readonly<{ bundle: unknown; proof: unknown; signedTransactionBase64: string; reviewedTransactionBase64: string }>) => Promise<EngineResult<ExecuteBody>>;
   recover: (body: Readonly<{ owner: string; signature: string; requestId?: string }>) => Promise<EngineResult<RecoverBody>>;
 }>;
@@ -126,8 +126,18 @@ export function createEngine(
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   return {
     quote: (input) => askTwice(() => postJson<QuoteBody>(fetchImpl, '/api/solana/swap/quote', input, SWAP_TIMEOUT_MS.quote, timers), wait),
-    order: (input, origin) =>
-      askTwice(() => postJson<OrderBody>(fetchImpl, '/api/solana/swap/order', origin ? { input, origin } : { input }, SWAP_TIMEOUT_MS.order, timers), wait),
+    order: (input, origin, format) =>
+      askTwice(
+        () =>
+          postJson<OrderBody>(
+            fetchImpl,
+            '/api/solana/swap/order',
+            { input, ...(origin ? { origin } : {}), ...(format ? { format } : {}) },
+            SWAP_TIMEOUT_MS.order,
+            timers,
+          ),
+        wait,
+      ),
     execute: (body) => postJson<ExecuteBody>(fetchImpl, '/api/solana/swap/execute', body, SWAP_TIMEOUT_MS.execute, timers),
     recover: (body) => postJson<RecoverBody>(fetchImpl, '/api/solana/swap/recover', body, SWAP_TIMEOUT_MS.recover, timers),
   };

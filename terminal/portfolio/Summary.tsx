@@ -102,7 +102,7 @@ export type Offer = Readonly<{
 /**
  * The three actions — «Collect fees», «Exit everything», «Clean wallet» — each with what it gives this wallet now. One
  * of them is the screen's amber action (`primary`); the rest are quiet. An action whose door the engine keeps shut on
- * this deployment is not in the bar — never a «soon» (decision 108, p. 5), as on the phone's bar. A wallet that is only
+ * this deployment is not in the bar — never a «soon», as on the phone's bar. A wallet that is only
  * looked at has no bar at all (its offers are none): its one way in, «Connect wallet», stands at the page's head. An
  * action with nothing to do is not in the bar.
  */

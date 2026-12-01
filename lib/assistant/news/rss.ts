@@ -1,5 +1,5 @@
 /**
- * An RSS 2.0 or Atom feed read into items (AI-09).
+ * An RSS 2.0 or Atom feed read into items.
  *
  * Only what an item needs: its headline, its link, its time and a short
  * summary. The link must be https and on the feed's own hosts

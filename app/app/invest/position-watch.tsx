@@ -352,7 +352,7 @@ function WarnBody({ view, locale, titleId, onClose }: Readonly<{ view: PositionW
   const turnOn = async () => {
     setPhase({ status: "writing", message: null });
     try {
-      /* A watch is a write: a wallet linked to an email account signs once for it (decision 62). */
+      /* A watch is a write: a wallet linked to an email account signs once for it. */
       if (!(await ensureWalletActs())) { setPhase({ status: "idle", message: null }); return; }
       const response = await fetch("/api/v1/positions/watch", {
         method: "PUT",

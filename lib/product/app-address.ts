@@ -1,8 +1,7 @@
 /**
  * The application's one address: `app.ryntra.io/solana/…`. `ryntra.io` stays
  * the site and the documentation. The full map, and the order the switches are
- * turned on in, is `docs/domains/ADDRESS-MAP.md`. Ryntra is Solana only
- * (decision 69): the other products' addresses are not served by this build on
+ * turned on in, is `docs/domains/ADDRESS-MAP.md`. Ryntra is Solana only: the other products' addresses are not served by this build on
  * either host — app.ryntra.io sends them to ryntra.io, where the city answers
  * (`city/lib/open/old-addresses.ts`).
  *

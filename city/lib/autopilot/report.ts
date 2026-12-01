@@ -75,6 +75,19 @@ export const AGENT_REPORT = words(
     /** The money autopilot's week, and its hold. */
     pilotWeek: (figure: string) => `Autopilot this week ${figure}`,
     pilotHeld: 'trading paused: market fell',
+    /** Several agents traded — the day is all of theirs; and her bots' day, one part for each that did something. */
+    noteTitleMany: (summary: string) => `Your agents today: ${summary}`,
+    botsTitle: (lines: string) => `Your bots today: ${lines}`,
+    botsMore: 'Each of them is in My bots',
+    botsCta: 'Open my bots',
+    botCopy: (parts: string) => `Copy: ${parts}`,
+    botGrid: (levels: number) => `Grid: ${levels} ${levels === 1 ? 'level' : 'levels'}`,
+    botKeeper: (parts: string) => `Pool keeper: ${parts}`,
+    buys: (n: number) => `${n} ${n === 1 ? 'buy' : 'buys'}`,
+    sales: (n: number) => `${n} ${n === 1 ? 'sale' : 'sales'}`,
+    keeperMoved: (n: number) => (n === 1 ? 'moved the range' : `moved the range ${n} times`),
+    keeperOut: 'took the money out',
+    keeperFees: 'collected fees',
   },
   {
     away: 'Поки тебе не було',
@@ -102,8 +115,44 @@ export const AGENT_REPORT = words(
     notYours: 'Спершу підключи цей Telegram у Ryntra',
     pilotWeek: (figure) => `Автопілот за тиждень ${figure}`,
     pilotHeld: 'торгівля на паузі: ринок упав',
+    noteTitleMany: (summary) => `Твої агенти сьогодні: ${summary}`,
+    botsTitle: (lines) => `Твої боти сьогодні: ${lines}`,
+    botsMore: 'Кожен із них — у «Мої боти»',
+    botsCta: 'Відкрити ботів',
+    botCopy: (parts) => `Копія: ${parts}`,
+    botGrid: (levels) => `Сітка: ${levels} ${pl(levels, 'рівень', 'рівні', 'рівнів')}`,
+    botKeeper: (parts) => `Доглядач пулу: ${parts}`,
+    buys: (n) => `${n} ${pl(n, 'купівля', 'купівлі', 'купівель')}`,
+    sales: (n) => `${n} ${pl(n, 'продаж', 'продажі', 'продажів')}`,
+    keeperMoved: (n) => (n === 1 ? 'пересунув діапазон' : `пересунув діапазон ${n} ${pl(n, 'раз', 'рази', 'разів')}`),
+    keeperOut: 'вивів гроші',
+    keeperFees: 'зібрав комісії',
   },
 );
+
+/** Where a day of her bots alone opens: the bots themselves. */
+export const BOTS_REPORT_HREF = '/bots';
+
+/** What her bots did in the day, as the report's parts: a part for each bot that did something. */
+export type BotsDay = Readonly<{
+  copy: Readonly<{ buys: number; sells: number }> | null;
+  grid: Readonly<{ levels: number }> | null;
+  keeper: Readonly<{ moves: number; outs: number; fees: number }> | null;
+}>;
+
+/** «Copy: 2 buys, 1 sale», «Grid: 3 levels», «Pool keeper: moved the range» — only the bots that did something. */
+export function botLines(bots: BotsDay | null | undefined, lang: Lang): readonly string[] {
+  if (!bots) return [];
+  const w = AGENT_REPORT[lang];
+  const lines: string[] = [];
+  if (bots.copy && bots.copy.buys + bots.copy.sells > 0) lines.push(w.botCopy([bots.copy.buys > 0 ? w.buys(bots.copy.buys) : null, bots.copy.sells > 0 ? w.sales(bots.copy.sells) : null].filter((part): part is string => part !== null).join(', ')));
+  if (bots.grid && bots.grid.levels > 0) lines.push(w.botGrid(bots.grid.levels));
+  if (bots.keeper && bots.keeper.moves + bots.keeper.outs + bots.keeper.fees > 0) {
+    const k = bots.keeper;
+    lines.push(w.botKeeper([k.moves > 0 ? w.keeperMoved(k.moves) : null, k.outs > 0 ? w.keeperOut : null, k.fees > 0 ? w.keeperFees : null].filter((part): part is string => part !== null).join(', ')));
+  }
+  return lines;
+}
 
 /**
  * Lamports as SOL, signed: «+0.012 SOL», «−0,003 SOL». Counted in whole lamports, never in floats, and never flattering: a gain is rounded down, a loss up.

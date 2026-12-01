@@ -1,5 +1,5 @@
 /**
- * Whether an answer the ticket could not call final is known now (SOL-C12, UX-256; the core's rule C-07: while the
+ * Whether an answer the ticket could not call final is known now (the core's rule C-07: while the
  * outcome is unknown, nothing is sent a second time). A market order the network left unknown is known once the
  * wallet's history names its signature done or failed; a limit the chain had not confirmed is known once the wallet's
  * orders hold it by its signature in a state the chain decided — not «PLACING», which Ryntra writes before the bytes

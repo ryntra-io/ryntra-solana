@@ -3,7 +3,7 @@
  * signing, and when it may not.
  *
  * The rule is the owner's, recorded in the registry row for this task after the
- * EXE-0 signer review: **an agent acts without a human signature only where the
+ * signer review: **an agent acts without a human signature only where the
  * program itself holds both the recipient and the end date.** Two mandates on
  * Solana do; three do not, and the three are named here rather than left to be
  * discovered.

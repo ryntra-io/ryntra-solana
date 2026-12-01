@@ -1,4 +1,4 @@
-// B14 «Гість без гаманця — одна кнопка» (the B13 review's items 1 and 11): a guest meets one working action on every
+// B14 «Гість без гаманця — одна кнопка» (the review's items 1 and 11): a guest meets one working action on every
 // page — «Підключити гаманець», which opens the header's wallet panel, or «Відкрити в Phantom» on a phone with no
 // wallet — and the app's Ukrainian speaks with one verb and «ти». The click itself is proven in a browser without a
 // wallet extension by `docs/shots/b14/capture.mjs`; these tests hold the code to it.

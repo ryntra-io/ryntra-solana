@@ -14,7 +14,7 @@ import { openPanel } from '@/terminal/shell/frame';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { Action, Chip, CoinLogo, Info, Kick, Panel, Quiet, Tile, Title } from '@/terminal/ui';
-import { ExitLine, sellsOnItsOwn } from '../Exit';
+import { ExitLine, sellsOnItsOwn, stockTicket } from '../Exit';
 import { exitRulesOf } from '@/lib/bots/money/gates';
 import { budgetText, solPlain } from '../figures';
 import { RoleBadge } from '../glyphs';
@@ -34,6 +34,8 @@ import p from './paper.module.css';
  *
  * Where the deployment lets the agent sell, the line of its own exit stands above «Start with money», as on the
  * new agent's ticket — and the signature carries the sale only when that line was shown (`sells`, one figure for both).
+ * A stock's week goes live with the stock's exit — the stop alone, in the exchange's hours where its plan has
+ * them — shown here and signed as shown (`stock`, one figure for both).
  */
 
 function connect(): void {
@@ -111,7 +113,9 @@ export function PaperWeek({ note, onAct }: { note: ReactNode; onAct: () => void 
   /* The wallet asked for the proof before the money's signature counts as pressing too: the button never wakes up mid-way. */
   const pressing = busy === 'live' || busy === 'prove' || signing;
   // The agent's own exit — shown in one line before the signature, and signed only when shown.
-  const sells = liveOpen(view) && sellsOnItsOwn(view.coin);
+  const sells = liveOpen(view) && sellsOnItsOwn();
+  const traded = planOfText(view.plan);
+  const stock = stockTicket(view.coin) || traded?.hours === true;
   return (
     <Panel tone="hi" pad="l" gap={16} label={w.kick}>
       <div className={a.asideHead}>
@@ -148,7 +152,7 @@ export function PaperWeek({ note, onAct }: { note: ReactNode; onAct: () => void 
       </div>
       {line ? <span className={a.cap}>{w[line]}</span> : null}
       <Limit budget={budget} />
-      {sells ? <ExitLine rules={exitRulesOf(planOfText(view.plan))} /> : null}
+      {sells ? <ExitLine rules={exitRulesOf(traded, stock)} stock={stock ? { hours: traded?.hours === true } : null} /> : null}
       {short ? (
         <p className={a.note} data-tone="warn" role="status">
           {aw.needSol(digits(solAbout(fundsFor(budget).about), lang))}
@@ -163,7 +167,7 @@ export function PaperWeek({ note, onAct }: { note: ReactNode; onAct: () => void 
             disabled={pressing || short}
             onClick={() => {
               onAct();
-              void goLiveFromPaper({ wallet: connection.wallet, owner: connection.address }, { exit: sells });
+              void goLiveFromPaper({ wallet: connection.wallet, owner: connection.address }, { exit: sells, stock });
             }}
             data-paper-live=""
           >

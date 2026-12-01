@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * The words of «Події ринку» (DSC-1) in both languages: «подія», never «сигнал»; a fact and its source,
+ * The words of «Події ринку» in both languages: «подія», never «сигнал»; a fact and its source,
  * never «купуй», never «безпечно».
  */
 

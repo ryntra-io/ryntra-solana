@@ -39,7 +39,7 @@ test("a sharing not confirmed yet, or a part of nothing, is not the wallet's and
   assert.equal(total.unread, 0);
 });
 
-test("SOL-L1d: the curve's surplus is counted in all time, never in a day's or a week's window", () => {
+test("the curve's surplus is counted in all time, never in a day's or a week's window", () => {
   const withSurplus = (curve, surplus) => ({
     role: { curve: source(curve), graduation: source("0"), lp: source("0"), surplus: source(surplus), earnedRaw: String(BigInt(curve) + BigInt(surplus)), unclaimedRaw: "0" },
     mine: { shareBps: 10_000, earnedRaw: String(BigInt(curve) + BigInt(surplus)), unclaimedRaw: "0", claimedRaw: "0" },

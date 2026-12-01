@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/solana/workspace/futures/futures.test.mjs
 //
-// B7 — «Торгівля → Perps» (PERP-1): the core chart's source on Phoenix's bars, the page's words in both languages, and the
+// «Торгівля → Perps»: the core chart's source on Phoenix's bars, the page's words in both languages, and the
 // page itself: in Solana's frame on the core's chart, book and tables, a view with no order and no signature.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -165,7 +165,7 @@ test("both languages carry every word of the page, and fill their blanks", () =>
   assert.equal(futuresWord("uk", "bookSize", { coin: "SOL" }), "Розмір, SOL");
 });
 
-test("the page is Solana's terminal (PERP-2): the core's terminal and chart, the perpetual's own book and ticket; the page builds and signs nothing", () => {
+test("the page is Solana's terminal: the core's terminal and chart, the perpetual's own book and ticket; the page builds and signs nothing", () => {
   const page = readFileSync(new URL("./futures-workspace.tsx", import.meta.url), "utf8");
   const terminal = readFileSync(new URL("./perps-terminal.tsx", import.meta.url), "utf8");
   const head = readFileSync(new URL("./perps-header.tsx", import.meta.url), "utf8");
@@ -175,7 +175,7 @@ test("the page is Solana's terminal (PERP-2): the core's terminal and chart, the
   assert.match(page, /<RyntraChart/);
   /* The core's terminal: panels dragged, resized, split, put away and brought back, the arrangement kept; the page's own «Стандарт». */
   assert.match(terminal, /from "@ryntra\/core\/terminal"/);
-  /* PERP-6: each width keeps its own layout under its own page, starting from its own «Стандарт», through the store that moves `v2`. */
+  /* Each width keeps its own layout under its own page, starting from its own «Стандарт», through the store that moves `v2`. */
   assert.match(terminal, /<Terminal key=\{page\} page=\{page\}[^>]*standard=\{PERPS_STANDARDS\[width\]\} store=\{store\}/);
   assert.match(page, /<PerpsTerminal\b/);
   assert.match(page, /<PerpBook\b/);
@@ -192,11 +192,11 @@ test("the page is Solana's terminal (PERP-2): the core's terminal and chart, the
   const css = readFileSync(new URL("./perps.module.css", import.meta.url), "utf8");
   assert.match(css, /\.terminal \{[^}]*height: var\(--perps-terminal-h/);
   assert.doesNotMatch(/\.page \{([^}]*)\}/.exec(css)[1], /max-width|margin-inline:\s*auto/);
-  /* A guest has one way to a wallet in each place that needs one — the shared control (B14). */
+  /* A guest has one way to a wallet in each place that needs one — the shared control. */
   assert.match(page, /<WalletGate title=\{pw\("acc\.connect"\)\} \/>/);
   assert.match(form, /<ConnectWalletButton block \/>/);
   for (const source of [page, panel, form, terminal, head]) assert.doesNotMatch(source, /openSolanaConnection/);
-  /* Each position shows its leverage and where Phoenix liquidates it, and the chart draws that line (UX-354). */
+  /* Each position shows its leverage and where Phoenix liquidates it, and the chart draws that line. */
   assert.match(page, /key: "leverage"/);
   assert.match(page, /key: "liquidation"/);
   assert.match(page, /w\("liquidationLine"\)/);
@@ -209,7 +209,7 @@ test("the page is Solana's terminal (PERP-2): the core's terminal and chart, the
   assert.match(page, /const wallet = connection\?\.address \?\? null;/);
 });
 
-test("the Perps standard (PERP-2): the chart with the book beside it, positions and orders under both, the ticket with the account under it", async () => {
+test("the Perps standard: the chart with the book beside it, positions and orders under both, the ticket with the account under it", async () => {
   const { PERPS_PANELS, perpsStandardDock, perpsStandardLayout } = await import("./perps-layout.ts");
   const layout = perpsStandardLayout(5);
   assert.equal(layout.preset, "clean");
@@ -221,7 +221,7 @@ test("the Perps standard (PERP-2): the chart with the book beside it, positions 
   assert.deepEqual(right.data.map((leaf) => leaf.data.views), [["ticket"], ["account"]]);
   const [top, tabs] = left.data;
   assert.deepEqual(top.data.map((leaf) => leaf.data.views), [["chart"], ["book"]]);
-  /* The bottom dock as the spec names it (PERP-5, spec §11.1): the positions, the orders, the trades, the funding, the history. */
+  /* The bottom dock as the spec names it: the positions, the orders, the trades, the funding, the history. */
   assert.deepEqual(tabs.data.views, ["positions", "orders", "trades", "funding", "history"]);
   /* Every panel the dock names is a panel of the page with its kind, and «Торгівля» keeps the four the core asks for. */
   for (const id of Object.keys(dock.panels)) assert.ok(PERPS_PANELS.some((spec) => spec.id === id));
@@ -231,7 +231,7 @@ test("the Perps standard (PERP-2): the chart with the book beside it, positions 
   for (const share of halves(dock.grid.root)) assert.ok(Math.abs((share % 1) - 0.5) > 0.1, `a share of ${share.toFixed(2)} fiftieths`);
 });
 
-test("«Застава» (B6): one Review and the wallet's own signature per move, a receipt after, and nothing of Ryntra's in the costs", () => {
+test("«Застава»: one Review and the wallet's own signature per move, a receipt after, and nothing of Ryntra's in the costs", () => {
   const panel = readFileSync(new URL("./collateral-panel.tsx", import.meta.url), "utf8");
   const carrier = readFileSync(new URL("./collateral-api.ts", import.meta.url), "utf8");
   assert.match(panel, /<Review\b/);
@@ -261,7 +261,7 @@ test("«Застава» after the wallet signed: the relay's own refusals stand
   assert.match(readFileSync(new URL("./collateral-api.ts", import.meta.url), "utf8"), /return relayAfterSigning\(relayed, /);
 });
 
-test("orders (B6b, PERP-2): the perpetual's ticket for a new position, one Review and the wallet's signature per order, a receipt with Phoenix's fills", () => {
+test("orders: the perpetual's ticket for a new position, one Review and the wallet's signature per order, a receipt with Phoenix's fills", () => {
   const panel = readFileSync(new URL("./order-panel.tsx", import.meta.url), "utf8");
   const form = readFileSync(new URL("./perp-ticket-form.tsx", import.meta.url), "utf8");
   const carrier = readFileSync(new URL("./orders-api.ts", import.meta.url), "utf8");
@@ -281,7 +281,7 @@ test("orders (B6b, PERP-2): the perpetual's ticket for a new position, one Revie
   assert.match(panel, /!states\.open \? "closed"/);
   assert.match(form, /disabled=\{gate !== null \|\| busy \|\| order === null\}/);
   assert.match(form, /w\("action\.closed"\)/);
-  /* Before any Review the ticket shows the liquidation estimate and the margin by Phoenix's SDK (PERP-4) and the fees — Ryntra's included. */
+  /* Before any Review the ticket shows the liquidation estimate and the margin by Phoenix's SDK and the fees — Ryntra's included. */
   assert.match(form, /useTicketMargin\(/);
   assert.match(form, /figures\?\.liquidation/);
   assert.match(form, /w\("feesRates"/);
@@ -320,7 +320,7 @@ test("the perpetual's units: Phoenix's own step and lot, a share of a position i
   assert.equal(shareLots(0.01, 25, units), 1n, "at least one lot");
 });
 
-test("the terminal's words (PERP-2): both languages, every blank on both sides, every block of the ticket has its line", async () => {
+test("the terminal's words: both languages, every blank on both sides, every block of the ticket has its line", async () => {
   assert.deepEqual(Object.keys(PERPS_WORDS.uk).sort(), Object.keys(PERPS_WORDS.en).sort());
   for (const [key, value] of Object.entries(PERPS_WORDS.uk)) {
     const blanks = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join(",");
@@ -328,7 +328,7 @@ test("the terminal's words (PERP-2): both languages, every blank on both sides, 
     assert.doesNotMatch(value, /безпечн|гарант/i, key);
   }
   for (const block of ["SIDE", "SIZE", "PRICE", "MINIMUM", "OVER_MAX", "TP", "SL", "TP_SIDE", "SL_SIDE", "POST_ONLY_CROSS", "REDUCE_LIMIT", "REDUCE_SIDE", "REDUCE_NONE", "REDUCE_OVER", "thin"]) assert.ok(PERPS_WORDS.en[`block.${block}`], block);
-  /* Each time in force has its name and its one sentence, in both languages (PERP-5, spec §9). */
+  /* Each time in force has its name and its one sentence, in both languages. */
   for (const tif of ["gtc", "post_only", "ioc", "fok"]) {
     assert.ok(PERPS_WORDS.en[`tif.${tif}`] && PERPS_WORDS.uk[`tif.${tif}`], tif);
     assert.ok(PERPS_WORDS.en[`tifNote.${tif}`].endsWith("."), `${tif} explains itself in one sentence`);
@@ -336,7 +336,7 @@ test("the terminal's words (PERP-2): both languages, every blank on both sides, 
   }
 });
 
-test("«Дані не оновлюються» (PERP-4): the head and the ticket say it with the last update's time; new risk waits, a cut goes on", async () => {
+test("«Дані не оновлюються»: the head and the ticket say it with the last update's time; new risk waits, a cut goes on", async () => {
   const header = readFileSync(new URL("./perps-header.tsx", import.meta.url), "utf8");
   const form = readFileSync(new URL("./perp-ticket-form.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("./futures-workspace.tsx", import.meta.url), "utf8");
@@ -352,7 +352,7 @@ test("«Дані не оновлюються» (PERP-4): the head and the ticket
   /* The ticket: new risk is blocked with the time; a cut (reduce-only, or an order that only reduces) is not. */
   assert.match(form, /const staleBlock = stale !== null && !reduces;/);
   assert.match(form, /w\(staleSince \? "block\.STALE_AT" : "block\.STALE", \{ at: staleSince \?\? "" \}\)/);
-  /* New risk goes to Review only on the SDK's fresh check of this very size: not before it came, not after it failed (critic, PERP-4). */
+  /* New risk goes to Review only on the SDK's fresh check of this very size: not before it came, not after it failed. */
   assert.match(form, /const check = sdkCheck\(\{ addsRisk: !reduces && made !== null && "order" in made,/);
   assert.match(form, /const sdkAge = sdk\.figuresAt === null \? null : pageClock\(\) - sdk\.figuresAt;/, "the answer's age on the page's own clock, never the server's against the visitor's");
   assert.match(form, /carried && !staleBlock && unchecked === null \? made\.order : null/);
@@ -384,7 +384,7 @@ test("the ticket asks the SDK's calculator its own question: the most without th
   assert.notEqual(maxKeyOf(url), maxKeyOf(ticketUrl({ ...question, leverage: 3 })), "another leverage is another most");
 });
 
-test("PERP-5 — the deal's core on the page: the step between the signature and the receipt, the fees apart, no imposed side", () => {
+test("the deal's core on the page: the step between the signature and the receipt, the fees apart, no imposed side", () => {
   const panel = readFileSync(new URL("./order-panel.tsx", import.meta.url), "utf8");
   const form = readFileSync(new URL("./perp-ticket-form.tsx", import.meta.url), "utf8");
   const carrier = readFileSync(new URL("./orders-api.ts", import.meta.url), "utf8");
@@ -463,7 +463,7 @@ test("PERP-5 — the deal's core on the page: the step between the signature and
   assert.doesNotMatch(page, /sendTransaction|signMessage|signAndSend/);
 });
 
-test("PERP-7 — Risk Guardian on the page: the five states, their words, their actions and the Pro help", () => {
+test("Risk Guardian on the page: the five states, their words, their actions and the Pro help", () => {
   const panel = readFileSync(new URL("./collateral-panel.tsx", import.meta.url), "utf8");
   const guardian = readFileSync(new URL("./risk-guardian.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("./futures-workspace.tsx", import.meta.url), "utf8");
@@ -509,7 +509,7 @@ test("PERP-7 — Risk Guardian on the page: the five states, their words, their 
   assert.match(futuresWord("uk", "guard.help"), /ступен/i);
 });
 
-test("PERP-7 — Scalp Check beside the spread in Pro, counted on the levels drawn right above it", () => {
+test("Scalp Check beside the spread in Pro, counted on the levels drawn right above it", () => {
   const book = readFileSync(new URL("./perp-book.tsx", import.meta.url), "utf8");
   const scalp = readFileSync(new URL("./scalp-check-panel.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("./futures-workspace.tsx", import.meta.url), "utf8");
@@ -543,7 +543,7 @@ test("PERP-7 — Scalp Check beside the spread in Pro, counted on the levels dra
   assert.match(scalp, /\{stale \? <p className=\{styles\.scalpStale\} role="status">\{w\("scalp\.stale"\)\}<\/p> : null\}/);
 });
 
-test("PERP-7 — the words of the scale and the check promise nothing: no «безпечно», no «заробиш»", () => {
+test("the words of the scale and the check promise nothing: no «безпечно», no «заробиш»", () => {
   /* The guard of the forbidden words, over every word either feature prints. */
   const promises = /безпечн|\bsafe\b|гарант|guarantee|заробиш|заробите|заробля|ви заробите|you(?:'ll| will) (?:earn|make)|profitable trade|вигідн/i;
   for (const locale of ["uk", "en"]) {

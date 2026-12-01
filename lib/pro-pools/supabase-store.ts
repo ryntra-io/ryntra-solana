@@ -14,7 +14,7 @@
  */
 
 import type { ProPoolNetwork } from "./model.ts";
-import { ProStoreUnavailable, type DayCount, type PendingTx, type PoolState, type PoolSummary, type ProStore } from "./store.ts";
+import { ProStoreUnavailable, type DayCount, type PendingTx, type PoolState, type PoolSummary, type ProStore, type StoreHealth } from "./store.ts";
 import { isTapeDepth, type DayTally, type TapeTxRecords, type TwoRaw } from "./tape.ts";
 
 export type ProStoreRpc = (fn: string, args: Record<string, unknown>) => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>;
@@ -198,6 +198,20 @@ export function createSupabaseProStore(rpc: ProStoreRpc, clock: () => number = D
     async purge(network, holder, days, keep) {
       const data = await call("pro_pool_purge", network, { p_holder: holder, p_days: days, p_keep: keep });
       return num(data.txs) ?? 0;
+    },
+
+    async health(network): Promise<StoreHealth | null> {
+      const data = await callNew("pro_pool_health", network, {});
+      if (data === null) return null;
+      const [tableBytes, dbBytes, liveRows, deadRows, unreadRows] = [
+        num(data.tableBytes),
+        num(data.dbBytes),
+        num(data.liveRows),
+        num(data.deadRows),
+        num(data.unreadRows),
+      ];
+      if (tableBytes === null || dbBytes === null || liveRows === null || deadRows === null || unreadRows === null) return null;
+      return { tableBytes, dbBytes, liveRows, deadRows, unreadRows, oldestSec: num(data.oldestSec) };
     },
   };
 }

@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { useCatalog } from '@/terminal/earn/catalog';
 import { useEarnReads } from '@/terminal/earn/useReads';
+import { readPools } from '../usePoolLayer';
+import { hasPool } from './earn-here';
 import { useEarnHere } from './store';
 
 /*
@@ -41,4 +43,24 @@ function Reads() {
     };
   }, []);
   return null;
+}
+
+/**
+ * Whether the catalogue of pools names a pool of the coin: «Earn on it» after a buy stands only then. The same read the
+ * chart's liquidity takes (`readPools`, kept two minutes for the page). Kept outside `EarnHere.tsx` so the coin screen
+ * does not pull `TicketPanel` into its initial bundle.
+ */
+export function useCoinHasPool(mint: string): boolean {
+  const [there, setThere] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setThere(false);
+    void readPools().then((pools) => {
+      if (live) setThere(hasPool(pools, mint));
+    });
+    return () => {
+      live = false;
+    };
+  }, [mint]);
+  return there;
 }

@@ -12,7 +12,7 @@ import { launchWords, type LaunchWordKey } from "../launch-words";
 import styles from "../launch.module.css";
 
 /**
- * «Ранній доступ» in «Розширені параметри» (SOL-L5): a launch of its own kind — no curve — whose pool is made and locked
+ * «Ранній доступ» in «Розширені параметри»: a launch of its own kind — no curve — whose pool is made and locked
  * first and whose vault buys first. The fields make its rules; the lines are what a buyer will read before depositing.
  * Drawn only where the network offers it.
  */

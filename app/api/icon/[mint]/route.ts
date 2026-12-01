@@ -5,6 +5,7 @@ import { publicHttps } from '@/city/lib/net';
 import { launchViewDeps } from '@/lib/launch/runtime.server';
 import { readLaunchView } from '@/lib/launch/view.server';
 import { lookupSpotIcon } from '@/lib/spot/markets.server';
+import { shrinkLogo } from '@/lib/spot/icon-shrink.server';
 
 /**
  * Same-origin token logos for the city's sign atlas (WebGL can only read same-origin or CORS images).
@@ -19,6 +20,9 @@ import { lookupSpotIcon } from '@/lib/spot/markets.server';
  * One address for every coin's logo: a coin that is neither a tower nor a Ryntra launch — USDT, EURC, a
  * stock, a pool's other coin — takes the picture Solana's catalogue lists for it (`lookupSpotIcon`, the same address
  * `/api/spot/icon` reads), so a row draws its logo from the first ask instead of a «no logo» here and a second ask there.
+ *
+ * A raster logo is served at the size it is drawn — at most 128 px, WebP (`shrinkLogo`) — instead of the
+ * original's up to a megabyte; the edge keeps it a day as before.
  */
 const TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif']);
 const MAX_BYTES = 1_000_000;
@@ -136,9 +140,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ mint: s
     if (body.byteLength > MAX_BYTES) return noLogo();
     const type = unnamed ? sniffImage(new Uint8Array(body)) : declared;
     if (!type) return noLogo();
-    return new NextResponse(body, {
+    const logo = await shrinkLogo(body, type);
+    return new NextResponse(logo.body as BodyInit, {
       headers: {
-        'Content-Type': type,
+        'Content-Type': logo.type,
         'Cache-Control': DAY,
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:",

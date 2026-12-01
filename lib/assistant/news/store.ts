@@ -1,5 +1,5 @@
 /**
- * The news Ryntra collected, and the digest of it per token (AI-09).
+ * The news Ryntra collected, and the digest of it per token.
  *
  * One Guard collection, `assistantNews`, no DDL. Keys:
  * - `item:<UTC day of publication>:<id>` — one item, written once with

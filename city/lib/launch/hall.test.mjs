@@ -332,9 +332,9 @@ test('the browser draws only a whole Hall: a row without its type, period or pro
   assert.equal(readHallView(null), null);
 });
 
-test('the Hall opens for people only on the word «open»', () => {
-  assert.equal(hallOpen('open'), true);
-  for (const value of [undefined, '', 'closed', 'OPEN', 'true', '1']) assert.equal(hallOpen(value), false);
+test('the Hall is open for people unless the deployment says «closed»', () => {
+  for (const value of [undefined, '', 'open', 'OPEN', 'true', '1']) assert.equal(hallOpen(value), true);
+  for (const value of ['closed', ' Closed ', 'CLOSED']) assert.equal(hallOpen(value), false);
 });
 
 test('the Hall says its numbers rounded down, each with its word', async () => {

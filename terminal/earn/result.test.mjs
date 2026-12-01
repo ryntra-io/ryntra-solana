@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { ledgerOfOpen } from "../../lib/portfolio/pool-result.ts";
-import { proPositionRow, positionRows } from "./rows.ts";
+import { poolPositionRow, proPositionRow, positionRows } from "./rows.ts";
 import { shapeAt } from "./range/model.ts";
 import { EARN } from "./words.ts";
 import { RANGE } from "./range/words.ts";
@@ -85,4 +85,61 @@ test("Meteora's Wave: a goal of the DLMM Pro ticket, drawn even by the price and
   assert.match(store, /const goal = proGoalOf\(st\.pier, st\.goal\)/, "the store asks the goal in force — Wave included");
   const pro = readFileSync(new URL("../../city/lib/earn/pro.ts", import.meta.url), "utf8");
   assert.match(pro, /export const PRO_GOALS = \[\.\.\.PIER_GOALS, 'wave'\] as const;/, "classic DLMM keeps its three");
+});
+
+test("classic DLMM / DAMM v2 positions surface honest LP result metrics when entry is known and never invent zeros when unread", () => {
+  const view = {
+    kind: "dlmm",
+    address: "Pos1111111111111111111111111111111111111111",
+    pool: "Pool111111111111111111111111111111111111111",
+    name: "SOL - USDC",
+    x: { mint: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, amount: 0.6, unclaimed: 0.02, priceUsd: 150 },
+    y: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6, amount: 90, unclaimed: 2, priceUsd: 1 },
+    rangeState: "in_range",
+    lower: 140,
+    upper: 160,
+    price: 150,
+    valueUsd: 180,
+    unclaimedUsd: 5,
+    lockedBps: 0,
+    feesElsewhere: false,
+    hasRewards: false,
+    slot: 1,
+    at: 1_763_600_000_000,
+    pricesAt: 1_763_600_000_000,
+  };
+  const entry = { x: 0.5, y: 110, usd: 185, claimedUsd: 3, at: 1_763_500_000_000, source: "ryntra" };
+  const tracked = poolPositionRow(view, entry, null);
+  assert.ok(tracked.poolResult, "poolResult computed from entry + live prices");
+  assert.equal(tracked.poolResult.fees, 8, "unclaimed ($5) + claimed ($3) fees");
+  assert.equal(tracked.poolResult.hold, 185, "0.5*150 + 110*1 = $185");
+  assert.equal(tracked.poolResult.divergence, -5, "valueUsd $180 - hold $185 = -$5");
+  assert.equal(tracked.poolResult.net, 3, "divergence -$5 + fees $8 = +$3 vs holding");
+  assert.equal(tracked.sinceMs, entry.at);
+  assert.equal(tracked.unknown, null);
+
+  const unread = poolPositionRow(view, null, null);
+  assert.equal(unread.poolResult, null, "never invents zeros without entry");
+  assert.equal(unread.vsHoldUsd, null);
+  assert.equal(unread.investedUsd, null);
+  assert.equal(unread.unknown, "entry");
+
+  const changed = poolPositionRow(view, entry, "changed");
+  assert.equal(changed.poolResult, null, "changed position outside Ryntra is never fabricated");
+  assert.equal(changed.unknown, "changed");
+
+  for (const lang of ["en", "uk"]) {
+    assert.doesNotMatch(EARN[lang].vsHoldWhyPool, /impermanent|\bIL\b|\bbin\b|\btick\b|api|engine|guarantee|profit|прибутков|гарант|двигун/i);
+  }
+});
+
+test("PositionTicket wires PoolResultFacts, Reposition, Zap Out to SOL, and DLMM Pro agent care cleanly", () => {
+  const posTicket = readFileSync(new URL("./PositionTicket.tsx", import.meta.url), "utf8");
+  assert.match(posTicket, /<PoolResultFacts /);
+  assert.match(posTicket, /id: 'reposition'/);
+  assert.match(posTicket, /label=\{w\.receiveInSol\}/);
+  assert.match(posTicket, /kind: 'zap_out'/);
+  assert.match(posTicket, /data-earn-care="pro"/);
+  assert.match(posTicket, /data-earn-cared="pro"/);
+  assert.doesNotMatch(posTicket, /data-pro/, "never violates form guard on data-pro attribute");
 });

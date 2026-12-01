@@ -80,7 +80,7 @@ export type MarketEvent = Readonly<{
     mint: string;
     symbol: string;
     name: string;
-    /** A picture only for a token Jupiter verified: a minutes-old token's picture nobody has looked at (B2b). */
+    /** A picture only for a token Jupiter verified: a minutes-old token's picture nobody has looked at. */
     icon: string | null;
     /** The token's own page — a launch's for a market launched on Ryntra; its quote and Review are there, never here. */
     href: string;
@@ -176,7 +176,6 @@ export const EVENT_COVERAGE: Readonly<Record<EventKind, Readonly<{ state: "read"
   AUTHORITY_OPEN: { state: "partial", sources: ["jupiter"] },
   UNLOCK: { state: "read", sources: ["launch", "chain"] },
   CREATOR_SOLD: { state: "read", sources: ["launch", "chain"] },
-  /* The quote-token monitor is SOL-L12, not live yet. */
   QUOTE_CHANGED: { state: "not-read", sources: [] },
   LAUNCH_LOG: { state: "read", sources: ["launch", "chain"] },
 };

@@ -1,7 +1,7 @@
 /**
- * The pair-currency watch (SOL-L12, Meteora review 22.10 — `docs/research/meteora-2026-10-22/REVIEW.md`): every pair
+ * The pair-currency watch: every pair
  * currency Launch trades against on this network — USDC, the community tokens and every checked pair currency the
- * deployment carries (SOL-L11) — read from its mint on each pass and held against the profile first read. A badge Meteora gives a quote token
+ * deployment carries — read from its mint on each pass and held against the profile first read. A badge Meteora gives a quote token
  * does not bind its issuer, so the issuer may still change the transfer fee, its authorities or its extensions after
  * a market opens; when it does:
  * - the watch reads `CHANGED`, with the fields that changed and since when;
@@ -104,7 +104,7 @@ export function nextQuoteWatch(
 
 /**
  * Every pair currency Launch trades against on this network, once each: the presets' pairs, the community tokens, and
- * the checked pair currencies this deployment carries (SOL-L11) — a market opened in one of those is watched like any
+ * the checked pair currencies this deployment carries — a market opened in one of those is watched like any
  * other, because its issuer may change the mint after the launch just as well.
  */
 export function networkQuotes(

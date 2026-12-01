@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * «Стеження за гаманцями» (SOL-R4): the wallets one proven wallet follows.
+ * «Стеження за гаманцями»: the wallets one proven wallet follows.
  *
  * Every verb needs proof for exactly the address in question — the `rw` proof cookie in a browser, or the native bearer
  * session — as the Spot watchlist. Following a token's address follows its creator, as Jupiter names it. Reads the

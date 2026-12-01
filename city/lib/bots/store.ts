@@ -11,7 +11,7 @@ import { closeStrategy, copyDraft, copyGate, type Strategy } from './strategies.
 import { weatherOf, type Weather } from './weather.ts';
 
 /**
- * The bots window's store (B4): the page open on «Start», the draft being edited, the person's paper bots and
+ * The bots window's store: the page open on «Start», the draft being edited, the person's paper bots and
  * strategies — kept in this browser (every read and write in try/catch: storage that refuses means a fresh hangar,
  * never a broken window) — and the bots the connected wallet really runs, read from the engine's Hangar. Paper only:
  * no action here signs, sends or asks the wallet anything.

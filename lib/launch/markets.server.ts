@@ -35,8 +35,11 @@ const LIST_PARTIAL_MS = 5_000;
 const ROW_FRESH_MS = 5 * 60 * 1000;
 const LIST_BUDGET_MS = 10_000;
 const AT_ONCE = 2;
-/** The most markets one answer lists. */
-export const MARKETS_LISTED = 500;
+/**
+ * The most markets one page of the list carries. Not a cap on the list: every market launched on Ryntra is listed, a
+ * page at a time — `launchMarketsPage` cuts the page, `next` names the one after it.
+ */
+export const MARKETS_PAGE = 500;
 
 const LISTS = new Map<string, Readonly<{ at: number; value: Promise<LaunchMarketsResponse>; complete: boolean | null }>>();
 
@@ -86,7 +89,7 @@ function behind(deps: HealthDeps, token: string) {
   BEHIND.set(`${deps.network.cluster}:${token}`, deps);
 }
 
-/** A row, or null when its launch's pair is not one this network names (SOL-L5): one launch never fails the list. */
+/** A row, or null when its launch's pair is not one this network names: one launch never fails the list. */
 function rowOf(make: () => LaunchMarketRow): LaunchMarketRow | null {
   try {
     return make();
@@ -133,7 +136,7 @@ async function unreadBudget(deps: HealthDeps, record: LaunchRecord, ours: boolea
   if (!executorClaimsPreset(record.preset)) return { kind: "NOT_COUNTED" };
   const claims = await budgetClaimed(deps, ours);
   const kept = await budgetFiguresOf(deps.store, deps.network.cluster, record.token).catch(() => null);
-  /* A person's market whose creator was not watched from its launch is not kept, whatever the switch says (SOL-L6). */
+  /* A person's market whose creator was not watched from its launch is not kept, whatever the switch says. */
   const keeps = claims === true && !ours && !kept ? undefined : claims === true && !ours && !creatorWatchProven({ watchFrom: kept?.record?.creatorWatchFrom, launchedAt: Math.floor(Date.parse(record.launchedAt) / 1000) }) ? false : claims;
   if (kept?.record?.claims.length) return { kind: "COUNTED", figures: kept.figures, inPoolRaw: null, exhausted: exhaustedNow(kept.record, kept.figures), claims: keeps };
   return { kind: "IN_POOL", inPool: null, claims: keeps };
@@ -148,7 +151,7 @@ export function marketOrder(a: LaunchMarketRow, b: LaunchMarketRow): number {
   return Date.parse(b.launchedAt) - Date.parse(a.launchedAt) || a.token.localeCompare(b.token);
 }
 
-/** The tokens Ryntra holds down now (MC-1): one read of the takedown rows, whatever the rows' cache says. */
+/** The tokens Ryntra holds down now: one read of the takedown rows, whatever the rows' cache says. */
 async function takenDownTokens(deps: Pick<HealthDeps, "store">): Promise<ReadonlySet<string>> {
   const rows = await deps.store.collection<Takedown>("launchTakedowns").valuesWithPrefix("mint:");
   return new Set(rows.filter((row) => !row.restoredAt).map((row) => row.token));
@@ -168,13 +171,29 @@ export function withTakedowns(rows: readonly LaunchMarketRow[], down: ReadonlySe
   });
 }
 
+export type MarketsPageAsk = Readonly<{ offset?: number; limit?: number; creator?: string | null }>;
+
+/**
+ * One page of the list: the whole list in the data's own order — or one creator's markets of it —, `limit`
+ * rows from `offset` (a page is `MARKETS_PAGE` rows at most and by default). `total` counts every row the ask reaches,
+ * `next` is the offset of the page after this one, null on the last. A page past the end is empty, never an error.
+ */
+export function launchMarketsPage(list: LaunchMarketsResponse, ask: MarketsPageAsk = {}): LaunchMarketsResponse {
+  const whole = (value: number | undefined, fallback: number) => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : fallback);
+  const rows = ask.creator ? list.markets.filter((row) => row.creator === ask.creator) : list.markets;
+  const offset = whole(ask.offset, 0);
+  const limit = Math.min(MARKETS_PAGE, Math.max(1, whole(ask.limit, MARKETS_PAGE)));
+  const markets = rows.slice(offset, offset + limit);
+  const end = offset + markets.length;
+  return { ...list, markets, total: rows.length, next: end < rows.length ? end : null };
+}
+
 async function assemble(deps: HealthDeps): Promise<LaunchMarketsResponse> {
   const cluster = deps.network.cluster;
   const records = (await deps.store.collection<LaunchRecord>("launches").valuesWithPrefix(`solana:${cluster}:`))
     /* A record written before launches had a state is a launch the chain confirmed. */
     .filter((record) => record.state !== "PENDING" && (record.cluster ?? cluster) === cluster)
-    .sort((a, b) => Date.parse(b.launchedAt) - Date.parse(a.launchedAt))
-    .slice(0, MARKETS_LISTED);
+    .sort((a, b) => Date.parse(b.launchedAt) - Date.parse(a.launchedAt));
   const { wallets } = await deps.ryntraWallets().catch(() => ({ wallets: new Set<string>() as ReadonlySet<string>, complete: false }));
   const now = deps.now().getTime();
   const rows = new Map<string, LaunchMarketRow>();
@@ -182,7 +201,7 @@ async function assemble(deps: HealthDeps): Promise<LaunchMarketsResponse> {
   for (const record of records) {
     const known = lastGoodMarket(cluster, record.token, now);
     if (known) {
-      /* «Спільнота»'s pair no longer offered here is a row not read, never the whole list failing (SOL-L5). */
+      /* «Спільнота»'s pair no longer offered here is a row not read, never the whole list failing. */
       const row = rowOf(() => marketRow(known, deps.network));
       if (row) rows.set(record.token, row);
       if (now - Date.parse(known.observedAt) >= ROW_FRESH_MS) behind(deps, record.token);

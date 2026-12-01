@@ -2,7 +2,7 @@ import type { AssistantPlanAuthor, AssistantPlanState } from '../../lib/api/v1/t
 import type { Copy } from '../../lib/i18n.ts'
 
 /**
- * «Плани з Ryntra» and one plan's page (AI-11) in both languages — the web's words (`trade-plan-words.ts`), each line one
+ * «Плани з Ryntra» and one plan's page in both languages — the web's words (`trade-plan-words.ts`), each line one
  * block of at most two lines at 390 dp. The plan is the person's: these words say what was planned, what the critic
  * found and what a press does — never what to trade. Ryntra is an AI; the Review and the signature stay the person's.
  */

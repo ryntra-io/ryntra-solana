@@ -16,8 +16,7 @@ export const SITE = "https://ryntra.io";
  * The share card's address carries the card's own fingerprint. Link caches
  * (X, Telegram, LinkedIn, Slack) key on this string for days; a redrawn
  * card at an unchanged address kept the retired brand on every post until
- * the cache chose to expire. Since 21.11 every card is the terminal's
- * (decision 105): a real frame of the section, the mark and the section's
+ * the cache chose to expire. Since 21.11 every card is the terminal's: a real frame of the section, the mark and the section's
  * line (`terminal/share/cards.ts`); the city is in none of them.
  */
 export const OG_IMAGE = `${SITE}${shareCardPath("home")}`;
@@ -248,8 +247,7 @@ export function buildLandingMetadata(localeInput: string): Metadata {
 }
 
 /**
- * Mission Control's metadata — ryntra.io's home page since MC-0 (decision 68), in English only: decision 64's title and descriptor within 60 and 160 characters, and the scene's own card for X
- * (1200 × 675). `path` and `card` name a mission's Control Room or Launch Night; the home page is `/` with its card,
+ * `path` and `card` name a mission's Control Room or Launch Night; the home page is `/` with its card,
  * and `size` the card's own pixels where it is not 1200 × 675.
  */
 export function buildMissionControlMetadata(
@@ -277,8 +275,7 @@ export function buildMissionControlMetadata(
 /**
  * The words of `/` with the terminal's switch closed, and the site's default words (the root layout, its structured
  * data, the manifest, a coin's or a moment's page without words of its own). Since 21.11 they say what Ryntra is — the
- * AI terminal, the first rule's line — never the city's «watch your tower rise» (decision 105: the city is a separate
- * view, not the product's description). The name stays for its callers; the share card is home's — the terminal's, 1200 × 630.
+ * AI terminal, the first rule's line — never the city's «watch your tower rise». The name stays for its callers; the share card is home's — the terminal's, 1200 × 630.
  */
 export const CITY_WORDS = {
   title: "Ryntra — your AI agent on Solana",

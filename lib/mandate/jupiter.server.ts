@@ -40,7 +40,7 @@ export const AGENT_MAX_ACCOUNTS = Object.freeze({ min: 40, max: 50, default: 48 
  * transaction's writable fee payer; the vault signs through the policy's CPI with exactly the privileges listed, so
  * a route through Manifest ends in `PrivilegeEscalation` and the agent's buy or the person's sale never lands. Found on
  * the mainnet fork on 5.11: BTC (`C5xph2…pump`) for 0.02 SOL went 100 % through Manifest; without it, the same pass
- * bought, sold and stopped (`docs/research/city-201-qa/REPORT.md`).
+ * bought, sold and stopped.
  */
 export const AGENT_EXCLUDED_DEXES = Object.freeze(["Manifest"]);
 

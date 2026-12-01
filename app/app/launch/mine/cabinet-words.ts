@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * The creator's cabinet in figures and the creator's public profile (SOL-L2), in both languages. Short: a word or a
+ * The creator's cabinet in figures and the creator's public profile, in both languages. Short: a word or a
  * number where there is one; what was not read is said so, never as a zero.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

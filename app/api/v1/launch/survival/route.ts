@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `GET /api/v1/launch/survival` (contract 1.55.0, SOL-L3) — the survival of
+ * `GET /api/v1/launch/survival` — the survival of
  * every market launched on Ryntra on this network at 7, 30 and 90 days, from
  * the chain: alive at day N when someone other than its creator and Ryntra's
  * own wallets traded it in the week up to day N, proven by that trade's

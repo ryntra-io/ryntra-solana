@@ -451,7 +451,7 @@ test("the agent speaks both languages, short, and promises no profit", async () 
   for (const lang of ["en", "uk"]) {
     const all = Object.values(GARAGE[lang]).map((v) => (typeof v === "function" ? v("X", 2) : v)).join(" \n ");
     assert.doesNotMatch(all, /guarantee|profit|x1000|100x|гарант|прибут/i, `${lang}: no promise of profit`);
-    assert.doesNotMatch(all, /receipt|proof|verdict|квитанц|доказ|вердикт/i, `${lang}: safety stays under the hood (decision 91)`);
+    assert.doesNotMatch(all, /receipt|proof|verdict|квитанц|доказ|вердикт/i, `${lang}: safety stays under the hood`);
     for (const v of Object.values(GARAGE[lang])) if (typeof v === "string") assert.ok(v.length <= 64, `${lang}: «${v}» is short`);
   }
 });

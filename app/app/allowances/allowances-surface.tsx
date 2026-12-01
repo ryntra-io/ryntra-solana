@@ -165,7 +165,7 @@ function UsdcBlock({ state, wallet, locale, action }: { state: AllowanceState | 
 }
 
 /**
- * «Ліміти витрат» (SOL-7): the person gives an agent, an app or a merchant a limit on their USDC — a fixed amount until
+ * «Ліміти витрат»: the person gives an agent, an app or a merchant a limit on their USDC — a fixed amount until
  * a date, an amount every period until a date, or a merchant's plan — sees who may take what and how much was taken,
  * and revokes in one tap. The Subscriptions program keeps the count. Devnet first; mainnet is the operator's canary.
  */

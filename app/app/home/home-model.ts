@@ -169,7 +169,7 @@ export function ordersView(
 
 /**
  * «Ринки зараз»: the three lists Markets draws, each by the day's volume, and the day's movers among what trades most —
- * Home's one list of markets beside Pulse (SOL-C5; аудит UX 21.10: UX-103), where «Рухи дня» stood as a block of its own.
+ * Home's one list of markets beside Pulse, where «Рухи дня» stood as a block of its own.
  */
 export const MARKET_TABS = ["stocks", "crypto", "memes", "movers"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];
@@ -243,7 +243,7 @@ export type LaunchLine = Readonly<{
 }>;
 
 /**
- * People's launches only — never the team's technical validations (B15), never a name with a hate word (Home is the
+ * People's launches only — never the team's technical validations, never a name with a hate word (Home is the
  * first screen a guest meets, under Ryntra's name) — in the list's own order.
  */
 export function launchLines(markets: readonly LaunchMarketRow[], count = LAUNCH_ROWS): readonly LaunchLine[] {

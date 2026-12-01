@@ -1,5 +1,5 @@
 /**
- * «Доручення» for one wallet (AI-19): create, change, pause, resume, remove, and
+ * «Доручення» for one wallet: create, change, pause, resume, remove, and
  * the surface the tab and the phone read — each task with what it asks, how
  * often, where it goes, when it runs next, what it said last, and the price:
  * one run costs one question with the model, and a day of runs is shown before

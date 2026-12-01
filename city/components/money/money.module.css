@@ -697,7 +697,7 @@
   cursor: default;
 }
 
-/* An address held until the person says it is the one they meant (SEC-2). */
+/* An address held until the person says it is the one they meant. */
 .hold {
   display: grid;
   gap: 8px;

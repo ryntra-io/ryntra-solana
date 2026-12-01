@@ -10,7 +10,7 @@ export const maxDuration = 30;
 
 /**
  * `POST /api/v1/teams/{id}/treasury` (contract 1.75.0, TEAM-1) — an active Owner links the team's Squads v4 multisig
- * (SOL-4) once, read on chain: their own wallet must be one of its members. A linked treasury is the rules money obeys:
+ * once, read on chain: their own wallet must be one of its members. A linked treasury is the rules money obeys:
  * no single Owner repoints or drops it (`TEAM_FORBIDDEN`). The link gives nobody a key.
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {

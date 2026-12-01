@@ -2,7 +2,7 @@
  * The pages of Ryntra, the sections of the menu that hold them, and the only
  * place their order is decided.
  *
- * **The core's Menu 3, since NAV-1 (decision 55).** One menu for everyone, the
+ * One menu for everyone, the
  * core's composition in the core's frame: Головна, then the groups Торгівля ·
  * Автоматика · Заробіток · Гроші, each opened by its arrow, with the rows that
  * live on Solana ({@link MENU_SECTIONS}, {@link menuNavigation}). Every place is
@@ -161,7 +161,7 @@ export const PAGE_LABELS: Readonly<Record<ProductPageId, DomainLabel>> = {
   results: { en: "Results", uk: "Результати" },
   send: { en: "Send", uk: "Надіслати" },
   receive: { en: "Receive", uk: "Отримати" },
-  /* «Між мережами» — the core's menu word (Menu 3), and since B18 the one name of this work everywhere: the page is
+  /* «Між мережами» — the core's menu word (Menu 3), and the one name of this work everywhere: the page is
      named after what somebody wants done rather than after the mechanism that does it. */
   bridge: { en: "Between networks", uk: "Між мережами" },
   rewards: { en: "Rewards", uk: "Винагороди" },
@@ -322,10 +322,9 @@ export function pageActiveHref(
  *
  * The composition, its order and its words are the core's (`@ryntra/core/nav`), one for the web, the phone and every
  * network; this file says only where each row opens here, which routes it owns and which registered pages it holds.
- * Agents do not live on Solana yet, so they are simply not drawn (decision 55 replaces «Ще»
- * with a caption). Perps (the core's `futures`) and Прогнози are rows of Торгівля inside Solana: the perpetuals of Phoenix (B7) and the predictions of AGG (NAV-6), without a way-out arrow — drawn once
+ * Agents do not live on Solana yet, so they are simply not drawn. Perps (the core's `futures`) and Прогнози are rows of Торгівля inside Solana: the perpetuals of Phoenix and the predictions of AGG, without a way-out arrow — drawn once
  * their pages live, each by its own task ({@link MENU_LIVE}). Ryntra Futures, the one Hyperliquid terminal, is not a row here and, while
- * its line is paused (decision 58), not a link of the menu or the search either (decision 63).
+ * its line is paused, not a link of the menu or the search either.
  *
  * Every page that was a tab keeps its address and is a row now; the pages under a row (a token, a pool, a plan, «Мої
  * лаунчі», the bots' catalogue) are reached from the row's page.
@@ -351,7 +350,7 @@ const SOLANA_ROWS = [
 ] as const satisfies readonly NavItemId[];
 
 /**
- * Казна (SOL-4, decision 47): the person's own Squads multisig. A row of the core's group «Казна» only where the
+ * Казна: the person's own Squads multisig. A row of the core's group «Казна» only where the
  * deployment names the treasury's network (`NEXT_PUBLIC_RYNTRA_TREASURY_NETWORK`: devnet first, mainnet by the operator's
  * canary); elsewhere its page is not served and the row is not drawn.
  */
@@ -363,14 +362,14 @@ export function treasuryNamed(value: string | undefined): boolean {
 }
 
 /**
- * Ліміти витрат (SOL-7, decision 58): limits on the person's USDC on the Subscriptions program — the core's row
+ * Ліміти витрат: limits on the person's USDC on the Subscriptions program — the core's row
  * «Правила» of the group «Казна», the rules of what may be taken. Drawn only where the deployment names the limits'
  * network (`NEXT_PUBLIC_RYNTRA_ALLOWANCES_NETWORK`: devnet first, mainnet by the operator's canary), as the treasury's.
  */
 export const ALLOWANCES_IN_MENU = treasuryNamed(process.env.NEXT_PUBLIC_RYNTRA_ALLOWANCES_NETWORK);
 
 /**
- * Earn (decision 47): the person's own asset in a lending market — Jupiter Lend first, Kamino Lend
+ * Earn: the person's own asset in a lending market — Jupiter Lend first, Kamino Lend
  * second and switched off. The core's row «Earn» of the group «Заробіток», drawn only where the deployment
  * says Earn is reachable here (`NEXT_PUBLIC_RYNTRA_EARN=on`), as the treasury's row is.
  *
@@ -387,17 +386,17 @@ export function earnNamed(value: string | undefined): boolean {
 }
 
 /**
- * Казна on mainnet is open to every wallet and early (SOL-C2, decision 63; UX-003, UX-703):
+ * Казна on mainnet is open to every wallet and early:
  * its group in the menu says «Beta», its page the network and «Beta». No new gate — the deployment's variable still
  * decides whether the row is drawn at all.
  */
 export const TREASURY_ON_MAINNET = ["mainnet", "mainnet-beta"].includes(process.env.NEXT_PUBLIC_RYNTRA_TREASURY_NETWORK?.trim().toLowerCase() ?? "");
 
 /**
- * «Perps» — the row of Phoenix's perpetuals (B7) in both languages, as Jupiter, Drift and Phoenix name theirs. The core's word for its `futures` row is still «Ф'ючерси» / «Futures», one for every
+ * «Perps» — the row of Phoenix's perpetuals in both languages, as Jupiter, Drift and Phoenix name theirs. The core's word for its `futures` row is still «Ф'ючерси» / «Futures», one for every
  * network, and the other networks and the phone keep it; on Solana this word stands in its place: in the search and
  * the page's registry here, and in the core's menu through `app/app/frame.css`, which the frame hands it as a custom
- * property as it does the row's tag. Asked of the core as a network's own word for a row (handoff PERP-1); the frame's rule goes
+ * property as it does the row's tag. Asked of the core as a network's own word for a row; the frame's rule goes
  * when the core takes one.
  */
 export const PERPS_LABEL: DomainLabel = { en: "Perps", uk: "Perps" };
@@ -408,8 +407,8 @@ export const PERPS_LABEL: DomainLabel = { en: "Perps", uk: "Perps" };
 export const NETWORK_PLATE = "Solana Mainnet Beta";
 
 /**
- * What Perps (Phoenix) let a person do now, in the search's hint (SOL-C2, UX-365, UX-350): since 22.10 orders are open
- * from Ryntra, so the row in the menu carries no tag any more (PERP-2) — a tag stands only where
+ * What Perps (Phoenix) let a person do now, in the search's hint: since 22.10 orders are open
+ * from Ryntra, so the row in the menu carries no tag any more — a tag stands only where
  * a place lets a person do less than its word says.
  */
 export const FUTURES_NOW: DomainLabel = { en: "orders open", uk: "ордери відкриті" };
@@ -452,7 +451,7 @@ const row = (id: MenuSectionId, href: string, match: readonly string[], pages: r
 export const MENU_SECTIONS: Readonly<Record<MenuSectionId, MenuSectionDef>> = {
   home: row("home", "/app/home", ["/app/home"]),
   /* The registered Perps page stays planned under Spot until trading from Ryntra comes with B6; its
-     address is the row Perps' own (PERP-1). */
+     address is the row Perps' own. */
   spot: row("spot", "/app/spot", ["/app/spot"], ["spot", "perps"]),
   swap: row("swap", "/app/swap", ["/app/swap", "/app/trade"], ["swap"]),
   /* One screener for every asset: a company's page and an asset's page stand under it, and the two lists it replaced
@@ -462,12 +461,11 @@ export const MENU_SECTIONS: Readonly<Record<MenuSectionId, MenuSectionDef>> = {
      under it. */
   launch: row("launch", "/app/launch/markets", ["/app/launch"]),
   /* Perps: Phoenix's perpetuals inside Solana — the markets, the book, the core's
-     chart and the wallet's Phoenix account, in Solana's frame — at `/app/perps`, named «Perps» in both languages
-     ({@link PERPS_LABEL}, PERP-1); the old `/app/futures` leads here for good. The id stays the core's `futures`. Like
+     chart and the wallet's Phoenix account, in Solana's frame — at `/app/perps`, named «Perps» in both languages; the old `/app/futures` leads here for good. The id stays the core's `futures`. Like
      Прогнози, the row holds the route only: the registered Perps page stays planned (no documentation, no API
      readiness yet) until trading from Ryntra comes with B6. */
   futures: { ...row("futures", "/app/perps", ["/app/perps", "/app/futures"]), label: PERPS_LABEL },
-  /* Прогнози: the Predictions section on AGG inside Solana (NAV-6c, decision 58), a row of Торгівля without the
+  /* Прогнози: the Predictions section on AGG inside Solana, a row of Торгівля without the
      way-out arrow (`app/app/frame.css`); its hub, markets and paper portfolio light it. Its registered page stays off
      the documented surface (no documentation page yet) and is still filed under Ринки, so this row holds the route
      only: a row whose every page is off the surface would not be drawn. */
@@ -512,7 +510,7 @@ export const MENU_PATHS: NavPaths = Object.freeze(
 
 /**
  * The rows drawn here: every row of Solana — Perps (Phoenix, B7) and Прогнози (AGG) among them, both inside Solana's
- * frame (decision 56).
+ * frame.
  */
 export const MENU_LIVE: readonly NavItemId[] = Object.freeze([...MENU_SECTION_IDS]);
 

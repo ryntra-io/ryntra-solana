@@ -66,7 +66,7 @@ export function PaperBot({ id, lay }: { id: PaperBotId; lay: (parts: BotParts) =
   const paths = useBots((st) => st.paths);
   useEffect(() => useBots.getState().hydrate(), []);
 
-  // The coin: SOL until the person picks another (decision 108: an example names no other coin).
+  // The coin: SOL until the person picks another.
   const [coin, setCoin] = useState<PickedCoin | null>(null);
   const sol = towers.get(SOL.mint);
   const shown = coin ?? (sol ? coinOf(sol) : null);

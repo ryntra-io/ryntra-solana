@@ -7,7 +7,7 @@
  * over the text `setSaveText` writes — a message, never a transaction.
  *
  * Every set stays inside what Launch can build: on a preset's curve its numbers are the preset's own (a DBC config never
- * changes, so a preset has exactly one shape); on its own curve («Розширений», SOL-L5) they lie within the bounds the
+ * changes, so a preset has exactly one shape); on its own curve they lie within the bounds the
  * operator approved for the network. Nothing here builds, signs or moves value.
  *
  * Pure and client-safe: the terminal's form and the server run the same rules.

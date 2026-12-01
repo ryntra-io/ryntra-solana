@@ -92,6 +92,21 @@ test("a DLMM or DAMM v2 position: the venue's dollars; the plain curve has no ra
   const curve = mineEntryOfView({ ...view, kind: "damm-v2", lower: null, upper: null }, mark);
   assert.equal(curve.range, null);
   assert.equal(curve.inRange, null);
+  assert.equal(entry.poolResult, null);
+  assert.equal(entry.unknown, "entry");
+
+  const priced = {
+    ...view,
+    x: { mint: MET, symbol: "MET", decimals: 6, amount: 1000, unclaimed: 10, priceUsd: 0.06 },
+    y: { mint: SOL, symbol: "SOL", decimals: 9, amount: 0.4, unclaimed: 0.005, priceUsd: 150 },
+    valueUsd: 120,
+    unclaimedUsd: 1.5,
+  };
+  const tracked = mineEntryOfView(priced, mark, { x: 900, y: 0.45, usd: 121.5, claimedUsd: 2.5, at: 1_763_500_000_000, source: "ryntra" }, null);
+  assert.ok(tracked.poolResult);
+  assert.equal(tracked.poolResult.fees, 4);
+  assert.equal(tracked.unknown, null);
+  assert.equal(tracked.sinceMs, 1_763_500_000_000);
 });
 
 test("the page draws the ranges and the card for every kind of pool, the words in both languages", () => {

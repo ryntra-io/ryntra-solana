@@ -80,7 +80,7 @@ export type MarketBudgetRecord = Readonly<{
   /** The most of the token the creator's wallet held, as the executor read it; null before the first read. */
   creatorHighRaw: string | null;
   /**
-   * When the executor first read the creator's wallet, unix seconds (SOL-L6); absent on records from before. A watch that
+   * When the executor first read the creator's wallet, unix seconds; absent on records from before. A watch that
    * began well after the launch cannot know of an earlier sale.
    */
   creatorWatchFrom?: number | null;
@@ -157,7 +157,7 @@ export function budgetFigures(args: Readonly<{ record: MarketBudgetRecord | null
 }
 
 /**
- * How a market's budget is read for the answers. `claims` (SOL-L6): Ryntra's executor claims this market's budget — a
+ * How a market's budget is read for the answers. `claims`: Ryntra's executor claims this market's budget — a
  * market Ryntra launched, or a person's Micro market while the operator's switch of people's markets is open.
  */
 export type BudgetRead =

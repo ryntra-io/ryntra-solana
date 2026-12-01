@@ -33,7 +33,7 @@ const STATUS: Readonly<Record<Row["status"], Readonly<{ en: string; uk: string; 
   UNKNOWN: { en: "Not known yet", uk: "Ще невідомо", tone: "unknown" },
 };
 
-/* A mismatch the creator must see in the row itself, not behind a bare «Оплачено» (SEC-1, FIX-PAY-1). */
+/* A mismatch the creator must see in the row itself, not behind a bare «Оплачено». */
 const NOTED: Readonly<Record<NonNullable<Row["note"]>, Readonly<{ en: string; uk: string; tone: RiskTone | null }>>> = {
   OVERPAID: { en: "Paid · more than asked", uk: "Оплачено · більше, ніж просили", tone: "verified" },
   UNDERPAID: { en: "Paid in part", uk: "Оплачено частково", tone: "unknown" },
@@ -49,7 +49,7 @@ function chipOf(row: Row) {
 }
 
 /**
- * «Запити на оплату» beside «Отримати» (B18; decision 58: payment links and Solana Pay live in «Гроші»): the links this
+ * «Запити на оплату» beside «Отримати»: the links this
  * wallet asked money with — what for, how much, and where each stands — read from the wallet's own list on the server
  * (`GET /api/pay/requests`, behind the wallet's proof), so the requests made on a phone are here too. «Оплачено» comes
  * only from the request's own reference seen on chain (`lib/pay`), never from a balance. A row opens the payment page.

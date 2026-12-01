@@ -1,6 +1,5 @@
 /**
- * Spot's panels on the core's terminal (B16, decision 61). A desk opens on the core's «Стандарт» (A15; SOL-C11, decision
- * 63): the chart and the ticket — the kinds the core keeps there — and the rest under «Додати панель». Dragging,
+ * Spot's panels on the core's terminal. A desk opens on the core's «Стандарт»: the chart and the ticket — the kinds the core keeps there — and the rest under «Додати панель». Dragging,
  * splitting, resizing, closing, bringing back, the presets and «Повернути стандарт» are the shared terminal's
  * (`@ryntra/core/terminal`); what is here is the product's: which panels the page has and what each is for the presets.
  *

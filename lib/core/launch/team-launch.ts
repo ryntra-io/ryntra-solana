@@ -10,8 +10,6 @@
  * комісії, підпис`.
  *
  * What this module holds:
- * - **the steps** (`TEAM_LAUNCH_STEPS`) — each one's number and the TEAM-1 rights it needs, so a step never happens
- *   without a right and never happens unrecorded: the server opens one EXE-2 action per step, keyed by the step;
  * - **the draft** (`TeamLaunchDraft`) — the whole of the eight steps in one object: going back and forward loses
  *   nothing because nothing is kept per step;
  * - **the tokenomics** (`allocationUnits`) — whole per cent that add up to 100 and whole base units that add up to the
@@ -20,8 +18,9 @@
  * - **what step 08 shows before the signature** — the simulation (`teamLaunchSimulation`), every fee as its own row
  *   (`teamLaunchFees`), the market's budget (`teamLaunchBudget`), the Constitution's fields with each one's
  *   enforcement source (`teamLaunchConstitution`) and the chronicle the market will write (`teamLaunchChronicle`);
- * - **the switch** — Team Launch is closed on every deployment until the owner says the word in the moment of the
- *   action: `RYNTRA_TEAM_LAUNCH` (`CLOSED` by default) and the wallets of `RYNTRA_TEAM_LAUNCH_WALLETS`.
+ * - **the switch** — Team Launch is open; `RYNTRA_TEAM_LAUNCH=closed`
+ *   is its emergency stop, and `RYNTRA_TEAM_LAUNCH_WALLETS`, when a deployment writes it, narrows a rehearsal to the
+ *   wallets it names.
  *
  * Pure and client-safe: numbers, rules and words only — no chain, no store, no clock, no signature. The form checks by
  * these rules and the server checks again by the same ones (`lib/launch/team-launch.server.ts`).
@@ -66,7 +65,7 @@ export const TEAM_LAUNCH_STEPS: readonly TeamLaunchStep[] = Object.freeze([
 
 export const TEAM_LAUNCH_STEP_COUNT = TEAM_LAUNCH_STEPS.length;
 
-/** The EXE-1 row every Team Launch action runs through — the row TEAM-1 left for `deploy` to be named by MOS-2. */
+/** The row every Team Launch action runs through — the row TEAM-1 left for `deploy` to be named by MOS-2. */
 export const TEAM_LAUNCH_AUTHORITY = "ryntra.team-launch";
 
 export function teamLaunchStep(n: number): TeamLaunchStep | null {
@@ -80,32 +79,35 @@ export function teamLaunchStepByKey(key: string): TeamLaunchStep | null {
 /* -------------------------------------------------------------- the switch */
 
 /**
- * The owner's switch, in the moment of the action (D6: the owner's whitelist first, then a wider rollout).
- * Nothing about Team Launch is open on any deployment until the owner sets `RYNTRA_TEAM_LAUNCH=open`; the canary is
- * the whitelist beside it — while `RYNTRA_TEAM_LAUNCH_WALLETS` names wallets, the server serves those and nobody else,
- * and the progressive rollout is clearing that list.
+ * The switch: Team Launch is open on every deployment that serves teams, and
+ * `RYNTRA_TEAM_LAUNCH=closed` is its emergency stop. A rehearsal may still be narrowed — while
+ * `RYNTRA_TEAM_LAUNCH_WALLETS` names wallets, the server serves those and nobody else; unset, as it is by default, it
+ * serves every member of a team whose rights allow the step.
  *
- * The switch is one variable because a team's rights hang on it: a high-risk right runs through the EXE-1 row
+ * The switch is one variable because a team's rights hang on it: a high-risk right runs through the row
  * `ryntra.team-launch`, and TEAM-1 never widens a row that is open to fewer than everyone (`decideTeamPermission`).
  * A second, narrower gate on the row itself would refuse the owner's own canary — so the row is either open or closed,
  * and who is served is the whitelist's question, asked per wallet.
  *
  * What that means for what a stranger can read: while the switch is closed the row reads `DISABLED` and nothing says
- * Team Launch exists. Once the owner opens it the row is open and public — `GET /api/v1/teams/{id}/check` answers for
+ * Team Launch exists. Open, the row is open and public — `GET /api/v1/teams/{id}/check` answers for
  * `deploy` as it does for any right, because that is a question about the team's rights, not about who Team Launch
  * serves. Who is served is the whitelist's answer, and a wallet it does not name is refused word for word as a closed
  * deployment refuses, so no refusal tells anyone whether a canary is running.
  */
-export const TEAM_LAUNCH_OWNER_WORD = false;
+export const TEAM_LAUNCH_OWNER_WORD = true;
 
 export const TEAM_LAUNCH_GATE_KEY = "RYNTRA_TEAM_LAUNCH";
 export const TEAM_LAUNCH_WALLETS_KEY = "RYNTRA_TEAM_LAUNCH_WALLETS";
 
 export type TeamLaunchGate = "CLOSED" | "OPEN";
 
-/** The switch's position: anything but the one word below is closed, so a typo never opens a market. */
+/**
+ * The switch's position: open is the state Team Launch is built in, and the variable is the emergency
+ * stop alone — only the one word `closed` shuts it; unset, empty or anything else leaves it open.
+ */
 export function teamLaunchGate(env: Readonly<Record<string, string | undefined>> = {}): TeamLaunchGate {
-  return env[TEAM_LAUNCH_GATE_KEY]?.trim().toUpperCase() === "OPEN" ? "OPEN" : "CLOSED";
+  return env[TEAM_LAUNCH_GATE_KEY]?.trim().toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
 }
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -126,8 +128,8 @@ export type TeamLaunchServed =
   | Readonly<{ served: false; reason: "CLOSED" | "NOT_WHITELISTED" }>;
 
 /**
- * Whether this deployment serves Team Launch to one wallet now. Closed is the default and says nothing of itself; with
- * the switch open and a whitelist, only the named wallets are served — the owner's own canary — and clearing the list
+ * Whether this deployment serves Team Launch to one wallet now. A closed deployment says nothing of itself; open (the
+ * default) and with a whitelist, only the named wallets are served — the owner's own canary — and clearing the list
  * serves every member of a team whose rights allow the step. `canary` is said so a surface can draw «open to the
  * wallets named here»; a refusal never says which of the two reasons it was.
  */
@@ -784,7 +786,7 @@ export type TeamLaunchReview = Readonly<{
 /**
  * Step 08 in one call: the simulation, every fee as its own row, the budget, the Constitution and the chronicle.
  * `peopleServed` — whether Ryntra's executor claims the market's budget on people's markets on this network now
- * (SOL-L6, the operator's own switch): unknown is read as «not now», so the ladder is never promised on a guess.
+ * (the operator's own switch): unknown is read as «not now», so the ladder is never promised on a guess.
  */
 export function teamLaunchReview(draft: TeamLaunchDraft, options: Readonly<{ peopleServed?: boolean }> = {}): TeamLaunchReview {
   const preset = LAUNCH_PRESETS[draft.curve.preset] ?? LAUNCH_PRESETS.classic;

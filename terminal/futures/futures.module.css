@@ -1,5 +1,5 @@
 /* Futures on Phoenix: what the desk of a perpetual adds to the Spot's desk, its head, its book and its ticket — in the
-   terminal's tokens, its spacing scale and its form (decision 106): no colour, corner or size of its own. */
+   terminal's tokens, its spacing scale and its form: no colour, corner or size of its own. */
 
 /* ── the chart ─────────────────────────────────────────────────────────── */
 
@@ -457,6 +457,7 @@
   font-size: var(--type-small);
   font-weight: 700;
   color: var(--ice);
+  white-space: nowrap;
 }
 
 .guardAt {
@@ -483,4 +484,21 @@
 
 .guardAt[data-plan='warn'] {
   color: var(--amber);
+}
+
+/* Trades in one tap: the Guard's row shape under it. A short desk (a 900 px laptop) has no room for one more
+   row under the leverage: there the one-tap row takes the place of the leverage's steps — the slider and its figure stay,
+   so the one amber action is never pushed under the ticket's edge. */
+.oneTap {
+  min-width: 0;
+}
+
+.oneTapGo.oneTapGo {
+  margin-left: auto;
+}
+
+@container deskticket (max-height: 720px) {
+  .ticket:has(.oneTap) .marks {
+    display: none;
+  }
 }

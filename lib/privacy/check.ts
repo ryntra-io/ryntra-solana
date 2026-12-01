@@ -158,7 +158,7 @@ function codeOf(error: unknown): number | null {
 
 /**
  * Whether a wallet's refusal of the key request was the wallet's own, not the person's «Cancel». Only what
- * the wallets' own sources name counts (`docs/research/ryntra-private-2026-11-27/WALLETS.md`); anything else is the
+ * the wallets' own sources name counts; anything else is the
  * person's cancel, said as before. The error is read for its code, name and message only — never kept or logged.
  */
 export function keysDeclined(error: unknown): boolean {

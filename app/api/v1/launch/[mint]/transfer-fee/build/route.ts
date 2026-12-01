@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/{mint}/transfer-fee/build` (contract 1.72.0, SOL-L10) — one step of the withheld cycle for the
+ * `POST /api/v1/launch/{mint}/transfer-fee/build` — one step of the withheld cycle for the
  * creator's wallet to sign as the only signer and fee payer: `HARVEST` — holders' accounts to the mint; `WITHDRAW` — the
  * mint to the creator's own token account. A step with nothing to move is not built. The server signs nothing.
  */

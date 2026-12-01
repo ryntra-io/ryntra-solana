@@ -257,7 +257,7 @@ export function useSale(company: SaleCompany) {
     locale,
     amountText,
     setAmountText: (text: string) => {
-      // One decimal mark and cents at most; a refused key leaves the field — and a picked share — as they were (ST-5).
+      // One decimal mark and cents at most; a refused key leaves the field — and a picked share — as they were.
       const next = amountFieldInput(amountText, text, 2, locale)
       if (next === amountText) return
       setPickedPct(null)

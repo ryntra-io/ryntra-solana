@@ -29,8 +29,8 @@ function statusOf(status: HeroSeriesStatus, observedAt: number | null): DataStat
 
 /**
  * The hero's base plane: the real Arcus spot market for the token you can swap
- * today, drawn with the core's compact chart (`@ryntra/core/chart/compact`,
- * SOL-T4 — Ryntra draws no chart of anyone else's) so the landing shows the
+ * today, drawn with the core's compact chart (`@ryntra/core/chart/compact`
+ *  — Ryntra draws no chart of anyone else's) so the landing shows the
  * product rather than a picture of it.
  *
  * Our own SVG: the server renders it whole, no chart bundle waits for

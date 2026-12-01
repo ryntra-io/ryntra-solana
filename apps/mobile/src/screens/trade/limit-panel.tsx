@@ -132,7 +132,7 @@ export function LimitOutcomeCard({
 }
 
 /**
- * A limit's bytes carry a recent blockhash and live ~30 s (AG-2): the server says how long from arrival they may still
+ * A limit's bytes carry a recent blockhash and live ~30 s: the server says how long from arrival they may still
  * be signed (`signableMs`); past it the Review can only be built again, never signed. The wallet is opened only with
  * `MIN_WALLET_WINDOW_MS` of it left — a Ledger needs the time on the device (M45).
  */
@@ -148,7 +148,7 @@ function reviewFailureKey(error: unknown): LimitFailureKey {
       : limitFailureKey(error instanceof ApiError ? error.code : null)
 }
 
-/** AG-2b: is a limit built again the one the person pressed on — the same sides, amounts, price and fees? */
+/** Is a limit built again the one the person pressed on — the same sides, amounts, price and fees? */
 function sameLimitTerms(a: LimitReview, b: LimitReview): boolean {
   return (
     a.venue === b.venue &&
@@ -174,7 +174,7 @@ type Phase =
   | Readonly<{ kind: 'after'; review: LimitReview; outcome: Extract<LimitOutcome, { kind: 'done' | 'unknown' }> }>
 
 /**
- * «Ліміт» in Trade (C3) — the web's limit ticket (B3) on the phone, through
+ * «Ліміт» in Trade (C3) — the web's limit ticket on the phone, through
  * the same server: a price, an amount, where the order waits, one
  * «Перевірка» with every cost on its own line, one signature in the wallet.
  * The order then waits on chain in the venue's own account — the wallet's
@@ -202,7 +202,7 @@ export function LimitPanel({
    */
   typed?: Readonly<{ mint: string; text: string }> | null
   /**
-   * A stock token's pool (ST-5 r9): the warning said over the action where the pool cannot stand for the share, and the
+   * A stock token's pool: the warning said over the action where the pool cannot stand for the share, and the
    * facts the presets stand on then — the reference per share and the shares a token stands for. `pending` while the
    * stock's read is coming: nothing is pre-filled meanwhile. Null for a token that is no stock.
    */
@@ -232,7 +232,7 @@ export function LimitPanel({
   const [phase, setPhase] = useState<Phase>({ kind: 'edit' })
   // The wallet answered a placement and the relay is under way: the wait says «Надсилаємо…», nothing to cancel.
   const [signedNow, setSignedNow] = useState(false)
-  /* AG-2b: a press on aged bytes builds the same limit again under the Review (its button waits), then the wallet opens. */
+  /* A press on aged bytes builds the same limit again under the Review (its button waits), then the wallet opens. */
   const [rebuilding, setRebuildingState] = useState(false)
   // The same, for a second tap in the frame before the first one's render.
   const rebuildingNow = useRef(false)
@@ -254,7 +254,7 @@ export function LimitPanel({
     setPhase({ kind: 'edit' })
   }
   const [failure, setFailure] = useState<LimitFailureKey | null>(null)
-  /* AG-2: late wallet answers in a row — the first builds the Review again by itself, the second tells the person. */
+  /* Late wallet answers in a row — the first builds the Review again by itself, the second tells the person. */
   const lateInARow = useRef(0)
   const [refusedOnChain, setRefusedOnChain] = useState(false)
   // A new pair or side starts the ticket over (state adjusted during render, as React prescribes).
@@ -281,8 +281,7 @@ export function LimitPanel({
   const dlmmAvailable = market.data?.dlmm.available === true
   // A pair without a Meteora pool that takes limits waits on Jupiter.
   const venue: LimitVenue = pickedVenue === 'dlmm' && !dlmmAvailable ? 'trigger' : pickedVenue
-  /* A stock token's pool far from the share or nearly empty (ST-5 r9: SGOVx «Ринок $2 090,70» against a $100,59
-     share): the presets never stand on its price — on the issuer's reference for the token, or on nothing. */
+  /* A stock token's pool far from the share or nearly empty: the presets never stand on its price — on the issuer's reference for the token, or on nothing. */
   const shareRef = stock
     ? referencePerToken({
         referencePerShare: stock.referencePerShare,
@@ -314,7 +313,7 @@ export function LimitPanel({
     return { raw: ticketSpendableRaw(row?.spendableRaw ?? '0', inputMint), decimals }
   }, [holdings.data, inputMint, side, quote.decimals, asset.decimals])
   const spendableNumber = spendable ? Number(rawToDecimal(spendable.raw, spendable.decimals)) : null
-  /* The spend field keeps the Market keypad's rules (ST-5 r10: «007» stayed, «1250» ungrouped): no zero before a whole
+  /* The spend field keeps the Market keypad's rules: no zero before a whole
      number, one mark, a dollar to the cent, a token to its own places; drawn grouped in the language's shape. */
   const inputDollar = inputMint === USDC_MINT || inputMint === USDT_MINT
   const inputDecimals = spendable?.decimals ?? (side === 'buy' ? quote.decimals : asset.decimals) ?? null
@@ -324,7 +323,7 @@ export function LimitPanel({
   const priceNumber = Number(plainDecimal(price) ?? 0)
   const amountNumber = Number(plainDecimal(amount) ?? 0)
   const distance = marketPrice !== null ? distanceFromMarket(priceNumber, marketPrice) : null
-  // How far the price stands from the share, where the stock's read gives the reference for a token (ST-5 r9).
+  // How far the price stands from the share, where the stock's read gives the reference for a token.
   const toShare = shareDistance(priceNumber, shareRef)
   const farFromShare = shareFar(toShare)
   const farLine = farFromShare && toShare !== null ? words.shareFar(wholePercent(toShare, locale), toShare > 0) : null
@@ -361,7 +360,7 @@ export function LimitPanel({
   useEffect(() => () => onLocked?.(false), [onLocked])
   /*
    * Inside the sheet, while the amount is typed, the sheet keeps its end — the status line and «Перевірка» — above the
-   * keyboard: when the keyboard opens and whenever a line appears or changes under the amount (ST-5).
+   * keyboard: when the keyboard opens and whenever a line appears or changes under the amount.
    */
   const sheetScroll = useContext(SheetScroll)
   const [amountFocused, setAmountFocused] = useState(false)
@@ -391,7 +390,7 @@ export function LimitPanel({
   if (!session) {
     return (
       <View className="gap-3">
-        {/* The button says what is needed (ST-4): no line repeats it. */}
+        {/* The button says what is needed: no line repeats it. */}
         <View className="gap-3">
           {account.address ? (
             <Button
@@ -414,8 +413,7 @@ export function LimitPanel({
   }
 
   /**
-   * `asked`: the venue chosen from «Перевірка»'s «Де чекає», read before the state has it. `note`: said over the new
-   * Review — AG-2's «built again» after the bytes aged out under the wallet.
+   * `asked`: the venue chosen from «Перевірка»'s «Де чекає», read before the state has it.
    */
   async function review(
     asked: LimitVenue | null = null,
@@ -463,8 +461,8 @@ export function LimitPanel({
   async function sign(reviewed: LimitReview, receivedAt: number, rebuilt = false) {
     if (actions.acting !== null) return
     /*
-     * AG-2: the wallet opens only with its window left on the bytes. Less than that — the same limit is built again and
-     * the wallet opens on it at once (AG-2b): one press, as long as the order is the one on screen; if a figure moved,
+     * The wallet opens only with its window left on the bytes. Less than that — the same limit is built again and
+     * the wallet opens on it at once: one press, as long as the order is the one on screen; if a figure moved,
      * the new Review is shown with its note instead.
      */
     if (!mayOpenWallet({ receivedAtMs: receivedAt, signableMs: reviewSignableMs(reviewed), nowMs: Date.now() })) {
@@ -513,7 +511,7 @@ export function LimitPanel({
     setSignedNow(false)
     const outcome = await actions.place(reviewed, receivedAt + reviewSignableMs(reviewed), () => setSignedNow(true))
     if (outcome === null) return
-    // AG-2: the wallet answered after the bytes could land — never relayed. Built again once by itself, then said plainly.
+    // The wallet answered after the bytes could land — never relayed. Built again once by itself, then said plainly.
     if (outcome.kind === 'refused' && outcome.reason === 'reviewClosed') {
       lateInARow.current += 1
       if (afterLateAnswer(lateInARow.current) === 'tell') {
@@ -618,7 +616,7 @@ export function LimitPanel({
           </Txt>
           {marketPrice !== null ? (
             <Button
-              // The app's price shape with its time (ST-5): «Ринок $0,0₅295 · 05:02», never eleven places.
+              // The app's price shape with its time: «Ринок $0,0₅295 · 05:02», never eleven places.
               title={`${words.market} ${marketPriceText(
                 marketPrice,
                 { symbol: quote.symbol, dollar: quote.mint === USDC_MINT || quote.mint === USDT_MINT },
@@ -665,7 +663,7 @@ export function LimitPanel({
             <Txt variant="ui" tone={block === 'crosses' ? 'warning' : 'faint'}>
               {distance === null ? '—' : words.fromMarket(signedPercent(distance, locale))}
             </Txt>
-            {/* A typed price far from the share, beside the market's distance (ST-5 r9). */}
+            {/* A typed price far from the share, beside the market's distance. */}
             {farLine ? (
               <Txt variant="ui" tone="warning">
                 {farLine}
@@ -774,7 +772,7 @@ export function LimitPanel({
 
       {inline ? null : (
         <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel={words.whereItWaits}>
-          {/* What each place takes sits behind «?» (ST-4); an option says only its name, or why it is not offered. */}
+          {/* What each place takes sits behind «?»; an option says only its name, or why it is not offered. */}
           <View className="flex-row items-center gap-1">
             <Txt variant="labelSm" tone="faint" caps className="shrink">
               {words.whereItWaits}
@@ -800,7 +798,7 @@ export function LimitPanel({
         </View>
       )}
 
-      {/* The pool that cannot stand for the share, over the action (ST-5 r9). */}
+      {/* The pool that cannot stand for the share, over the action. */}
       {stock?.warning ? <PoolLine text={stock.warning} /> : null}
       {block && amount !== '' ? (
         <Txt variant="ui" tone={block === 'crosses' || block === 'balance' ? 'danger' : 'muted'}>
@@ -873,7 +871,7 @@ function wholePercent(value: number, locale: 'en' | 'uk'): string {
   return `${formatAmount(Math.abs(value), 0, locale)}${percentMark(locale)}`
 }
 
-/** The percent sign as each language writes it (ST-5): «−1%» in English, «−1 %» in Ukrainian. */
+/** The percent sign as each language writes it: «−1%» in English, «−1 %» in Ukrainian. */
 function percentMark(locale: 'en' | 'uk'): string {
   return locale === 'uk' ? ' %' : '%'
 }
@@ -938,7 +936,7 @@ export function LimitReviewBody({
   switchVenue?: Readonly<{ label: string; onPress: () => void }> | null
   review: LimitReview
   signing: boolean
-  /** AG-2b: the same limit is being built again at the press; the wallet opens by itself after. */
+  /** The same limit is being built again at the press; the wallet opens by itself after. */
   rebuilding?: boolean
   /** The wallet answered and the relay is under way: «Скасувати» goes. */
   sent?: boolean
@@ -962,7 +960,7 @@ export function LimitReviewBody({
   const pay = `${formatUnits(review.makingRaw, inDecimals, inDecimals, locale)} ${inputSymbol}`
   const get = `${formatUnits(review.takingRaw, outDecimals, outDecimals, locale)} ${outputSymbol}`
   const bps = (value: number) => `${formatAmount(value / 100, 2, locale)}${percentMark(locale)}`
-  // «Де чекає» stands over the rows with its «?» (ST-4): where the amount waits, in plain words, one tap deep.
+  // «Де чекає» stands over the rows with its «?»: where the amount waits, in plain words, one tap deep.
   const where = { label: words.whereWaits, value: VENUE_NAME[review.venue] }
   const whereHelp =
     review.venue === 'trigger'
@@ -1034,7 +1032,7 @@ export function LimitReviewBody({
       <ReviewBlock
         rows={rows}
         quotedAt={new Date(receivedAt).toISOString()}
-        // The limit's price is the person's own; its bytes are built again at the press when they aged (AG-2b).
+        // The limit's price is the person's own; its bytes are built again at the press when they aged.
         quoteTtlSeconds={Number.POSITIVE_INFINITY}
         warnings={[words.risk]}
       />

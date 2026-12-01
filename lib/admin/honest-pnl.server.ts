@@ -6,7 +6,7 @@ import { platformHonestMetric, positionMints, type PlatformHonestMetric, type To
 import { resolveInternalWallets } from "./internal-wallets.ts";
 
 /**
- * The platform's honest metric (DSC-2) as the admin reads it: Ryntra's swap record scanned whole (as the business
+ * The platform's honest metric as the admin reads it: Ryntra's swap record scanned whole (as the business
  * model reads it), the owner's and test wallets left out, the tokens held priced once through Jupiter (a hundred
  * mints a read). The function MET-1's panel calls: `readPlatformHonestMetric(store, env, nowMs)`.
  *

@@ -56,7 +56,9 @@ test("the ticket, the tables, DLMM Pro's trades and Earn's pick are not in the p
   // The position's way stays in the page: the column's «Be the first» reads it before the ticket's code is there.
   assert.match(screen, /^import \{ usePositionWay \} from '\.\/position-way';$/m);
   assert.doesNotMatch(read("terminal/pool/position-way.ts"), /from '[^']*(?:PoolSide|Ticket|LadderTicket|ProTicket|PoolTicket)'/, "the way is read without the ticket's code");
-  assert.match(read("terminal/pool/PoolSide.tsx"), /import \{ useHarborPool, usePositionWay \} from '\.\/position-way';/);
+  assert.match(read("terminal/pool/PoolSide.tsx"), /import \{ useHarborPool, [^}]*\busePositionWay\b[^}]*\} from '\.\/position-way';/);
+  /* The pools read one by one for their page stand in the way's own modules, without the ticket's code either. */
+  for (const file of ["terminal/pool/one-pier.ts", "terminal/pool/one-pro.ts"]) assert.doesNotMatch(read(file), /from '[^']*(?:PoolSide|Ticket|LadderTicket|ProTicket|PoolTicket)(?:\.tsx)?'/, `${file}: no ticket's code`);
 });
 
 test("every later part is asked for as soon as the page is alive — DLMM Pro's trades and fills, and Earn's pick too", () => {
@@ -144,7 +146,7 @@ test("a later part's frame stands where it will, with the skeleton's sweep of li
   assert.match(css, /\.partWait\[data-framed\],\s*\.phoneUnder > \.partWait \{\s*flex: 1 0 auto;\s*border: 1px solid var\(--glass-edge\);\s*background: var\(--glass\);/);
   assert.match(css, /\.partWait\[data-framed\] \{\s*min-height: 320px;/, "as tall as the ticket's own wait");
   assert.match(css, /\.waitLine::after,\s*\.partWait::after \{\s*animation: none;/, "still, where motion is reduced");
-  assert.doesNotMatch(css.slice(css.indexOf(".partWait {")), /border-radius/, "a frame is square (decision 106)");
+  assert.doesNotMatch(css.slice(css.indexOf(".partWait {")), /border-radius/, "a frame is square");
 });
 
 
@@ -469,7 +471,8 @@ test("the phone's ticket keeps its frame's height until it stands: the tables un
   assert.match(holdFn, /part\.hasAttribute\('data-part-wait'\) \? 'wait' : part\.hasAttribute\('data-part-fell'\) \? 'fell' : 'ticket'/);
   assert.match(holdFn, /if \(kind === 'ticket' && limit === undefined\) limit = setTimeout\(\(\) => \(\(late = true\), look\(\)\), TICKET_HOLD_MS\);/, "the limit counts from the ticket's coming, never from the page's");
   assert.match(holdFn, /const floor = Number\.parseFloat\(getComputedStyle\(node\)\.minHeight\) \|\| 0;/);
-  assert.match(holdFn, /if \(ticketHold\(\{ part: kind, height: part\?\.getBoundingClientRect\(\)\.height \?\? 0, floor, late \}\) === 'hold'\) return;\s*setHeld\(false\);/);
+  // The part's height in the frame's own pixels, as its floor is (its scale on a big screen, one system of widths 29.11).
+  assert.match(holdFn, /if \(ticketHold\(\{ part: kind, height: \(part\?\.getBoundingClientRect\(\)\.height \?\? 0\) \/ scaleOf\(part\), floor, late \}\) === 'hold'\) return;\s*setHeld\(false\);/);
   assert.match(holdFn, /<div ref=\{box\} className=\{p\.ticketHold\} data-ticket=\{frame \?\? undefined\} data-lang=\{lang\} data-hold=\{held \? '' : undefined\}>/);
   assert.match(css, /\.ticketHold \{\s*display: flex;\s*flex: none;\s*flex-direction: column;\s*\}/, "its frame fills it");
   assert.match(css, /\.sidePhone \{\s*flex: none;\s*\}/, "the ticket in it is never stretched: the hold sees the ticket's own height");

@@ -1,57 +1,181 @@
-import { FixedWindowLimiter, clientIp } from "../http-control.ts";
+import { verifySession, type TokenSubject } from "../beta/token.ts";
+import { FixedWindowLimiter, clientIp, type RateLimitDecision } from "../http-control.ts";
 
 export const AGENT_CONTROL_MAX_BODY_BYTES = 96 * 1_024;
 export const AGENT_CONTROL_MAX_CONCURRENT_UPSTREAM_READS = 4;
 export const AGENT_CONTROL_UPSTREAM_RETRY_AFTER_SECONDS = 1;
 
-/*
- * 12/60s is the same policy the two Vercel Firewall rules enforce at the edge,
- * so the advertised RateLimit headers, this process-local limiter and the
- * firewall now tell one story. The previous 90/minute header promised capacity
- * the edge would deny at 12.
+export const AGENT_CONTROL_WALLET_LIMIT = 60;
+export const AGENT_CONTROL_IP_LIMIT = 60;
+export const AGENT_CONTROL_PROVEN_IP_LIMIT = 300;
+export const AGENT_CONTROL_WINDOW_MS = 60_000;
+
+export const SOLANA_READ_WALLET_LIMIT = 360;
+export const SOLANA_READ_IP_LIMIT = 360;
+export const SOLANA_READ_PROVEN_IP_LIMIT = 1_200;
+export const SOLANA_READ_WINDOW_MS = 60_000;
+
+export type SessionTokenVerifier = (token: string) => { subject: TokenSubject; admin: boolean } | null;
+
+export type ConsumeRateLimitOptions = Readonly<{
+  /** A wallet already proven by the caller (e.g. via SIWS or verified session); never pass an unverified address. */
+  wallet?: string | null;
+  /** Override token verification in isolated tests; defaults to HMAC verification via `verifySession`. */
+  verify?: SessionTokenVerifier;
+}>;
+
+const PROVEN_COOKIES = ["rw", "rt"] as const;
+
+function readCookieValue(header: string, name: string): string | null {
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const key = part.slice(0, eq).trim();
+    if (key !== name) continue;
+    const raw = part.slice(eq + 1).trim();
+    if (!raw) return null;
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return null;
+}
+
+function subjectKey(subject: TokenSubject): string {
+  switch (subject.kind) {
+    case "session":
+      return `s:${subject.sessionId}`;
+    case "wallet":
+      return `w:${subject.wallet}`;
+    case "telegram":
+      return `t:${subject.telegramId}`;
+  }
+}
+
+/**
+ * Cryptographically verified caller identity from request headers (never unverified client claims).
+ *
+ * A `Bearer` header is authoritative when present: a forged or expired bearer returns `null` rather than
+ * falling through to cookies. Otherwise the signed `rw` (proven wallet) and `rt` (customer session) cookies
+ * are verified via HMAC-SHA256 without any database roundtrip.
  */
-const AGENT_CONTROL_LIMITER = new FixedWindowLimiter({
-  limit: 12,
-  windowMs: 60_000,
-  maxKeys: 5_000,
+export function provenPrincipalOf(headers: Headers, options?: ConsumeRateLimitOptions): string | null {
+  const explicitWallet = options?.wallet?.trim();
+  if (explicitWallet) return `w:${explicitWallet.slice(0, 64)}`;
+
+  const verify = options?.verify ?? verifySession;
+  const auth = headers.get("authorization");
+  if (auth) {
+    const match = auth.match(/^Bearer\s+(\S+)$/i);
+    if (!match) return null;
+    const parsed = verify(match[1]);
+    return parsed ? subjectKey(parsed.subject) : null;
+  }
+
+  const cookie = headers.get("cookie");
+  if (!cookie) return null;
+  for (const name of PROVEN_COOKIES) {
+    const token = readCookieValue(cookie, name);
+    if (!token) continue;
+    const parsed = verify(token);
+    if (parsed) return subjectKey(parsed.subject);
+  }
+  return null;
+}
+
+export type FairRateLimiterOptions = Readonly<{
+  namespace: string;
+  principalLimit: number;
+  ipLimit: number;
+  provenIpCeiling: number;
+  windowMs: number;
+  maxKeys?: number;
+  now?: () => number;
+}>;
+
+/**
+ * Fair warm-instance rate limiter that separates proven wallets/sessions from anonymous IP traffic:
+ *
+ * - Proven callers get their own per-principal window so users sharing a NAT or mobile carrier IP do not
+ *   exhaust each other's budget, while a higher shared proven-IP ceiling still bounds automated cookie/session farms.
+ * - A proven caller that hits its own per-principal cap is denied before touching the shared proven-IP ceiling,
+ *   so one noisy account cannot starve honest wallets on the same IP.
+ * - Unauthenticated callers (such as wallet-signing swap flows without a session cookie) get a fair per-IP window
+ *   isolated from the proven-IP ceiling.
+ */
+export function createFairRateLimiter(config: FairRateLimiterOptions) {
+  const maxKeys = config.maxKeys ?? 5_000;
+  const principalLimiter = new FixedWindowLimiter({
+    limit: config.principalLimit,
+    windowMs: config.windowMs,
+    maxKeys,
+    now: config.now,
+  });
+  const ipLimiter = new FixedWindowLimiter({
+    limit: config.ipLimit,
+    windowMs: config.windowMs,
+    maxKeys,
+    now: config.now,
+  });
+  const provenIpLimiter = new FixedWindowLimiter({
+    limit: config.provenIpCeiling,
+    windowMs: config.windowMs,
+    maxKeys,
+    now: config.now,
+  });
+
+  return function consume(headers: Headers, options?: ConsumeRateLimitOptions): RateLimitDecision {
+    const ip = clientIp(headers);
+    const principal = provenPrincipalOf(headers, options);
+    if (principal) {
+      const own = principalLimiter.consume(`${config.namespace}:p:${principal}`);
+      if (!own.allowed) return own;
+      const ceiling = provenIpLimiter.consume(`${config.namespace}:pip:${ip}`);
+      if (!ceiling.allowed) return ceiling;
+      return own;
+    }
+    return ipLimiter.consume(`${config.namespace}:ip:${ip}`);
+  };
+}
+
+/*
+ * Fair action budget: 60/60s per proven wallet/session (with a 300/60s shared-IP anti-abuse ceiling) and
+ * 60/60s per IP for unauthenticated callers. Replacing the old 12/60s per-IP cap stops normal multi-swap
+ * sessions and shared NAT/mobile IPs from hitting 429 while still bounding automated loops and abuse.
+ */
+const AGENT_CONTROL_FAIR_LIMITER = createFairRateLimiter({
+  namespace: "agent-control",
+  principalLimit: AGENT_CONTROL_WALLET_LIMIT,
+  ipLimit: AGENT_CONTROL_IP_LIMIT,
+  provenIpCeiling: AGENT_CONTROL_PROVEN_IP_LIMIT,
+  windowMs: AGENT_CONTROL_WINDOW_MS,
 });
 
-export function consumeAgentControlRequest(headers: Headers) {
-  return AGENT_CONTROL_LIMITER.consume(`agent-control:${clientIp(headers)}`);
+export function consumeAgentControlRequest(headers: Headers, options?: ConsumeRateLimitOptions) {
+  return AGENT_CONTROL_FAIR_LIMITER(headers, options);
 }
 
 /*
  * Reading is not acting, and they must not share a budget.
  *
- * Opening the Swap card spends three of the twelve above before a person has
- * typed anything — holdings, the token catalogue, a first quote. Editing an
- * amount twice and searching the picker once exhausts an ordinary session
- * inside a minute, and what then fails is the *action*: the quote returns 429,
- * and the surface used to blame the venue for it.
- *
- * So the reads get their own window, on the same IP key. It is wider because
- * these calls are cheap and idempotent, and it is still bounded because an
- * unbounded read path is a way to spend somebody else's provider quota. The
- * tight window above stays exactly as it is for everything that builds, signs,
- * submits or burns.
- *
- * 120, since Spot (2026-09-12): one terminal polls the market every fifteen
- * seconds and the candles about as often, re-reads the list every minute,
- * reads holdings and fills after a fill, and quotes on every settled
- * keystroke — a second tab doubles it. At 60 the second market a person
- * clicked answered 429 on production and the header read *Price feed
- * unavailable* for a price the same route served a second later. Every one of
- * these reads is served from a server-side cache measured in seconds to
- * minutes, so the provider sees a fraction of them.
+ * Opening a coin page and browsing across tabs fires holdings, token metadata, candles, holders,
+ * trades, pulse, and quote refreshes concurrently — a second tab or shared NAT/mobile IP doubles it.
+ * Every read is cached server-side for seconds to minutes, so 360/60s per proven wallet or IP
+ * (with a 1,200/60s shared proven-IP ceiling) keeps normal browsing free of 429s while still bounding
+ * automated scraping and provider quota amplification.
  */
-const SOLANA_READ_LIMITER = new FixedWindowLimiter({
-  limit: 120,
-  windowMs: 60_000,
-  maxKeys: 5_000,
+const SOLANA_READ_FAIR_LIMITER = createFairRateLimiter({
+  namespace: "solana-read",
+  principalLimit: SOLANA_READ_WALLET_LIMIT,
+  ipLimit: SOLANA_READ_IP_LIMIT,
+  provenIpCeiling: SOLANA_READ_PROVEN_IP_LIMIT,
+  windowMs: SOLANA_READ_WINDOW_MS,
 });
 
-export function consumeSolanaReadRequest(headers: Headers) {
-  return SOLANA_READ_LIMITER.consume(`solana-read:${clientIp(headers)}`);
+export function consumeSolanaReadRequest(headers: Headers, options?: ConsumeRateLimitOptions) {
+  return SOLANA_READ_FAIR_LIMITER(headers, options);
 }
 
 /*
@@ -76,7 +200,7 @@ export function consumeEvidenceReadRequest(headers: Headers) {
 }
 
 /*
- * `.skr` name reads (SKR-4), one window per direction so a page full of names never spends the read «Надіслати» makes
+ * `.skr` name reads, one window per direction so a page full of names never spends the read «Надіслати» makes
  * right before a signature: a name to its address (a typing person, Review and the signature — far inside 30), an
  * address to its name (the header, the Portfolio, the chips, a page of receipts), and a wallet's own list of names —
  * a `getProgramAccounts` scan — kept to a few a minute.

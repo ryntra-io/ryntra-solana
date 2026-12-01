@@ -1,5 +1,5 @@
 /**
- * The launches' pictures and metadata pinned on IPFS (SOL-L3, audit SOL-L0 finding З19).
+ * The launches' pictures and metadata pinned on IPFS.
  *
  * Each file Ryntra keeps under its sha256 is added to the operator's IPFS provider through the Kubo RPC every pinning
  * service speaks (`POST /api/v0/add`, CID v1, raw leaves, pinned), and the address the provider answers is checked
@@ -132,7 +132,7 @@ export async function runIpfsPass(
     if (Date.now() > deadline) break;
     const metadataSha = shaOfOurUri(record.metadataUri, deps.origin, "metadata");
     if (!metadataSha) continue;
-    /* MC-1: details Ryntra took down are not pinned anywhere. */
+    /* Details Ryntra took down are not pinned anywhere. */
     if (await isTakenDown(deps.store, "metadata", metadataSha)) continue;
     const metadata = await deps.store.collection<StoredMetadata>("launchMetadata").get(metadataSha);
     if (!metadata) continue;

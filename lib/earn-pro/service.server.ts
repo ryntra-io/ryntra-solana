@@ -10,7 +10,7 @@ import type { EarnProPiersResponse, EarnProPositionsResponse } from "../api/v1/c
 import { proCareDay } from "./care.ts";
 import { proCareAgent, proCareGate, proCaresOf, type ProCareDeps } from "./care.server.ts";
 import { earnProGate } from "./gate.ts";
-import { readBoats, readPiers, type PierDeps } from "./piers.server.ts";
+import { readBoats, readPier, readPiers, type PierDeps } from "./piers.server.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -19,6 +19,21 @@ export async function earnProPiersAnswer(env: Env = process.env, deps: PierDeps 
   if (!gate.open) return null;
   const { piers, at } = await readPiers(gate.network, { ...deps, env });
   return { network: gate.network, piers: piers.slice(0, 200).map((pier) => ({ ...pier, rewards: [...pier.rewards] })), at: new Date(at).toISOString(), care: proCareGate(env).open };
+}
+
+/**
+ * One pier, read now, for its own page: the list carries the deepest 200, and a pool past them is a pier all
+ * the same. The answer has the list's shape — the pier where new money may go in, none where it may not (a name barred,
+ * «any pool» closed by its emergency switch). Null where the surface is closed; a chain that does not answer throws.
+ */
+export async function earnProPierAnswer(address: string, env: Env = process.env, deps: PierDeps = {}): Promise<EarnProPiersResponse | null> {
+  const gate = earnProGate(env);
+  if (!gate.open) return null;
+  const now = deps.now?.() ?? Date.now();
+  /* The coin's own mint is read (its `hold` said on the page before the press); the market's price is not waited for. */
+  const read = await readPier(gate.network, address, { ...deps, env, coin: true });
+  const piers = read && read.served ? [{ ...read.pier, rewards: [...read.pier.rewards] }] : [];
+  return { network: gate.network, piers, at: new Date(now).toISOString(), care: proCareGate(env).open };
 }
 
 export async function earnProPositionsAnswer(owner: string, env: Env = process.env, deps: PierDeps & Readonly<{ care?: ProCareDeps }> = {}): Promise<EarnProPositionsResponse | null> {

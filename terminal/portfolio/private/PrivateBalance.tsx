@@ -5,9 +5,10 @@ import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { exposureParts, type PrivateAction } from '@/lib/privacy/exposure';
-import { solText } from '@/lib/privacy/flows';
+import { readMintInfo, solText } from '@/lib/privacy/flows';
 import { LINK_FEE_LAMPORTS, LINK_MIN_LAMPORTS, PRIVATE_TEST, RING_SOL, explorerUrl } from '@/lib/privacy/network';
 import { keyCopyFile } from '@/lib/privacy/codes';
+import type { Admission } from '@/lib/privacy/stocks/ring-admits';
 import { usePrivate } from '@/lib/privacy/usePrivate';
 import { incomePrivate, mergeHidden, pendingIncome, type HiddenUntil, type PendingIncome, type WalletNow } from '@/lib/privacy/income/model';
 import { incomeStep, walletNowOf as walletByRelay } from '@/lib/privacy/income/hide';
@@ -22,7 +23,7 @@ import { Glyph } from '../glyphs';
 import { logosFor } from '../logos';
 import { rememberCoin, useRemembered } from './useRemembered';
 import { noteReturned } from './arrived-memory';
-import { NATIVE_SOL, NEW_COIN_SOL, RING_COINS, TOKEN_2022, coinText, coinUnits, hiddenWorth, privateCoins, walletCoins, walletNowOf, worthOf, type PrivateCoin } from './coins-view';
+import { NATIVE_SOL, NEW_COIN_SOL, RING_COINS, TOKEN_2022, coinText, coinUnits, hiddenWorth, privateCoins, ringRefusalKind, shortMint, walletCoins, walletNowOf, worthOf, type PrivateCoin } from './coins-view';
 import { PRIVATE } from './words';
 import s from './private.module.css';
 import { failureText, useStageLabel } from './stage';
@@ -95,6 +96,7 @@ export function PrivateBalance({ answer = null, fact = noFact, lead = false }: {
   const lang = useLang();
   const st = usePrivate();
   const [how, setHow] = useState(false);
+  const [admissions, setAdmissions] = useState<Readonly<Record<string, Admission>>>({});
   const howId = useId();
 
   useEffect(() => {
@@ -106,7 +108,7 @@ export function PrivateBalance({ answer = null, fact = noFact, lead = false }: {
   // Every coin: what the private balance holds and what the wallet could hide. The test network's balance is
   // offered only its own coins — the portfolio reads mainnet.
   const remembered = useRemembered(st.owner);
-  const coins = privateCoins(st.held ?? [], walletCoins(answer), fact, !PRIVATE_TEST, remembered);
+  const coins = privateCoins(st.held ?? [], walletCoins(answer), fact, !PRIVATE_TEST, remembered, (mint) => admissions[mint] ?? null);
   const sol = coins[0]!.hidden;
   const worth = hiddenWorth(coins);
   const shown = coins.filter((c) => c.hidden > 0n);
@@ -204,7 +206,16 @@ export function PrivateBalance({ answer = null, fact = noFact, lead = false }: {
           ) : null}
           {st.copyDue ? <CopyDue w={w} /> : null}
           <Income w={w} answer={answer} coins={coins} fact={fact} />
-          <Act w={w} coins={coins} fact={fact} stageLabel={stageLabel} walletRead={answer !== null} remembered={remembered} />
+          <Act
+            w={w}
+            coins={coins}
+            fact={fact}
+            stageLabel={stageLabel}
+            walletRead={answer !== null}
+            remembered={remembered}
+            admissions={admissions}
+            onAdmission={(mint, admission) => setAdmissions((prev) => ({ ...prev, [mint]: admission }))}
+          />
           <Links w={w} />
           {st.keys === 'copy' ? (
             <div className={s.row}>
@@ -445,21 +456,60 @@ function CoinPick({ coins, value, onChange, fact, w }: { coins: readonly Private
   );
 }
 
-function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words; coins: readonly PrivateCoin[]; fact: (mint: string) => MarketFact | null; stageLabel: string | null; walletRead: boolean; remembered: (mint: string) => unknown }) {
+function Act({
+  w,
+  coins,
+  fact,
+  stageLabel,
+  walletRead,
+  remembered,
+  admissions,
+  onAdmission,
+}: {
+  w: Words;
+  coins: readonly PrivateCoin[];
+  fact: (mint: string) => MarketFact | null;
+  stageLabel: string | null;
+  walletRead: boolean;
+  remembered: (mint: string) => unknown;
+  admissions: Readonly<Record<string, Admission>>;
+  onAdmission: (mint: string, admission: Admission) => void;
+}) {
   const lang = useLang();
   const [tab, setTab] = useState<Tab>('hide');
   const [picked, setPicked] = useState<string>(RING_SOL);
   const [draft, setDraft] = useState<Readonly<{ key: string; text: string }>>({ key: '', text: '' });
   const [to, setTo] = useState('');
   const [needsLink, setNeedsLink] = useState(false);
-  const [solOnlyFor, setSolOnlyFor] = useState('');
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [checkingMint, setCheckingMint] = useState<string | null>(null);
   const busy = usePrivate((st) => st.busy);
-  // «Hide» offers what the wallet holds and the ring takes; «Return» and «Send» — what the private balance holds. SOL is
-  // always there, as before.
-  const offered = coins.filter((c) => c.mint === RING_SOL || (tab === 'hide' ? c.canHide && c.open !== null : c.hidden > 0n && (tab === 'return' || c.decimals !== null)));
+  // «Hide» offers what the wallet holds (classic SPL and Token-2022; refused Token-2022 coins stay visible so their
+  // one-line reason shows when picked); «Return» and «Send» — what the private balance holds. SOL is always there.
+  const offered = coins.filter((c) => c.mint === RING_SOL || (tab === 'hide' ? (c.canHide || c.ringRefusal.length > 0) && c.open !== null : c.hidden > 0n && (tab === 'return' || c.decimals !== null)));
   const coin = offered.find((c) => c.mint === picked) ?? offered[0] ?? coins[0]!;
+  // For Token-2022 coins on «Hide», check the mint's extensions against the live ring list before signing.
+  const needsCheck = tab === 'hide' && coin.program === 'token2022' && admissions[coin.mint] === undefined;
+  useEffect(() => {
+    if (!needsCheck) return;
+    let live = true;
+    const mint = coin.mint;
+    setCheckingMint(mint);
+    void loadPrivate()
+      .then((ctx) => readMintInfo(ctx, mint))
+      .then((info) => {
+        if (live && info) onAdmission(mint, info.admission);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) setCheckingMint((now) => (now === mint ? null : now));
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsCheck, coin.mint]);
   // What was typed counts only for the coin and the step it was typed on: another coin or another tab starts empty.
   const key = `${tab}:${coin.mint}`;
   const amount = draft.key === key ? draft.text : '';
@@ -472,12 +522,12 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
   // «Hide» cannot put in more than the wallet holds; «Return» and «Send» — more than the private balance holds.
   const tooMuch = units !== null && (tab === 'hide' ? coin.open !== null && units > coin.open : units > coin.hidden);
   const toOk = tab !== 'send' || ADDRESS.test(to.trim());
-  const tooSmallLink = needsLink && units !== null && units < LINK_MIN_LAMPORTS;
-  const solOnly = solOnlyFor !== '' && solOnlyFor === key;
-  const setSolOnly = (on: boolean) => setSolOnlyFor(on ? key : '');
-  const ready = units !== null && !tooMuch && !tooSmallLink && !solOnly && toOk && busy === null;
+  const tooSmallLink = needsLink && sol && units !== null && units < LINK_MIN_LAMPORTS;
+  const refusalKind = tab === 'hide' ? ringRefusalKind(coin.ringRefusal) : null;
+  const checking = checkingMint === coin.mint;
+  const ready = units !== null && !tooMuch && !tooSmallLink && refusalKind === null && !checking && toOk && busy === null;
   // The once-only charge for a coin's place in the ring: not for a coin the ring already keeps, nor one this balance hid before.
-  const firstTime = tab === 'hide' && !sol && coin.hidden === 0n && RING_COINS[coin.mint] === undefined && remembered(coin.mint) === null;
+  const firstTime = tab === 'hide' && !sol && refusalKind === null && coin.hidden === 0n && RING_COINS[coin.mint] === undefined && remembered(coin.mint) === null;
   const asideUnits = tab === 'hide' ? coin.open : coin.hidden;
   const asideText = asideUnits === null ? null : coinText(asideUnits, coin.decimals);
   const aside = asideText === null ? undefined : tab === 'hide' ? w.inWallet(`${digits(asideText, lang)} ${coin.symbol}`) : `${digits(asideText, lang)} ${coin.symbol}`;
@@ -485,14 +535,14 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
   const reset = () => {
     setDraft({ key: '', text: '' });
     setNeedsLink(false);
-    setSolOnly(false);
   };
 
   async function go() {
     if (units === null) return;
     const st = usePrivate.getState();
     const mint = sol ? undefined : coin.mint;
-    if (tab === 'hide' && (await st.hide(units, mint))) {
+    const tokenProgram = coin.program === 'token2022' ? TOKEN_2022 : undefined;
+    if (tab === 'hide' && (await st.hide(units, mint, undefined, tokenProgram))) {
       const owner = st.owner;
       if (owner && !sol && coin.decimals !== null) void rememberCoin(owner, coin.mint, { symbol: coin.symbol, decimals: coin.decimals }).catch(() => undefined);
       reset();
@@ -501,24 +551,21 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
     // as money that arrived. (Other screens return to the wallet only on the way into a swap, a pool or a stock; what of
     // it stays in the wallet when the next step fails is offered back, on purpose.)
     const returner = st.owner;
-    if (tab === 'return' && (await st.giveBack(units, mint, coin.program === 'token2022' ? TOKEN_2022 : undefined))) {
+    if (tab === 'return' && (await st.giveBack(units, mint, tokenProgram))) {
       if (returner) void noteReturned(returner, mint, units).catch(() => undefined);
       reset();
     }
     if (tab === 'send') {
       const sent = await st.send(to.trim(), units, mint);
       if (sent === 'sent') reset();
-      // A link carries SOL only: another coin to a wallet without a private balance stays here, with one line.
-      if (sent === 'link') {
-        if (sol) setNeedsLink(true);
-        else setSolOnly(true);
-      }
+      // Any ring coin can go as a link when the recipient has no private balance yet.
+      if (sent === 'link') setNeedsLink(true);
     }
   }
 
   async function asLink() {
-    if (units === null || !sol) return;
-    const url = await usePrivate.getState().makeLink(units);
+    if (units === null) return;
+    const url = await usePrivate.getState().makeLink(units, sol ? undefined : coin.mint, { symbol: coin.symbol, decimals: coin.decimals ?? undefined });
     if (url) {
       setLink(url);
       reset();
@@ -526,7 +573,8 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
   }
 
   const action: PrivateAction = tab === 'send' ? (needsLink ? 'link' : 'send') : tab;
-  const label = busy && busy !== 'take' ? (stageLabel ?? w.working) : tab === 'hide' ? w.hideDo : tab === 'return' ? (whole ? w.returnAll : w.returnDo) : needsLink ? w.makeLink : w.sendDo;
+  const label = busy && busy !== 'take' ? (stageLabel ?? w.working) : checking ? w.checkingCoin : tab === 'hide' ? w.hideDo : tab === 'return' ? (whole ? w.returnAll : w.returnDo) : needsLink ? w.makeLink : w.sendDo;
+  const refusalLine = refusalKind === 'freezeOrPause' ? w.ringFreezeOrPause : refusalKind === 'hook' ? w.ringHook : refusalKind === 'other' ? w.ringNotAdmitted : null;
 
   return (
     <div className={s.form}>
@@ -536,7 +584,6 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
         onChange={(next) => {
           setTab(next);
           setNeedsLink(false);
-          setSolOnly(false);
           setLink(null);
         }}
         items={[
@@ -557,6 +604,7 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
       />
       {whole ? <p className={s.line}>{w.returnWhole}</p> : <AmountField label={w.amount} value={amount} onChange={setAmount} unit={coin.symbol} size="s" aside={aside} />}
       {tooMuch ? <p className={s.fail}>{w.tooMuchCoin}</p> : null}
+      {refusalLine ? <p className={s.fail}>{refusalLine}</p> : null}
       {tab === 'send' ? (
         <label className={s.field}>
           <span className={s.fieldLabel}>{w.to}</span>
@@ -570,13 +618,11 @@ function Act({ w, coins, fact, stageLabel, walletRead, remembered }: { w: Words;
             onChange={(event) => {
               setTo(event.target.value);
               setNeedsLink(false);
-              setSolOnly(false);
             }}
           />
         </label>
       ) : null}
       {needsLink ? <p className={s.line}>{w.noPrivate(digits(solText(LINK_FEE_LAMPORTS), lang))}</p> : null}
-      {solOnly ? <p className={s.line}>{w.linkSolOnly}</p> : null}
       {firstTime ? <p className={s.line}>{w.newCoin(digits(NEW_COIN_SOL, lang))}</p> : null}
       {tooSmallLink ? <p className={s.fail}>{w.tooSmall}</p> : null}
       <SeenLine action={action} w={w} />
@@ -609,17 +655,23 @@ function Links({ w }: { w: Words }) {
     <div className={s.form}>
       <Kick>{w.myLinks}</Kick>
       <ul className={s.links}>
-        {links.map((link) => (
-          <li key={link.address} className={s.linkRow}>
-            <span className={s.grow}>{`${digits(solText(link.lamports), lang)} SOL`}</span>
-            <Quiet size="s" onClick={() => void copyText(link.url)}>
-              {w.copy}
-            </Quiet>
-            <Quiet size="s" disabled={busy !== null} aria-busy={busy === 'take' || undefined} onClick={() => void usePrivate.getState().takeBack(link.address)}>
-              {w.takeBack}
-            </Quiet>
-          </li>
-        ))}
+        {links.map((link) => {
+          const known = RING_COINS[link.mint];
+          const symbol = link.symbol ?? known?.symbol ?? shortMint(link.mint);
+          const decimals = link.decimals ?? known?.decimals ?? null;
+          const amountText = coinText(link.amount, decimals);
+          return (
+            <li key={link.address} className={s.linkRow}>
+              <span className={s.grow}>{`${amountText !== null ? digits(amountText, lang) : '—'} ${symbol}`}</span>
+              <Quiet size="s" onClick={() => void copyText(link.url)}>
+                {w.copy}
+              </Quiet>
+              <Quiet size="s" disabled={busy !== null} aria-busy={busy === 'take' || undefined} onClick={() => void usePrivate.getState().takeBack(link.address)}>
+                {w.takeBack}
+              </Quiet>
+            </li>
+          );
+        })}
       </ul>
       <p className={s.line}>{w.linkHonest}</p>
     </div>

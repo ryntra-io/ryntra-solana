@@ -1,5 +1,5 @@
 /**
- * What Ryntra knows about a person (AI-18) — the view, the changes, and the few
+ * What Ryntra knows about a person — the view, the changes, and the few
  * lines the model reads about its reader.
  *
  * The view is three things the person can see and erase: «Про мене» in their

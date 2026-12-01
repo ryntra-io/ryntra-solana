@@ -1,5 +1,5 @@
 /**
- * The partner's claims through its Squads multisig (SOL-L1d) — Ryntra's share of every launch on «Класичний»,
+ * The partner's claims through its Squads multisig — Ryntra's share of every launch on «Класичний»,
  * «Захищений», «Спільнота» and «Розширений», whose config names the multisig's vault as its fee claimer.
  *
  * - `planPartnerClaims` — every Ryntra launch whose config's fee claimer on chain is this vault, each source holding
@@ -11,7 +11,7 @@
  *   on (`lib/solana/treasury`); nothing here signs.
  * - The revenue journal (`launchPartnerClaims`) — each proposal made through Ryntra with the claims it carries, and each
  *   execution sent through Ryntra with its signature: Ryntra's own record of the vault's claims, which the financial
- *   panel (SOL-F1) holds against what the chain shows the vault claimed — a claim the chain shows that the journal does
+ *   panel holds against what the chain shows the vault claimed — a claim the chain shows that the journal does
  *   not name, or one the journal names that the chain does not, is a difference with its proof.
  *
  * Server-only.

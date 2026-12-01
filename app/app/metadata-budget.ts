@@ -1,5 +1,5 @@
 /**
- * How long a cabinet page's metadata may wait for a read (B15). Metadata is sent in the `<head>` for everyone
+ * How long a cabinet page's metadata may wait for a read. Metadata is sent in the `<head>` for everyone
  * (`htmlLimitedBots` in `next.config.ts`), so `generateMetadata` holds the first byte — and with it the page's own
  * skeleton: a pool's title read from Meteora (up to 6 s) or a launch's from the chain left the screen blank. A read
  * that answers within the budget names the page; one that does not leaves the section's own title, and the page,

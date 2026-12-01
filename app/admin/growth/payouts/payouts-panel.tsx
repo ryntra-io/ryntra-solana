@@ -98,7 +98,7 @@ function Pause({ state, onDone }: { state: State; onDone: () => Promise<void> })
 function Canary({ state, onDone }: { state: State; onDone: () => Promise<void> }) {
   const [wallet, setWallet] = useState("");
   const [amount, setAmount] = useState("1.50");
-  const [basis, setBasis] = useState("Канарка GR-09: добровільний тестовий рахунок");
+  const [basis, setBasis] = useState("Канарка: добровільний тестовий рахунок");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
   const submit = async (event: FormEvent) => {

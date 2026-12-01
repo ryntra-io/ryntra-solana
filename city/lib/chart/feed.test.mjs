@@ -7,7 +7,7 @@ import { readCandles } from "./candles.ts";
 import { marketOf, PRICE_BASIS, resolutionOf, timeframeOf, TowerFeed } from "./feed.ts";
 
 // From the engine's answer to the bars the core chart draws: a tower's read goes through the city's checks into the
-// core chart's feed (CH-17), and the chart loads it the way its engine does. No network, a clock that stands.
+// core chart's feed, and the chart loads it the way its engine does. No network, a clock that stands.
 
 const POPCAT = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr";
 const NOW = Date.UTC(2026, 9, 28, 12, 0, 0);

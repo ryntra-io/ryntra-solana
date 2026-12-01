@@ -20,7 +20,15 @@
  */
 
 import { checkMove, defaultGate, type Gate, type GateCode, type GateMove } from './gate/client.ts';
-import { LINK_FEE_LAMPORTS, LINK_MIN_LAMPORTS } from './network.ts';
+import { LINK_FEE_LAMPORTS, LINK_MIN_LAMPORTS, LINK_MIN_UNITS } from './network.ts';
+import { withExitIntent } from './relay-intent.ts';
+import { takeRelayRefusal } from './relay-refusal.ts';
+import { ringAdmits, type Admission } from './stocks/ring-admits.ts';
+
+/** Classic SPL Token program. */
+export const TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+/** SPL Token-2022 program. */
+export const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the SDK bundle is loaded at run time and typed here by use. */
 export type Spr = any;
@@ -34,6 +42,8 @@ export type PrivateSigner = Readonly<{
   address: string;
   /** Signs a whole wire transaction (all signature slots present) and returns the wire bytes it signed. */
   signWire(wire: Uint8Array): Promise<Uint8Array>;
+  /** Optional: signs several wire transactions in one Wallet Standard approval (`signTransactions`). */
+  signWires?(wires: readonly Uint8Array[]): Promise<readonly Uint8Array[]>;
 }>;
 
 /** `gate` — the rules before money (`gate/`); when absent, the page's own server, or the rules in place in a script. */
@@ -50,6 +60,10 @@ export type PrivateErrorCode =
   | 'TOO_MUCH'
   | 'TOO_SMALL'
   | 'SEND_FAILED'
+  /** The Token-2022 mint carries an extension the live ring program refuses (e.g. hook, pausable, defaultAccountState). */
+  | 'COIN_NOT_ADMITTED'
+  /** The relay's ceiling for the whole network is spent for now: nothing was sent, nothing moved. */
+  | 'RELAY_BUDGET'
   | GateCode;
 
 export class PrivateError extends Error {
@@ -103,9 +117,21 @@ export async function submit(ctx: Ctx, tx: unknown, opts: Readonly<{ wallet?: Pr
   try {
     await client.solanaRpc.sendTransaction(toBase64(wire), { encoding: 'base64', preflightCommitment: 'confirmed' }).send();
   } catch (error) {
+    // The relay itself held it — a rule before money, or the network's ceiling — and says which: the screen
+    // then says that line, not «did not go through, try again».
+    const held = takeRelayRefusal();
+    if (held && held !== 'LINK_READ_ONLY') throw new PrivateError(held);
     throw new PrivateError('SEND_FAILED', error instanceof Error ? error.message : String(error));
   }
-  const slot = (await client.confirmTransaction(signature)) as bigint;
+  let slot: bigint;
+  try {
+    slot = (await client.confirmTransaction(signature)) as bigint;
+  } catch (error) {
+    // Sent already: a refusal the relay gave while it was being confirmed is not «nothing moved» — it is dropped here,
+    // so no screen says that of a transaction on its way.
+    takeRelayRefusal();
+    throw error;
+  }
   return { signature, slot };
 }
 
@@ -202,16 +228,82 @@ export function coinOf(ctx: Ctx, mint: string | undefined): Readonly<{ sol: bool
   return { sol, asset: sol ? {} : { asset: mint } };
 }
 
+export type MintInfo = Readonly<{
+  program: string;
+  decimals: number | null;
+  symbol: string | null;
+  extensions: readonly string[];
+  admission: Admission;
+}>;
+
+type ParsedExtension = Readonly<{ extension?: unknown; state?: Readonly<Record<string, unknown>> }>;
+
+/**
+ * Reads a token mint's program, decimals, optional Token-2022 metadata symbol, and whether the live ring program admits
+ * its extensions (`ringAdmits(..., 'live')`). Returns null if the account is missing or not owned by a token program.
+ */
+export async function readMintInfo(ctx: Ctx, mint: string): Promise<MintInfo | null> {
+  const rpc = ctx.client?.solanaRpc;
+  if (typeof rpc?.getAccountInfo !== 'function') return null;
+  const answer = await rpc.getAccountInfo(mint, { encoding: 'jsonParsed', commitment: 'confirmed' }).send();
+  const value = answer?.value;
+  if (!value) return null;
+  const program = String(value.owner);
+  if (program !== TOKEN_PROGRAM_ID && program !== TOKEN_2022_PROGRAM_ID) return null;
+  const info = (value.data as { parsed?: { info?: { decimals?: unknown; extensions?: readonly ParsedExtension[] } } } | null)?.parsed?.info;
+  const decimals = typeof info?.decimals === 'number' && Number.isInteger(info.decimals) && info.decimals >= 0 && info.decimals <= 18 ? info.decimals : null;
+  const rawExts = Array.isArray(info?.extensions) ? info.extensions : [];
+  const extensions = rawExts.map((e) => String(e.extension ?? '')).filter(Boolean);
+  let symbol: string | null = null;
+  for (const ext of rawExts) {
+    if (ext.extension === 'tokenMetadata' && typeof ext.state?.symbol === 'string') {
+      const clean = ext.state.symbol.trim();
+      if (clean.length > 0 && clean.length <= 16) symbol = clean;
+    }
+  }
+  const admission: Admission = program === TOKEN_2022_PROGRAM_ID ? ringAdmits(extensions, 'live') : { admitted: true, refused: [] };
+  return { program, decimals, symbol, extensions, admission };
+}
+
 /**
  * «Hide»: a coin from the wallet into its private balance — SOL unless `mint` names another (amount in its units).
+ * `setup` — instructions the same transaction runs first, signed by the same wallet: unwraps the wallet's wrapped
+ * SOL there, so SOL income from a sale goes in with one signature (`income/hide.ts`).
+ * `tokenProgram` — classic SPL or Token-2022; any Token-2022 mint is checked against `ringAdmits(..., 'live')` before
+ * building or signing, refusing hook, pausable, defaultAccountState (including frozen), or non-transferable tokens.
  */
-export async function hide(ctx: Ctx, wallet: PrivateSigner, book: Book, amount: bigint, mint?: string, setup?: readonly unknown[]): Promise<Landed> {
+export async function hide(
+  ctx: Ctx,
+  wallet: PrivateSigner,
+  book: Book,
+  amount: bigint,
+  mint?: string,
+  setup?: readonly unknown[],
+  tokenProgram?: string,
+): Promise<Landed> {
   const coin = coinOf(ctx, mint);
+  let resolvedProgram = tokenProgram;
+  if (!coin.sol && mint) {
+    if (tokenProgram === TOKEN_2022_PROGRAM_ID) {
+      const info = await readMintInfo(ctx, mint);
+      if (!info || !info.admission.admitted) {
+        throw new PrivateError('COIN_NOT_ADMITTED', info ? info.admission.refused.join(',') : 'unread');
+      }
+      resolvedProgram = info.program;
+    } else if (!tokenProgram && typeof ctx.client?.solanaRpc?.getAccountInfo === 'function') {
+      const info = await readMintInfo(ctx, mint).catch(() => null);
+      if (info && info.program === TOKEN_2022_PROGRAM_ID) {
+        if (!info.admission.admitted) throw new PrivateError('COIN_NOT_ADMITTED', info.admission.refused.join(','));
+        resolvedProgram = info.program;
+      }
+    }
+  }
   const solHeld = async () => (await sync(ctx, book)).find((h) => h.mint === String(ctx.sdk.SOL_MINT))?.amount ?? 0n;
   const move = coin.sol ? { kind: 'hide' as const, owner: wallet.address, amount } : { kind: 'hide' as const, owner: wallet.address, amount, mint: mint as string };
   const gate = await passGate(ctx, move, solHeld);
   const before = setup?.length ? { setupInstructions: [...setup] } : {};
-  const tx = await ctx.sdk.buildDepositTransaction({ client: ctx.client, feePayer: wallet.address, recipient: book.keys.address(), amount, ...coin.asset, ...before });
+  const program = !coin.sol && resolvedProgram ? { splTokenProgram: resolvedProgram } : {};
+  const tx = await ctx.sdk.buildDepositTransaction({ client: ctx.client, feePayer: wallet.address, recipient: book.keys.address(), amount, ...coin.asset, ...program, ...before });
   const landed = await submit(ctx, tx, { wallet });
   // The tally counts SOL in and out (lamports); another coin is not added to it.
   if (coin.sol) gate.landed('in', amount);
@@ -221,16 +313,25 @@ export async function hide(ctx: Ctx, wallet: PrivateSigner, book: Book, amount: 
 /**
  * «Return»: a coin from the private balance back to the wallet — SOL unless `mint` names another. `tokenProgram` — the
  * coin's token program when it is not the classic one (a Token-2022 coin): the wallet's account for it is that program's.
+ * Runs under `withExitIntent` so a proven wallet's return draws from the relay's guaranteed exit reserve if the shared
+ * daily ceiling is spent.
  */
 export async function giveBack(ctx: Ctx, wallet: PrivateSigner, book: Book, amount: bigint, mint?: string, tokenProgram?: string): Promise<Landed> {
-  const coin = coinOf(ctx, mint);
-  // Back to the wallet's own address: the gate asks nothing and always lets it through — paused, flagged or unanswered.
-  const gate = await passGate(ctx, { kind: 'return', owner: wallet.address, to: wallet.address });
-  const program = !coin.sol && tokenProgram ? { splTokenProgram: tokenProgram } : {};
-  const tx = await ctx.sdk.buildWithdrawalTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: wallet.address, amount, ...coin.asset, ...program });
-  const landed = await submit(ctx, tx, { wallet });
-  if (coin.sol) gate.landed('out', amount);
-  return landed;
+  return withExitIntent(async () => {
+    const coin = coinOf(ctx, mint);
+    // Back to the wallet's own address: the gate asks nothing and always lets it through — paused, flagged or unanswered.
+    const gate = await passGate(ctx, { kind: 'return', owner: wallet.address, to: wallet.address });
+    let resolvedProgram = tokenProgram;
+    if (!coin.sol && !resolvedProgram && mint && typeof ctx.client?.solanaRpc?.getAccountInfo === 'function') {
+      const info = await readMintInfo(ctx, mint).catch(() => null);
+      if (info) resolvedProgram = info.program;
+    }
+    const program = !coin.sol && resolvedProgram ? { splTokenProgram: resolvedProgram } : {};
+    const tx = await ctx.sdk.buildWithdrawalTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: wallet.address, amount, ...coin.asset, ...program });
+    const landed = await submit(ctx, tx, { wallet });
+    if (coin.sol) gate.landed('out', amount);
+    return landed;
+  });
 }
 
 /** Is this address ready to receive privately? */
@@ -280,20 +381,24 @@ export type LinkMade = Readonly<{ link: string; steps: readonly Landed[] }>;
 const LINK_REGISTER_NEEDS = 1_500_000n;
 
 /**
- * Puts `lamports` of the private balance into a link. Three steps, two of them signed by the wallet: the link's network
- * fees (public, small), the link's registration (signed by the link's own key), the private transfer. Each step is
- * read from the chain first and skipped when it already stands, so a link half made is finished from where it stopped
- * — a refused second signature never makes the sender pay the fees again. `remember` runs before anything is signed.
+ * Puts `amount` of any coin in the private balance into a link (SOL unless `mint` names another). Three steps, two of
+ * them signed by the wallet: the link's network fees (public, small), the link's registration (signed by the link's own
+ * key), the private transfer. Each step is read from the chain first and skipped when it already stands, so a link half
+ * made is finished from where it stopped — a refused second signature never makes the sender pay the fees again.
+ * `remember` runs before anything is signed.
  */
 export async function makeLink(
   ctx: Ctx,
   wallet: PrivateSigner,
   book: Book,
-  lamports: bigint,
+  amount: bigint,
   seed: Uint8Array,
   remember: (address: string) => Promise<void>,
+  mint?: string,
 ): Promise<LinkMade> {
-  if (lamports < LINK_MIN_LAMPORTS) throw new PrivateError('TOO_SMALL');
+  const coin = coinOf(ctx, mint);
+  const min = coin.sol ? LINK_MIN_LAMPORTS : LINK_MIN_UNITS;
+  if (amount < min) throw new PrivateError('TOO_SMALL');
   await passGate(ctx, { kind: 'send', owner: wallet.address, to: null });
   const link = await linkWallet(ctx, seed);
   await remember(link.address);
@@ -305,35 +410,67 @@ export async function makeLink(
     const registration = await ctx.sdk.buildRegistrationTransaction({ client: ctx.client, owner: link.address, address: link.keys.address() });
     if (registration !== undefined) steps.push(await submit(ctx, registration, { extra: [link.signer] }));
   }
+  const targetMint = coin.sol ? String(ctx.sdk.SOL_MINT) : (mint as string);
   // Already funded (the transfer landed, the answer was lost): nothing is sent twice.
-  const held = (await sync(ctx, openBook(ctx, link.address, link.keys))).find((h) => h.mint === String(ctx.sdk.SOL_MINT))?.amount ?? 0n;
+  const held = (await sync(ctx, openBook(ctx, link.address, link.keys))).find((h) => h.mint === targetMint)?.amount ?? 0n;
   if (held > 0n) return { link: link.address, steps };
-  const tx = await ctx.sdk.buildTransferTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: link.address, amount: lamports });
+  const tx = await ctx.sdk.buildTransferTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: link.address, amount, ...coin.asset });
   steps.push(await submit(ctx, tx, { wallet }));
   return { link: link.address, steps };
 }
 
-export type LinkState = Readonly<{ address: string; held: bigint; feeLeft: bigint; book: Book; link: LinkWallet }>;
+export type LinkState = Readonly<{
+  address: string;
+  /** The ring mint held in this link (`SOL_MINT` / `RING_SOL` for SOL). */
+  mint: string;
+  /** Smallest units of `mint` held in this link (0n when already taken). */
+  held: bigint;
+  /** Every non-zero coin balance held by this link. */
+  balances: readonly Held[];
+  feeLeft: bigint;
+  book: Book;
+  link: LinkWallet;
+}>;
 
-/** What a link holds now. */
+/** What a link holds now (SOL or any ring coin). */
 export async function readLink(ctx: Ctx, seed: Uint8Array): Promise<LinkState> {
   const link = await linkWallet(ctx, seed);
   const book = openBook(ctx, link.address, link.keys);
-  const held = (await sync(ctx, book)).find((h) => h.mint === String(ctx.sdk.SOL_MINT))?.amount ?? 0n;
+  const balances = await sync(ctx, book);
+  const solMint = String(ctx.sdk.SOL_MINT);
+  const primary = balances.find((h) => h.amount > 0n) ?? { mint: solMint, amount: 0n };
   const feeLeft = BigInt(await ctx.client.getBalance(link.address));
-  return { address: link.address, held, feeLeft, book, link };
+  return { address: link.address, mint: primary.mint, held: primary.amount, balances, feeLeft, book, link };
 }
 
 /**
- * Takes what a link holds to `to`: into their private balance when they have one, else to their wallet in the open.
- * The link's own key signs and pays; the person signs nothing.
+ * Takes what a link holds (SOL or any ring coin) to `to`: into their private balance when they have one, else to their
+ * wallet in the open. The link's own key signs and pays; the person signs nothing.
+ *
+ * The list stands in front of it: the money goes from the link to `to`, so a flagged `to` is refused — before anything
+ * is built — and the relay holds the same list against the wallet it takes it for (`relay-gate.ts`). A check that does
+ * not answer does not hold it: the money left its sender when the link was made, and a link that could not be taken
+ * would be closed to the person it is for and to its maker alike.
  */
-export async function takeLink(ctx: Ctx, state: LinkState, to: string, into: 'private' | 'wallet'): Promise<Landed> {
+export async function takeLink(ctx: Ctx, state: LinkState, to: string, into: 'private' | 'wallet', tokenProgram?: string): Promise<Landed> {
   if (state.held <= 0n) throw new PrivateError('LINK_EMPTY');
-  const base = { client: ctx.client, wallet: state.book.wallet, keys: state.link.keys, feePayer: state.link.address, recipient: to, amount: state.held };
-  const tx = into === 'private' ? await ctx.sdk.buildTransferTransaction(base) : await ctx.sdk.buildWithdrawalTransaction(base);
+  const asked = await checkMove(ctx.gate ?? defaultGate(), { kind: 'send', owner: state.address, to });
+  if (asked.verdict !== 'pass' && asked.code !== 'GATE_UNCHECKED' && asked.code !== 'GATE_STALE') throw new PrivateError(asked.code);
+  const coin = coinOf(ctx, state.mint);
+  const base = { client: ctx.client, wallet: state.book.wallet, keys: state.link.keys, feePayer: state.link.address, recipient: to, amount: state.held, ...coin.asset };
+  let tx: unknown;
+  if (into === 'private') {
+    tx = await ctx.sdk.buildTransferTransaction(base);
+  } else {
+    let resolvedProgram = tokenProgram;
+    if (!coin.sol && !resolvedProgram && state.mint && typeof ctx.client?.solanaRpc?.getAccountInfo === 'function') {
+      const info = await readMintInfo(ctx, state.mint).catch(() => null);
+      if (info) resolvedProgram = info.program;
+    }
+    tx = await ctx.sdk.buildWithdrawalTransaction({ ...base, ...(!coin.sol && resolvedProgram ? { splTokenProgram: resolvedProgram } : {}) });
+  }
   const landed = await submit(ctx, tx, { extra: [state.link.signer] });
-  if (into === 'wallet') (ctx.gate ?? defaultGate()).landed('out', state.held);
+  if (into === 'wallet' && coin.sol) (ctx.gate ?? defaultGate()).landed('out', state.held);
   return landed;
 }
 

@@ -105,7 +105,7 @@ export function StockBlock({ asset, now }: { asset: StockAsset; now: number }) {
         {asset.multiplierAgreement === 'differ' ? <Chip label={words.unitsDiffer} tone="warning" caps={false} /> : null}
         {activation ? <Chip label={words.unitsChange(activation)} tone="warning" caps={false} /> : null}
       </View>
-      {/* The units alone (ST-5 r8): the token's own price for a share is the tile above, as a distance — a fourth
+      {/* The units alone: the token's own price for a share is the tile above, as a distance — a fourth
           per-share price on the page said nothing new. */}
       {units ? (
         <Txt variant="labelSm" tone="faint">

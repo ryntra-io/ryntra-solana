@@ -42,7 +42,7 @@ const UNITS: readonly Readonly<{ size: number; en: string; uk: string }>[] = [
 
 /**
  * «$5,44 трлн» · «$303 млрд» · «$16,3 млн» · «$912 тис.» · «$41» · «$0,20» — three significant figures in a short unit,
- * always the same count (ST-5 r8: «$3.2M» beside «$3.19M» read as two precisions — now «$3.20M»), whole dollars under a
+ * always the same count, whole dollars under a
  * thousand, cents under a dollar («$0,20», never «$0,2»); a minus for a loss.
  */
 export function moneyShort(value: number | null | undefined, locale: Locale): string | null {
@@ -474,7 +474,7 @@ export type LinePoint = Readonly<{ at: number; price: number }>
 
 /**
  * The half year's daily closes, oldest first, as the pool closed them. A close of a past day is history: it is never
- * scaled to the live price (ST-5 — scaled, «the lowest close on 29 Jul» moved with every tick of the price). Only the
+ * scaled to the live price (scaled, «the lowest close on 29 Jul» moved with every tick of the price). Only the
  * last bar, the day still forming, moves.
  */
 export function yearPoints(candles: readonly Candle[], nowMs: number): LinePoint[] {

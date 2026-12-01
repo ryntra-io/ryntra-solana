@@ -65,7 +65,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (status.status === "PAID") return failure(409, "ALREADY_PAID", "This request has already been paid.", rate);
   if (status.status === "EXPIRED") return failure(410, "EXPIRED", "This request has expired.", rate);
   if (settlement?.state === "PENDING") return failure(409, "PAYMENT_PENDING", "A payment for this request is already on its way.", rate);
-  /* MC-1: the request's one attempt, while its bytes can still land, whatever the settlement says. */
+  /* The request's one attempt, while its bytes can still land, whatever the settlement says. */
   if (attemptInFlight(await readPaymentAttempt(store, record.id), now)) return failure(409, "PAYMENT_PENDING", "A payment for this request is already on its way.", rate);
 
   let amountRaw: string | null = record.amountRaw;

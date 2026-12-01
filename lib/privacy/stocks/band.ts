@@ -20,7 +20,7 @@
  * Hidden: what the private balance holds after, and where that income goes next inside the ring. The stock's side of
  * the fees stays on the wallet.
  *
- * Checked: the ring's edge both ways on devnet (`docs/research/ryntra-private-2026-11-18/PROBE.md`); the buy and the
+ * Checked: the ring's edge both ways on devnet; the buy and the
  * income as a whole — locally only, until the stock pass runs on devnet (`scripts/privacy/stock-devnet.mjs`).
  * Nothing here says «anonymous».
  */

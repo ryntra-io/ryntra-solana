@@ -6,7 +6,7 @@ import { exitFrom } from "@/lib/mandate/exit";
 import { AGENT_EXIT_ENV, agentExitOn } from "@/lib/mandate/exit.server";
 import { planFrom } from "@/lib/mandate/plans";
 import { STRATEGIES } from "@/lib/mandate/strategy";
-import { botMoneyOn, botOfPlan } from "@/lib/bots/money/gates";
+import { botMoneyOn } from "@/lib/bots/money/gates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +21,8 @@ export const maxDuration = 30;
  *
  * A budget with the agent's own sale, or a bot's, joins only from her own wallet — the proof of a change
  * (`ownerProof`: the phone's bearer, or the browser's proof the wallet signed, from this site); the first to join a
- * budget sets the rules the agent sells by, so no one else may. Regular buys join as before.
+ * budget sets the rules the agent sells by, so no one else may. Every budget, regular buys among them — a plain
+ * budget's coin is not pinned on chain, so the first to join would choose what her budget buys.
  */
 
 const Base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
@@ -58,17 +59,15 @@ export async function POST(request: Request) {
   if ((body.plan && !plan) || (plan && plan.id !== body.strategy) || (!plan && body.strategy !== "steady")) return mandateFailure(422, "REFUSED", "Not a strategy the agent runs.", gate.rate);
   const exit = body.exit ? exitFrom(body.exit) : null;
   if (body.exit && !exit) return mandateFailure(422, "REFUSED", "Not rules the agent leaves a trade by.", gate.rate);
-  /* The agent's own sale and a bot's rules are hers to set — only her proven wallet joins such a budget. */
-  const { salePolicy, held, heldProgram, heldDaily } = body.record;
-  if (salePolicy !== undefined || held !== undefined || heldProgram !== undefined || heldDaily !== undefined || body.exit || botOfPlan(plan) !== null) {
-    const refused = await ownerProof(request, body.record.owner, gate.rate);
-    if (refused) return refused;
-  }
+  /* The coin, the rules and the plan are hers to set — only her proven wallet joins any budget. */
+  const refused = await ownerProof(request, body.record.owner, gate.rate);
+  if (refused) return refused;
   /* A budget with the agent's own sale joins only while the deployment lets it sell. */
   /* The grid that sells and signals join only while the deployment opens their money (`RYNTRA_BOTS_*_MONEY`). */
   const joined = await joinBook({ record: body.record, strategy: body.strategy, plan, said: body.said ?? null, coin: body.coin ?? null, exit }, gate, {
     exitOn: agentExitOn(process.env[AGENT_EXIT_ENV]),
     botMoneyOn: (bot) => botMoneyOn(bot, process.env),
+    provenOwner: body.record.owner,
   });
   if (!joined.ok) return mandateFailure(joined.code === "UNAVAILABLE" ? 503 : 422, joined.code, joined.reason, gate.rate);
   return Response.json({ network: gate.network, status: joined.entry.status, strategy: joined.entry.strategy, plan: joined.entry.plan ?? "steady" }, { headers: mandateHeaders(gate.rate) });

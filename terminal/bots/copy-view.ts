@@ -9,7 +9,7 @@ import { isAddress, type WalletRead } from '../watch/watch-view.ts';
 export const COPY_PATH = '/api/wallet-watch/copy';
 
 /** Her numbers, as typed and picked. */
-export type CopyForm = Readonly<{ day: string; share: number; days: number; bound: number }>;
+export type CopyForm = Readonly<{ day: string; share: number; days: number; bound: number; /** Her own stop with money, percent under what a coin cost; 0 or absent — none. */ stop?: number }>;
 
 /** A typed amount as a number: a comma or a point; nothing typed, or no number — null. */
 export function typedSol(text: string): number | null {
@@ -156,6 +156,9 @@ export type MoneyRow = Readonly<{
   missed: number;
   rest: boolean;
   review: string | null;
+  /** Her own stop, percent under what a coin cost; null — none. `stopSold` — the coins it sold and keeps out. */
+  stopPct: number | null;
+  stopSold: number;
 }>;
 
 const REVIEW = /^[0-9a-f]{32}$/;
@@ -181,6 +184,8 @@ function moneyRowOf(raw: unknown): MoneyRow | null {
     missed: count(row.missed),
     rest: row.rest === true,
     review: typeof row.review === 'string' && REVIEW.test(row.review) ? row.review : null,
+    stopPct: num(row.stopPct) !== null && num(row.stopPct)! > 0 ? num(row.stopPct) : null,
+    stopSold: count(row.stopSold),
   };
 }
 
@@ -213,6 +218,8 @@ export const STUCK_WORDS = {
   'it carries a Token-2022 feature the agent does not know': 'whyUnknown',
   'its mint does not read': 'whyUnread',
   'its mint does not read whole': 'whyUnread',
+  /* A coin of her copy's own that stays with another bot of hers (`COPY_SHARED_COIN`). */
+  'another bot of yours trades this coin in your vault': 'whyShared',
 } as const;
 export type StuckWord = (typeof STUCK_WORDS)[keyof typeof STUCK_WORDS] | 'whyCannotMove';
 export const stuckWordOf = (reason: string): StuckWord => (STUCK_WORDS as Readonly<Record<string, StuckWord>>)[reason] ?? 'whyCannotMove';

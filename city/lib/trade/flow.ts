@@ -46,6 +46,8 @@ export type FlowDeps = Readonly<{
   /** How long the wallet may take: resolves when the time is up; cancelled when the wallet answers first. */
   walletDeadline?: (ms: number) => Readonly<{ done: Promise<void>; cancel: () => void }>;
   onPhase?: (phase: FlowPhase) => void;
+  /** Transaction wire format (`v1` when the connected wallet advertises Solana v1). */
+  format?: 'v0' | 'v1';
   /**
    * Called once the wallet's signed bytes passed every check here and just before they go to the engine; a refusal
    * stops the trade there and nothing is sent. A surface that must record the signature before any bytes can leave (a
@@ -132,7 +134,26 @@ function signableMsOf(order: OrderBody): number {
   return typeof order.signableMs === 'number' && Number.isFinite(order.signableMs) ? order.signableMs : MAX_SIGNABLE_WINDOW_MS;
 }
 
-function readiness(order: OrderBody, now: number) {
+/** The four words a verdict over a trade is said in (`lib/solana/trade-risk.ts`). */
+const RISK_WORDS: ReadonlySet<string> = new Set(['BLOCKED', 'INCOMPLETE', 'REVIEW_REQUIRED', 'NO_KNOWN_BLOCKER']);
+
+/** Why an order without its risk verdict is not offered to the wallet — the check's own sentence, as the others'. */
+export const RISK_VERDICT_MISSING = 'The exact order came without its risk check, so it was not offered for signing.';
+
+/**
+ * The verdict over the trade an order carries: one of its four words over its findings, or null. The price
+ * no longer waits for this verdict; the wallet still does — `readiness` refuses an order without it.
+ */
+export function riskVerdictOf(order: Readonly<{ risk?: unknown }>): string | null {
+  const risk = order.risk as Readonly<{ verdict?: unknown; findings?: unknown }> | null | undefined;
+  if (!risk || typeof risk !== 'object' || typeof risk.verdict !== 'string' || !RISK_WORDS.has(risk.verdict)) return null;
+  return Array.isArray(risk.findings) && risk.findings.length > 0 ? risk.verdict : null;
+}
+
+function readiness(order: OrderBody, now: number): Readonly<{ ready: boolean; code: string; reason: string }> {
+  // The risk verdict is part of the Review. An order that came without one goes to no wallet, however its other
+  // checks read — the same refusal for building it, pressing it and sending what the wallet signed.
+  if (riskVerdictOf(order) === null) return { ready: false, code: 'RISK_VERDICT_MISSING', reason: RISK_VERDICT_MISSING };
   return assessSwapClientReview({
     // The served verdict is read-only; the check only reads it.
     verdict: { decision: order.policy.verdict.decision, findings: [...order.policy.verdict.findings] },
@@ -150,6 +171,7 @@ export async function prepareOrder(intent: Intent, deps: FlowDeps): Promise<Prep
   const ordered = await deps.engine.order(
     { inputMint: intent.inputMint, outputMint: intent.outputMint, amountRaw: intent.amountRaw, taker: intent.taker },
     { surface: 'SPOT', side: intent.side === 'buy' ? 'BUY' : 'SELL' },
+    deps.format,
   );
   if (!ordered.ok) {
     const attempt = lockedAttempt(ordered.failure, intent.taker, deps.now());
@@ -184,6 +206,11 @@ async function lateReview(intent: Intent, deps: FlowDeps): Promise<TradeOutcome>
   return fresh.kind === 'ready' ? { kind: 'review', order: fresh.order, receivedAt: fresh.receivedAt, note: wordsNow(FLOW).late } : fresh;
 }
 
+/** Hardware wallets (e.g. Ledger connected via Phantom/Backpack) cannot sign Solana v1 yet; detect and retry once on v0. */
+function isUnsupportedV1WalletError(reason: string): boolean {
+  return /unsupported.*version|version.*not.*support|transaction version|v1.*not.*support|ledger/i.test(reason);
+}
+
 async function signAndSend(intent: Intent, order: OrderBody, receivedAt: number, deps: FlowDeps): Promise<TradeOutcome> {
   const wire = order.order.transactionBase64;
   const signableMs = signableMsOf(order);
@@ -193,7 +220,16 @@ async function signAndSend(intent: Intent, order: OrderBody, receivedAt: number,
   const signed = await Promise.race([deps.sign(wire), deadline.done.then(() => 'TIMED_OUT' as const)]);
   deadline.cancel();
   if (signed === 'TIMED_OUT') return lateReview(intent, deps);
-  if (!signed.ok) return { kind: 'cancelled', message: signed.reason || wordsNow(FLOW).noSign };
+  if (!signed.ok) {
+    if (deps.format === 'v1' && order.inspection?.version === 1 && isUnsupportedV1WalletError(signed.reason || '')) {
+      const v0Deps: FlowDeps = { ...deps, format: 'v0' };
+      const fresh = await prepareOrder(intent, v0Deps);
+      if (fresh.kind !== 'ready') return fresh;
+      if (!orderMatchesReview(order, fresh.order)) return { kind: 'review', order: fresh.order, receivedAt: fresh.receivedAt, note: wordsNow(FLOW).moved };
+      return signAndSend(intent, fresh.order, fresh.receivedAt, v0Deps);
+    }
+    return { kind: 'cancelled', message: signed.reason || wordsNow(FLOW).noSign };
+  }
 
   // A wallet may re-price its compute budget and add its guards; anything else is a different transaction.
   const adoption = assessSwapWalletAdoption({ reviewedWireBase64: wire, signedWireBase64: signed.signedWireBase64 });

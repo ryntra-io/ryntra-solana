@@ -4,15 +4,17 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { spendable } from '@/city/lib/districts/harbor/deposit';
 import { SOL_MINT } from '@/city/lib/earn/lst';
 import { GOAL_SHAPE, PIER_STYLES, STYLE_HALF, solShort, type PierStyle } from '@/city/lib/earn/pier';
-import { PRO_MIN_LAMPORTS, PRO_RESERVE_LAMPORTS, proGoalsShown, bandPct, proAmounts, proChoice, proOther, proReward, proShapeFault, proShapeRanges, proSolText, type ProGoal, type ProPier } from '@/city/lib/earn/pro';
+import { PRO_MIN_LAMPORTS, PRO_RESERVE_LAMPORTS, proGoalsShown, bandPct, proAmounts, proChoice, proOther, proPrice, proReward, proShapeFault, proShapeRanges, proSolText, type ProBoat, type ProGoal, type ProPier } from '@/city/lib/earn/pro';
 import { PRO_LOCKED, proGoalOf, proNetwork, useProPier } from '@/city/lib/earn/pro-store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { StockPositionLine } from '@/terminal/stocks/StockPositionLine';
 import { stepBpsOfSpacing } from '@/lib/earn-pools/bins';
+import { binsFirstDeposit } from '@/lib/earn-pools/first-deposit';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { explorerTxUrl } from '@/lib/solana/explorer';
-import { Action, AmountField, Kick, Quiet, Segment } from '@/terminal/ui';
+import { Action, AmountField, Chip, Kick, Quiet, Segment, SwitchRow } from '@/terminal/ui';
+import { PRO_CARE_STOP_IDS, proCareEligible, proCaredHere, proCareStopOf, type ProCareStopId } from './pro-care-ticket';
 import { GOAL_PRESET, SHAPE_OPEN, WAVE_OPEN, sameColumns, type Columns } from './shape/model';
 import { ShapePainter } from './shape/ShapePainter';
 import { useShape } from './shape/store';
@@ -84,14 +86,25 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
   const reviewed = useProPier((st) => st.reviewed);
   const notice = useProPier((st) => st.notice);
   const outcome = useProPier((st) => st.outcome);
+  const list = useProPier((st) => st.list);
+  const boatsFor = useProPier((st) => st.boats);
+  const wantCare = useProPier((st) => st.wantCare);
+  const careStop = useProPier((st) => st.stop);
   const connection = useWallet((st) => st.connection);
   const holdingsFor = useWallet((st) => st.holdings);
   const owner = connection?.address ?? null;
   const holdings = holdingsFor && holdingsFor.owner === owner ? holdingsFor : null;
-  // In the private mode the SOL comes from the private balance — the wallet's open SOL is not what limits it,
-  // the same way as Earn's pools. Where the signature is not open here (`soon`), nothing private stands.
+  // In private mode SOL comes from the private balance — the wallet's open SOL is not what limits it.
   const priv = usePrivateEarnOn();
   const fromPrivate = priv && !soon;
+  const careOpen = list.status === 'ready' && list.value.care;
+  const careNetwork = list.status === 'ready' ? list.value.network : 'mainnet';
+  const careOffered = proCareEligible(pier, careNetwork, careOpen) && !soon && !fromPrivate;
+  const caring = careOffered && wantCare;
+  const here = useMemo(
+    () => (careOffered && owner && boatsFor?.owner === owner && boatsFor.value.status === 'ready' ? proCaredHere(boatsFor.value.value, pier.address) : []),
+    [careOffered, owner, boatsFor, pier.address],
+  );
   const choice = useMemo(() => proChoice(pier, style, goal, typed, fromPrivate ? null : holdings, owner, shape), [pier, style, goal, typed, holdings, owner, shape, fromPrivate]);
   const pw = useWords(PRIVATE_EARN);
   const privateSol = usePrivateSol();
@@ -111,7 +124,11 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
   // else the engine's own of the list; and with nothing at the price, no deposit until the price meets the market's.
   const binsRead = bins.status === 'ready' ? bins.value : null;
   const gapNow = gapView(binsRead?.market.gapPct ?? pier.market?.gapPct ?? null, binsRead?.stepBps ?? stepBpsOfSpacing(pier.tickSpacing), (binsRead ? binsEmpty(binsRead.bins) : null) ?? pier.empty ?? false);
-  const held = gapNow?.held ?? false;
+  // Nothing at the pool's price and no market's price to set it against — no deposit either, and one line says
+  // what to do: try again in a moment (the market did not answer), or pick a pool with liquidity (nobody prices the coin).
+  const firstRead = binsRead ? binsFirstDeposit(binsRead) : null;
+  const unseen = firstRead?.verdict === 'unread' || firstRead?.verdict === 'unpriced' ? firstRead.verdict : null;
+  const held = (gapNow?.held ?? false) || unseen !== null;
   // The exact figures of what is on the form, while the person reads it. From the private balance they are built once the
   // SOL is out on the wallet: the press builds them.
   useEffect(() => {
@@ -200,6 +217,7 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
   return (
     <>
       {bare ? null : <TicketHead coins={row.coins} name={row.name} sub={`${feeText(row.feePct, lang)} · ${w.pro}`} />}
+      {here.length ? <ProCaredHere rows={here} pool={pier.address} unit={pier.y.symbol} /> : null}
       {/* While the wallet is open or the bytes travel, the form is what is being signed: it holds still. */}
       <fieldset className={e.form} disabled={PRO_LOCKED.has(phase) || privStep !== null}>
       <AmountField
@@ -240,6 +258,34 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
         </>
       )}
       </fieldset>
+      {careOffered ? (
+        <div className={e.choice} data-earn-care="pro">
+          <SwitchRow
+            label={w.careTitle}
+            on={wantCare}
+            disabled={PRO_LOCKED.has(phase) || privStep !== null}
+            onChange={(on) => useProPier.getState().setWantCare(on)}
+          />
+          {caring ? (
+            <>
+              <Kick>{w.careStop}</Kick>
+              <Segment<ProCareStopId>
+                label={w.careStop}
+                value={String(careStop) as ProCareStopId}
+                onChange={(id) => useProPier.getState().setStop(proCareStopOf(id))}
+                items={PRO_CARE_STOP_IDS.map((id) => ({ id, label: id === '0' ? w.careStopOff : digits(`−${id}%`, lang) }))}
+              />
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {caring ? (
+        <OneLine label={w.proCareHow} line={w.proCareLine}>
+          <p>{w.proCareText1}</p>
+          <p>{w.proCareText2}</p>
+          <p>{w.proCareText3}</p>
+        </OneLine>
+      ) : null}
       {summary?.leastIn && summary.staysUpToLamports ? (
         // One transaction: it lands anywhere in its band — from its least to what the Review counted — and the rest stays in the wallet, in SOL or the other coin. Both before the signature.
         <div className={e.get} data-earn-least="">
@@ -270,14 +316,15 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
         </div>
       ) : null}
       <GapNote gap={gapNow} market={marketSaid} />
-      <OneLine label={w.poolDetails} line={lineOf([w.poolFee(feeText(row.feePct, lang)), summary ? w.band(digits(bandPct(summary.bandBps), lang)) : null, w.ryntraNone])}>
+      {/* No minimum of Ryntra's — what the network asks on top is the position's rent, said here before the signature. */}
+      <OneLine label={w.poolDetails} line={lineOf([w.poolFee(feeText(row.feePct, lang)), summary ? w.band(digits(bandPct(summary.bandBps), lang)) : null, w.ryntraNone, summary ? w.rentBack(digits(proSolText(summary.depositLamports), lang)) : null])}>
         <Facts
           rows={[
             [w.dRange, exactEdges ? `${digits(exactEdges.low, lang)} – ${digits(exactEdges.high, lang)} ${pier.y.symbol}` : null],
             [w.dGoesIn, summary ? `≈ ${digits(proAmounts(pier, summary.goesIn.xRaw, summary.goesIn.yRaw), lang)}` : null],
             [w.dStays, summary?.staysUpToLamports ? digits(w.upTo(`${proSolText(summary.staysUpToLamports)} SOL`), lang) : stays ? `≈ ${digits(proSolText(stays), lang)} SOL` : null],
             [w.dSwap, summary ? `${digits(proSolText(summary.swap.lamports), lang)} SOL → ${other.symbol}, ${w.dSwapPool}` : null],
-            [w.dMinimum, `${digits(solShort(PRO_MIN_LAMPORTS), lang)} SOL`],
+            [w.dDeposit, summary ? `${digits(proSolText(summary.depositLamports), lang)} SOL, ${w.dDepositBack}` : null],
             [w.dNetwork, summary ? `${digits(proSolText(summary.networkLamports), lang)} SOL` : null],
           ]}
         />
@@ -291,7 +338,9 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
         <p>{w.keysText}</p>
       </OneLine>
       {problem ? <Note>{problem}</Note> : unpainted ? <Note>{fault === 'detail' ? digits(sw.detail(String(proShapeRanges(shape!, style))), lang) : sw.paintBoth}</Note> : null}
-      {notice ? <Note tone={notice.tone}>{w[said ?? 'notSent']}</Note> : null}
+      {notice ? <Note tone={notice.tone}>{w[said ?? 'notSent']}</Note> : unseen ? <Note>{w[unseen === 'unread' ? 'marketUnread' : 'marketUnpriced']}</Note> : null}
+      {/* What the coin's own mint holds a deposit back with — a stock's step is said by its facts over the ticket. */}
+      {pier.hold && !(pier.hold.code === 'COIN_STEP_HOLD' && pier.stock) ? <Note>{pier.hold.code === 'COIN_HOOK' ? w.holdHook : pier.hold.code === 'COIN_PAUSED' ? w.holdPaused : w.holdStep}</Note> : null}
       {pier.stock ? <StockPositionLine mint={other.mint} issuer={pier.stock.issuer} /> : risk}
       {fromPrivate ? <PrivateAddPart pool={pier.address} plan={privPlan} name={() => null} /> : null}
       {soon ?? (
@@ -303,6 +352,35 @@ export function ProTicket({ pier, row, onConnect, bare = false, peek = false, ri
   );
 }
 
+/** Active cared DLMM Pro positions in this pool, each with a quiet one-click «Turn off» (`care_off`). */
+function ProCaredHere({ rows, pool, unit }: { rows: readonly ProBoat[]; pool: string; unit: string }) {
+  const w = useWords(EARN);
+  const lang = useLang();
+  const connection = useWallet((st) => st.connection);
+  const phase = useProPier((st) => st.phase);
+  const busy = phase === 'reviewing' || PRO_LOCKED.has(phase);
+  return (
+    <>
+      {rows.map((boat) => (
+        <div key={boat.nftMint} className={e.oneLine} data-earn-cared="pro">
+          <span>
+            <Chip tone="ok" dot>
+              {w.caredHere}
+            </Chip>{' '}
+            {boat.inRange ? w.careEarning : w.outOfRange}
+            {boat.care?.stopBelow ? ` · ${w.proCareStopPrice(`${digits(proPrice(boat.care.stopBelow), lang)} ${unit}`)}` : ''}
+          </span>
+          {connection ? (
+            <Quiet size="s" disabled={busy} aria-busy={busy || undefined} onClick={() => void useProPier.getState().runCare(connection, { kind: 'care_off', nftMint: boat.nftMint, pool })}>
+              {w.proCareOffAction}
+            </Quiet>
+          ) : null}
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** What a Pro action did, by its kind: the word of the result and its one line. */
 const DONE = {
   open: ['doneAdd', 'doneAddLine'],
@@ -310,14 +388,14 @@ const DONE = {
   collect: ['doneTake', 'doneTakeLine'],
   leave: ['doneLeave', 'doneLeaveLine'],
   close: ['doneClose', 'doneCloseLine'],
-  care_on: ['ok', 'doneTakeLine'],
-  care_off: ['ok', 'doneTakeLine'],
+  care_on: ['doneCareOn', 'doneCareOnLine'],
+  care_off: ['doneCareOff', 'doneCareOffLine'],
 } as const;
 
 /**
  * How a Pro action ended, in plain words: done, in part, not at all, or not known yet — never sent twice. `on` and
- * `part`: the pier or position a flow from the private balance runs for, and its line under the result —
- * while that flow runs, the card offers no next step of its own.
+ * `part`: the pool or position a flow from the private balance runs for, and its line under the result — while that
+ * flow runs, the card offers no next step of its own.
  */
 export function ProOutcome({ row, other, on = null, part = null }: { row: Readonly<{ coins: readonly Coin[]; name: string; feePct: number | null }>; other: string; on?: string | null; part?: ReactNode }) {
   const w = useWords(EARN);
@@ -325,6 +403,9 @@ export function ProOutcome({ row, other, on = null, part = null }: { row: Readon
   const outcome = useProPier((st) => st.outcome);
   const phase = useProPier((st) => st.phase);
   const sent = useProPier((st) => st.sent);
+  const wantCare = useProPier((st) => st.wantCare);
+  const careStop = useProPier((st) => st.stop);
+  const notice = useProPier((st) => st.notice);
   const connection = useWallet((st) => st.connection);
   const privStep = usePrivateEarn((st) => (on !== null && st.on === on ? st.step : null));
   useRefreshAfter(outcome?.kind === 'done' || outcome?.kind === 'partial', connection?.address ?? null);
@@ -333,15 +414,29 @@ export function ProOutcome({ row, other, on = null, part = null }: { row: Readon
   const good = outcome.kind === 'done';
   const signature = outcome.kind === 'failed' ? outcome.signature : 'signatures' in outcome ? (outcome.signatures.at(-1) ?? null) : null;
   const word = good ? w[DONE[action][0]] : outcome.kind === 'partial' ? (action === 'open' ? w.partialSwap(other) : w.partial) : outcome.kind === 'failed' ? w.failed : w.unknown;
+  const openedMint = good && action === 'open' && sent?.review.summary.action === 'open' ? sent.review.summary.nftMint : null;
+  const activateCare = Boolean(openedMint && wantCare && on && connection && privStep === null);
+  const waiting = phase === 'reviewing' || PRO_LOCKED.has(phase);
+  const said = notice ? noticeKey(notice.text, 'pro') : null;
   return (
     <>
       <TicketHead coins={row.coins} name={row.name} sub={`${feeText(row.feePct, lang)} · ${w.pro}`} />
-      <Result good={good} word={word} line={good ? w[DONE[action][1]] : null} link={signature ? explorerTxUrl(proNetwork(), signature) : null} linkLabel={w.explorer} />
+      <Result good={good} word={word} line={good ? w[DONE[action][1]] : null} link={signature ? explorerTxUrl(proNetwork(), signature) : null} linkLabel={w.explorer} extra={activateCare ? <p className={e.resultLine}>{w.proCareNext}</p> : null} />
       {part}
+      {activateCare && notice ? <Note tone={notice.tone}>{w[said ?? 'notSent']}</Note> : null}
       {privStep !== null ? null : outcome.kind === 'unknown' && connection ? (
         <Action onClick={() => void useProPier.getState().recheck(connection.address)} busy={phase === 'sending'} disabled={phase === 'sending'}>
           {w.checking}
         </Action>
+      ) : activateCare && openedMint && on && connection ? (
+        <>
+          <Action onClick={() => void useProPier.getState().runCare(connection, { kind: 'care_on', nftMint: openedMint, pool: on, stopPct: careStop })} busy={waiting} disabled={waiting}>
+            {phase === 'reviewing' ? w.building : phase === 'wallet' ? w.inWallet : phase === 'sending' ? w.sending : w.proCareActivate}
+          </Action>
+          <Quiet full onClick={() => useProPier.getState().again()} disabled={waiting}>
+            {w.ok}
+          </Quiet>
+        </>
       ) : (
         <Quiet full onClick={() => useProPier.getState().again()}>
           {good || outcome.kind === 'partial' ? w.ok : w.again}

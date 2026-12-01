@@ -9,6 +9,7 @@
  */
 
 import { EARN_BINS_HALF, gapPctOf, marketPriceOf, stepBpsOfSpacing, type EarnBinsAnswer } from "../earn-pools/bins.ts";
+import { marketSeenOf } from "../earn-pools/first-deposit.ts";
 import { jupiterUsd } from "../earn-pools/market-price.ts";
 import type { EarnProNetwork } from "./gate.ts";
 import type { PierDeps } from "./piers.server.ts";
@@ -24,7 +25,7 @@ const inflight = new Map<string, Promise<EarnBinsAnswer | null>>();
 export type ProBinsDeps = PierDeps & Readonly<{ market?: (mints: readonly string[]) => Promise<Readonly<Record<string, number>>> }>;
 
 /** The venue's steps as the one answer; the market's price beside them where it was read. */
-export function proBinsAnswer(steps: DlmmProSteps, usd: Readonly<Record<string, number>>, at: number): EarnBinsAnswer {
+export function proBinsAnswer(steps: DlmmProSteps, usd: Readonly<Record<string, number>>, at: number, asked = true): EarnBinsAnswer {
   const marketPrice = marketPriceOf(usd[steps.tokenX.mint] ?? null, usd[steps.tokenY.mint] ?? null);
   return {
     venue: "pro",
@@ -35,7 +36,7 @@ export function proBinsAnswer(steps: DlmmProSteps, usd: Readonly<Record<string, 
     activeId: steps.hereTickId,
     price: steps.price,
     bins: steps.steps.map((step) => ({ offset: step.offset, id: step.tickLowerId, price: step.price, x: step.xRaw, y: step.yRaw })),
-    market: { price: marketPrice, gapPct: gapPctOf(steps.price, marketPrice) },
+    market: { price: marketPrice, gapPct: gapPctOf(steps.price, marketPrice), seen: marketSeenOf(usd[steps.tokenX.mint], usd[steps.tokenY.mint], asked) },
     rent: null,
     at: new Date(at).toISOString(),
   };
@@ -61,7 +62,7 @@ async function readNow(network: EarnProNetwork, address: string, half: number, d
   /* Jupiter prices mainnet's coins only; elsewhere, and when it does not answer, the bins stand without a market price. */
   const market = deps.market ?? (network === "mainnet" ? (mints: readonly string[]) => jupiterUsd(mints) : null);
   const usd = market ? await market([steps.tokenX.mint, steps.tokenY.mint]).catch(() => ({}) as Readonly<Record<string, number>>) : {};
-  return proBinsAnswer(steps, usd, now);
+  return proBinsAnswer(steps, usd, now, market !== null);
 }
 
 /**

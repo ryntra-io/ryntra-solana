@@ -1,5 +1,5 @@
 /**
- * Buying credits for USDC (AI-12, PLAN §9 and §10): a package → an order with
+ * Buying credits for USDC: a package → an order with
  * its own Solana Pay reference, paid to Ryntra's treasury on the payment page
  * the product already has (`/pay/<id>`, `lib/pay`) → the chain is read for that
  * reference → credits once → a receipt.

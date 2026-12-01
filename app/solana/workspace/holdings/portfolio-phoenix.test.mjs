@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/solana/workspace/holdings/portfolio-phoenix.test.mjs
 //
-// SOL-C6 «Портфель — правда грошей» (UX-600, UX-604): Portfolio shows the Phoenix collateral inside «Загальна вартість»
+// «Портфель — правда грошей»: Portfolio shows the Phoenix collateral inside «Загальна вартість»
 // and, where the wallet has open positions on Phoenix, their entry, mark and result with how near liquidation the
 // account is — on the account read «Your Phoenix account» makes. Read only: no action, no receipt, no route moves here.
 import assert from "node:assert/strict";

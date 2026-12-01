@@ -1,6 +1,6 @@
 /**
  * An autopay's schedule: to whom, how much, how often, until when. The
- * person picks every number; Ryntra sets no ceiling on money (decision 108). The bounds below are technical: a payment
+ * person picks every number; Ryntra sets no ceiling on money. The bounds below are technical: a payment
  * the network's rent would swallow is not one, a term is counted in whole periods, and every number fits a u64 on chain.
  *
  * Time is cut into windows: window `k` is `[startAt + k·period, startAt + (k+1)·period)`, `k` from 0 to `count − 1`.

@@ -40,7 +40,7 @@ export type Care = Readonly<{
 
 /** SOL the vault keeps for the position's rent and its bin arrays — returned to the person when the position closes. */
 export const CARE_RENT_LAMPORTS = 120_000_000n;
-/** SOL for the agent's network fees, paid by the person once (decision 95: the person pays the agent's way). */
+/** SOL for the agent's network fees, paid by the person once. */
 export const CARE_AGENT_FEE_LAMPORTS = 10_000_000n;
 
 export const ownTokenAccount = (owner: PublicKey, mint: PublicKey, program: PublicKey) => getAssociatedTokenAddressSync(mint, owner, true, program);

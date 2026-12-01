@@ -3,7 +3,7 @@
  * become, so that the agent places, collects and places again a grid of DLMM Pro limit orders with no signature of
  * theirs on each round.
  *
- * The same primitive as the agent's budget and the care (`../mandate/**`, `../care/**`, decision 95): their Squads smart
+ * The same primitive as the agent's budget and the care: their Squads smart
  * account holds the grid's money in a vault of its own — index `GRID_VAULT_BASE` and up, apart from the budget's (0)
  * and the cares' (1, 2, …) — and ProgramInteraction policies on it name the one key that may act (the agent's, in Google
  * Cloud KMS) and what it may do. The program holds the bounds, not our code:

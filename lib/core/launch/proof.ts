@@ -1,5 +1,5 @@
 /**
- * Proof-of-Launch (SOL-L3) — every statement a token's page makes about the token, each with the transaction or the
+ * Proof-of-Launch — every statement a token's page makes about the token, each with the transaction or the
  * account on chain where anyone can check it: its supply, the rights over the mint, who holds it, the liquidity's lock,
  * what its creator did, its fees and its move to the DEX.
  *
@@ -26,9 +26,9 @@ export const PROOF_CODES = [
   "NO_FREEZE",
   "METADATA_FIXED",
   "NO_TRANSFER_HOOK",
-  /* «Комісія за переказ» (SOL-L10): in place of «no rule on transfers», the rate until the DEX. */
+  /* «Комісія за переказ»: in place of «no rule on transfers», the rate until the DEX. */
   "TRANSFER_FEE_UNTIL_DEX",
-  /* «Правила на кривій» (SOL-L8): in place of «no rule on transfers» too — Ryntra's verified rules until the DEX, and who may change the program that keeps them. */
+  /* «Правила на кривій»: in place of «no rule on transfers» too — Ryntra's verified rules until the DEX, and who may change the program that keeps them. */
   "CURVE_RULES_UNTIL_DEX",
   "CURVE_RULES_PROGRAM_GOVERNED",
   /* Who holds it. */
@@ -83,9 +83,9 @@ export type ProofInput = Readonly<{
     decimals: number;
     /** Each mark with the account it is seen at. */
     marks: readonly Readonly<{ code: string; account: string }>[];
-    /** «Комісія за переказ» (SOL-L10): the rate on the curve; absent or null — none. */
+    /** «Комісія за переказ»: the rate on the curve; absent or null — none. */
     transferFeeBps?: number | null;
-    /** «Правила на кривій» (SOL-L8): the rules the launch carries and the program that keeps them; absent or null — none. */
+    /** «Правила на кривій»: the rules the launch carries and the program that keeps them; absent or null — none. */
     curveRules?: Readonly<{ program: string; rules: readonly string[]; upgrade: string; upgradeAuthority: string | null; audit: string }> | null;
     creatorFirstBuy: Readonly<{ quoteInRaw: string; tokensOutRaw: string }> | null;
     creatorLock: Readonly<{ escrow: string; cliffAt: string; endsAt: string }> | null;

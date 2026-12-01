@@ -8,8 +8,7 @@ import type { useRewardsWallet } from "./use-rewards-wallet.tsx";
 import { walletCopy, type WalletCopy } from "./wallet-copy.ts";
 
 /**
- * What a Rewards page shows a connected wallet that has not signed in yet: one line, the sign-in, one quiet line —
- * centred in the page's column, the way SOL-C1 set the cabinet. Only a wallet that has to sign in sees the button;
+ * Only a wallet that has to sign in sees the button;
  * while the sign-in is being checked, the same place says so quietly with nothing to press. Framed on its own;
  * `inside` drops the frame for a panel that has one.
  */

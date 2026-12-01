@@ -1,5 +1,5 @@
 /**
- * «Стеження за гаманцями» (SOL-R4) — mainnet as Ryntra reads it. A wallet's signatures come from the endpoint whose
+ * «Стеження за гаманцями» — mainnet as Ryntra reads it. A wallet's signatures come from the endpoint whose
  * lists reach back (`launchHistoryEndpoint`: the public operators keep a day or two of them); each transaction from
  * the primary, then the fallback, then that endpoint; the tickers and creators from the Spot catalogue (Jupiter).
  * Reads only.

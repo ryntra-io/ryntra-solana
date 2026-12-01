@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
- * Ryntra's financial panel (SOL-F1): earned · claimable · claimed · paid to creators · cashback · friends' rewards ·
+ * Ryntra's financial panel: earned · claimable · claimed · paid to creators · cashback · friends' rewards ·
  * costs · net, each beside the chain's record of it, and the launch business's figures.
  *
  * Admin session only; read only — nothing here signs, sends or writes. `scope=external` leaves Ryntra's own launches

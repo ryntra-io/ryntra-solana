@@ -2,11 +2,11 @@
  * Ryntra Private — an invoice paid into the private balance.
  *
  * A private invoice asks for an exact sum of one coin, paid into the recipient's private balance on Helius Privacy
- * Rings: the payer pays from their own private balance (a private transfer — only the payer is seen) or, without one,
+ * Rings: the payer pays from their own private balance (a private transfer — the coin and the sum hidden, both addresses seen) or, without one,
  * straight from their wallet into the recipient's private balance in one approval (the payer and the sum are seen).
  *
  * «What it is for» never goes on chain: a deposit's memo lies there in plain text, and a note with a memo cannot be
- * spent by the SDK's high level (`docs/research/ryntra-private-2026-11-18/PROBE.md`, point 4). The invoice — sum, coin,
+ * spent by the SDK's high level. The invoice — sum, coin,
  * what for, until when, to whom — rides whole in the link's `#fragment` (`code.ts`), which the browser never sends to a
  * server, and lives sealed in the recipient's own browser (`store.client.ts`). Ryntra's server never holds it.
  *

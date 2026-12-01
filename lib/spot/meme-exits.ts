@@ -1,5 +1,5 @@
 /**
- * «План виходу» — a token's exit plan (SOL-R2, quick meme trading): take
+ * «План виходу» — a token's exit plan (quick meme trading): take
  * profit at one to three levels with a share each (a part sold after a rise),
  * a stop loss and a trailing stop, all measured in dollars from the price the
  * plan was set at (the trailing one from the highest price seen since).

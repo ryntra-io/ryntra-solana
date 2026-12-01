@@ -6,7 +6,7 @@
  * Stocks come first, verified before unverified, nothing is dropped and a
  * copy is shown for what it is — a token that takes a stock's ticker or its
  * company's name without being that stock says so, whatever the venue's
- * verification (ST-5 r4: «NVDA · NVIDIA» at $0.0001 is not NVIDIA).
+ * verification.
  */
 
 import type { MarketCategory, MarketIssuer, MarketRow, StockUniverseRow } from '@/lib/api'
@@ -34,8 +34,7 @@ export type SearchHit = Readonly<{
   /** The company a catalogue token borrows its ticker or name from while it is not that stock; null otherwise. */
   lookalikeOf: string | null
   /**
-   * A confirmed stock token whose pool price stands far from the issuer's reference for the share (ST-5 r8: SGOVx at
-   * $2 090 beside SGOVon at $100,75) — from the row's own deviation and reference; never claimed without a reference.
+   * A confirmed stock token whose pool price stands far from the issuer's reference for the share — from the row's own deviation and reference; never claimed without a reference.
    */
   poolFar: boolean
 }>
@@ -43,8 +42,7 @@ export type SearchHit = Readonly<{
 const number = (value: number | null): number => (value === null ? Number.NEGATIVE_INFINITY : value)
 
 /**
- * The edits a typed word may stand from a stock's name or ticker and still find it (ST-5 r6: «nvidiaa» found 20 coins
- * and no NVIDIA): none below 4 letters — «ab» is too short to guess at — one for 4 to 6, two from 7.
+ * The edits a typed word may stand from a stock's name or ticker and still find it: none below 4 letters — «ab» is too short to guess at — one for 4 to 6, two from 7.
  */
 export function typoBudget(length: number): number {
   return length < 4 ? 0 : length <= 6 ? 1 : 2
@@ -81,8 +79,7 @@ const TYPO_MIN_WORD = 4
 const TYPO_MIN_SYMBOL = 5
 
 /**
- * The words of a company's name too common to guess a typo against (ST-5 r7: «bonk» is one edit from «bond» and «bank»,
- * and drew every Treasury ETF and Bank of America above the coin). A name is guessed at by its distinctive words only
+ * The words of a company's name too common to guess a typo against. A name is guessed at by its distinctive words only
  * — «nvidia», «tesla» — and by the ticker root.
  */
 const GENERIC_NAME_WORD = new Set([
@@ -129,7 +126,7 @@ export function stockScore(row: StockUniverseRow, query: string): number {
 /**
  * The confirmed stocks that match, best first: exact symbol or mint, then a symbol prefix, then a name or symbol part,
  * then a name or ticker one typo away («nvidiaa», «nvdia», «tesal»). `mergeHits` leaves the typo-only ones out when the
- * venue holds the typed word itself (ST-5 r7: «bonk» is the coin).
+ * venue holds the typed word itself.
  */
 export function matchStocks(rows: readonly StockUniverseRow[], query: string): StockUniverseRow[] {
   if (query.trim().length === 0) return []
@@ -251,8 +248,7 @@ export function farFromShare(price: number | null | undefined, stock: Pick<Stock
  * the venue names an issuer for (a supported one, or one Ryntra retired); a token priced within ±5 % of the share — it
  * tracks the share, and all we cannot say is who issued it (the venue's own «unverified» says that). A token whose name
  * names an issuer of tokenized shares («NVIDIA - Securitize», «NVIDIA xStock») is taken at its word only while its price
- * may be that share's — unknown, or within half to twice the share's (ST-5 r6: two «NVDAx · NVIDIA xStock» at
- * $0.0000029 beside the real one at $217 are not the stock). Null when the token names no stock.
+ * may be that share's — unknown, or within half to twice the share's. Null when the token names no stock.
  */
 export function stockLookalike(
   token: CatalogueIdentity,
@@ -278,8 +274,7 @@ export function stockLookalike(
 
 /**
  * Whether a catalogue row answers the typed words on its face — its symbol or name holds them, or its mint is them.
- * While the venue's answer on screen is still the previous query's, only such rows may stand under the new one
- * (ST-5 r6: «bonk» showed the rows for «b» under a count).
+ * While the venue's answer on screen is still the previous query's, only such rows may stand under the new one.
  */
 export function catalogueMatches(row: Pick<MarketRow, 'mint' | 'symbol' | 'name'>, query: string): boolean {
   const needle = query.trim().toLowerCase()
@@ -330,8 +325,7 @@ function catalogueHoldsWord(row: MarketRow, hit: SearchHit, needle: string): boo
  * stock's ticker or name (`universe` — the whole confirmed universe, the
  * matching stocks when not given) comes after every row that does not. A
  * stock found only by a typo stands after every stock that holds the typed
- * words, and is left out when the venue holds the word itself (ST-5 r7:
- * «bonk» is the coin, not a Treasury ETF one letter from «bond»). A mint
+ * words, and is left out when the venue holds the word itself. A mint
  * appears once; a token whose symbol or name carries a slur does not appear.
  */
 export function mergeHits(
@@ -348,7 +342,7 @@ export function mergeHits(
     return exact * 10 + (row.verified ? 5 : 0) + (row.suspicious ? -3 : 0)
   }
   const ranked = catalogue
-    // A token whose symbol or name carries a slur is never listed (ST-5 r5, `blocked-names.ts`).
+    // A token whose symbol or name carries a slur is never listed.
     .filter((row) => !isBlockedToken(row))
     .map((row, index) => ({ row, index, score: score(row), hit: catalogueHit(row, universe) }))
     .sort(
@@ -387,7 +381,7 @@ function oldestTime(times: readonly (string | null | undefined)[]): string | nul
 
 /**
  * The time a merged list is true at — the oldest of the reads its rows come from: the venue's while one of its rows is
- * drawn, the stocks' while a stock is. Null when no drawn read states a time (ST-5 r7: a picker's prices carry their time).
+ * drawn, the stocks' while a stock is. Null when no drawn read states a time.
  */
 export function hitsObservedAt(
   hits: readonly Pick<SearchHit, 'origin'>[],

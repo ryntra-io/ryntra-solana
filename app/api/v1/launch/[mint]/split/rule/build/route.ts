@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/{mint}/split/rule/build` — the creator's rule dividing their own share (SOL-L2b): checked to hold
+ * `POST /api/v1/launch/{mint}/split/rule/build` — the creator's rule dividing their own share: checked to hold
  * and, with one in force, to raise it; the transaction for the creator to sign is a memo carrying the rule, the creator
  * among its signers. Only the token's creator. CAPABILITY_UNAVAILABLE where the split is not open.
  */

@@ -1,5 +1,5 @@
 /**
- * Spot limits on Solana (B3, «Спот-ліміти 1.13») — the pure part.
+ * Spot limits on Solana — the pure part.
  *
  * Two on-chain venues, both non-custodial: the person's tokens leave the
  * wallet into an account the venue's program holds for this order alone, and

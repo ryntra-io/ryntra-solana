@@ -16,7 +16,7 @@ import {
 import type { CityCover as CoverKind } from '@/features/city/city-page'
 
 /**
- * What stands over the city while it cannot show (decision 75): the launch screen itself — the night and the Ryntra
+ * What stands over the city while it cannot show: the launch screen itself — the night and the Ryntra
  * mark in its middle, where the system's launch screen put it, so the one gives way to the other without a seam.
  * Opening — a thin line of light breathes under the mark; no connection or a page that did not open — one line and
  * one button. It fades away once the live city is there. No picture stands in for the city.

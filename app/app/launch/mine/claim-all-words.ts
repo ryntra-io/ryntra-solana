@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * «Забрати все» (SOL-L12) — the Review before the creator's claim, in both languages: every pocket by name, what this
+ * «Забрати все» — the Review before the creator's claim, in both languages: every pocket by name, what this
  * claim does about it, how many transactions the wallet signs and what each takes, the locked position as the NFT it is.
  * Short: a word or a number where there is one; what was not read is said so.
  */

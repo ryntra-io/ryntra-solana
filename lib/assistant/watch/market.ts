@@ -1,5 +1,5 @@
 /**
- * The market a token watch reads (AI-05) — one read per token for everyone
+ * The market a token watch reads — one read per token for everyone
  * who watches it, never one per rule.
  *
  * - Jupiter Price v3, up to 50 tokens a request: the price and its 24 h change

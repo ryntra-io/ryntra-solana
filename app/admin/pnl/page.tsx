@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /**
- * «Чесний PnL» (DSC-2) in the admin: of the wallets that traded through Ryntra in a month, the share in the plus after
+ * «Чесний PnL» in the admin: of the wallets that traded through Ryntra in a month, the share in the plus after
  * fees, month by month, by the one standard (`lib/core/pnl`). A wallet whose result is not known counts among the
  * month's wallets and never among those in the plus. Admin only; read only. Publishing it is not done here.
  */

@@ -6,16 +6,16 @@ import { readStocks, type ScaledConfig } from './stocks.ts';
 
 /**
  * Earn's reads, all on Ryntra's own origin and all read-only: the LST yield feed and the Piers list (`/api/city/earn`),
- * the Scaled UI multipliers of the stocks a wallet holds, the lending markets of SOL-3 (`/api/solana/earn`, the
+ * the Scaled UI multipliers of the stocks a wallet holds, the lending markets (`/api/solana/earn`, the
  * engine's own read, for the Dollar Saver's live context) and the wallet's pool positions (`/api/liquidity/positions`,
- * SOL-2b's read), and «Like the Captain»'s proven records (`/api/city/earn/captain`). Earn builds and signs nothing through here: the SOL Saver's swap is the trade card's engine.
+ * the read), and «Like the Captain»'s proven records (`/api/city/earn/captain`). Earn builds and signs nothing through here: the SOL Saver's swap is the trade card's engine.
  */
 
 export type Read<T> = Readonly<{ ok: true; value: T }> | Readonly<{ ok: false; code: string }>;
 
 export type GetLike = (url: string, init: Readonly<{ method: 'GET'; headers: Record<string, string>; signal: AbortSignal }>) => Promise<Readonly<{ ok: boolean; status: number; json: () => Promise<unknown> }>>;
 
-/** The lending rates the Dollar Saver shows as context, per cent a year, as SOL-3's provider states them. */
+/** The lending rates the Dollar Saver shows as context, per cent a year, as the provider states them. */
 export type LendRates = Readonly<{ usdc: number | null; sol: number | null; at: string | null }>;
 
 export type EarnEngine = Readonly<{

@@ -1,5 +1,5 @@
 /**
- * The collateral actions wired for the routes (B6): Phoenix's SDK (`@ellipsis-labs/rise`, the exact version in
+ * The collateral actions wired for the routes: Phoenix's SDK (`@ellipsis-labs/rise`, the exact version in
  * package.json — B7a §10) builds the instructions from Phoenix's public API alone, no RPC and no key; the configured
  * Solana endpoints read the wallet, simulate and send. The logic is `collateral-actions.ts`.
  */

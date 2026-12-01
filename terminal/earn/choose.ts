@@ -375,9 +375,12 @@ export function strategyPick(rows: readonly ChooseRow[], strategy: Strategy): Ch
   return ranked.find((row) => row.act !== 'view') ?? ranked[0] ?? null;
 }
 
-/** The staked SOL coin with the highest rate now. */
-export function bestStake(stakes: readonly StakeRow[]): StakeRow | null {
-  return stakes.reduce<StakeRow | null>((best, row) => (best === null || row.apyPct > best.apyPct ? row : best), null);
+/** The staked SOL coin with the highest read rate now; null when no rate was read. */
+export function bestStake(stakes: readonly StakeRow[]): Readonly<{ lst: StakeRow['lst']; apyPct: number }> | null {
+  return stakes.reduce<Readonly<{ lst: StakeRow['lst']; apyPct: number }> | null>(
+    (best, row) => (row.apyPct !== null && (best === null || row.apyPct > best.apyPct) ? { lst: row.lst, apyPct: row.apyPct } : best),
+    null,
+  );
 }
 
 /** A lending market by its coin. */

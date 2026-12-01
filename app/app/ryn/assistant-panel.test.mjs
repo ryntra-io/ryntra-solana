@@ -6,7 +6,7 @@ import test from "node:test";
 import { asksByItself, closeAssistant, openAssistant, readAssistantPanel, toggleAssistant } from "./assistant-open.ts";
 
 /**
- * AI-06a — the assistant opens from the header of every page of Ryntra on
+ * The assistant opens from the header of every page of Ryntra on
  * Solana as a side panel of the conversation, and from «Пояснити рух» on a
  * token's page and over its chart, with the question asked. The panel is the
  * full page's own conversation; no tool of it signs, sends or trades.
@@ -33,7 +33,7 @@ test("the panel is the full page's conversation: the guest's and the wallet's, c
   assert.match(PANEL, /rynHref\(request\.context\)/);
   assert.match(PANEL, /event\.key === "Escape"/);
   assert.match(PANEL, /role="dialog" aria-modal="false"/);
-  /* AI-06: the panel and the page are one surface with the same tabs; the panel draws a tab only once it is shown. */
+  /* The panel and the page are one surface with the same tabs; the panel draws a tab only once it is shown. */
   assert.equal((SURFACE.match(/<BriefPanel\b/g) ?? []).length, 1, "the brief is drawn once, in its tab");
   assert.equal((SURFACE.match(/<CreditsPanel\b/g) ?? []).length, 1, "the credits are drawn once, in their tab");
   assert.match(SURFACE, /const drawn = \(id: AssistantTab\) => !compact \|\| seen\.has\(id\);/);
@@ -49,7 +49,7 @@ test("«Пояснити рух» stands in the token's strip on Spot and over t
   assert.match(LAUNCH, /<ExplainMove mint=\{token\} symbol=\{symbol\}/);
   assert.match(MOVE, /const context = \{ kind: "asset" as const, mint/);
   assert.match(MOVE, /tab === null \? openAssistant\(context, name \? word\("explainAsk"\)/);
-  /* AI-06: «Стежити» and «План» beside it open their tabs and ask nothing. */
+  /* «Стежити» and «План» beside it open their tabs and ask nothing. */
   assert.match(MOVE, /: openAssistant\(context, null, tab\)\)/);
   assert.match(MOVE, /tab: "watch" as const, label: word\("actWatch"\)/);
   assert.match(MOVE, /tab: "plans" as const, label: word\("actPlan"\)/);
@@ -68,7 +68,7 @@ test("the panel's store: every opening is a new one with its own question, the h
   assert.equal(readAssistantPanel().open, false, "the header's second press closes");
   toggleAssistant({ kind: "portfolio" });
   assert.deepEqual(readAssistantPanel().request, { context: { kind: "portfolio" }, ask: null, tab: null, seq: before + 3 }, "the header's press asks nothing");
-  /* AI-06: «Стежити» on a token opens «Стежу» about it and asks nothing. */
+  /* «Стежити» on a token opens «Стежу» about it and asks nothing. */
   openAssistant(SOL, null, "watch");
   assert.deepEqual(readAssistantPanel().request, { context: SOL, ask: null, tab: "watch", seq: before + 4 });
   closeAssistant();

@@ -1,11 +1,9 @@
 /**
- * The words a Review before a wallet's signature says the same way in every flow that has no quote of its own (SOL-C14,
- * audit UX 21.10 theme T5): a payment link, a limit's cancellation, a pool position's permission. «Комісія мережі» on
+ * The words a Review before a wallet's signature says the same way in every flow that has no quote of its own: a payment link, a limit's cancellation, a pool position's permission. «Комісія мережі» on
  * `/pay` reads as it does under «Мої ордери» and on a launch's pool. The frame — «Ти платиш», «Отримуєш», «Усі витрати»,
  * «Що це», «Підписати в гаманці» — is the core's `Review`; these are only its lines.
  *
- * These Reviews come before anything is built (the bytes are built after «Підписати в гаманці», their blockhash last,
- * as in SOL-S1), so the network's figure is the protocol's floor and the wallet shows the exact sum before it signs.
+ * These Reviews come before anything is built, so the network's figure is the protocol's floor and the wallet shows the exact sum before it signs.
  */
 
 import { TOKEN_ACCOUNT_RENT_LAMPORTS as CLASSIC_ACCOUNT_RENT_LAMPORTS } from "../solana/rent-figures.ts";

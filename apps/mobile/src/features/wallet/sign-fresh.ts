@@ -1,6 +1,6 @@
 /**
  * Build, then sign — and when the wallet answered after the bytes could still land, build once more and sign the
- * fresh bytes instead of sending dead ones (AG-2; the web's `lib/solana/sign-fresh.ts`).
+ * fresh bytes instead of sending dead ones (the web's `lib/solana/sign-fresh.ts`).
  *
  * For the operations the phone builds at the press and signs at once: a send, a payment link, a limit's
  * cancellation, a launch, a trade on a launch's curve, a creator's claim. Bytes live ~30 s (`bytes-life.ts`); a Ledger

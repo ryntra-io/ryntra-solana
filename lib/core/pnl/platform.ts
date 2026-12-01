@@ -1,5 +1,5 @@
 /**
- * The platform's honest metric (DSC-2): of the wallets that traded through Ryntra in a month, the share in the plus
+ * The platform's honest metric: of the wallets that traded through Ryntra in a month, the share in the plus
  * after fees — by the one standard (`honest.ts`), month by month. A wallet whose result is not known is counted among
  * the month's wallets and never among those in the plus: the share can only be understated by what is not known.
  *

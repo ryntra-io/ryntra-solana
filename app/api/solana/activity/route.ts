@@ -306,7 +306,7 @@ export async function POST(request: Request) {
         /* Null for an unproven read, which is different from an empty list:
            one means "not yours to see", the other means "nothing yet". */
         rewards,
-        /* The cashback each trade earned, by its signature (SOL-X1): a receipt's execution truth states the actual
+        /* The cashback each trade earned, by its signature: a receipt's execution truth states the actual
            figure beside its own facts. The same proof as `rewards`, and null on the same terms. */
         cashback: entries ? cashbackByTrade(entries, parsed.data.owner) : null,
         /* Honest coverage. `complete` false means a row existed and could not

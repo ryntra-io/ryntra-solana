@@ -106,6 +106,35 @@ export function notAStock(mint: string): PoolFacts {
   return { mint, isStock: false, issuer: null, session: "unknown", nextChangeAt: null, dividendGuard: null, termsUrl: null, kind: null, powers: null, listed: null };
 }
 
+/**
+ * Coins no issuer of stocks makes: the money, staked SOL, bitcoin on Solana and the coins people trade most
+ * (the coin picker's «Main»). Their facts are «not a stock» with no read at all: the bots on every coin page asked the
+ * stocks' universe about SOL, and a cold universe answered in 8.7 s.
+ */
+export const NEVER_STOCKS: ReadonlySet<string> = new Set([
+  "So11111111111111111111111111111111111111112", // SOL
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+  "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", // JitoSOL
+  "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v", // JupSOL
+  "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So", // mSOL
+  "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij", // cbBTC
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", // JUP
+  "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL", // MET
+  "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL", // JTO
+  "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3", // PYTH
+  "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R", // RAY
+  "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", // BONK
+  "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", // WIF
+  "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN", // TRUMP
+  "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv", // PENGU
+]);
+
+/** «Not a stock» for a coin of `NEVER_STOCKS`, known without a read; null for any other coin — that one is read. */
+export function knownNotAStock(mint: string): PoolFacts | null {
+  return NEVER_STOCKS.has(mint) ? notAStock(mint) : null;
+}
+
 /** The hour of the day at the exchange (0–23), in its own time zone; null when the zone is unknown. */
 export function exchangeHour(nowMs: number, timezone: string | null): number | null {
   if (!timezone) return null;

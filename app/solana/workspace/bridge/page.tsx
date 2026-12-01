@@ -44,7 +44,7 @@ export async function generateMetadata() {
  * failure and one status model, so Relay being down leaves Swap working and a
  * Jupiter problem leaves this page working.
  *
- * `ResumeUnfinished` sits above the form (inside the surface since B18) because a
+ * `ResumeUnfinished` sits above the form (inside the surface) because a
  * cross-network transfer is the operation that can outlive the tab it started in. The engines remember an
  * unfinished one but only read that memory while mounted, and each mounts only
  * for its own pair — so the way back cannot depend on which pair happens to be
@@ -69,9 +69,7 @@ export default async function BridgePage({
   const toNetwork = networkOk(params.to);
   const seed = {
     /* Bring funds to Solana is the opening direction, so an unspecified link
-       opens on Base USDC against Solana USDC — dollars stay dollars (decided
-       17.10 for B18: «Між мережами» opens USDC → USDC, the pair that keeps the
-       asset and moves through Circle). Both sides are seeds. */
+       opens on Base USDC against Solana USDC — dollars stay dollars. Both sides are seeds. */
     fromNetwork: fromNetwork ?? "base",
     fromAsset: assetOk(params.from, params.fa) ?? (fromNetwork === undefined ? "USDC" : undefined),
     toNetwork: toNetwork ?? "solana",
@@ -79,7 +77,7 @@ export default async function BridgePage({
     amount: params.amount && AMOUNT_SHAPE.test(params.amount) ? params.amount : undefined,
   };
 
-  /* The surface draws the whole page since B18: the heading once, the form and, beside it, the latest moves between
+  /* The surface draws the whole page: the heading once, the form and, beside it, the latest moves between
      networks (`../money/money-page.tsx`). */
   return <BridgeSurface seed={seed} />;
 }

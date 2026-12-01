@@ -305,7 +305,7 @@
   background: var(--ry-elevated);
 }
 
-/* The picker's search (SOL-C15): one field over the rest of the companies and tokens. */
+/* The picker's search: one field over the rest of the companies and tokens. */
 .pickSearch {
   width: 100%;
   min-height: 44px;

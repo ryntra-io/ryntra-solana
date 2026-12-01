@@ -57,8 +57,8 @@ export function liftAim(
  * The aim a look acts on: null when the page was already sent to that very place (within a pixel) and nothing has
  * changed since — a second look while the scroll still runs does not start it again. The place sent to is forgotten
  * whenever the page's size changes, the keyboard comes or goes, the person scrolls or the target changes: a scroll the
- * page could not finish (its end not yet grown by the keyboard's room — ST-5 r7, «Своя сума» left under the keys on a
- * first focus) is sent again once there is room for it, rather than taken as done.
+ * page could not finish
+ * is sent again once there is room for it, rather than taken as done.
  */
 export function freshAim(aim: number | null, sent: number | null): number | null {
   if (aim === null) return null

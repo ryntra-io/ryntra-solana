@@ -7,6 +7,7 @@ import type { Phase } from '@/city/lib/launch/flow';
 import { useLandedHold } from '@/terminal/coin/conviction/HoldToggle';
 import { connectOrPick } from '@/terminal/coin/parts';
 import { WalletPick } from '@/terminal/coin/WalletPick';
+import { EarlyLink } from './EarlyMine';
 import { useWhen } from './Form';
 import { Glyph } from './glyphs';
 import { coinHref } from '@/terminal/shell/shelves';
@@ -27,6 +28,7 @@ export function Act({ m, onTopUp, onNewPicture, onEdit }: { m: LaunchModel; onTo
   if (phase?.step === 'failed') return <Refused m={m} failure={phase.failure} onTopUp={onTopUp} onNewPicture={onNewPicture} onEdit={onEdit} />;
   if (phase?.step === 'done') return <Done m={m} liftoff={phase.liftoff} />;
   if (phase?.step === 'pooled') return <Pooled m={m} pooled={phase.pooled} />;
+  if (phase?.step === 'opened') return <Opened m={m} opened={phase.opened} />;
   if (phase) return <Progress m={m} phase={phase} />;
 
   const { w } = m;
@@ -67,7 +69,7 @@ export function Act({ m, onTopUp, onNewPicture, onEdit }: { m: LaunchModel; onTo
 }
 
 /** Where the launch is, in one line: the step and what the person does now. */
-function Progress({ m, phase }: { m: LaunchModel; phase: Exclude<Phase, { step: 'failed' } | { step: 'done' } | { step: 'pooled' }> }) {
+function Progress({ m, phase }: { m: LaunchModel; phase: Exclude<Phase, { step: 'failed' } | { step: 'done' } | { step: 'pooled' } | { step: 'opened' }> }) {
   const { w } = m;
   useLang();
   const when = useWhen(m);
@@ -83,7 +85,7 @@ function Progress({ m, phase }: { m: LaunchModel; phase: Exclude<Phase, { step: 
       : phase.step === 'build'
         ? [w.building, null]
         : phase.step === 'sign'
-          ? [w.confirmIn(phase.wallet), phase.again ? w.signAgain : null]
+          ? [w.confirmIn(phase.wallet), phase.again ? w.signAgain : phase.early ? w.earlySignLine : phase.shared ? w.teamSignLine : null]
           : [w.sending, null];
   return (
     <div className={l.progress} role="status" aria-live="polite" data-launch-phase={phase.step}>
@@ -163,6 +165,26 @@ function Landed({ m, title, mint, line }: { m: LaunchModel; title: string; mint:
       <Action onClick={() => router.push(coinHref(mint, 'live'))}>{m.w.openCoin}</Action>
       <Quiet full onClick={m.another}>
         {m.w.another}
+      </Quiet>
+    </div>
+  );
+}
+
+/**
+ * An early-access launch is set: when the creator's people get in and when everyone may trade, and the one
+ * thing left to do — hand the people their link: it stands on the card to copy by hand too, and is found again under
+ * «My coins». The link opens their window, where each comes in with their own wallet.
+ */
+function Opened({ m, opened }: { m: LaunchModel; opened: Extract<Phase, { step: 'opened' }>['opened'] }) {
+  const { w } = m;
+  const when = useWhen(m);
+  return (
+    <div className={l.landed} role="status" data-launch-landed="early">
+      <b className={l.landedTitle}>{w.openedTitle(opened.symbol)}</b>
+      <span className={l.landedLine}>{w.openedLine(when(opened.opensAt, true), when(opened.publicAt, true))}</span>
+      <EarlyLink m={m} mint={opened.mint} primary />
+      <Quiet full onClick={m.another}>
+        {w.another}
       </Quiet>
     </div>
   );

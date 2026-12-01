@@ -18,7 +18,7 @@ export function clearWalletAccount(): Promise<Response> {
 }
 
 /**
- * A change of wallet the page is not yet sure of (SOL-W2). A wallet restarting
+ * A change of wallet the page is not yet sure of. A wallet restarting
  * or restoring can show another account for a moment and come back, so the
  * clear waits; an address that comes back cancels it. A sign-in that starts
  * meanwhile settles it first (`settleWalletChange`), before it reads the

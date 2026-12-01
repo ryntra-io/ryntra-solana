@@ -67,5 +67,5 @@ export function chartRead(
   const candles = tradeCandles(trades, timeframe);
   if (!candles.length) return null;
   const newest = trades.reduce((most, trade) => Math.max(most, priced(trade) ? Date.parse(trade.at) : 0), 0);
-  return { status: 'ready', timeframe, candles, pool: null, observedAt: Math.min(input.now, newest || input.now), stale: input.stale, source: null };
+  return { status: 'ready', timeframe, candles, pool: null, observedAt: input.now > 0 ? Math.min(input.now, newest || input.now) : newest, stale: input.stale, source: null };
 }

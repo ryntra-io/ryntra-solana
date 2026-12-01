@@ -99,7 +99,7 @@
   background: color-mix(in srgb, var(--panel-2) 60%, transparent);
 }
 
-/* A guest: a grey square where the code will be, with the wallet's sign — the page keeps its shape (B18). */
+/* A guest: a grey square where the code will be, with the wallet's sign — the page keeps its shape. */
 .qrGuest {
   display: grid;
   place-items: center;

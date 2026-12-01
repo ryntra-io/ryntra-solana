@@ -19,7 +19,7 @@ test("the account panel's word: the wallet first, then Phoenix's own state of th
   assert.equal(accountKind(true, { status: "failed", value: account(), at: 1 }), "active");
 });
 
-test("closing out (decision 86): an account that could open is closing only; one that could not keeps Phoenix's word", () => {
+test("closing out: an account that could open is closing only; one that could not keeps Phoenix's word", () => {
   for (const state of ["active", "cold", "unknown"]) assert.equal(accountKind(true, ready(account({ state })), true), "reduceOnly", state);
   assert.equal(accountKind(true, ready(account({ state: "frozen" })), true), "frozen");
   assert.equal(accountKind(true, ready(NO_ACCOUNT), true), "invite");

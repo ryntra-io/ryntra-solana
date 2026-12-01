@@ -1,7 +1,7 @@
 import { pl, words } from '../../i18n/dict.ts';
 
 /**
- * The words of Hack as the city will write them (spec `docs/research/city-hack-2026-11-08/SPEC.md`).
+ * The words of Hack as the city will write them.
  * Both halves (English and Ukrainian) carry the same keys; the
  * i18n test (`city/lib/i18n/i18n.test.mjs`) checks every dictionary again.
  *

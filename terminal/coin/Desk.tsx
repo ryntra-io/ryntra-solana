@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
-import { Icon } from '@/terminal/ui';
+import { Icon, scaleOf } from '@/terminal/ui';
 import { DESK_GUTTER, DESK_LIMITS, deskAtPointer, deskByKey, deskGrid, deskMax, type DeskPart } from './desk-rules';
 import { hydrateDesk, setDeskFolded, setDeskMeasure, useDesk } from './desk-store';
 import { DESK } from './desk-words';
@@ -57,10 +57,13 @@ export function Desk({ chart, tape, ticket, bottom, tapeLabel, bottomLabel, onWi
     };
     const move = (event: PointerEvent<HTMLDivElement>) => {
       if (!liveRef.current || liveRef.current.part !== part || !box.current) return;
-      const rect = box.current.getBoundingClientRect();
+      // In the frame's own pixels: the window's are its scale times bigger on a big screen.
+      const z = scaleOf(box.current);
+      const seen = box.current.getBoundingClientRect();
+      const rect = { right: seen.right / z, bottom: seen.bottom / z };
       // The ticket's far edge is the desk's right; the column's is where the ticket begins; the bottom's, the desk's foot.
       const far = part === 'ticket' ? rect.right : part === 'tape' ? rect.right - grid.ticket - DESK_GUTTER : rect.bottom;
-      const next = clampLive(part, deskAtPointer(part, vertical ? event.clientX : event.clientY, far));
+      const next = clampLive(part, deskAtPointer(part, (vertical ? event.clientX : event.clientY) / z, far));
       liveRef.current = { part, value: next };
       setLive(liveRef.current);
     };

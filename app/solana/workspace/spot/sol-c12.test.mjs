@@ -1,11 +1,10 @@
 // Run from repo root: node --test app/solana/workspace/spot/sol-c12.test.mjs
 /**
- * SOL-C12 «Термінал Solana — чистий стандарт» (decision 63, the UX audit of 21.10): Spot and a token's page in
+ * «Термінал Solana — чистий стандарт»: Spot and a token's page in
  * «Стандарт» — one interval switch, one row of the chart's tools, the source and the age in one line, the chart the most
- * of the screen; the strip's figures first and its actions under one «⋯» (UX-152); «Verified by Jupiter», never green,
- * and the minting right beside it (UX-151); the risk in one line by «Купити» (UX-156); nothing over the chip on a phone
- * (UX-153); one last price with its age (UX-254); «Trade again» only once the outcome is known (UX-256); the ticket
- * whole at 1280 (UX-253). Only the showing: no route, fee, signature or receipt changes here.
+ * of the screen; the strip's figures first and its actions under one «⋯»; «Verified by Jupiter», never green,
+ * and the minting right beside it; the risk in one line by «Купити»; nothing over the chip on a phone; one last price with its age; «Trade again» only once the outcome is known; the ticket
+ * whole at 1280. Only the showing: no route, fee, signature or receipt changes here.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,7 +34,7 @@ const meme = {
   audit: { mintAuthorityDisabled: false, freezeAuthorityDisabled: true, topHoldersPct: 28.8, devBalancePct: 4.1, suspicious: false },
 };
 
-test("UX-156: the risk line states the facts in reading order, the issuer's rights in the caution colour, no verdict", () => {
+test("the risk line states the facts in reading order, the issuer's rights in the caution colour, no verdict", () => {
   const facts = riskFactsOf(meme, NOW);
   assert.deepEqual(facts.map((fact) => fact.kind), ["mint-on", "liquidity", "top", "holders", "age"]);
   assert.deepEqual(facts.filter(cautionFact).map((fact) => fact.kind), ["mint-on"]);
@@ -50,7 +49,7 @@ test("UX-156: the risk line states the facts in reading order, the issuer's righ
   );
 });
 
-test("UX-156: SOL, a tokenized stock and a token Ryntra no longer supports carry no risk line", () => {
+test("SOL, a tokenized stock and a token Ryntra no longer supports carry no risk line", () => {
   assert.deepEqual(riskFactsOf({ ...meme, mint: "So11111111111111111111111111111111111111112" }, NOW), []);
   assert.deepEqual(riskFactsOf({ ...meme, mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" }, NOW), [], "the dollar the page quotes in");
   assert.deepEqual(riskFactsOf({ ...meme, category: "stock" }, NOW), []);
@@ -58,13 +57,13 @@ test("UX-156: SOL, a tokenized stock and a token Ryntra no longer supports carry
   assert.deepEqual(riskFactsOf(null, NOW), []);
 });
 
-test("UX-156: the line stands by «Купити» — over the ticket and in the phone's pinned bar", () => {
+test("the line stands by «Купити» — over the ticket and in the phone's pinned bar", () => {
   assert.match(TICKET, /<RiskLine market=\{market\} lang=\{lang\} \/>/);
   assert.match(PAGE, /<RiskLine market=\{marketValue\} lang=\{locale === "uk" \? "uk" : "en"\} \/>/);
   assert.match(read("./risk-line.tsx"), /data-risk-line/);
 });
 
-test("UX-256: an unknown answer offers the transaction and a read again; «Trade again» only once it is known", () => {
+test("an unknown answer offers the transaction and a read again; «Trade again» only once it is known", () => {
   const history = [{ signature: "sigA", outcome: "DONE" }, { signature: "sigB", outcome: "FAILED" }, { signature: "sigC", outcome: "IN_FLIGHT" }];
   assert.equal(knownOutcome({ signature: "sigA", limit: false, history, orders: null }), "done");
   assert.equal(knownOutcome({ signature: "sigB", limit: false, history, orders: null }), "failed");
@@ -90,7 +89,7 @@ test("«⋯»: Esc in a sheet opened from it is the sheet's; the watch and a pre
   assert.match(HEADER, /else if \(target\.closest\("\[data-more-close\], \[data-preset\]"\)\) close\(true\);/);
 });
 
-test("UX-152: the strip's figures stand first and wrap; its actions are one «⋯»", () => {
+test("the strip's figures stand first and wrap; its actions are one «⋯»", () => {
   /* The figures come before the actions in the strip, and wrap to a second line rather than scroll out of reach. */
   const menuStart = HEADER.indexOf("<MoreMenu ");
   const menuEnd = HEADER.indexOf("</MoreMenu>");
@@ -108,7 +107,7 @@ test("UX-152: the strip's figures stand first and wrap; its actions are one «�
   assert.match(TERMINAL, /data-spot-layout/);
 });
 
-test("UX-151: «Verified by Jupiter» in a quiet chip, the minting and freezing rights each a chip of their own", () => {
+test("«Verified by Jupiter» in a quiet chip, the minting and freezing rights each a chip of their own", () => {
   assert.match(HEADER, /text\("Verified by Jupiter"\)/);
   assert.match(HEADER, /data-authority-chip="mint"/);
   assert.match(HEADER, /data-authority-chip="freeze"/);
@@ -118,7 +117,7 @@ test("UX-151: «Verified by Jupiter» in a quiet chip, the minting and freezing 
   assert.equal(SOLANA_UK_TEXT["Minting on"], "Випуск увімкнено");
 });
 
-test("UX-153: on a phone the chips stand on their own line under the name, nothing over them", () => {
+test("on a phone the chips stand on their own line under the name, nothing over them", () => {
   assert.match(HEADER, /data-header-chips/);
   assert.match(CSS, /\.header > \.chips \{ grid-area: chips; \}/);
 });
@@ -144,13 +143,13 @@ test("the source and the age in one line under the chart", () => {
   assert.match(CSS, /\.coreChart :global\(\.ryntra-chart__status\) \{[^}]*flex-wrap: nowrap;/);
 });
 
-test("UX-254: one last price with its age — the strip's; the ticket's head prints none of its own", () => {
+test("one last price with its age — the strip's; the ticket's head prints none of its own", () => {
   assert.match(HEADER, /data-price-age/);
   assert.match(HEADER, /usePriceAge\(state\.status === "ready" \? state\.observedAt : null\)/);
   assert.match(CSS, /\.ticketHost\[data-quote-usd="true"\] :global\(\.ryntra-ticket__ref\) \{\s*display: none;/, "paid in dollars; a price in SOL stays");
 });
 
-test("UX-253: the ticket's lines wrap in a narrow column rather than run past its edge", () => {
+test("the ticket's lines wrap in a narrow column rather than run past its edge", () => {
   assert.match(CSS, /\.ticketHost :global\(\.ryntra-ticket__field-head\) \{\s*flex-wrap: wrap;/);
 });
 

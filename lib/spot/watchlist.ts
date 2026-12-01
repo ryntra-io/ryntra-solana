@@ -30,9 +30,9 @@ import { withBoundedCasRetry, type GuardStore } from "../guard/store.ts";
 const COLLECTION = "spotWatchlists" as const;
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-export const SPOT_WATCHLIST_LIMIT = 200;
+export const SPOT_WATCHLIST_LIMIT = 500;
 /** Removals remembered per wallet; the oldest fall off first. */
-export const SPOT_WATCHLIST_TOMBSTONES = 200;
+export const SPOT_WATCHLIST_TOMBSTONES = 500;
 
 const RemovalSchema = z.object({ mint: z.string().regex(BASE58), removedAt: isoDateTime({ offset: true }) }).strict();
 

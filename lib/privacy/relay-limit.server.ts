@@ -305,6 +305,30 @@ export async function releaseRelayQuota(
 }
 
 /**
+ * Spends a mark that may be spent once (a link challenge's nonce) — a count with a ceiling of one, in the
+ * minute `untilMs` falls in: `spent` the first time, `again` every time after, `unavailable` when the store cannot say
+ * (the caller then refuses). The mark lives exactly as a minute's rows do: named in the ledger, gone in the sweep once
+ * that minute has been over for `RELAY_QUOTA_STALE_MS` — so it outlives anything that runs out at `untilMs` by a minute
+ * and more, whatever the clocks of two instances say. Never throws.
+ */
+export async function spendOnce(
+  store: GuardStore,
+  input: Readonly<{ network: PrivateNetwork; subject: string; untilMs: number; windowMs?: number }>,
+): Promise<'spent' | 'again' | 'unavailable'> {
+  const { network, subject, untilMs } = input;
+  const windowMs = input.windowMs ?? RELAY_LIMIT.windowMs;
+  if (!storeSupportsConcurrentInstances(store) || !Number.isSafeInteger(untilMs)) return 'unavailable';
+  const start = Math.floor(untilMs / windowMs) * windowMs;
+  try {
+    await noteRelayMinute(store, network, start);
+    const step = await store.versioned<RelayQuotaRecord>(RELAY_COLLECTION).countStep(relayQuotaKey(network, subject, start), { by: 1, windowStartMs: start, limit: 1 });
+    return step === null ? 'again' : 'spent';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/**
  * Count one call against every bucket it is counted against (`relayBuckets`). It passes only when each has room; the
  * tightest one speaks for it. A bucket that cannot be counted refuses the call. A refused call is taken back from every
  * bucket that did count it: the call never reached Helius, so it spends nobody's minute — not the address's,

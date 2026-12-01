@@ -178,7 +178,7 @@ function matches(reading: Reading, target: string, mode: Mode): boolean {
 /**
  * Whether a protected name shows in a field: a Cyrillic name by sound, a Latin one by the shapes of its letters.
  * `wholeWords`: a long name counts only as a whole word or with a meme affix, never inside another word — for marking
- * tokens already on the market, where a false mark misleads (Pulse, SOL-C5), unlike a refusal the creator can answer.
+ * tokens already on the market, where a false mark misleads, unlike a refusal the creator can answer.
  */
 function hits(field: string, name: string, wholeWords = false): boolean {
   const declared: Mode = name.startsWith("==") ? "field" : name.startsWith("=") ? "word" : "auto";

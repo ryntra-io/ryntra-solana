@@ -2,7 +2,7 @@ import { TERMINAL_MODE, terminalOpen, type TerminalMode } from './flag.ts';
 import { BRIDGE_ON, BRIDGE_PATH, CITY_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, REWARDS_PATH, SHELVES, shelfOn, type ShelfId, type Shelves } from './shelves.ts';
 
 /**
- * The terminal as the home page (decision 105): with the switch open, `/` is the Market and the city moves to `/city`.
+ * The terminal as the home page: with the switch open, `/` is the Market and the city moves to `/city`.
  * Every address that led into the city — the old interface's, the short ones a person types, a coin's `/c/<mint>`, the
  * links in posts, notes and reports (`/?open=<window>`) — leads to the terminal's section that does the same work, in
  * one hop. What the terminal has no shelf for yet (Futures, Predictions, Settings) keeps opening its window in the city,
@@ -89,7 +89,7 @@ const CITY_SOURCES: ReadonlySet<string> = new Set([CITY_PATH, '/map']);
 export const SPOT_MINT = 'So11111111111111111111111111111111111111112';
 
 /**
- * The menu's «Spot» (decision 109): the trading desk of SOL, the Market's coin screen. The addresses that name the spot —
+ * The menu's «Spot»: the trading desk of SOL, the Market's coin screen. The addresses that name the spot —
  * the short `/spot` a person types, and the old interface's spot page with no coin in its address — open the same desk
  * the menu does, not Swap: the city led them to its one trade window, which in the terminal is two screens.
  */
@@ -162,6 +162,10 @@ export function homeAsk(search: string, mode: TerminalMode = TERMINAL_MODE, shel
   const query = new URLSearchParams(search);
   const coin = query.get('coin');
   if (coin && new RegExp(`^${MINT}$`).test(coin)) return { path: `${COIN_PATH}/${coin}`, drop: ['coin'] };
+  // The link an early launch's creator hands their people (`earlyLink`) is the city's own ask — the people's
+  // window stands there, so the city gets it whole.
+  const early = query.get('early');
+  if (early && new RegExp(`^${MINT}$`).test(early)) return { path: CITY_PATH, drop: [] };
   const window = query.get('open');
   if (!window) return null;
   const own = windowPath(window, query.get('tab'), mode, shelves);

@@ -14,7 +14,7 @@ import styles from "./launch.module.css";
 /**
  * A link to share, one tap to copy, one to post on X or in Telegram: the
  * creator's link to their token, or a person's link to the trade they just
- * made. A token's short address (SOL-L1e) is shared in the reader's language,
+ * made. A token's short address is shared in the reader's language,
  * so its preview card speaks it too. `compact` leaves the address itself
  * off — beside a trade the actions say enough.
  */

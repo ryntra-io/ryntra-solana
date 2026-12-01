@@ -1,5 +1,5 @@
 /**
- * The pin of a Hack run (spec `docs/research/city-hack-2026-11-08/SPEC.md` «How the sandbox works»): the exact
+ * The pin of a Hack run: the exact
  * copy a run starts from, written down as hashes, so the same pin and the same inputs give the same log on every
  * machine.
  *

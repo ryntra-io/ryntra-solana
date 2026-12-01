@@ -342,7 +342,7 @@ function isConditionDraft(value: unknown): value is ConditionDraft {
   );
 }
 
-/** A kept draft (UX-702) over the form's fresh one: what passes the form's own shape, the fresh value elsewhere. */
+/** A kept draft over the form's fresh one: what passes the form's own shape, the fresh value elsewhere. */
 function keptDraftOver(kept: unknown, fresh: Draft): Draft | null {
   return restoreDraft(kept, fresh, { accept: { horizonUnit: (value) => typeof value === "string" && HORIZON_UNITS.has(value) }, acceptItem: isConditionDraft });
 }
@@ -375,7 +375,7 @@ export function PlanBuilder({ mint, planId, budget, locale, carried = null, agen
   /* A field says what it needs once the person has been in it; a fresh form does not open with warnings. */
   const [touched, setTouched] = useState<ReadonlySet<keyof Draft>>(() => new Set());
   const [save, setSave] = useState<{ status: "idle" | "saving" | "failed"; message: string | null; issues: readonly PlanIssue[] }>({ status: "idle", message: null, issues: [] });
-  /* UX-702: a new plan the person has written in waits in this browser (and, for a guest, in the address) until it is saved. */
+  /* A new plan the person has written in waits in this browser (and, for a guest, in the address) until it is saved. */
   const edited = useRef(false);
   const [restored, setRestored] = useState<"tab" | "link" | null>(null);
   /* Ryn's draft: read back through the wallet's proof once it exists; the form opens on the mint meanwhile. */
@@ -1135,7 +1135,7 @@ export function PlanBuilder({ mint, planId, budget, locale, carried = null, agen
               </div>
               {save.status === "failed" && save.message ? <p className={styles.error}>{save.message}</p> : null}
               {!address ? (
-                /* UX-702: a guest's last step is the one button every page has (B14); what was written stays. */
+                /* A guest's last step is the one button every page has; what was written stays. */
                 <div className={styles.actions} data-save-guest>
                   <p className={styles.muted}>{word("connectToSave")}</p>
                   <ConnectWalletButton />

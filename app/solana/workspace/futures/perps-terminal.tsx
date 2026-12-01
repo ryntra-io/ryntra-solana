@@ -22,9 +22,9 @@ import styles from "./perps.module.css";
 type Lang = "en" | "uk";
 
 /**
- * The Perps terminal — the core's terminal (PERP-2): the chart, the book, the ticket, the positions, the orders, the
+ * The Perps terminal — the core's terminal: the chart, the book, the ticket, the positions, the orders, the
  * account and the markets as panels whose borders are dragged up, down and aside, and which in «Налаштувати» are moved,
- * split, put away and brought back; the arrangement kept in this browser, one for each width (PERP-6): a desk, a
+ * split, put away and brought back; the arrangement kept in this browser, one for each width: a desk, a
  * narrow desk with the book as the chart's tab, a tablet, a phone ({@link PERPS_STANDARDS}). The page's own «Стандарт» is
  * where each starts and where «Скинути макет» leads; the presets stand under the head's «⋯», Simple and Pro and «⚙»
  * beside it. An act here never rebuilds the panels: what is typed in the ticket stays.

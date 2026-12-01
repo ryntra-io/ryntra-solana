@@ -20,7 +20,7 @@ export type SheetCopy = Readonly<{
   type: string
   howTitle: Readonly<{ buy: string; sell: string }>
   types: Readonly<Record<OrderType, string>>
-  /** What each order type does — one tap deep, behind «?» beside «Тип» (ST-4), never a line under an option. */
+  /** What each order type does — one tap deep, behind «?» beside «Тип», never a line under an option. */
   typeLines: Readonly<{ buy: Readonly<Record<OrderType, string>>; sell: Readonly<Record<'market' | 'limit', string>> }>
   payFrom: string
   receiveIn: string
@@ -40,16 +40,16 @@ export type SheetCopy = Readonly<{
   details: string
   hideDetails: string
   validFor: (left: string) => string
-  /** An estimate's time beside its figure (ST-5 r10): «о 12:04». */
+  /** An estimate's time beside its figure: «о 12:04». */
   quotedAt: (time: string) => string
   stale: string
   refreshCheck: string
-  /** AG-2b: the Review renews its bytes by itself while it is read; at a press the wallet opens once they are fresh. */
+  /** The Review renews its bytes by itself while it is read; at a press the wallet opens once they are fresh. */
   renewing: string
   renewingThenWallet: string
   confirmInWallet: string
   confirmInYourWallet: string
-  /** Behind «?» beside «Підтверди в гаманці»: the Ledger's 20 seconds (ST-4). */
+  /** Behind «?» beside «Підтверди в гаманці»: the Ledger's 20 seconds. */
   ledgerWait: string
   /** «Скасувати» under the wallet's wait (M45). */
   cancelWait: string
@@ -63,7 +63,7 @@ export type SheetCopy = Readonly<{
   give: string
   get: string
   /**
-   * What a ticket can use of what it pays with (ST-5): for SOL less what the trade keeps back for its token accounts
+   * What a ticket can use of what it pays with: for SOL less what the trade keeps back for its token accounts
    * (`SOL_SWAP_RESERVE_LAMPORTS`), so never «Available» — Portfolio's «Available to spend» is the wallet's whole figure.
    */
   canUse: (amount: string) => string

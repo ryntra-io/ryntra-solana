@@ -17,7 +17,7 @@ export async function generateMetadata() {
 }
 
 /**
- * «Команда» (TEAM-1) — beside «Казна», never a row of its own in the menu (decision 63): a team's members, their roles
+ * «Команда» (TEAM-1) — beside «Казна», never a row of its own in the menu: a team's members, their roles
  * and rights, and the treasury its high-risk rights run through. Served only where teams are (`teamsServed`: the
  * treasury's network named and `RYNTRA_TEAMS=open` after the TEAM-1 migration is applied); elsewhere not found.
  */

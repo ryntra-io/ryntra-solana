@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * The Review of a spot limit order (B3): the venue builds the transaction, the
+ * The Review of a spot limit order: the venue builds the transaction, the
  * lane reads every instruction and simulates it, and the answer is what the
  * Review shows — the amounts, the price it fills at, Ryntra's fee and the
  * venue's on their own lines, the network fee and the refundable rent. Nothing

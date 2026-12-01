@@ -23,6 +23,7 @@ import { PRIVATE } from '@/terminal/portfolio/private/words';
 import ps from '@/terminal/portfolio/private/private.module.css';
 import { LeadPress, MoneyGo } from '@/terminal/swap/go';
 import { Action, AmountField, CoinLogo, Kick, PrivacyKeysLine, Quiet, QuietLink } from '@/terminal/ui';
+import { saidCoin, saidFresh, useSaidSend } from './said';
 import { sendCoins, sendStep, type SendCoin } from './send-view';
 import { PRIVATE_SEND } from './send-words';
 import t from '@/terminal/coin/ticket.module.css';
@@ -144,7 +145,6 @@ function Form({ owner }: { owner: string }) {
   const [picked, setPicked] = useState<string>(RING_SOL);
   const [draft, setDraft] = useState<Readonly<{ key: string; text: string }>>({ key: '', text: '' });
   const [linkFor, setLinkFor] = useState('');
-  const [solOnlyFor, setSolOnlyFor] = useState('');
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [movedFor, setMovedFor] = useState('');
@@ -153,6 +153,21 @@ function Form({ owner }: { owner: string }) {
   const [checking, setChecking] = useState(false);
   // A failure or a signature of another step (a «Hide» in «Portfolio») is not this form's.
   useEffect(() => usePrivate.getState().clearFailure(), []);
+  // «send 5 USDC privately» — the coin and the amount said, once the private balance's coins are read.
+  const saidSend = useSaidSend((st) => st.said);
+  const saidReady = saidSend !== null && coins.length > 0;
+  useEffect(() => {
+    const now = useSaidSend.getState().said;
+    if (!saidReady || !now) return;
+    useSaidSend.setState({ said: null });
+    // Taken once, fresh, and never over a transfer under way.
+    if (!saidFresh(now) || usePrivate.getState().busy) return;
+    const coin = saidCoin(now, coins) ?? (now.symbol ? null : coins.find((each) => each.mint === picked) ?? coins[0] ?? null);
+    if (!coin) return;
+    setPicked(coin.mint);
+    if (now.amount) setDraft({ key: coin.mint, text: lang === 'uk' ? now.amount.replace('.', ',') : now.amount });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saidReady]);
 
   if (!coins.length) {
     return (
@@ -186,7 +201,7 @@ function Form({ owner }: { owner: string }) {
   const units = coinUnits(typed, coin.decimals);
   // «No private balance there» belongs to that recipient, coin and amount: anything changed asks again.
   const said = `${recipient ?? ''}:${coin.mint}:${typed}`;
-  const needsLink = sol && linkFor === said;
+  const needsLink = linkFor === said;
   const moved = read.kind === 'name' && movedFor === read.name;
   const unchecked = uncheckedFor === said;
   // What the open form says under «To», said here the same way.
@@ -211,10 +226,9 @@ function Form({ owner }: { owner: string }) {
                       ? { tone: 'warn', text: g.nameUnchecked }
                       : null;
   const risk = recipient && send.risk?.address === recipient ? riskLine(send.risk.summary) : null;
-  const solOnly = !sol && solOnlyFor === said;
-  const tooSmallLink = needsLink && units !== null && units < LINK_MIN_LAMPORTS;
+  const tooSmallLink = needsLink && sol && units !== null && units < LINK_MIN_LAMPORTS;
   const idle = busy === null && !checking;
-  const ready = step === 'send' && idle && !solOnly && !tooSmallLink;
+  const ready = step === 'send' && idle && !tooSmallLink;
   const held$ = coinText(coin.hidden, coin.decimals);
 
   async function go() {
@@ -249,7 +263,7 @@ function Form({ owner }: { owner: string }) {
     }
     const st = usePrivate.getState();
     if (needsLink) {
-      const url = await st.makeLink(units);
+      const url = await st.makeLink(units, sol ? undefined : coin.mint, { symbol: coin.symbol, decimals: coin.decimals });
       if (url) {
         setLink(url);
         setDraft({ key: '', text: '' });
@@ -269,10 +283,7 @@ function Form({ owner }: { owner: string }) {
       setDraft({ key: '', text: '' });
       useMoneyStore.getState().setTo('');
     }
-    if (sent === 'link') {
-      if (sol) setLinkFor(said);
-      else setSolOnlyFor(said);
-    }
+    if (sent === 'link') setLinkFor(said);
   }
 
   const label = checking ? g.findingName : busy !== null && busy !== 'take' ? (stageLabel ?? wp.working) : needsLink ? wp.makeLink : step === 'send' ? wp.sendDo : step === 'request' || step === 'self' ? g.checkRecipient : step === 'who' ? g.enterWho : step === 'finding' ? g.findingName : step === 'no-name' ? w.noName : step === 'check-whole' ? g.checkWhole : step === 'check-new' ? g.checkNew : step === 'over' ? w.over : g.enterAmount;
@@ -340,7 +351,6 @@ function Form({ owner }: { owner: string }) {
         <AmountField label={m.amount} value={typed} onChange={(text) => setDraft({ key: coin.mint, text })} unit={coin.symbol} size="s" aside={held$ === null ? undefined : w.inPrivate(`${digits(held$, lang)} ${coin.symbol}`)} />
       </fieldset>
       {needsLink ? <p className={t.note}>{wp.noPrivate(digits(solText(LINK_FEE_LAMPORTS), lang))}</p> : null}
-      {solOnly ? <p className={t.note}>{wp.linkSolOnly}</p> : null}
       {tooSmallLink ? (
         <p className={t.note} data-tone="error" role="alert">
           {wp.tooSmall}

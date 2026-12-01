@@ -397,7 +397,7 @@ export function TreasuryReviewCard({ action, locale, network }: { action: Treasu
   const lamports = (raw: string | bigint) => money(raw, "SOL", locale);
   const outflow = review.outflow.map((row) => money(row.raw, row.asset, locale)).join(" · ");
   const rules = review.rules ? rulesText(review.rules.threshold, review.rules.voters, review.rules.timeLockSeconds, locale) : null;
-  /* SOL-L1d: claims of the launch fees — what each source holds now, how many of each, what the proposer opens. */
+  /* Claims of the launch fees — what each source holds now, how many of each, what the proposer opens. */
   const claims = review.claims;
   const claimSources = claims ? claims.bySource.map((row) => `${word(`claimSource_${row.source}`)} ${row.count}`).join(" · ") : "";
   const claimHolding = claims ? claims.holding.map((row) => `${formatUnits(row.raw, row.decimals, locale)} ${row.symbol}`).join(" · ") : "";

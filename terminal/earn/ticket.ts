@@ -6,9 +6,12 @@ import type { LstId } from '../../city/lib/earn/lst.ts';
 import { useEarn } from '../../city/lib/earn/open.ts';
 import { usePier } from '../../city/lib/earn/pier-store.ts';
 import type { PierMode } from '../../city/lib/earn/pier-gate.ts';
+import { usePierReposition, useProExtra } from '../../city/lib/earn/position-extra-store.ts';
 import { useProPier } from '../../city/lib/earn/pro-store.ts';
 import { useSaver } from '../../city/lib/earn/saver-store.ts';
 import { useEarnData } from '../../city/lib/earn/store.ts';
+import { onePool } from '../pool/one-pier.ts';
+import { onePro } from '../pool/one-pro.ts';
 import { onPrivateFlow, privateFlowRunning } from './private/held.ts';
 import type { PoolRow, StakeRow } from './rows.ts';
 import type { EarnFigures } from './useReads.ts';
@@ -22,10 +25,10 @@ import type { EarnFigures } from './useReads.ts';
  * city's stores say so (`useEarn().busy`), and nothing here moves it.
  */
 
-/** What a pool position's ticket does: take the fees, or leave. */
-export type PoolAct = 'claim' | 'exit';
+/** What a pool position's ticket does: take the fees, move the range, or leave. */
+export type PoolAct = 'claim' | 'reposition' | 'exit';
 /** What a Pro position's ticket does. */
-export type ProAct = 'collect' | 'compound' | 'leave' | 'close';
+export type ProAct = 'collect' | 'compound' | 'reposition' | 'leave' | 'close';
 
 export type Ticket =
   | Readonly<{ kind: 'pool'; address: string }>
@@ -114,7 +117,7 @@ export type UnderWay = Readonly<{
   dollar: Readonly<{ busy: boolean; asset: DollarAsset }>;
 }>;
 
-const PRO_ACTS: ReadonlySet<string> = new Set(['collect', 'compound', 'leave', 'close']);
+const PRO_ACTS: ReadonlySet<string> = new Set(['collect', 'compound', 'reposition', 'leave', 'close']);
 
 /**
  * The thing an action is under way on — the wallet open, the bytes on their way, or a part landed and not read — which
@@ -124,11 +127,14 @@ const PRO_ACTS: ReadonlySet<string> = new Set(['collect', 'compound', 'leave', '
 export function underWay(state: UnderWay): Ticket | null {
   const { pier, pro, saver, dollar } = state;
   if (pier.locked || pier.outcome === 'partial') {
-    if (pier.boat) return { kind: 'position', address: pier.boat, act: pier.act === 'exit' ? 'exit' : 'claim' };
+    if (pier.boat) return { kind: 'position', address: pier.boat, act: pier.act === 'exit' ? 'exit' : pier.act === 'reposition' ? 'reposition' : 'claim' };
     if (pier.pool) return { kind: 'pool', address: pier.pool };
   }
   if (pro.locked || pro.outcome === 'partial') {
-    if (pro.boat) return { kind: 'proPosition', nftMint: pro.boat, act: pro.act && PRO_ACTS.has(pro.act) ? (pro.act as ProAct) : 'collect' };
+    if (pro.boat) {
+      const mapped = pro.act === 'zap_out' ? 'leave' : pro.act;
+      return { kind: 'proPosition', nftMint: pro.boat, act: mapped && PRO_ACTS.has(mapped) ? (mapped as ProAct) : 'collect' };
+    }
     if (pro.pier) return { kind: 'pro', address: pro.pier };
   }
   if (saver.busy) return { kind: 'stake', lst: saver.lst };
@@ -149,6 +155,7 @@ export function heldForm(state: Pick<UnderWay, 'pier' | 'pro'>, listed: (kind: '
 export function ticketHeld(): boolean {
   // A flow from the private balance holds the ticket from its first step to its last, wallet open or not.
   if (privateFlowRunning()) return true;
+  if (usePierReposition.getState().outcome?.kind === 'partial' || useProExtra.getState().outcome?.kind === 'partial') return true;
   return heldNow({ busy: useEarn.getState().busy, pool: usePier.getState().outcome?.kind ?? null, pro: useProPier.getState().outcome?.kind ?? null });
 }
 
@@ -157,8 +164,10 @@ export function useTicketHeld(): boolean {
   const busy = useEarn((st) => st.busy);
   const pool = usePier((st) => st.outcome?.kind ?? null);
   const pro = useProPier((st) => st.outcome?.kind ?? null);
+  const pierExtra = usePierReposition((st) => st.outcome?.kind ?? null);
+  const proExtra = useProExtra((st) => st.outcome?.kind ?? null);
   const running = useSyncExternalStore(onPrivateFlow, privateFlowRunning, () => false);
-  return running || heldNow({ busy, pool, pro });
+  return running || pierExtra === 'partial' || proExtra === 'partial' || heldNow({ busy, pool, pro });
 }
 
 /** A finished outcome — done, or failed with only the network's fee spent — may give way to a fresh form. */
@@ -176,7 +185,8 @@ export function place(ticket: Ticket): boolean {
       return true;
     case 'pool': {
       const list = useEarnData.getState().piers;
-      const pool = list.status === 'ready' ? list.value.pools.find((entry) => entry.address === ticket.address) : undefined;
+      // A DLMM pool of SOL off Earn's own list, read one by one for its own page, takes the same form.
+      const pool = (list.status === 'ready' ? list.value.pools.find((entry) => entry.address === ticket.address) : undefined) ?? onePool(ticket.address);
       if (!pool) return false;
       settlePier();
       const pier = usePier.getState();
@@ -185,7 +195,8 @@ export function place(ticket: Ticket): boolean {
     }
     case 'pro': {
       const list = useProPier.getState().list;
-      const pier = list.status === 'ready' ? list.value.piers.find((entry) => entry.address === ticket.address) : undefined;
+      // A pier past the list's deepest 200, read one by one for its own page, takes the same form.
+      const pier = (list.status === 'ready' ? list.value.piers.find((entry) => entry.address === ticket.address) : undefined) ?? onePro(ticket.address);
       if (!pier) return false;
       settlePro();
       const pro = useProPier.getState();

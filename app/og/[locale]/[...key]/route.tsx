@@ -7,8 +7,7 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 /**
- * The share card older posts of a page name: since 21.11 the terminal's
- * (`terminal/share/card.server.tsx`, decision 105) — the docs' card for a
+ * The share card older posts of a page name: since 21.11 the terminal's — the docs' card for a
  * docs address, home's in the page's language for the rest; the pages now
  * name their cards themselves (`cardImageFor` in `app/seo.ts`) — for
  *

@@ -3,15 +3,18 @@
 import { useEffect, useId, useState, type RefObject } from 'react';
 import { dateText, num } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
+import { earlyRules, earlyTimes } from '@/city/lib/launch/early';
 import { pct, span } from '@/city/lib/launch/format';
 import { POOL_AFTER, POOL_DEFAULT, poolOpensAt } from '@/city/lib/launch/pool';
+import { keptPercent } from '@/city/lib/launch/share';
 import { reviewRows } from '@/city/lib/launch/terms';
 import { DESCRIPTION_MAX, type LinkKind } from '@/lib/launch/form';
 import { HoldToggle } from '@/terminal/coin/conviction/HoldToggle';
 import { ExplainBox, ExplainButton, Rows } from '@/terminal/coin/parts';
-import { Kick, Segment, Switch } from '@/terminal/ui';
+import { Kick, Segment, Switch, cx } from '@/terminal/ui';
 import { Glyph } from './glyphs';
 import { StartFromSet } from './presets/StartFromSet';
+import { Team } from './Team';
 import { LADDER, POOL_SPLIT_BPS, dayOf, shareBpsOf, signaturesOf, sniperOf, solOf } from './launch-view';
 import { ProRewards } from './pro-rewards/ProRewards';
 import { rewardHowOf } from './pro-rewards/view';
@@ -54,7 +57,7 @@ export function usdShort(value: number): string {
  * the launch's price and the creator's share in one row, everything else behind its «i». Every change goes through the
  * city's own stores; nothing here stores, builds or signs.
  */
-export function Form({ m, fileRef, nameRef }: { m: LaunchModel; fileRef: RefObject<HTMLInputElement | null>; nameRef: RefObject<HTMLInputElement | null> }) {
+export function Form({ m, fileRef, nameRef, convictionOpen }: { m: LaunchModel; fileRef: RefObject<HTMLInputElement | null>; nameRef: RefObject<HTMLInputElement | null>; convictionOpen?: boolean }) {
   const { w } = m;
   useLang();
   const ids = { name: useId(), symbol: useId(), about: useId() };
@@ -162,6 +165,7 @@ export function Form({ m, fileRef, nameRef }: { m: LaunchModel; fileRef: RefObje
       ) : null}
 
       {m.format === 'pool' ? <OpeningChips m={m} disabled={still} /> : null}
+      {m.format === 'early' ? <EarlyGoal m={m} disabled={still} /> : null}
 
       {m.format === 'pool' && m.choice ? (
         <Toggle
@@ -176,14 +180,17 @@ export function Form({ m, fileRef, nameRef }: { m: LaunchModel; fileRef: RefObje
       ) : null}
 
       {m.format === 'pool' && m.choice ? <ProRewards choice={m.choice} onChoice={m.setChoice} symbol={m.symbol || w.tickerPlaceholder} disabled={still} /> : null}
-      <StartFromSet m={m} />
+      {m.format === 'early' ? null : <StartFromSet m={m} />}
 
       {m.format === 'curve' && m.shield?.switchable ? (
         <Toggle name={w.fmtShield} on={m.shield.on} onChange={m.chooseShield} disabled={still} info={w.shieldInfo} how={w.settingsHow} mark="shield" />
       ) : null}
 
       {/* On the curve, the creator's coins can hold above ×N once the coin reaches its pool. */}
-      {m.format === 'curve' ? <HoldToggle still={still} landed={m.phase?.step === 'done' ? m.phase.liftoff.token : null} /> : null}
+      {m.format === 'curve' ? <HoldToggle still={still} landed={m.phase?.step === 'done' ? m.phase.liftoff.token : null} doorOpen={convictionOpen} /> : null}
+
+      {/* The creator's fees shared with a team — on the curve, written once at launch. */}
+      {m.teamOpen ? <Team m={m} disabled={still} /> : null}
 
       <Terms m={m} disabled={still} />
     </>
@@ -275,6 +282,71 @@ function Toggle({ name, on, onChange, disabled, info, how, mark }: { name: strin
 }
 
 /**
+ * When the creator's people get in and when everyone may trade, unix seconds — from the rules the press would send now
+ * (`early.ts`); null where the format is not chosen or no rules hold inside the engine's bounds.
+ */
+export function useEarlyTimes(m: LaunchModel): Readonly<{ opensAt: number; publicAt: number }> | null {
+  const now = useSeconds(15_000);
+  if (m.format !== 'early' || !m.early || !m.earlyBounds || now === null) return null;
+  const rules = earlyRules(m.early, m.earlyBounds, now);
+  return rules ? earlyTimes(rules) : null;
+}
+
+/**
+ * «Your people first»: how much the creator's people may bring — each goal the engine's bounds take — and the
+ * two moments that follow from it: when they get in, and when everyone may trade.
+ */
+function EarlyGoal({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
+  const { w } = m;
+  const when = useWhen(m);
+  const times = useEarlyTimes(m);
+  const [typed, setTyped] = useState('');
+  // The goal is the creator's own sum when it is none of the three offered.
+  const own = m.early !== null && !m.caps.includes(m.early.capUsd as (typeof m.caps)[number]);
+  return (
+    <div className={l.block} data-launch-early="">
+      <Kick>{w.earlyBring}</Kick>
+      <div className={l.openChips} role="radiogroup" aria-label={w.earlyBring}>
+        {m.caps.map((capUsd) => (
+          <button key={capUsd} type="button" role="radio" aria-checked={m.early?.capUsd === capUsd} className={l.openChip} disabled={disabled} onClick={() => m.setEarly({ capUsd })}>
+            {usdShort(capUsd)}
+          </button>
+        ))}
+        {/* Any sum of the creator's own: the engine's bounds hold it, not a list of three. */}
+        <label className={cx(l.link, l.earlyOwn)} data-chosen={own ? '' : undefined}>
+          <span aria-hidden="true">$</span>
+          <input
+            className={l.linkText}
+            value={own ? String(m.early?.capUsd ?? '') : typed}
+            inputMode="numeric"
+            maxLength={12}
+            placeholder={w.earlyOwn}
+            aria-label={w.earlyOwnLabel}
+            autoComplete="off"
+            disabled={disabled}
+            onChange={(event) => {
+              const digits = event.target.value.replace(/[^\d]/g, '').slice(0, 12);
+              setTyped(digits);
+              if (digits && Number(digits) > 0) m.setEarly({ capUsd: Number(digits) });
+            }}
+          />
+        </label>
+      </div>
+      <div className={l.earlyTimes} data-launch-early-times="">
+        <span className={l.term}>
+          <span>{w.earlyPeople}</span>
+          <b>{times ? when(times.opensAt) : m.early ? w.earlyNoRules : ' '}</b>
+        </span>
+        <span className={l.term}>
+          <span>{w.earlyEveryone}</span>
+          <b>{times ? when(times.publicAt) : ' '}</b>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
  * When a pool's trading opens, as one row of choices: each wait the engine serves; a moment a sentence said stands first,
  * lit, while it is still ahead.
  */
@@ -324,12 +396,16 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
   const now = useSeconds(15_000);
   const when = useWhen(m);
   const [open, setOpen] = useState(false);
-  const share = shareBpsOf(m.format, m.preset);
+  const whole = shareBpsOf(m.format, m.preset);
+  // With a team the tile says what stays the creator's own: their share of the fees less the parts they gave away.
+  const kept = m.teamOpen && m.team.length && m.teamProblem === null ? keptPercent(m.team) : 100;
+  const share = whole === null ? null : Math.round((whole * kept) / 100);
   const deposit = m.cost !== null ? w.about(num(solOf(m.cost), { minimumFractionDigits: 2, maximumFractionDigits: 4 })) : null;
   // The launch fee: none where the format takes none. What Solana keeps as its deposit is behind «i», with its figure.
   const free = m.free || m.preset === null;
   const ladder = m.format === 'pool' && m.choice?.ladder === true;
   const sniper = sniperOf(m.format, m.preset);
+  const early = m.format === 'early';
   const fee = sniper
     ? sniper.seconds !== null
       ? w.curveFee(pct(sniper.startBps), pct(sniper.endBps), span(sniper.seconds))
@@ -338,7 +414,7 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
   const facts: (readonly [string, string])[] = [
     // The deposit's figure stands in the row once it is known; until then «i» says who works it out.
     ...(deposit === null ? [[w.cost, w.costSoon] as const] : []),
-    [w.signatures, num(signaturesOf(m.format))],
+    [w.signatures, early ? w.earlySign(num(signaturesOf(m.format))) : num(signaturesOf(m.format))],
     ...(fee ? [[w.firstBuyers, fee] as const] : []),
     ...(m.format === 'pool' && m.choice && now !== null ? [[w.opening, when(poolOpensAt(m.choice, now))] as const] : []),
     ...(m.format === 'curve' && m.preset ? [[w.movesAt, usdShort(m.preset.graduationMarketCapUsd)] as const] : []),
@@ -350,7 +426,9 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
           [w.share, [w.lineShare(pct(POOL_SPLIT_BPS.creator)), w.poolTheRest(pct(POOL_SPLIT_BPS.ryntra))]],
           [w.cost, [w.costPool]],
         ]
-      : m.preset && m.network
+      : early
+        ? [[w.earlyHead, [w.earlyHow, w.earlyPublic, w.earlyKeeps]]]
+        : m.preset && m.network
         ? // The city's review: the whole split before the signature — you, Ryntra, Meteora, the exit.
           reviewRows(m.preset, m.network, m.cost, false)
             .filter((row) => row.id !== 'network' && row.id !== 'halo')
@@ -400,6 +478,12 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
                     ]}
                   />
                 </fieldset>
+              </span>
+            ) : null}
+            {kept < 100 ? (
+              <span className={l.explainRow} data-launch-team-split="">
+                <b>{w.team}</b>
+                <span>{w.teamSplit(pct((100 - kept) * 100), pct(kept * 100))}</span>
               </span>
             ) : null}
             {split.map(([name, lines]) => (

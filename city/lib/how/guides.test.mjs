@@ -21,11 +21,11 @@ test("no film, no lesson: with an empty manifest nothing shows, whatever is live
 });
 
 test("a lesson shows when its film is here and its function is live, in the page's order", () => {
-  const films = filmsOf("quarter", "city", "trade", "money");
+  const films = filmsOf("quarter", "city", "trade", "agents");
   assert.deepEqual(
     lessons(guideFlags(PROD), films).map((l) => l.id),
     ["trade", "city", "quarter"],
-    "money has its film but its switch is shut",
+    "agents has its film but its switch is shut",
   );
   assert.equal(lessons(guideFlags(PROD), films)[0].film.mp4, "/city/how/trade.mp4");
 });
@@ -34,8 +34,10 @@ test("a film for a function the page does not know is never shown", () => {
   assert.deepEqual(lessons(guideFlags(PROD), filmsOf("predict", "exchange", "nothing")), []);
 });
 
-test("production: what everyone can do, trade and beacons; the shut switches stay out", () => {
-  assert.deepEqual(ids(guideFlags(PROD)), ["trade", "city", "search", "chart", "assistant", "quarter", "beacons"]);
+test("production: what everyone can do, launch, trade, beacons and money; the shut switches stay out", () => {
+  /* Launch and money are open unless their switches say closed: a deployment that names nothing has them. */
+  assert.deepEqual(ids(guideFlags(PROD)), ["launch", "trade", "city", "search", "chart", "assistant", "quarter", "beacons", "money"]);
+  assert.deepEqual(ids(guideFlags({ ...PROD, launch: "closed", money: "closed" })), ["trade", "city", "search", "chart", "assistant", "quarter", "beacons"]);
 });
 
 test("with every switch shut, only what needs none stays", () => {
@@ -43,13 +45,13 @@ test("with every switch shut, only what needs none stays", () => {
   assert.deepEqual(ids(shut), ["city", "search", "chart", "assistant", "quarter"]);
 });
 
-test("the agent and money open only with their switch saying open", () => {
-  for (const key of ["agents", "money"]) {
-    assert.equal(ids(guideFlags(PROD)).includes(key), false, `${key} shut by default`);
-    assert.equal(ids(guideFlags({ ...PROD, [key]: "yes" })).includes(key), false, `${key} shut by anything but open`);
-    assert.equal(ids(guideFlags({ ...PROD, [key]: "open" })).includes(key), true, `${key} open with its switch`);
-  }
-  assert.equal(ids(guideFlags({ ...PROD, agents: "open" }))[0], "agents", "the agent leads (decision 91)");
+test("agents opens with open; money opens unless its switch says closed", () => {
+  assert.equal(ids(guideFlags(PROD)).includes("agents"), false, "agents shut by default");
+  assert.equal(ids(guideFlags({ ...PROD, agents: "yes" })).includes("agents"), false, "agents shut by anything but open");
+  assert.equal(ids(guideFlags({ ...PROD, agents: "open" })).includes("agents"), true, "agents open with its switch");
+  assert.equal(ids(guideFlags(PROD)).includes("money"), true, "money open by default");
+  assert.equal(ids(guideFlags({ ...PROD, money: "closed" })).includes("money"), false, "money shuts on closed");
+  assert.equal(ids(guideFlags({ ...PROD, agents: "open" }))[0], "agents", "the agent leads");
 });
 
 test("limit and stop need both the trade and the spot switch", () => {
@@ -64,13 +66,14 @@ test("trade and beacons follow their switches as the city reads them", () => {
   assert.equal(ids(guideFlags({ ...PROD, beacons: "open" })).includes("beacons"), true);
 });
 
-test("launch shows only with its switch open and mainnet allowed for the city", () => {
+test("launch shows unless its switch says closed, and only with mainnet allowed for the city", () => {
   assert.equal(ids(guideFlags({ ...PROD, launch: "open" }, false)).includes("launch"), false, "the switch alone is not enough on mainnet");
   assert.equal(ids(guideFlags({ ...PROD, launch: "open" }, true)).includes("launch"), true);
-  assert.equal(ids(guideFlags({ ...PROD }, true)).includes("launch"), false);
+  assert.equal(ids(guideFlags({ ...PROD }, true)).includes("launch"), true, "no variable is the key");
+  assert.equal(ids(guideFlags({ ...PROD, launch: "closed" }, true)).includes("launch"), false, "the emergency stop");
 });
 
-test("prediction markets and futures are RXN's (decision 86): no lesson of the city for them", () => {
+test("prediction markets and futures are RXN's: no lesson of the city for them", () => {
   for (const id of ["predict", "exchange", "oracle", "futures"]) assert.equal(isGuideId(id), false, id);
 });
 
@@ -96,7 +99,8 @@ test("?try= opens only a function that is live here, and leaves the address", ()
   const flags = guideFlags(PROD);
   assert.equal(tryParam("?try=trade", flags), "trade");
   assert.equal(tryParam("?coin=SOL&try=chart", flags), "chart");
-  assert.equal(tryParam("?try=money", flags), null, "a closed function does not open");
+  assert.equal(tryParam("?try=agents", flags), null, "a closed function does not open");
+  assert.equal(tryParam("?try=money", guideFlags({ ...PROD, money: "closed" })), null, "a closed money switch does not open");
   assert.equal(tryParam("?try=nothing", flags), null);
   assert.equal(tryParam("?try=toString", flags), null);
   assert.equal(tryParam("", flags), null);

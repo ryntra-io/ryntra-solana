@@ -1,5 +1,5 @@
 /**
- * One watch judged against one read (AI-05). Pure: the rule, its state, the
+ * One watch judged against one read. Pure: the rule, its state, the
  * token's read and history and the clock go in; whether it rings, the figure
  * it stood on and its next state come out. No model, no store, no send.
  *

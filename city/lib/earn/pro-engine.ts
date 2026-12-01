@@ -12,12 +12,66 @@ import { postJson, type EngineResult, type FetchLike } from '../trade/engine.ts'
  * (`districts/harbor/flow.ts`) — reads `TICKET_EXPIRED` and the rest as it does for every pier.
  */
 
+export type ProRepositionRequest = Readonly<{
+  owner: string;
+  pool: string;
+  nftMint: string;
+  style: 'calm' | 'balanced' | 'dense';
+  goal: 'even' | 'near' | 'edges' | 'wave';
+}>;
+
+export type ProRepositionSummary = Readonly<{
+  action: 'reposition';
+  nftMint: string;
+  newNftMint: string;
+  lowerPrice: number;
+  upperPrice: number;
+  ranges: number;
+  withdrawn: Readonly<{ xRaw: string; yRaw: string; lamports: string }>;
+  goesIn: Readonly<{ xRaw: string; yRaw: string; lamports: string }>;
+  swap: Readonly<{ inMint: string; inRaw: string; expectedOutRaw: string; minOutRaw: string; feeBps: number }> | null;
+  bandBps: number;
+  depositLamports: string;
+  networkLamports: number;
+}>;
+
+export type ProZapOutRequest = Readonly<{
+  owner: string;
+  pool: string;
+  nftMint: string;
+}>;
+
+export type ProZapOutSummary = Readonly<{
+  action: 'zap_out';
+  expectedSolLamports: string;
+  minSolLamports: string;
+  swap: Readonly<{
+    route: 'jupiter' | 'pool' | 'none';
+    inMint: string;
+    inSymbol: string;
+    inRaw: string;
+    expectedOutLamports: string;
+    minOutLamports: string;
+    feeBps: number;
+  }>;
+  bandBps: number;
+  networkLamports: number;
+  rewards: readonly Readonly<{ mint: string; symbol: string | null; leastRaw: string }>[];
+}>;
+
+export type ProExtraReview =
+  | Readonly<{ network: 'devnet' | 'mainnet'; action: 'reposition'; ticket: string; transactions: readonly string[]; expiresAt: string; summary: ProRepositionSummary }>
+  | Readonly<{ network: 'devnet' | 'mainnet'; action: 'zap_out'; ticket: string; transactions: readonly string[]; expiresAt: string; summary: ProZapOutSummary }>;
+
 export type ProEngine = Readonly<{
   piers: () => Promise<EngineResult<EarnProPiersResponse>>;
   positions: (owner: string) => Promise<EngineResult<EarnProPositionsResponse>>;
   review: (body: EarnProReviewRequest) => Promise<EngineResult<EarnProReviewResponse>>;
   submit: (ticket: string, signed: readonly string[]) => Promise<EngineResult<LiquidityRelay>>;
   status: (signatures: readonly string[]) => Promise<EngineResult<Readonly<{ results: readonly SignatureState[] }>>>;
+  reposition?: (body: ProRepositionRequest) => Promise<EngineResult<ProExtraReview>>;
+  zapOut?: (body: ProZapOutRequest) => Promise<EngineResult<ProExtraReview>>;
+  submitExtra?: (ticket: string, signed: readonly string[]) => Promise<EngineResult<LiquidityRelay>>;
 }>;
 
 const READ_MS = 20_000;
@@ -64,6 +118,12 @@ export function createProEngine(
       const answer = plain(await postJson<EarnProStatusResponse>(fetchImpl, '/api/v1/earn/pro/status', { signatures }, READ_MS));
       if (!answer.ok) return answer;
       return { ok: true, status: answer.status, value: { results: signatures.map((signature, index) => ({ signature, state: answer.value.states[index]?.state ?? 'UNKNOWN', reason: answer.value.states[index]?.reason ?? null })) } };
+    },
+    reposition: async (body) => plain(await postJson<ProExtraReview>(fetchImpl, '/api/city/earn/pro/reposition', body, REVIEW_MS)),
+    zapOut: async (body) => plain(await postJson<ProExtraReview>(fetchImpl, '/api/city/earn/pro/zap-out', body, REVIEW_MS)),
+    submitExtra: async (ticket, signed) => {
+      const answer = plain(await postJson<EarnProSubmitResponse>(fetchImpl, '/api/city/earn/pro/submit', { ticket, signed }, SUBMIT_MS));
+      return answer.ok ? { ok: true, status: answer.status, value: { results: answer.value.results, settled: answer.value.settled } } : answer;
     },
   };
 }

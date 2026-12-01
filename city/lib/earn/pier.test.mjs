@@ -14,6 +14,7 @@ import {
   pierMinimum,
   pierRestBody,
   pierZapBody,
+  cityPierOf,
   pierOf,
   pierRange,
   pierSplit,
@@ -38,17 +39,22 @@ const holdings = (sol, tokens = {}, complete = true) => ({
   at: 1,
 });
 
-test("only DLMM pools of SOL against an LST or USDC are piers", () => {
+test("every DLMM pool of SOL is a pier — the city's own list keeps SOL against an LST or USDC", () => {
   const piers = solPiers([...harborPools(CATALOG), lstPool()]);
   assert.ok(piers.length >= 2);
   for (const pier of piers) {
     assert.equal(pier.pool.kind, "dlmm");
     assert.ok(pier.sol.mint === SOL);
-    assert.ok(pier.other.mint === USDC || pier.lst);
+    assert.equal(pier.pair === "other", !(pier.other.mint === USDC || pier.lst), "a coin the city did not check is `other`");
   }
-  // SOL-HYPE, TRUMP-USDC and the DAMM v2 SOL-USDC pool are not piers.
-  assert.ok(!piers.some((p) => /HYPE|TRUMP/.test(p.pool.pair)));
+  // SOL-HYPE is a pier of any coin; TRUMP-USDC (no SOL side) and the DAMM v2 SOL-USDC pool are not piers.
+  assert.ok(piers.some((p) => /HYPE/.test(p.pool.pair) && p.pair === "other"));
+  assert.ok(!piers.some((p) => /TRUMP/.test(p.pool.pair)));
   assert.equal(pierOf({ ...lstPool(), kind: "damm-v2", binStepBps: null }), null);
+  /* The city's own list: SOL against an LST or USDC only. */
+  const city = harborPools(CATALOG).map(cityPierOf).filter(Boolean);
+  assert.ok(city.length >= 1 && city.every((pier) => pier.pair !== "other"));
+  assert.ok(!city.some((p) => /HYPE/.test(p.pool.pair)));
 });
 
 test("a pier knows which side is SOL and what the other coin is worth in SOL", () => {

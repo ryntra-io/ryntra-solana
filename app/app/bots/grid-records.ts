@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The grids a wallet placed through «Боти», kept in this browser (B10): the
+ * The grids a wallet placed through «Боти», kept in this browser: the
  * chain holds the position but not that it is a grid, so the browser that
  * placed it keeps the choice — beside the pools' entry of what went in
  * (`app/app/markets/pools/position-entries.ts`), which gives the bot its

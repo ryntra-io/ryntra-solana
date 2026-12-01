@@ -1,4 +1,4 @@
-/* AI-06a: a desk wide enough for the page and the assistant's side panel — the page steps aside, nothing of it is
+/* A desk wide enough for the page and the assistant's side panel — the page steps aside, nothing of it is
    covered (the panel's own look is `assistant-panel.module.css`). */
 @media (min-width: 1280px) {
   html[data-assistant-panel="open"] .ryntra-shell__main {

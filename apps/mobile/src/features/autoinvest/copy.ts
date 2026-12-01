@@ -171,7 +171,7 @@ export type AutoinvestCopy = Readonly<{
   /* «Регулярна купівля для всього» (M35, 1.31.0): any token with liquidity — the floor and the facts of risk before the button */
   pickToken: string
   allTokens: string
-  /** The search over every token from «Додати правило» — the Catalog's title, word for word (ST-5). */
+  /** The search over every token from «Додати правило» — the Catalog's title, word for word. */
   pickTokenFor: string
   pickTokenFromMarkets: string
   riskFacts: string
@@ -189,7 +189,7 @@ export type AutoinvestCopy = Readonly<{
   riskNotStated: string
   riskSource: string
   floorTitle: string
-  /** A met floor as the sheet says it — one short line; the figures and the terms behind «?» (ST-5). */
+  /** A met floor as the sheet says it — one short line; the figures and the terms behind «?». */
   floorMet: string
   /** The floor's terms behind «?», with what it means for the rule. */
   floorWhat: (terms: string) => string

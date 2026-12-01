@@ -116,12 +116,19 @@ export function LinkList({ title, links }: { title: string; links: readonly { hr
   return (
     <nav className={b.linkList} aria-label={title}>
       <h2 className={b.blockHead}>{title}</h2>
-      {links.map((link) => (
-        <Link key={link.href} href={link.href} className={b.linkRow}>
-          <span>{link.label}</span>
-          <Icon name="arrow" size="s" className={b.linkArrow} />
-        </Link>
-      ))}
+      {links.map((link) =>
+        /\.(?:md|txt)(?:$|[?#])/i.test(link.href) ? (
+          <a key={link.href} href={link.href} className={b.linkRow}>
+            <span>{link.label}</span>
+            <Icon name="arrow" size="s" className={b.linkArrow} />
+          </a>
+        ) : (
+          <Link key={link.href} href={link.href} className={b.linkRow}>
+            <span>{link.label}</span>
+            <Icon name="arrow" size="s" className={b.linkArrow} />
+          </Link>
+        ),
+      )}
     </nav>
   );
 }

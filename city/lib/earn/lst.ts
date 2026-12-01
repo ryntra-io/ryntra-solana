@@ -1,14 +1,16 @@
 /**
- * The SOL Saver's three liquid-staking tokens and the arithmetic that keeps every figure in SOL: what one
- * token is worth in SOL, what a balance is worth, and the yield of the last epoch as a year's rate. Pure: the page,
- * the server's feed and the tests import it alike. Nothing here invents a figure — a rate that was not read is null,
- * and a null is hidden on the screen, never drawn as a zero.
+ * Liquid-staking tokens for SOL Staking and the arithmetic that keeps every figure in SOL: what one token is worth in
+ * SOL, what a balance is worth, and the yield of the last epoch as a year's rate. The three core LSTs (JupSOL, INF,
+ * JitoSOL) stay as top/fallback entries; verified LSTs discovered from Jupiter's `lst` tag are accepted alongside them.
+ * Pure: the page, the server's feed and the tests import it alike. Nothing here invents a figure — a rate that was not
+ * read is null, and a null is hidden on the screen, never drawn as a zero.
  */
 
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 export const LAMPORTS_PER_SOL = 1_000_000_000n;
 
-export type LstId = 'jupsol' | 'inf' | 'jitosol';
+export type CoreLstId = 'jupsol' | 'inf' | 'jitosol';
+export type LstId = string;
 
 export type Lst = Readonly<{
   id: LstId;
@@ -19,10 +21,9 @@ export type Lst = Readonly<{
   maker: string;
   /**
    * Where its worth in SOL is read: an SPL stake pool account on chain (its total lamports over its token supply, and
-   * the same two figures from the epoch before), or Sanctum's public figures for Infinity, which is a pool of LSTs
-   * rather than a stake pool.
+   * the same two figures from the epoch before), Sanctum's public figures, or Jupiter's verified `lst` catalogue.
    */
-  source: Readonly<{ kind: 'stake-pool'; pool: string }> | Readonly<{ kind: 'sanctum' }>;
+  source: Readonly<{ kind: 'stake-pool'; pool: string }> | Readonly<{ kind: 'sanctum' }> | Readonly<{ kind: 'jupiter' }>;
 }>;
 
 export const LSTS: readonly Lst[] = [
@@ -33,8 +34,102 @@ export const LSTS: readonly Lst[] = [
 
 export const LST_BY_MINT: ReadonlyMap<string, Lst> = new Map(LSTS.map((lst) => [lst.mint, lst]));
 
-export function lstOf(id: string): Lst | null {
-  return LSTS.find((lst) => lst.id === id) ?? null;
+const BASE58_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const CLEAN_SYMBOL = /^[^\s\p{Cc}]{1,16}$/u;
+
+export const isSolanaMint = (value: unknown): value is string => typeof value === 'string' && BASE58_MINT.test(value);
+
+/** Verified LSTs discovered from the server's feed for the current session; core entries always win. */
+const verifiedById = new Map<string, Lst>();
+const verifiedByMint = new Map<string, Lst>();
+
+/** Registers verified dynamic LSTs from the server's feed so stores and tickets resolve them by id or mint. */
+export function registerVerifiedLsts(lsts: readonly Lst[]): void {
+  for (const lst of lsts) {
+    if (LST_BY_MINT.has(lst.mint) || LSTS.some((core) => core.id === lst.id)) continue;
+    if (!isSolanaMint(lst.mint) || lst.mint === SOL_MINT) continue;
+    verifiedById.set(lst.id, lst);
+    verifiedByMint.set(lst.mint, lst);
+  }
+}
+
+export function lstOf(id: string, extra?: readonly Lst[]): Lst | null {
+  const core = LSTS.find((lst) => lst.id === id || lst.mint === id);
+  if (core) return core;
+  if (extra) {
+    const found = extra.find((lst) => lst.id === id || lst.mint === id);
+    if (found) return found;
+  }
+  return verifiedById.get(id) ?? verifiedByMint.get(id) ?? null;
+}
+
+export function lstByMint(mint: string, extra?: readonly Lst[]): Lst | null {
+  const core = LST_BY_MINT.get(mint);
+  if (core) return core;
+  if (extra) {
+    const found = extra.find((lst) => lst.mint === mint);
+    if (found) return found;
+  }
+  return verifiedByMint.get(mint) ?? null;
+}
+
+export type LstRowMeta = Readonly<{
+  id: string;
+  mint?: string;
+  symbol?: string;
+  decimals?: number;
+  maker?: string;
+  verified?: boolean;
+}>;
+
+/** Builds the full verified LST catalogue: the three core LSTs first, then any verified LSTs carried by the feed. */
+export function lstCatalogOf(rows?: readonly LstRowMeta[]): readonly Lst[] {
+  if (!rows || rows.length === 0) return LSTS;
+  const out: Lst[] = [...LSTS];
+  const seen = new Set<string>(LSTS.map((lst) => lst.mint));
+  for (const row of rows) {
+    if (row.verified !== true) continue;
+    if (!isSolanaMint(row.mint) || row.mint === SOL_MINT || seen.has(row.mint)) continue;
+    if (typeof row.symbol !== 'string' || !CLEAN_SYMBOL.test(row.symbol.trim())) continue;
+    if (typeof row.decimals !== 'number' || !Number.isInteger(row.decimals) || row.decimals < 0 || row.decimals > 12) continue;
+    const symbol = row.symbol.trim();
+    const maker = typeof row.maker === 'string' && row.maker.trim().length > 0 ? row.maker.trim().slice(0, 40) : symbol;
+    seen.add(row.mint);
+    out.push({ id: row.id || row.mint, symbol, mint: row.mint, decimals: row.decimals, maker, source: { kind: 'jupiter' } });
+  }
+  return out;
+}
+
+/**
+ * Parses verified LSTs from Jupiter Tokens v2 (`/tokens/v2/tag?query=lst`): strictly requires `isVerified === true`
+ * and rejects tokens flagged suspicious (`audit.isSus`). Core LSTs stay in `LSTS` with their direct pool/Sanctum reads.
+ */
+export function parseJupiterLstTokens(raw: unknown, limit = 40): Lst[] {
+  if (!Array.isArray(raw)) return [];
+  const ranked: { lst: Lst; score: number; liquidity: number }[] = [];
+  const seen = new Set<string>([SOL_MINT, ...LSTS.map((lst) => lst.mint)]);
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const row = entry as Record<string, unknown>;
+    if (row.isVerified !== true) continue;
+    const audit = row.audit && typeof row.audit === 'object' ? (row.audit as Record<string, unknown>) : null;
+    if (audit?.isSus === true) continue;
+    const mint = row.id;
+    if (!isSolanaMint(mint) || seen.has(mint)) continue;
+    if (typeof row.symbol !== 'string') continue;
+    const symbol = row.symbol.trim();
+    if (!CLEAN_SYMBOL.test(symbol)) continue;
+    const decimals = row.decimals;
+    if (typeof decimals !== 'number' || !Number.isInteger(decimals) || decimals < 0 || decimals > 12) continue;
+    const name = typeof row.name === 'string' ? row.name.replace(/\s+/g, ' ').trim() : '';
+    const maker = name ? name.slice(0, 40) : symbol;
+    const score = typeof row.organicScore === 'number' && Number.isFinite(row.organicScore) ? row.organicScore : 0;
+    const liquidity = typeof row.liquidity === 'number' && Number.isFinite(row.liquidity) ? row.liquidity : 0;
+    seen.add(mint);
+    ranked.push({ lst: { id: mint, symbol, mint, decimals, maker, source: { kind: 'jupiter' } }, score, liquidity });
+  }
+  ranked.sort((a, b) => b.liquidity - a.liquidity || b.score - a.score || a.lst.symbol.localeCompare(b.lst.symbol));
+  return ranked.slice(0, Math.max(0, limit)).map((entry) => entry.lst);
 }
 
 /**

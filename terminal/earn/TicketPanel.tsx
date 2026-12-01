@@ -119,7 +119,7 @@ export function TicketBody({ ticket, figures, owner, onConnect }: { ticket: Tick
 
 /** The ticket's name for a screen reader: what it is about. */
 export function ticketName(ticket: Ticket, figures: EarnFigures): string {
-  if (ticket.kind === 'stake') return lstOf(ticket.lst)?.symbol ?? '';
+  if (ticket.kind === 'stake') return figures.stakes.find((row) => row.lst.id === ticket.lst)?.lst.symbol ?? lstOf(ticket.lst)?.symbol ?? '';
   if (ticket.kind === 'lend') return ticket.asset;
   if (ticket.kind === 'view') return '';
   if (ticket.kind === 'pool' || ticket.kind === 'pro') return figures.pools.find((row) => row.kind === ticket.kind && row.address === ticket.address)?.name ?? '';

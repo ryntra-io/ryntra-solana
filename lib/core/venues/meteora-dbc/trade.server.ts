@@ -179,7 +179,7 @@ export function createLaunchTradeVenue(
   }
 
   /**
-   * The pair currency's own transfer fee for a quote on the curve (SOL-L11): where the pair is a Token-2022 token — a
+   * The pair currency's own transfer fee for a quote on the curve: where the pair is a Token-2022 token — a
    * checked pair currency, never a preset's — DBC 2.0.0 prices the fee from the mint and the epoch and refuses a quote
    * without them. Null on a classic-program pair, and on 1.5.13, which quotes no such pair at all.
    */
@@ -213,7 +213,7 @@ export function createLaunchTradeVenue(
     });
     const fee = curveFeeSplit({ tradingFeeRaw: big(quote.tradingFee), protocolFeeRaw: big(quote.protocolFee), referralFeeRaw: big(quote.referralFee), creatorPct: state.curve.creatorTradingFeePct });
     /*
-     * What the wallet receives: on a token with a transfer fee (SOL-L10, SDK 2.0.0) the curve's output less the fee the
+     * What the wallet receives: on a token with a transfer fee the curve's output less the fee the
      * token program withholds — the amount the program holds `minimum_amount_out` to; on every other token the same.
      */
     const excluded = (quote as { excludedTransferFeeAmountOut?: BN }).excludedTransferFeeAmountOut;
@@ -246,7 +246,7 @@ export function createLaunchTradeVenue(
     /* A pool graduated from a DBC curve holds the token as A and the pair as B; its fee is collected in B. Any other shape is not quoted. */
     if (!graduated.tokenIsA) throw new LaunchTradeRefusal("POOL_SHAPE", "The graduated pool is not in the shape Ryntra trades.");
     const pool = new PublicKey(graduated.pool);
-    /* The pool as the same read of the market saw it (SOL-P1): one read of it for the state and its quote. */
+    /* The pool as the same read of the market saw it: one read of it for the state and its quote. */
     const poolState = (state.accounts.pool as Awaited<ReturnType<typeof cpAmm.fetchPoolState>> | null | undefined) ?? (await cpAmm.fetchPoolState(pool));
     const activationByTime = Number(poolState.activationType) === 1;
     const currentPoint = activationByTime ? new BN(Math.floor(Date.now() / 1000)) : new BN(await connection.getSlot("confirmed"));
@@ -254,7 +254,7 @@ export function createLaunchTradeVenue(
   }
 
   /**
-   * «Комісія за переказ» (SOL-L10) in the DEX pool: until RevokeZeroFee's 0 % applies — two epochs after the move — a
+   * «Комісія за переказ» in the DEX pool: until RevokeZeroFee's 0 % applies — two epochs after the move — a
    * transfer of the token still pays the curve's rate. The token's mint and the epoch for the pool's quote; null when the
    * token takes no fee now (every token whose config set none: no read is made for it).
    */

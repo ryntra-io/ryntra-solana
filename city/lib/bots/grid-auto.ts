@@ -10,9 +10,29 @@ import { citySigner } from '../app-bridge/route.ts';
 
 export type GridAutoMode = 'devnet' | 'mainnet' | 'closed';
 
+/** Open on mainnet unless the switch says otherwise — `devnet` names devnet, any other word closes. */
 export function gridAutoMode(value: string | undefined): GridAutoMode {
   const v = value?.trim().toLowerCase();
-  return v === 'devnet' || v === 'mainnet' ? v : 'closed';
+  if (!v || v === 'mainnet') return 'mainnet';
+  return v === 'devnet' ? 'devnet' : 'closed';
+}
+
+/** The stops the ticket offers, percent under the band's lower price; 0 — none. */
+export const GRID_STOPS = [0, 5, 10, 20] as const;
+
+/** The stop's bounds, percent under the band — the engine's own (`lib/grid-auto/service.server.ts` `GRID_STOP_PCT`). */
+export const GRID_STOP_BOUNDS = Object.freeze({ min: 0.5, max: 90 });
+
+/**
+ * Her stop as she types it: nothing, or 0 — none; a percent within the bounds (a comma or a point, one decimal) — that;
+ * anything else — null, and the ticket says the bounds. The chips beside the field only fill it: the figure is hers.
+ */
+export function gridStopTyped(text: string): number | null {
+  const typed = text.trim().replace(/%$/u, '').trim().replace(',', '.');
+  if (!typed || /^0+(\.0+)?$/u.test(typed)) return 0;
+  if (!/^\d{1,2}(\.\d)?$/u.test(typed)) return null;
+  const pct = Number(typed);
+  return pct >= GRID_STOP_BOUNDS.min && pct <= GRID_STOP_BOUNDS.max ? pct : null;
 }
 
 export const GRID_AUTO_MODE: GridAutoMode = gridAutoMode(process.env.NEXT_PUBLIC_RYNTRA_GRID_AUTO);
@@ -40,6 +60,9 @@ export type GridAutoRow = Readonly<{
   expiresAt: number | null;
   shape: Readonly<{ lower: number; upper: number; levels: number }>;
   amount: number;
+  /** Her stop — percent under the band and its price; null — none. `halted` — it has ended the grid's round. */
+  stop?: Readonly<{ pct: number; price: number }> | null;
+  halted?: boolean;
 }>;
 
 /** A grid no longer at work whose money or rules the chain still carries: it stays on screen with «Take it back». */
@@ -60,7 +83,7 @@ const CHECK_AGAIN_MS = 8_000;
 
 type Connection = Readonly<{ wallet: unknown; address: string }>;
 
-export type GridAutoStart = Readonly<{ pool: string; lower: number; upper: number; levels: number; amount: number }>;
+export type GridAutoStart = Readonly<{ pool: string; lower: number; upper: number; levels: number; amount: number; /** Her stop, percent under the band's lower price; absent — none. */ stopPct?: number }>;
 
 /* This browser has run a grid by itself: its grids are read even where the switch is closed now — the way back stays. */
 const SEEN = 'ryntra.grid-auto.seen.v1';
@@ -141,8 +164,10 @@ export const useGridAuto = create<Store>((set, get) => {
     set({ phase: 'building', notice: null, cost: null });
     const proof = await proven(connection);
     if (proof !== 'ok') return set({ phase: 'idle', notice: proof });
-    const built = await post<{ key: string; transactions: string[]; costs: GridAutoCost }>({ action: 'review', owner: connection.address, ...review });
+    const built = await post<{ key: string; transactions: string[]; costs: GridAutoCost; stop?: { pct: number } | null }>({ action: 'review', owner: connection.address, ...review });
     if (!built.ok) return set({ phase: 'idle', notice: 'failed' });
+    /* The grid is signed for only with the stop her ticket shows — another, or none where it shows one, asks the wallet nothing. */
+    if (typeof review.stopPct === 'number' && built.stop?.pct !== review.stopPct) return set({ phase: 'idle', notice: 'failed' });
     set({ phase: 'wallet', cost: built.costs });
     markSeen();
     if (built.transactions.length) {

@@ -46,7 +46,9 @@ export type AnswerLimits = Readonly<{
  * `staleMs`: the cron starts a step every minute; an answer starts one only where the cron has missed a few — a step
  * started behind an answer has the answer's time, not the cron's, and one cut short holds the lease from the next.
  */
-export const ANSWER_LIMITS: AnswerLimits = Object.freeze({ pools: 64, tries: 3, staleMs: 5 * 60_000, liveMs: 10 * 60_000, orders: 1_000, fresh: 60 });
+export const ANSWER_LIMITS: AnswerLimits = Object.freeze({ pools: 250, tries: 3, staleMs: 5 * 60_000, liveMs: 10 * 60_000, orders: 1_000, fresh: 60 });
+/** Deepest pools backed by our on-chain indexer + memory fallback; tail pools beyond this use `deps.tail`. */
+const INDEXED_POOL_SLOTS = 64;
 
 /** How long the edge keeps any of these answers, seconds: fresh, then served stale while it is asked again. */
 export const ANSWER_CACHE = Object.freeze({ fresh: 15, stale: 30 });
@@ -88,6 +90,8 @@ export type DaysDeps = Readonly<{
   pools: () => Promise<readonly ProPoolRow[]>;
   /** The spare path: every pool's day from the instance's memory, and the refresh it started behind the answer. */
   memory: (rows: readonly ProPoolRow[]) => Promise<Readonly<{ answer: ProDaysAnswer; refresh: Promise<void> | null }>>;
+  /** Optional tail-pool volume/trades reader (e.g. GeckoTerminal batch) for pools outside the indexed 64. */
+  tail?: (rows: readonly ProPoolRow[]) => Promise<ReadonlyMap<string, ProDayEntry>>;
   now?: number;
   limits?: AnswerLimits;
 }>;
@@ -110,24 +114,46 @@ export async function daysAnswer(deps: DaysDeps): Promise<DaysResult | null> {
   const { states } = read;
   if (states && ready(states)) {
     /* The pools as listed now; where the chain did not list them, the pools the indexer holds. */
-    const listed = rows ? rows.slice(0, limits.pools).map((row) => row.address) : [...states.pools.values()].filter((state) => live(state, states, limits)).map((state) => state.pool);
-    if (rows || listed.length > 0) {
-      /* The pools whose day the indexer has not counted lately are counted by the instance, as where the database is away. */
-      const behind = rows ? rows.slice(0, limits.pools).filter((row) => !currentDay(states.pools.get(row.address), now, limits)) : [];
-      const spare = behind.length > 0 ? await deps.memory(behind).catch(() => null) : null;
+    const sliced = rows ? rows.slice(0, limits.pools) : null;
+    const listed = sliced ? sliced.map((row) => row.address) : [...states.pools.values()].filter((state) => live(state, states, limits)).map((state) => state.pool);
+    if (sliced || listed.length > 0) {
+      /* Top 64 indexed slots fall back to instance RPC memory if behind; tail slots beyond 64 use lightweight `deps.tail` so RPC & DB never overload. */
+      const indexedBehind = sliced ? sliced.slice(0, INDEXED_POOL_SLOTS).filter((row) => !currentDay(states.pools.get(row.address), now, limits)) : [];
+      const tailRows = sliced ? sliced.slice(INDEXED_POOL_SLOTS).filter((row) => !currentDay(states.pools.get(row.address), now, limits)) : [];
+      const [spare, tail] = await Promise.all([
+        indexedBehind.length > 0 ? deps.memory(indexedBehind).catch(() => null) : Promise.resolve(null),
+        tailRows.length > 0 && deps.tail ? deps.tail(tailRows).catch(() => new Map<string, ProDayEntry>()) : Promise.resolve(new Map<string, ProDayEntry>()),
+      ]);
       const counted = new Map((spare?.answer.days ?? []).filter((day) => day.state === "ready").map((day) => [day.pool, day]));
-      const days = listed.map((pool) => {
+      const days = listed.map((pool, index) => {
         const state = states.pools.get(pool);
         if (currentDay(state, now, limits)) return dayEntryOf(pool, state, limits);
-        /* A day long past is no figure at all: the instance's count, else what the store says without it — counting, or unknown. */
-        return counted.get(pool) ?? dayEntryOf(pool, state ? { ...state, summary: null } : undefined, limits);
+        const fromSpare = counted.get(pool) ?? tail.get(pool);
+        if (fromSpare) return fromSpare;
+        /* Tail pools outside the indexed 64 are never queued for DB counting: mark «unknown» instead of locking clients in 6s «counting» polling. */
+        if (sliced && index >= INDEXED_POOL_SLOTS) return { pool, state: "unknown", at: null } as const;
+        /* A day long past is no figure at all: the instance's count, tail market read, else counting/unknown. */
+        return dayEntryOf(pool, state ? { ...state, summary: null } : undefined, limits);
       });
       return { answer: { network: deps.network, at: new Date(now).toISOString(), fresh: limits.fresh, days }, refresh: spare?.refresh ?? null, from: "store", step: stepDue(states, limits), down: false };
     }
   }
   if (!rows) return null;
-  const { answer, refresh } = await deps.memory(rows);
-  return { answer, refresh, from: "memory", step: states !== null && stepDue(states, limits), down: read.down };
+  const sliced = rows.slice(0, limits.pools);
+  const headRows = sliced.slice(0, INDEXED_POOL_SLOTS);
+  const tailRows = sliced.slice(INDEXED_POOL_SLOTS);
+  const [{ answer, refresh }, tail] = await Promise.all([
+    deps.memory(headRows),
+    tailRows.length > 0 && deps.tail ? deps.tail(tailRows).catch(() => new Map<string, ProDayEntry>()) : Promise.resolve(new Map<string, ProDayEntry>()),
+  ]);
+  const headMap = new Map(answer.days.map((day) => [day.pool, day]));
+  const merged = tailRows.length > 0
+    ? [
+        ...answer.days,
+        ...tailRows.map((row) => headMap.get(row.address) ?? tail.get(row.address) ?? ({ pool: row.address, state: "unknown", at: null } as const)),
+      ]
+    : answer.days;
+  return { answer: { ...answer, days: merged }, refresh, from: "memory", step: states !== null && stepDue(states, limits), down: read.down };
 }
 
 export type TapeDeps = Readonly<{

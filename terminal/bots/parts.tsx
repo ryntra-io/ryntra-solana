@@ -124,7 +124,7 @@ function useFound(query: string, on: boolean): Readonly<{ list: readonly ChoiceC
 }
 
 /**
- * The coins at hand for a bot: SOL, then JUP and MET (decision 108: an example names no other coin), then the coins of
+ * The coins at hand for a bot: SOL, then JUP and MET, then the coins of
  * the person's own wallet, then the whole market by its day's trading. A search finds any coin of the market — and,
  * with `anyCoin`, any coin of Solana by its ticker, its name or its address.
  */

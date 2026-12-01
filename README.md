@@ -4,7 +4,7 @@
 
 <h3 align="center">Say it. Your agent does the rest.</h3>
 
-<p align="center">A trading terminal for Solana with your own AI agent — built on Jupiter and Meteora, Meteora DLMM Pro included.</p>
+<p align="center">A trading terminal for Solana with your own AI agent — built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix and Helius.</p>
 
 <p align="center">
   <a href="https://ryntra.io"><img alt="Live on Solana mainnet" src="https://img.shields.io/badge/Solana-live%20on%20mainnet-14F195?style=for-the-badge&logo=solana&logoColor=white&labelColor=0B0A14"></a>
@@ -17,8 +17,9 @@
   <a href="https://ryntra.io"><b>Open Ryntra</b></a> ·
   <a href="#the-terminal"><b>The terminal</b></a> ·
   <a href="#built-on-meteora-dlmm-pro"><b>Meteora DLMM Pro</b></a> ·
-  <a href="#how-it-works"><b>How it works</b></a> ·
-  <a href="LEARN.md"><b>Every screen</b></a>
+  <a href="ARCHITECTURE.md"><b>Architecture</b></a> ·
+  <a href="LEARN.md"><b>Every screen</b></a> ·
+  <a href="https://ryntra.io/docs"><b>Docs</b></a>
 </p>
 
 ---
@@ -48,12 +49,12 @@ coin, and it prepares the launch for your one signature.
     <td width="50%" valign="top">
       <img src="public/showcase/screen-swap.jpg" alt="Swap: you pay, you get, the rate and the fee shown before you sign">
       <h4>Swap and Bridge</h4>
-      Any coin for any coin through Jupiter; dollars and coins to other chains through Relay.
+      Any coin for any coin through DFlow and Jupiter; dollars and coins across chains through Relay.
     </td>
     <td width="50%" valign="top">
       <img src="public/showcase/screen-earn.jpg" alt="Earn across the whole width: Meteora pools with their volume and fees, DLMM Pro, staking and lending, and a pool's ticket with a goal for the range">
       <h4>Earn</h4>
-      Meteora pools, staked SOL and lending; in a pool you pick a goal — or on DLMM Pro paint your own shape.
+      Meteora pools (DLMM Pro, DLMM, DAMM v2), 36 staked SOL LSTs and Jupiter Lend; pick a goal or paint your own shape.
     </td>
   </tr>
   <tr>
@@ -65,17 +66,20 @@ coin, and it prepares the launch for your one signature.
     <td width="50%" valign="top">
       <img src="public/showcase/screen-launch.jpg" alt="Launch: Quick start or Straight to a pool on DLMM Pro; a name, a ticker and a picture; the launch fee, your share of the fees and how people see the coin">
       <h4>Launch</h4>
-      Name, ticker, picture: a quick start on a Meteora curve, or straight to the coin's own pool.
+      One sentence drafts name, ticker and artwork — quick start on a Meteora curve, or straight to the coin's own pool.
     </td>
   </tr>
 </table>
 
-The home screen above is the **Market**: new launches live and every coin in one table, a buy in one tap.
+<p align="center"><img src="public/showcase/screen-futures.jpg" alt="Futures on ryntra.io: SOL-PERP on Phoenix with live candlestick chart, order book, funding rate, up to 25x leverage, TP/SL and Guard stops" width="100%"></p>
+<p align="center"><b>Futures</b> — SOL-PERP on Phoenix: live order book, up to 25× leverage, TP/SL and Guard stops.</p>
+
+The home screen above is the **Market**: new launches live and every coin — including 106 tokenized stocks — in one table, a buy in one tap.
 **Agents** holds the AI trader, which trades a coin by itself on your budget, and the Scout, which reads every new coin,
 screens out the traps and trades the ones it likes on paper with live prices. **Portfolio** shows everything a wallet
 holds across Solana — coins, pools, staking, deposits — and collects every fee or exits everything from one place.
-**Money** sends, receives, asks for a payment with a link and pays on a schedule by itself.
-**Private** — one switch keeps your coins in a private balance on Helius Privacy Rings: a private transfer
+**Money** sends, receives, asks for a payment with a link, pays on a schedule by itself and runs batch payouts.
+**Private** — live on Solana mainnet: one switch keeps your coins in a private balance on Helius Privacy Rings, where a private transfer
 shows neither its amount nor its recipient, and Swap, Earn and Payouts draw from it and pay back into it.
 
 ### On your phone
@@ -114,6 +118,7 @@ a person builds on a pool from the terminal and signs each step in their own wal
 - **Conviction Pool.** *Hold my coins above ×2*: when the coin reaches its pool, your coins stand as a ladder above ×2 of
   the price under a lock of 3 to 12 months, and your agent can put it in for you with one approval made in advance.
 - **Say it.** *Put 1 SOL into SOL-USDC on DLMM Pro* — your agent opens the pool's ticket filled; you sign.
+- **Zap Out, Reposition & Token-2022 Zap.** Exit any pool position to a single coin, shift an out-of-range position back around the live price, or enter Token-2022 DLMM pools from a single coin in one approval.
 - **Your agent looks after it.** As Meteora's delegate with three rights — fees, rewards and the exit at your stop —
   and the program pays only into your accounts.
 
@@ -133,8 +138,8 @@ a person builds on a pool from the terminal and signs each step in their own wal
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 44 Meteora DLMM Pro pools with $234K in them — SKR/ANSEM, SOL/USDC, USDT/USDC, ANT/ANTx, AVGOx/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, SKR/ANSEM's liquidity by price and Place a limit order">
-      <b>Every pool</b> — 44 on mainnet, live, with the day's volume and fees.
+      <img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 49 active Meteora DLMM Pro pools with $222.3K in them — ZEC/SOL, SOL/USDC, USDT/USDC, PLAY/USDC, ANT/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, the SOL/ZEC position ticket with Wave and My shape">
+      <b>Every pool</b> — live on mainnet (49 active on 1 December 2026), with 24h volume, fees and limit bonuses.
     </td>
     <td width="50%" valign="top">
       <img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; Reward liquidity providers on, 2 % of the coins for 30 days; the launch fee 0 SOL, the network cost about 0.10 SOL, your share of fees 40 %; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield">
@@ -162,7 +167,7 @@ how it works, the file that does it and the tests that prove it.
 <p align="center">
   <picture>
     <source media="(max-width: 640px)" srcset="public/showcase/how-it-works-phone.jpg">
-    <img src="public/showcase/how-it-works.jpg" alt="How Ryntra works. You say one sentence. Your agent reads it and fills one card. One signature in your own wallet turns the card into rules on-chain: a Squads smart account with a budget a day and a cap a trade, paying only into your wallet. Your agent acts only inside rules the chain holds: it trades through Jupiter and looks after your pools on Meteora (DLMM Pro, DLMM, DAMM v2). Jupiter also swaps, places limits and lends; Meteora's DBC carries launches; Relay bridges to other chains; Phoenix futures are coming. You sign your own swaps, bridges and launches in your wallet, and the money of every sale the agent makes lands there. One signature stops the agent." width="100%">
+    <img src="public/showcase/how-it-works.jpg" alt="How Ryntra works. You say one sentence. Your agent reads it and fills one card. One signature in your own wallet turns the card into rules on-chain: a Squads smart account with a budget a day and a cap a trade, paying only into your wallet. Your agent acts only inside rules the chain holds: it trades through Jupiter only and looks after your pools on Meteora (DLMM Pro, DLMM, DAMM v2). All five venues are live on Solana mainnet: Jupiter · DFlow for spot swaps (DFlow wallet-signed), limits and lending; Meteora for DLMM Pro, DLMM, DBC and DAMM v2; Helius Privacy Rings for private balances; Phoenix for perpetual futures; Relay for cross-chain bridges. You sign your own swaps, futures, private transfers, bridges and launches in your wallet, and the money of every sale the agent makes lands there. One signature stops the agent." width="100%">
   </picture>
 </p>
 
@@ -170,7 +175,7 @@ A model reads your sentence and the engine checks it into one card — the coin,
 signature turns the card into rules on Solana: a Squads smart account of your own holds the budget, the cap on each
 trade, the venues, a day's limit on what it may sell, and the rule that what it buys or sells can only arrive in your
 own accounts. Inside rules the chain holds, the agent trades only through Jupiter and looks after your pools on Meteora.
-Everything else — a swap, a bridge, a launch, a deposit — the engine builds unsigned, and you sign it yourself.
+Everything else — a swap through DFlow or Jupiter, a Phoenix perpetual order, a private balance action on Helius Privacy Rings, a Relay bridge, a launch, a deposit — the engine builds unsigned, and you sign it yourself.
 
 Your keys stay with you: every transaction of yours is shown and signed in your own wallet. The agent signs its trades
 with its own key — Ryntra's, held in Google Cloud KMS — only inside limits that live on-chain, and one signature of
@@ -187,7 +192,9 @@ yours stops it.
 - **Bots with money and copying a wallet** — [`lib/bots/money/`](lib/bots/money), [`lib/wallet-watch/copy-money.server.ts`](lib/wallet-watch/copy-money.server.ts), [`terminal/bots/`](terminal/bots)
 - **The AI trader and the Scout** — [`terminal/agents/`](terminal/agents), [`lib/scout/`](lib/scout)
 - **The agent's key, and its trade read before the key signs** — [`lib/mandate/signer.server.ts`](lib/mandate/signer.server.ts), [`lib/mandate/judge.ts`](lib/mandate/judge.ts)
-- **Trading through Jupiter** — [`lib/core/venues/jupiter.ts`](lib/core/venues/jupiter.ts), [`city/lib/trade/`](city/lib/trade)
+- **Trading through DFlow and Jupiter** — [`lib/solana/dflow.ts`](lib/solana/dflow.ts), [`lib/core/venues/jupiter.ts`](lib/core/venues/jupiter.ts), [`city/lib/trade/`](city/lib/trade)
+- **Perpetual futures on Phoenix** — [`terminal/futures/`](terminal/futures), [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
+- **Private balances on Helius Privacy Rings** — [`lib/privacy/`](lib/privacy), [`app/api/v1/privacy/`](app/api/v1/privacy), [`terminal/portfolio/private/`](terminal/portfolio/private)
 - **A coin's pools under its chart** — [`terminal/coin/earn-here/`](terminal/coin/earn-here)
 - **Meteora DLMM Pro** — [`terminal/pool/`](terminal/pool), [`lib/core/venues/meteora-dlmm-pro/`](lib/core/venues/meteora-dlmm-pro), [`lib/earn-pro/`](lib/earn-pro), [`lib/pro-limits/`](lib/pro-limits), [`lib/grid/`](lib/grid), [`lib/launch-pool/`](lib/launch-pool)
 - **Launches on DBC and DAMM v2, Earn on DLMM** — [`lib/core/venues/`](lib/core/venues), [`lib/launch/`](lib/launch), [`lib/liquidity/`](lib/liquidity)
@@ -209,11 +216,11 @@ yours stops it.
 | [`supabase/`](supabase) | The database schema, migration by migration |
 | [`public/`](public) | Static assets and these pictures |
 
-8,751 files, each test beside the code it tests. Every update of this repository is one commit named for what
-shipped; the latest is from 2026-11-28.
+8,816 files, each test beside the code it tests. Every update of this repository is one commit named for what
+shipped; the latest is from 2026-12-01.
 
-**Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · Jupiter · Meteora DLMM Pro, DLMM, DBC and
-DAMM v2 · Squads · Relay · Supabase · Expo and React Native · Vercel.
+**Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · DFlow · Jupiter · Meteora DLMM Pro, DLMM, DBC and
+DAMM v2 · Phoenix · Helius · Squads · Relay · Supabase · Expo and React Native · Vercel.
 
 <details>
 <summary><b>Run it</b></summary>
@@ -233,7 +240,7 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run build    # the production build c
 ```
 
 The app starts with no environment variables. What needs a provider says so on its own screen: trading asks for a
-Jupiter API key (`RYNTRA_JUPITER_API_KEY`), accounts for Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Put them in
+DFlow or Jupiter API key (`RYNTRA_DFLOW_API_KEY`, `RYNTRA_JUPITER_API_KEY`), accounts for Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Put them in
 `.env.local`; no secret is ever committed here. A few tests read documents kept outside this repository and report
 themselves as skipped.
 
@@ -265,9 +272,11 @@ for Solana tokens, is published separately under Apache-2.0.
 
 ## Learn more
 
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — system architecture, signing boundaries and verified on-chain program IDs
 - **[LEARN.md](LEARN.md)** — every screen in plain words, with the code behind it
 - **[METEORA.md](METEORA.md)** — everything Ryntra builds on Meteora, on the live site: how it works and the code behind it
 - **[SECURITY.md](SECURITY.md)** — reporting a vulnerability
+- **[ryntra.io/docs](https://ryntra.io/docs)** · **[ryntra.io/developers](https://ryntra.io/developers)** · **[ryntra.io/roadmap](https://ryntra.io/roadmap)** — product docs, API and public roadmap
 
 [hello@ryntra.io](mailto:hello@ryntra.io) · [@Ryntra_io on X](https://x.com/Ryntra_io) · [ryntra.io](https://ryntra.io)
 

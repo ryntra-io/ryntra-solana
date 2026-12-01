@@ -7,15 +7,16 @@
  * The grid is the engine's own request (`goal: "custom"`, `columns`): the engine lays a side's 16 columns over the
  * width's steps by the rule both share (`lib/core/liquidity-grid.ts`) and builds the SDK's Custom shape from them.
  *
- * **Switch:** `NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE=open` (exactly) — the ticket offers it; what is served is the server's
- * own `RYNTRA_EARN_PRO_SHAPE`.
+ * **Switch:** open by default; `NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE=closed` is the emergency off-switch. What is served
+ * is the server's own `RYNTRA_EARN_PRO_SHAPE`.
  *
  * Pure: no I/O but the person's own browser storage, read and written behind try/catch.
  */
 
 import { GRID_COLUMNS, GRID_LEVELS, GRID_SIDE, GRID_WAVE, gridFault } from '../../../lib/core/liquidity-grid.ts';
 
-export const SHAPE_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE === 'open';
+export const isShapeOpen = (value: string | undefined): boolean => value?.trim().toLowerCase() !== 'closed';
+export const SHAPE_OPEN = isShapeOpen(process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE);
 
 /* The grid's measures are the engine's own (`lib/core/liquidity-grid.ts`): one rule for the ticket and the venue. */
 export const SIDE = GRID_SIDE;

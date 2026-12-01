@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * `GET /api/v1/launch/{mint}/early-access[?wallet=<address>]` (SOL-L5) — an early-access launch as the chain shows it
+ * `GET /api/v1/launch/{mint}/early-access[?wallet=<address>]` — an early-access launch as the chain shows it
  * now: its rules and the plain lines a buyer reads, what is deposited against the cap, the phase (UPCOMING · DEPOSITS ·
  * FILLING · VESTING · DONE), the pool and the vault; with `wallet`, that wallet's deposit, what it may claim and take
  * back. A figure not read now is null, never zero. Public.

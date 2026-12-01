@@ -9,6 +9,10 @@
  * wallet the browser proved to Ryntra (`proveForRelay`, one signed message before a step the person starts); devnet does
  * not ask, so a token the relay did not give leaves the call as it was.
  *
+ * A page that opens a private link names the link's seed (`openLinkSession`), so the link can prove itself to
+ * the relay where no wallet has and its page can read what it holds; and every relay answer's own refusal — a rule
+ * before money, the network's ceiling — is noted for the page's next line (`relay-refusal.ts`).
+ *
  * Where the browser runs the device prover (`prover.client.ts`), the page's client proves on the device and
  * the enclave's client stays beside it for every proof the device does not make (`prover-route.ts`).
  */
@@ -18,7 +22,9 @@ import { PRIVATE_NET, PRIVATE_RELAY, PRIVATE_SDK_URL, privateNetwork } from './n
 import { loadDeviceProver } from './prover.client.ts';
 import { deviceFetch, DEVICE_PROVER_URL, routedProofs, withEnclaveBuilds } from './prover-route.ts';
 import { relayKeeper, type RelayKeeper } from './relay-keeper.ts';
-import { POLICY_URLS, RELAY_SESSION_HEADER, SUBSCRIPTION_URLS, strictRelay } from './relay.ts';
+import { currentRelayIntent } from './relay-intent.ts';
+import { noteRelayRefusal } from './relay-refusal.ts';
+import { POLICY_URLS, RELAY_INTENT_HEADER, RELAY_REFUSAL_HEADER, RELAY_SESSION_HEADER, SUBSCRIPTION_URLS, strictRelay } from './relay.ts';
 import type { Ctx, Spr } from './flows.ts';
 
 let ready: Promise<Ctx> | null = null;
@@ -32,6 +38,40 @@ function keeperOf(origin: string): RelayKeeper {
 /** The page proved a wallet: the next relay call asks for a session afresh, with that proof. */
 export function forgetRelaySession(): void {
   keeper?.forget();
+}
+
+/**
+ * The page opened a private link: where the relay serves no one without a session and this browser has proved
+ * no wallet, the link's own key signs the relay's challenge and the page reads what the link holds — that read and
+ * nothing else. The seed is copied and kept only for as long as the page holds the link; `closeLinkSession` wipes it.
+ * Nothing is asked here: the relay is asked when the first call needs a session.
+ */
+let linkSeed: Uint8Array | null = null;
+
+export function openLinkSession(seed: Uint8Array): void {
+  if (typeof window === 'undefined') return;
+  linkSeed?.fill(0);
+  const mine = Uint8Array.from(seed);
+  linkSeed = mine;
+  keeperOf(window.location.origin).withLink(async () => {
+    if (linkSeed !== mine) return null;
+    // The key is made from a copy taken now: a link closed while the bundle loads (its seed wiped) proves nothing.
+    const seedNow = Uint8Array.from(mine);
+    const sdk: Spr = await import(/* webpackIgnore: true */ PRIVATE_SDK_URL);
+    if (linkSeed !== mine) {
+      seedNow.fill(0);
+      return null;
+    }
+    const signer = await sdk.createKeyPairSignerFromPrivateKeyBytes(seedNow);
+    return { address: String(signer.address), sign: async (message: Uint8Array) => new Uint8Array(await sdk.signBytes(signer.keyPair.privateKey, message)) };
+  });
+}
+
+/** The page let the link go: its seed is wiped and no link proves itself any more. */
+export function closeLinkSession(): void {
+  linkSeed?.fill(0);
+  linkSeed = null;
+  keeper?.withLink(null);
 }
 
 /**
@@ -68,11 +108,16 @@ export function loadPrivate(): Promise<Ctx> {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       const to = url === policy ? `${origin}${PRIVATE_RELAY.policy}` : url;
       if (input instanceof Request || !to.startsWith(relayRoot)) return fetch(url === policy ? to : input, init);
-      return session.call((token) => {
+      const intent = currentRelayIntent();
+      const answer = await session.call((token) => {
         const headers = new Headers(init?.headers);
         if (token) headers.set(RELAY_SESSION_HEADER, token);
+        if (intent) headers.set(RELAY_INTENT_HEADER, intent);
         return fetch(to, { ...init, headers });
       }, resendable(init?.body));
+      // The relay's own refusal — a rule before money, the network's ceiling — for the page's next line.
+      noteRelayRefusal(answer.headers.get(RELAY_REFUSAL_HEADER));
+      return answer;
     };
     const ends = {
       solanaRpcUrl: `${origin}${PRIVATE_RELAY.rpc}`,

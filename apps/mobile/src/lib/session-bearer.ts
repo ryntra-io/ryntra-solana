@@ -1,5 +1,5 @@
 /**
- * The bearer a request carries (ST-2). A refresh replaces the session's token
+ * The bearer a request carries. A refresh replaces the session's token
  * and the server revokes the old one; a screen or a flow may still hold the
  * session it read before. Every private request therefore asks here: the
  * newest token issued for the same wallet in place of a replaced one, so a

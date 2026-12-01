@@ -9,6 +9,10 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  /* A price chart draws in the window's own pixels on every screen (one system of widths, 29.11): inside the frame's
+     scale its pointer stood 1.33 times off on a 27-inch screen — the core reads a pointer in the window's pixels and
+     draws in its own. Its place and size are the page's, at the frame's scale; inside it, the window's. */
+  zoom: calc(1 / var(--scale));
 }
 
 /* The whole screen: the chart over everything, on the terminal's ground, until Escape or the same button. */
@@ -49,12 +53,22 @@
   --ryntra-brand-glow: none;
   --ryntra-focus-outline: 2px solid var(--lilac);
   --ryntra-font-sans: var(--ui);
-  /* The terminal's form (decision 106): 0 on the boxes, 4 px on what is pressed, never a pill. */
+  /* The terminal's form: 0 on the boxes, 4 px on what is pressed, never a pill. */
   --ryntra-radius-block: 0;
   --ryntra-radius-card: 0;
   --ryntra-radius-field: var(--r-ctl);
   --ryntra-radius-button: var(--r-ctl);
   --ryntra-radius-pill: var(--r-ctl);
+  /* The chart draws in the window's pixels (`.wrap`); its words and controls keep the frame's scale on a big screen, so
+     the intervals and the legend read as the page around them (one system of widths, 29.11). 1 on every other screen. */
+  --ryntra-type-ui-size: calc(14px * var(--scale));
+  --ryntra-type-ui-line: calc(20px * var(--scale));
+  --ryntra-type-caption-size: calc(12px * var(--scale));
+  --ryntra-type-caption-line: calc(16px * var(--scale));
+  --ryntra-size-button: calc(40px * var(--scale));
+  --ryntra-size-row: calc(40px * var(--scale));
+  --ryntra-size-chip: calc(24px * var(--scale));
+  --ryntra-size-icon: calc(20px * var(--scale));
 
   position: relative;
   display: flex;

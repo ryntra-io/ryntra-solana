@@ -1311,7 +1311,7 @@
 }
 
 /* The gates: one panel the width of the page's column — as wide as the tabs
-   above it — with its content in the middle (Ріст 18, as SOL-C1). */
+   above it — with its content in the middle. */
 .gateFrame {
   display: grid;
   gap: var(--ry-s4);

@@ -1,5 +1,5 @@
 /**
- * «Стеження за гаманцями» (SOL-R4) — the pass that tells people what the wallets they follow did, through the
+ * «Стеження за гаманцями» — the pass that tells people what the wallets they follow did, through the
  * assistant's engine: a note in the inbox (`lib/monitoring`, kind `wallet-watch`), and Telegram and push as the
  * person's Нагляд settings say — quiet hours and the hour's share kept.
  *
@@ -194,7 +194,7 @@ async function tell(store: GuardStore, record: FollowsRecord, follow: WalletFoll
 }
 
 /**
- * The paper copies of one wallet after its newest read (SOL-R3): each copier's unhandled trades filled at the price
+ * The paper copies of one wallet after its newest read: each copier's unhandled trades filled at the price
  * of this moment — the delay is the real one — by compare-and-set, so a person's start or stop is never lost.
  */
 async function fillPapers(deps: PassDeps, owners: readonly PaperRecord[], wallet: string, trades: readonly WalletTrade[], nowMs: number): Promise<number> {
@@ -248,7 +248,7 @@ export async function runWalletWatchPass(deps: PassDeps): Promise<PassReport> {
     if (deps.clock() - started > PASS_BUDGET_MS) break;
     const nowMs = deps.clock();
     /* Read for agents' copies alone: only while the day's ceiling holds its worst cost, and its calls paid after. A wallet
-       someone follows, or one SOL-R3's copies read, is read as before the ceiling. */
+       someone follows, or one the copies read, is read as before the ceiling. */
     const copyOnly = list.length === 0 && deps.copyReads !== undefined && !(copiesOf.get(wallet) ?? []).some((copy) => copy.agent === undefined);
     if (copyOnly && !deps.copyReads!.allows(COPY_READ_WORST, nowMs)) {
       copyCapped += 1;

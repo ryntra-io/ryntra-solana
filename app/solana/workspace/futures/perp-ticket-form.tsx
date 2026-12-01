@@ -55,11 +55,11 @@ export type TicketGate = "connect" | "closed" | "noAccount" | "gated" | "isolate
 const clockText = (at: number, intl: string) => new Intl.DateTimeFormat(intl, { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(at);
 
 /**
- * The Perps terminal's order ticket (PERP-2): the margin mode and the leverage on top, market or limit, long or short,
+ * The Perps terminal's order ticket: the margin mode and the leverage on top, market or limit, long or short,
  * the size in USD or in the asset with the share of what the collateral allows at that leverage, reduce-only and
  * TP/SL; under them what the order is before the Review — its value, the margin it takes, the account's leverage
  * after, the liquidation price and the fees — and one action. The margin, the most and the liquidation are Phoenix's
- * own SDK's (PERP-4, `/api/solana/futures/ticket`), never a formula of Ryntra's; while the market's data does not
+ * own SDK's (`/api/solana/futures/ticket`), never a formula of Ryntra's; while the market's data does not
  * update, an order that adds risk waits and one that only cuts goes on. The core's ticket parts
  * (`ryntra-ticket__*`), so it reads as every ticket of Ryntra does; the perpetual's own fields are its own.
  *
@@ -117,11 +117,11 @@ export function PerpTicketForm({
   gate: TicketGate;
   busy: boolean;
   lang: Lang;
-  /** The core's density (PERP-6): Pro's compact, Simple's regular — the same fields and the same action. */
+  /** The core's density: Pro's compact, Simple's regular — the same fields and the same action. */
   density?: "regular" | "compact";
   /**
    * The prices the TP/SL come to, whichever of the three units they were typed in — the same figures the order will
-   * carry, so the chart draws what is sent (PERP-5). Null where nothing is set.
+   * carry, so the chart draws what is sent. Null where nothing is set.
    */
   onLegs?: (legs: Readonly<{ tp: number | null; sl: number | null }>) => void;
   onReview: (order: PerpOrder) => void;
@@ -245,7 +245,7 @@ export function PerpTicketForm({
   const mid = best.bid !== null && best.ask !== null ? (best.bid + best.ask) / 2 : mark;
   const plainPrice = (value: number | null) => (value === null ? "" : value.toFixed(decimals));
 
-  /* Pro is the compact density (decision 64: one terminal at another depth): the time in force shows there. */
+  /* Pro is the compact density: the time in force shows there. */
   const pro = density === "compact";
   const tif = tifOf(draft.type, draft.tif);
   /* Simple does not show the choice, so it does not carry one: a post-only or IOC picked in Pro goes back to the
@@ -278,7 +278,7 @@ export function PerpTicketForm({
     if (value === null || sizeUnits === null || legEntryUsd === null || draft.side === null) return null;
     return legPriceOf({ leg, side: draft.side, unit: draft.legUnit, value: Number(value), entryUsd: legEntryUsd, sizeUnits, leverage: legLeverage });
   };
-  /* The chart draws the prices the order will carry, not the figures typed in another unit (PERP-5). */
+  /* The chart draws the prices the order will carry, not the figures typed in another unit. */
   const drawnLegs = useMemo(
     () => ({ tp: draft.tpsl && !limit && !draft.reduceOnly ? legPrice("tp", draft.tp) : null, sl: draft.tpsl && !limit && !draft.reduceOnly ? legPrice("sl", draft.sl) : null }),
     // The figures the prices are counted from are the dependencies; `legPrice` closes over them.

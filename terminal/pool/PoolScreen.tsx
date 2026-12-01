@@ -40,7 +40,7 @@ import { useMarket } from '@/terminal/shell/useMarket';
 import { useDismiss } from '@/terminal/shell/useDismiss';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { setPoolKind } from '@/terminal/shell/pool-kind';
-import { CoinLogo, Icon, Info, Page, Quiet, QuietLink, Tabs, Title, priceText, stepFigure, usdText } from '@/terminal/ui';
+import { CoinLogo, Icon, Info, Page, Quiet, QuietLink, Tabs, Title, priceText, scaleOf, stepFigure, usdText } from '@/terminal/ui';
 import { proLimitsWindow } from '@/lib/pro-limits/gate';
 import { DLMM_STOCKS_SCREEN } from '@/terminal/stocks/dlmm/flag';
 import { binsVenueOf, carriedTab, pairGroups, pairPools, poolHref, positionAdds, ticketFrameOf, ticketTabs, VENUE_MARK, VENUE_SHORT, type DeskPool, type PairPool } from './desk-pool';
@@ -147,10 +147,12 @@ function snapBook(box: HTMLElement, rows: string = 'li, p'): void {
   box.style.maxHeight = '';
   const height = box.clientHeight;
   if (box.scrollHeight > height + 1) {
+    // A row's box is in the window's pixels, the book's height in the frame's own (its scale on a big screen).
+    const z = scaleOf(box);
     const top = box.getBoundingClientRect().top;
     let cut = 0;
     for (const row of box.querySelectorAll<HTMLElement>(rows)) {
-      const bottom = row.getBoundingClientRect().bottom - top;
+      const bottom = (row.getBoundingClientRect().bottom - top) / z;
       if (bottom <= height + 0.5) cut = Math.max(cut, bottom);
     }
     if (cut > 0 && cut < height - 0.5) box.style.maxHeight = `${Math.ceil(cut)}px`;
@@ -363,13 +365,15 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
       const mid = columnRef.current?.querySelector<HTMLElement>(`.${t.mid}`);
       const box = mid?.closest<HTMLElement>(`.${t.book}`);
       if (!mid || !box || box.scrollHeight <= box.clientHeight) return;
-      const top = box.getBoundingClientRect().top - box.scrollTop;
-      const at = mid.getBoundingClientRect().top - top;
+      // Boxes in the window's pixels, the scroll in the frame's own (its scale on a big screen).
+      const z = scaleOf(box);
+      const top = box.getBoundingClientRect().top / z - box.scrollTop;
+      const at = mid.getBoundingClientRect().top / z - top;
       const want = Math.max(0, at - (box.clientHeight - mid.offsetHeight) / 2);
       // The book's top row stands whole, never cut in half: the scroll lands on a row's own edge.
       const first = box.querySelector<HTMLElement>('li');
       const rowHeight = first?.offsetHeight ?? 0;
-      const from = first ? first.getBoundingClientRect().top - top : 0;
+      const from = first ? first.getBoundingClientRect().top / z - top : 0;
       box.scrollTop = rowHeight > 0 ? Math.max(0, from + Math.floor((want - from) / rowHeight) * rowHeight) : want;
       // …and its bottom row too: the book ends on a row's own edge.
       snapBook(box);

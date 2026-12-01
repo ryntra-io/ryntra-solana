@@ -370,7 +370,7 @@ function Compose({
         loading={button.loading}
       />
 
-      {/* That signing in moves nothing sits behind «?» (ST-4). */}
+      {/* That signing in moves nothing sits behind «?». */}
       {action.kind === 'sign-in' ? <SignInHelp /> : null}
       {action.kind === 'need-sol' ? (
         <Pressable accessibilityRole="button" accessibilityLabel={buyWords.topUp} onPress={onTopUp} hitSlop={8}>
@@ -417,7 +417,7 @@ function Review({
     trade.closeReview()
     void trade.review()
   }
-  // The exchange's hops are its own business, not a fact a person needs (ST-4): the details hold what bears on them.
+  // The exchange's hops are its own business, not a fact a person needs: the details hold what bears on them.
   const facts: readonly { label: string; value: string; onPress?: () => void }[] = [
     { label: words.issuerDeadline, value: deadlineExact(event.deadline, locale) },
     ...(convert.mode === 'swap' && into?.truth ? [{ label: words.whatYouGet, value: into.truth }] : []),
@@ -548,7 +548,7 @@ export function convertReceiptFace(
         gave === null
           ? null
           : `${outcome.fromReview ? '≈ ' : ''}${words.receiptFor(`${formatShareUnits(gave, locale)} ${input.symbol}`)}`,
-      // «≈» says the figure is the Review's; the receipt keeps the network's (ST-4: no line says so).
+      // «≈» says the figure is the Review's; the receipt keeps the network's (no line says so).
       note: outcome.belowMinimum ? buyWords.belowMinimum : null,
       noteTone: outcome.belowMinimum ? 'warning' : 'faint',
     }

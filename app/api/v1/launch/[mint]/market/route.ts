@@ -20,7 +20,7 @@ export const maxDuration = 60;
  * to the DEX and its fee now, the holders with their labels and the groups'
  * shares, the trades, the chart, the facts of risk with what each rests on,
  * and the creator's other launches. Public. A cold read answers first with
- * what the newest page of the history reached (SOL-P1), the header
+ * what the newest page of the history reached, the header
  * `x-ryntra-read: first` saying so; the next ask has the full read.
  */
 export async function GET(request: Request, context: { params: Promise<{ mint: string }> }) {
@@ -38,7 +38,7 @@ export async function GET(request: Request, context: { params: Promise<{ mint: s
     const cached = launchMarketCached(deps, mint);
     const { facts, first, behind } = await readLaunchMarketAnswer(deps, mint);
     if (!facts) return apiFailure("LAUNCH_NOT_FOUND", "No Ryntra launch of this token here, or its creation is not confirmed yet.");
-    /* SOL-P1: how long each step of the read took — a read served from memory names only that. */
+    /* How long each step of the read took — a read served from memory names only that. */
     const timing = serverTimingOf(cached ? [] : facts.timings, [{ name: cached ? "cache" : first ? "first" : "read", ms: performance.now() - started }]);
     /* A first answer: what the newest page of the history did not reach is said as not read yet — ask again in a moment.
        The full read goes on after the answer, the function kept alive for it, so the next ask finds it. */

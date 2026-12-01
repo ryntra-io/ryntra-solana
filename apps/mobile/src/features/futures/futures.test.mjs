@@ -238,7 +238,7 @@ test('view only, as the web’s page: the futures screens build, sign and send n
     const source = code(path)
     assert.doesNotMatch(source, /signTransaction|signAndSend|transact\(|POST|Review|placeOrder|\/submit/, path)
   }
-  // Only the four public reads of B7.
+  // Only the four public reads.
   const reads = code('features/futures/use-futures.ts').match(/\/api\/[a-z/]+/g) ?? []
   assert.deepEqual([...new Set(reads)], ['/api/solana/futures/', '/api/solana/futures/markets'])
   // «Торгівля» draws the segment; a market opens its own page.

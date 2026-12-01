@@ -1,5 +1,5 @@
 /**
- * Push to a computer's browser (AI-19) — Web Push with VAPID, no payload.
+ * Push to a computer's browser — Web Push with VAPID, no payload.
  *
  * The browser subscribes once (`/api/v1/assistant/push/subscribe`); a note
  * that goes to push wakes every subscription of the wallet with an empty

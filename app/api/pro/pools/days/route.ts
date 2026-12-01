@@ -6,6 +6,7 @@ import { earnProClosed } from "@/lib/earn-pro/http.server";
 import { publicCacheHeaders } from "@/lib/http-control";
 import { ANSWER_CACHE, daysAnswer } from "@/lib/pro-pools/answers.server";
 import { readProDays } from "@/lib/pro-pools/days.server";
+import { readGeckoProDays } from "@/lib/pro-pools/gecko-fallback.server";
 import { readProPools } from "@/lib/pro-pools/read.server";
 import { proStore, restProStore, runProPoolsStep } from "@/lib/pro-pools/store.server";
 
@@ -38,6 +39,7 @@ export async function GET(request: Request) {
     store: proStore(now),
     pools: async () => (await readProPools(network)).pools,
     memory: (rows) => readProDays(network, rows),
+    tail: network === "mainnet" ? (rows) => readGeckoProDays(rows, now) : undefined,
     now,
   });
   if (result?.down) restProStore(now);

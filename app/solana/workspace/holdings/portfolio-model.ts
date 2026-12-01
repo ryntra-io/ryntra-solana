@@ -1,6 +1,6 @@
 /**
- * Portfolio's blocks under the holdings (B5): the pools to take money
- * back from, the positions on Phoenix (SOL-C6), the receipts, and Rewards — as pure rules, so the page and its
+ * Portfolio's blocks under the holdings: the pools to take money
+ * back from, the positions on Phoenix, the receipts, and Rewards — as pure rules, so the page and its
  * tests read one answer. Pure: the reads in, what to draw out.
  */
 
@@ -44,7 +44,7 @@ export function poolsShown(read: PoolsRead): boolean {
 }
 
 /**
- * «На Phoenix» (SOL-C6, UX-604): drawn when the wallet has an open position on
+ * «На Phoenix»: drawn when the wallet has an open position on
  * Phoenix — its entry, mark and result. Collateral alone stays a line of the
  * value, opening «Perps»; a wallet with no Phoenix account gets nothing.
  */

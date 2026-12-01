@@ -12,7 +12,7 @@ const identity: AppIdentity = { name: 'Ryntra', uri: 'https://ryntra.io', icon: 
 const cluster = createSolanaMainnet({ label: 'Mainnet', url: 'https://api.mainnet-beta.solana.com' })
 
 /**
- * Everything the city needs under it (decision 75): the safe area and the wallet. The city signs in, trades and keeps
+ * Everything the city needs under it: the safe area and the wallet. The city signs in, trades and keeps
  * its own state on the page; the app holds only the wallet the page asks over the bridge.
  */
 export function CityProviders({ children }: { children: ReactNode }) {

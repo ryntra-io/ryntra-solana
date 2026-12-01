@@ -1,5 +1,5 @@
 /**
- * What a page actually draws (audit card UX-953, task SOL-C17).
+ * What a page actually draws.
  *
  * The old guard — `scripts/public-claims-scan.mjs` — read the source of nine
  * directories line by line. It is a leak gate and stays one, but as a guard
@@ -22,9 +22,8 @@
  * What it leaves out is exactly what is not drawn: HTML comments, `<script>`,
  * `<style>`, `<template>`, `<noscript>` and the head. What it keeps in is
  * everything a click can reveal — the contents of a closed `<details>`, a
- * collapsed panel, a tab not in front. The audit's own card UX-954 settles
- * that: a name three disclosures deep was already in the page's HTML, and the
- * search engines and the screen readers had it. A word a person can reach in
+ * collapsed panel, a tab not in front.
+ * A word a person can reach in
  * one click is a word the product said.
  *
  * Nothing here signs, sends or writes anything.
@@ -73,8 +72,8 @@ export function collectRenderedText(): RenderedLine[] {
   }
 
   /* The names a screen reader speaks are drawn too — the audit measured a
-     forbidden word that lived only in an `aria-label` (UX-953) and a label in
-     the wrong language that only a reader met (UX-960). */
+     forbidden word that lived only in an `aria-label` and a label in
+     the wrong language that only a reader met. */
   for (const element of Array.from(body.querySelectorAll<HTMLElement>("[aria-label],[alt],[title],[placeholder],[aria-placeholder],[aria-description]"))) {
     if (skip.has(element.tagName)) continue;
     const tag = element.tagName.toLowerCase();

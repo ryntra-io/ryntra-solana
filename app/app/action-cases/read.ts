@@ -55,7 +55,7 @@ export type DecisionReads = Readonly<{
    */
   paperStats: PaperStats | null;
   /**
-   * The books themselves, for the honest standard (DSC-2) the Journal shows: every paper trade, open and closed, and
+   * The books themselves, for the honest standard the Journal shows: every paper trade, open and closed, and
    * every fill read — the opening fills too, whose fees are a part of the result. Null when that read did not answer.
    */
   books: Readonly<{ paper: Readonly<{ open: readonly PaperTrade[]; closed: readonly PaperTrade[] }> | null; fills: readonly ArcusFill[] | null }>;

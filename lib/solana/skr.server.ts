@@ -6,8 +6,8 @@ import { createSolanaRpcHandle, withRpcDiscipline } from "./rpc.ts";
 import { shownSkrName, skrNameOf } from "./skr-name.ts";
 
 /**
- * `.skr` names on the server (SKR-4): a name to its owner, and an address to its name — mainnet only, through the one
- * RPC module (`rpc.ts`) and Solana Mobile's own package (`@solana-mobile/skr-domain`, the SKR-0 review 21.10, §5).
+ * `.skr` names on the server: a name to its owner, and an address to its name — mainnet only, through the one
+ * RPC module (`rpc.ts`) and Solana Mobile's own package (`@solana-mobile/skr-domain`, the review 21.10, §5).
  *
  * Two directions, two rules, both from the package's own guidance (the `seeker-domains` skill, «Cache by direction»):
  *

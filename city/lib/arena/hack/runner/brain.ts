@@ -1,5 +1,5 @@
 /**
- * The step runner's loop and its brain (spec `docs/research/city-hack-2026-11-08/SPEC.md`). An agent plays an
+ * The step runner's loop and its brain. An agent plays an
  * order's copy through the four tools (`session.ts`); a `HackBrain` chooses the next tool, and `runAgent` runs it, feeds
  * the result back, and holds the agent to its limits:
  *

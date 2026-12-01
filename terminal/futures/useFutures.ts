@@ -8,6 +8,7 @@ import { BUSY, setExchangeEnv, ticketView, useExchange } from '@/city/lib/exchan
 import { startWallets, useWallet } from '@/city/lib/trade/wallet';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
 import { useGuard } from './guard-store';
+import { useDelegate } from './delegate-store';
 
 /** How often each read runs while the screen is in view — the Exchange window's own beats (`ExchangeLayer.tsx`). */
 const MARKETS_MS = 4_000;
@@ -104,6 +105,11 @@ export function useFutures(symbol: string | null, historyOn: boolean): void {
 
   // The reads follow the wallet connected now: another wallet's account is never this one's.
   useEffect(() => useExchange.getState().follow(address), [address]);
+  // Trades in one tap: this wallet's device key and whether the chain names it; nothing signs by it off screen.
+  useEffect(() => {
+    void useDelegate.getState().follow(address ?? null);
+    return () => void useDelegate.getState().follow(null);
+  }, [address]);
   useEffect(() => {
     if (owner) loadAccountAndGates();
   }, [owner]);

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cx } from './cx';
 import s from './ui.module.css';
 
-export type PageKind = 'action' | 'desk';
+export type PageKind = 'action' | 'cabinet' | 'desk';
 
 /**
  * One page for every section. Two
@@ -12,6 +12,10 @@ export type PageKind = 'action' | 'desk';
  *   `--page`, on the working area's left line — the agent's line and the desk's head (one axis from the menu,
  *   a turn between sections moves nothing sideways) —, its content at the top. Every tab of a section lives in the
  *   same container — switching tabs moves nothing.
+ * - `cabinet` — the person's own: Portfolio, Agents, Rewards, a wallet looked at (one system of widths, 29.11 — a
+ *   cabinet on the form's measure stood as a narrow strip with the screen empty around it): one container as wide as
+ *   `--page-wide`, in the middle of the working area; its main column takes all the side column leaves, so a table has
+ *   room for its columns and the side column — the ticket the person opened, or what helps — stands beside it.
  * - `desk` — the Market, the Spot, the Bots, Earn and the pools: the whole working width, with the same head.
  *
  * A screen is built from `Page`, `PageHead` and `ActionBody`, and writes no width, place or top of its own page. A

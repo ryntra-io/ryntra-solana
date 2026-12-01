@@ -36,7 +36,8 @@ import {
 import { admitLiquidityAction, depositUsd, type Env, type GatedAction } from "./gate.ts";
 import { LIMIT_SIDES, type BuiltLimit, type CancelLimitRequest, type LimitBins, type LimitPreview, type LimitSide, type LimitVenue, type PlaceLimitRequest, type RollLimitRequest } from "./limit-orders.ts";
 import { builtCallsOnly, checkSigned, decodeWire, issueTicket, MAX_TICKET_LOOKUPS, messageDigest, openCosigners, readTicket, sealCosigners, ticketKeyConfigured, TICKET_TTL_MS, withoutSignaturesOf, type Cosigner, type TicketAction } from "./ticket.ts";
-import { ZAP_MAX_HALF, ZAP_SWAP_SLIPPAGE_BPS, type BuiltZap, type ZapFee, type ZapInRequest, type ZapPreview, type ZapRestRequest, type ZapVenue } from "./zap.ts";
+import { ZAP_MAX_HALF, ZAP_SWAP_SLIPPAGE_BPS, type BuiltZap, type RepositionRequest, type ZapFee, type ZapInRequest, type ZapOutRequest, type ZapPreview, type ZapRestRequest, type ZapVenue } from "./zap.ts";
+import { feeOn } from "./coin.ts";
 import { againstReference, zapCallsOnly, type ZapCheckContext } from "./zap-check.ts";
 
 export type ActionFailure = Readonly<{ ok: false; status: number; code: string; reason: string }>;
@@ -195,7 +196,8 @@ async function onFirstAnswering<T>(connections: readonly Connection[], run: (con
   throw last;
 }
 
-const REFUSAL_STATUS: Readonly<Record<string, number>> = { POOL_NOT_FOUND: 404, POSITION_NOT_FOUND: 404, ORDER_NOT_FOUND: 404, NOT_OWNER: 403, PREVIEW_EXPIRED: 409 };
+/* The coin door's refusals answer as the route's own door answers them: 409, the request is right and the coin holds it now. */
+const REFUSAL_STATUS: Readonly<Record<string, number>> = { POOL_NOT_FOUND: 404, POSITION_NOT_FOUND: 404, ORDER_NOT_FOUND: 404, NOT_OWNER: 403, PREVIEW_EXPIRED: 409, COIN_HOOK: 409, COIN_PAUSED: 409, COIN_STEP_HOLD: 409, COIN_FEE: 409 };
 
 /** What the network takes for one transaction: five thousand lamports a signature, plus units × the price the build set. */
 export function networkFeeOf(wireBase64: string): bigint {
@@ -379,19 +381,21 @@ const SOL_MINT = "So11111111111111111111111111111111111111112";
 
 export type ZapReviewInput =
   | Readonly<{ action: "zap_in"; venue: "meteora-dlmm"; request: ZapInRequest }>
-  | Readonly<{ action: "zap_rest"; venue: "meteora-dlmm"; request: ZapRestRequest }>;
+  | Readonly<{ action: "zap_rest"; venue: "meteora-dlmm"; request: ZapRestRequest }>
+  | Readonly<{ action: "zap_out"; venue: "meteora-dlmm"; request: ZapOutRequest }>
+  | Readonly<{ action: "reposition"; venue: "meteora-dlmm"; request: RepositionRequest }>;
 
 /** A Zap's Review: the same seal as a pool action's, with the Zap's own preview and the swap leg's reference. */
 export type ZapReview = Readonly<{
   preview: ZapPreview;
   transactions: readonly UnsignedLiquidityTx[];
-  /** zap_in: the new position; zap_rest: the pool. */
+  /** zap_in / reposition: the new position; zap_out: the old position; zap_rest: the pool. */
   position: string;
   ticket: string;
   expiresAt: number;
   signableMs: number;
   networkFeeLamports: string;
-  /** What the SOL put in is worth at the venue's prices; null for «Take the rest». */
+  /** What the SOL put in is worth at the venue's prices; null for «Take the rest», Zap Out, or Reposition. */
   depositUsd: number | null;
   /** What the venue's dollar prices say the swap's input is worth in its output coin, base units; null when nothing is swapped. */
   referenceOut: string | null;
@@ -413,6 +417,16 @@ export function parseZapInput(body: unknown): ZapReviewInput | null {
   if (action === "zap_rest") {
     if (!isUnits(r.otherBefore)) return null;
     return { action, venue, request: { pool: r.pool, owner: r.owner, otherBefore: r.otherBefore } };
+  }
+  if (action === "zap_out") {
+    if (!isKey(r.position) || !isBps(r.slippageBps, 1, 1_000)) return null;
+    return { action, venue, request: { pool: r.pool, position: r.position, owner: r.owner, slippageBps: r.slippageBps } };
+  }
+  if (action === "reposition") {
+    if (!isKey(r.position) || !isBps(r.half, 0, ZAP_MAX_HALF) || !isBps(r.slippageBps, 1, 1_000)) return null;
+    if (r.shape !== undefined && !(typeof r.shape === "string" && (LIQUIDITY_SHAPES as readonly string[]).includes(r.shape))) return null;
+    const shape = r.shape as LiquidityShape | undefined;
+    return { action, venue, request: { pool: r.pool, position: r.position, owner: r.owner, half: r.half, slippageBps: r.slippageBps, ...(shape ? { shape } : {}) } };
   }
   return null;
 }
@@ -439,6 +453,7 @@ export async function reviewZapAction(body: unknown, deps: ActionDeps): Promise<
   let connection: Connection;
   let usd: number | null = null;
   let referenceOut: string | null = null;
+  let referenceOf: (zapped: BuiltZap) => ReturnType<typeof againstReference>;
   try {
     const prices = await deps.pricesOf("meteora-dlmm", input.request.pool);
     /* Ryntra's fee is asked of Jupiter for the leg SOL → the pier's other coin; the pool's own swap carries none. */
@@ -446,13 +461,38 @@ export async function reviewZapAction(body: unknown, deps: ActionDeps): Promise<
     const fee = input.action === "zap_in" && other && deps.zapFeeFor ? await deps.zapFeeFor(other) : null;
     const answer = await onFirstAnswering(deps.connections, async (candidate) => {
       const venue = zapVenueFor(candidate);
-      return input.action === "zap_in" ? venue.buildIn(input.request, fee) : venue.buildRest(input.request);
+      if (input.action === "zap_in") return venue.buildIn(input.request, fee);
+      if (input.action === "zap_rest") return venue.buildRest(input.request);
+      if (input.action === "zap_out") return venue.buildOut(input.request);
+      return venue.buildReposition(input.request);
     });
     built = answer.value;
     connection = answer.connection;
     const preview = built.preview;
     const priceOf = (mint: string) => (prices.xMint === mint ? prices.x : prices.yMint === mint ? prices.y : null);
     const decimalsOf = (mint: string) => (preview.tokenX.mint === mint ? preview.tokenX.decimals : preview.tokenY.decimals);
+    const swapSlippageBps =
+      input.action === "zap_out" || input.action === "reposition" ? Math.max(ZAP_SWAP_SLIPPAGE_BPS, input.request.slippageBps) : ZAP_SWAP_SLIPPAGE_BPS;
+    /*
+     * The swap leg of a build against the venue's own prices. A coin that takes its own fee on transfer takes it from the
+     * swap's side it stands on: the reference counts the fee in force, exactly — never one that has not begun.
+     */
+    referenceOf = (zapped: BuiltZap) => {
+      const leg = zapped.preview.swap;
+      const coinFee = zapped.preview.coinFee;
+      const coinTakes = coinFee ? (units: bigint) => feeOn(units, coinFee) : undefined;
+      return againstReference({
+        inAmount: BigInt(leg.inAmount),
+        inDecimals: decimalsOf(leg.inMint),
+        inUsd: priceOf(leg.inMint),
+        floor: BigInt(leg.floor),
+        outDecimals: decimalsOf(leg.outMint),
+        outUsd: priceOf(leg.outMint),
+        feeBps: leg.fee?.bps ?? 0,
+        slippageBps: swapSlippageBps,
+        ...(coinFee && coinTakes ? (coinFee.mint === leg.inMint ? { feeIn: coinTakes } : coinFee.mint === leg.outMint ? { feeOut: coinTakes } : {}) : {}),
+      });
+    };
     if (input.action === "zap_in") {
       const solMint = preview.swap.inMint;
       const value = depositUsd({ x: { units: preview.amountIn, decimals: 9 }, y: { units: "0", decimals: 0 } }, { x: priceOf(solMint), y: null });
@@ -463,22 +503,18 @@ export async function reviewZapAction(body: unknown, deps: ActionDeps): Promise<
       }
     }
     if (preview.swap.route !== "none") {
-      const leg = preview.swap;
-      const checked = againstReference({
-        inAmount: BigInt(leg.inAmount),
-        inDecimals: decimalsOf(leg.inMint),
-        inUsd: priceOf(leg.inMint),
-        floor: BigInt(leg.floor),
-        outDecimals: decimalsOf(leg.outMint),
-        outUsd: priceOf(leg.outMint),
-        feeBps: leg.fee?.bps ?? 0,
-        slippageBps: ZAP_SWAP_SLIPPAGE_BPS,
-      });
+      const checked = referenceOf(built);
       if (!checked.ok) {
         console.warn(`zap review: ${input.action} swap floor against the reference — ${checked.code} short ${checked.shortBps ?? "?"} bps`);
-        return failure(checked.code === "ZAP_UNPRICED" ? 422 : 409, checked.code, checked.code === "ZAP_UNPRICED" ? "The swap has no reference price to be checked against." : "The swap would bring less than the coins are worth now.");
-      }
-      referenceOut = checked.referenceOut.toString();
+        /*
+         * «Take the rest» is a way out: a swap back that does not stand against the reference is left out, and
+         * the rest — the ledger, the wrapped SOL — is taken all the same, the coin kept in the wallet as it is. Only where
+         * nothing but the coin is left does the refusal stand.
+         */
+        const without = input.action === "zap_rest" ? await restWithoutCoin(input.request, connection, zapVenueFor) : null;
+        if (!without) return failure(checked.code === "ZAP_UNPRICED" ? 422 : 409, checked.code, checked.code === "ZAP_UNPRICED" ? "The swap has no reference price to be checked against." : "The swap would bring less than the coins are worth now.");
+        built = without;
+      } else referenceOut = checked.referenceOut.toString();
     }
   } catch (error) {
     if (error instanceof CanaryRefusal) return failure(403, error.code, error.message);
@@ -487,16 +523,55 @@ export async function reviewZapAction(body: unknown, deps: ActionDeps): Promise<
     return failure(503, "UNAVAILABLE", "Solana did not answer. Nothing was built.");
   }
 
-  const sealed = await sealBuilt(
-    { owner, venue: "meteora-dlmm", action: input.action, pool: built.preview.pool, position: built.position, transactions: built.transactions, validUntil: built.validUntil },
-    connection,
-    zapVenueFor(connection).program,
-    deps,
-    { tables: built.lookupTables, check: built.check },
-  );
+  const seal = (zapped: BuiltZap) =>
+    sealBuilt(
+      { owner, venue: "meteora-dlmm", action: input.action, pool: zapped.preview.pool, position: zapped.position, transactions: zapped.transactions, validUntil: zapped.validUntil },
+      connection,
+      zapVenueFor(connection).program,
+      deps,
+      { tables: zapped.lookupTables, check: zapped.check },
+    );
+  let sealed = await seal(built);
+  /*
+   * A «Take the rest» whose swap back the network would refuse now. The pool may only have moved since the
+   * quote: the swap is quoted and built once more, held to the same reference, and tried again. Where it is refused
+   * again (its issuer paused the coin or set a program on its transfers after the Zap), the same way out without the
+   * swap — the ledger and the wrapped SOL come back, the coin stays in the wallet — is built and held to the same checks.
+   */
+  if (!sealed.ok && sealed.code === "SIMULATION_FAILED" && input.action === "zap_rest" && built.check.swap) {
+    const again = await zapVenueFor(connection)
+      .buildRest(input.request)
+      .catch(() => null);
+    const stands = again && again.check.swap ? referenceOf(again) : null;
+    if (again && stands?.ok) {
+      const retried = await seal(again);
+      if (retried.ok) {
+        built = again;
+        referenceOut = stands.referenceOut.toString();
+        sealed = retried;
+      }
+    }
+    if (!sealed.ok) {
+      const without = await restWithoutCoin(input.request, connection, zapVenueFor);
+      if (without) {
+        built = without;
+        referenceOut = null;
+        sealed = await seal(built);
+      }
+    }
+  }
   if (!sealed.ok) return sealed;
   const { transactions, ticket, expiresAt, signableMs, networkFeeLamports } = sealed.value;
   return { ok: true, value: { preview: built.preview, transactions, position: built.position, ticket, expiresAt, signableMs, networkFeeLamports, depositUsd: usd, referenceOut } };
+}
+
+/** «Take the rest» without the swap back, where something besides the coin is left to take; null — nothing is, or the build did not answer. */
+async function restWithoutCoin(request: ZapRestRequest, connection: Connection, zapVenueFor: (connection: Connection) => ZapVenue): Promise<BuiltZap | null> {
+  try {
+    return await zapVenueFor(connection).buildRest(request, { keepCoin: true });
+  } catch {
+    return null;
+  }
 }
 
 /** The tables an endpoint holds for these addresses, or null when any is missing. */
@@ -573,7 +648,8 @@ async function sealBuilt(
     fee += networkFeeOf(tx.wireBase64);
   }
   if (zap) {
-    if (zapCalls === 0) return failure(500, "BUILD_REFUSED", "The built Zap does not call the Zap program.");
+    /* Only zap_in always calls the Zap program; zap_rest (unwrap only), zap_out (all-SOL), and reposition (balanced) may not swap. */
+    if (zapCalls === 0 && zap.check.action === "zap_in") return failure(500, "BUILD_REFUSED", "The built Zap does not call the Zap program.");
     /* Exactly the swaps the Review showed: one, or none when nothing is swapped. */
     if (swaps !== (zap.check.swap ? 1 : 0)) return failure(500, "BUILD_REFUSED", "The built Zap swaps other than the Review showed.");
   }

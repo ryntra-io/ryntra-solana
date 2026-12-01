@@ -1,6 +1,6 @@
 import type { WorkspaceLocale } from "../../../shell/locale.ts";
 
-/** Portfolio's words for its pools, receipts and Rewards blocks (B5), in both languages. */
+/** Portfolio's words for its pools, receipts and Rewards blocks, in both languages. */
 export type PortfolioWords = Readonly<{
   poolsTitle: string;
   phoenixTitle: string;

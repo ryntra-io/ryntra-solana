@@ -18,7 +18,7 @@ export const revalidate = 0;
  * the token was launched on Ryntra, else the token's market in Spot, which
  * reads any mint the venue knows and says so when it knows none. A token
  * whose issuer opened a swap window opens its own page with the deadline and
- * the swap, never Spot (UX-504). An address that is not an address is the
+ * the swap, never Spot. An address that is not an address is the
  * cabinet's «not found».
  */
 export default async function TokenByAddress({ params }: { params: Promise<{ mint: string }> }): Promise<never> {

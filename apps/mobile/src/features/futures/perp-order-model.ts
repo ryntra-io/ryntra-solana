@@ -1,6 +1,5 @@
 /**
- * The perpetual's order as the phone's ticket sets it (C4c, the web's PERP-2 `perp-order-model.ts` ported with the
- * same math and the same names): the leverage the person picks, the size in USD or in the asset, the share of what the
+ * The perpetual's order as the phone's ticket sets it: the leverage the person picks, the size in USD or in the asset, the share of what the
  * collateral allows, reduce-only, TP/SL — and what the ticket shows before «Перевірка»: the order's value, the margin
  * it takes at that leverage, the fees, and an estimate of the liquidation price by Phoenix's own risk figures. Then the
  * order the route builds, in lots and ticks.

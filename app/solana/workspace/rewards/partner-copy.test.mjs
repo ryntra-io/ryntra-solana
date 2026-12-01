@@ -15,7 +15,7 @@ for (const locale of ["en", "uk"]) {
   const text = flat(words) + words.posts.map((post) => post("https://ryntra.io/r/CODE")).join(" ");
 
   test(`${locale}: the promise is the share and how it is paid, with no word the programme forbids`, () => {
-    /* Ріст 19 (UX-752): «Counted now, paid once partner payouts open» until the first test payout; then «paid in USDC». */
+    /* Ріст 19: «Counted now, paid once partner payouts open» until the first test payout; then «paid in USDC». */
     const fact = programmeCopy(locale).partnerFact;
     const then = { afterDays: 180, percent: 10 };
     assert.equal(fact(20, then, "COUNTED"), locale === "uk" ? "Приведіть творця: 20% частки Ryntra з його пулу протягом 180 днів від першої комісії пулу, далі 10%. Уже рахуємо; виплатимо, щойно запрацюють виплати партнерам." : "Bring a creator: 20% of Ryntra's part of their pool for 180 days from its first fee, then 10%. Counted now, paid once partner payouts open.");

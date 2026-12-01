@@ -41,7 +41,7 @@ export type TradeAsset = Readonly<{
   verified?: boolean
   /** Jupiter flagged the token, as the list said it. */
   suspicious?: boolean
-  /** The company whose stock this token borrows its ticker or name from while it is not that stock (ST-5 r4). */
+  /** The company whose stock this token borrows its ticker or name from while it is not that stock. */
   lookalikeOf?: string | null
   /** The market's dollar price as the list said it — the dollar line's last resort when the estimate gives none. */
   price?: number | null
@@ -143,14 +143,14 @@ export function formatUnits(raw: string, decimals: number, maxFraction: number, 
 const SHORT_SIGNIFICANT = 6
 
 /**
- * Raw units as an estimate says them, short (ST-5): a dollar token to the cent, any other token to six significant
+ * Raw units as an estimate says them, short: a dollar token to the cent, any other token to six significant
  * digits — cut, never rounded up, as `formatUnits` cuts. Display only: the amount itself stays whole.
  */
 export function shortUnits(raw: string, decimals: number, mint: string, locale: Locale): string {
   if (!/^\d+$/.test(raw)) return '—'
   if (mint === USDC_MINT || mint === USDT_MINT) {
     const cents = formatUnits(raw, decimals, 2, locale)
-    // A crumb under a cent is «< 0,01», never a «0» that says nothing comes (ST-5): a known tiny figure is not zero.
+    // A crumb under a cent is «< 0,01», never a «0» that says nothing comes: a known tiny figure is not zero.
     return cents === '0' && /[1-9]/.test(raw) ? `< 0${UNIT_MARKS[locale].fraction}01` : cents
   }
   const padded = raw.padStart(decimals + 1, '0')
@@ -162,7 +162,7 @@ export function shortUnits(raw: string, decimals: number, mint: string, locale: 
 
 /** An estimate's figure with its «≈» — a figure already bounded («< 0,01») keeps its own qualifier, never «≈ < 0,01». */
 /**
- * A typed field as a figure is read (ST-5 r8): its whole part grouped in the language's shape — «500000» reads
+ * A typed field as a figure is read: its whole part grouped in the language's shape — «500000» reads
  * «500,000» · «500 000», as the estimate beside it — the fraction and the mark as typed. Display only: the field
  * itself stays ungrouped.
  */
@@ -277,7 +277,7 @@ export function unitsForField(raw: string, decimals: number, locale: Locale): st
 /**
  * The network's fee of a quote in SOL, as the server reads it (signature and priority), for «Обмін»'s line beside the
  * rate (NEW-LOOK §3) and the Review's row; null when the quote carries none. A Solana fee is never zero: a total of 0
- * is a fee the quote does not know, so it is null — a dash where it is said, never «0 SOL» (ST-5). A total under six
+ * is a fee the quote does not know, so it is null — a dash where it is said, never «0 SOL». A total under six
  * places is said to the lamport, never cut to «0». The figure is the server's — nothing is estimated here.
  */
 export function quoteNetworkFee(
@@ -293,7 +293,7 @@ export function quoteNetworkFee(
 type FeeLamports = Readonly<{ signatureFeeLamports: string; priorityFeeLamports: string }>
 
 /**
- * «Комісія мережі» on the Swap ticket (ST-5 r8): the quote's own fee; where a quote of the same pair states none, the
+ * «Комісія мережі» on the Swap ticket: the quote's own fee; where a quote of the same pair states none, the
  * last fee a quote of that pair stated — the network's fee does not grow with the sum — only when the order says the
  * person pays it (`gasless: false`, the contract's field). A gasless order, or one that does not say, keeps the dash.
  * `last` is the pair's last stated fee. The figure is still the server's — nothing is estimated here.
@@ -606,7 +606,7 @@ export function reviewView(
   }
   const inAmount = rawToNumber(order.inAmountRaw, payDecimals)
   const outAmount = rawToNumber(order.outAmountRaw, receiveDecimals)
-  // A rate from a crumb is the crumb's rounding, not the market's (ST-5 r7: 1 raw unit of cbBTC read «1 SOL ≈ 0,001», 21 % off): none is said.
+  // A rate from a crumb is the crumb's rounding, not the market's: none is said.
   if (inAmount > 0 && outAmount > 0 && rateIsPrecise(order.inAmountRaw, order.outAmountRaw)) {
     // The market's price in the quote asset whichever way the order runs: a Buy, and a Swap paid in USDC, price what is received.
     const priceReceived = input.mode === 'buy' || (input.mode === 'swap' && input.pay.mint === USDC_MINT)
@@ -693,7 +693,7 @@ export function checkSummary(view: ReviewView): CheckSummary {
 
 /**
  * The least raw units either side of an order has for its rate to be said: from 1 000 the rounding of a unit moves the
- * rate by at most 0,1 % — under it a satoshi's rounding is the rate (ST-5 r7).
+ * rate by at most 0,1 % — under it a satoshi's rounding is the rate.
  */
 export const RATE_MIN_RAW = 1000n
 
@@ -703,7 +703,7 @@ export function rateIsPrecise(inAmountRaw: string, outAmountRaw: string): boolea
   return BigInt(inAmountRaw) >= RATE_MIN_RAW && BigInt(outAmountRaw) >= RATE_MIN_RAW
 }
 
-/** Significant digits a rate keeps, in both languages alike (ST-5 r7): «105,25», «0,00127», never 4 places in one and 1 in the other. */
+/** Significant digits a rate keeps, in both languages alike: «105,25», «0,00127», never 4 places in one and 1 in the other. */
 const RATE_SIGNIFICANT = 6
 
 /**
@@ -734,7 +734,7 @@ export function usdAtPrice(
   return Number.isFinite(amount) && amount > 0 ? amount * price : null
 }
 
-/** Above this, a swap's two dollar figures name the price lost between them (ST-5 r9) — display only, nothing decided on it. */
+/** Above this, a swap's two dollar figures name the price lost between them — display only, nothing decided on it. */
 export const PRICE_LOSS_SHOWN_PCT = 1
 
 /**
@@ -748,7 +748,7 @@ export function priceLossPct(inUsd: number | null | undefined, outUsd: number | 
   return loss > PRICE_LOSS_SHOWN_PCT ? loss : null
 }
 
-/** What a leg of a swap says of its token beside it: Jupiter's check, its flag, a stock's look-alike (ST-5 r7). */
+/** What a leg of a swap says of its token beside it: Jupiter's check, its flag, a stock's look-alike. */
 export type LegMarks = Readonly<{ unverified: boolean; flagged: boolean; lookalikeOf: string | null }>
 
 /**
@@ -816,9 +816,9 @@ export function tradeFailureKey(code: string): TradeFailureKey {
   // A Ledger behind the wallet (M45): «Blind signing» off, or bytes a Ledger cannot sign yet.
   if (/^LEDGER_BLIND_SIGNING$/.test(code)) return 'ledgerBlind'
   if (/^WALLET_CANNOT_SIGN$/.test(code)) return 'walletCannotSign'
-  // AG-2: the Review built again after the bytes aged out under a wallet; twice in a row, the plain «within 20 s».
+  // The Review built again after the bytes aged out under a wallet; twice in a row, the plain «within 20 s».
   if (/^BYTES_REBUILT$/.test(code)) return 'bytesRebuilt'
-  // AG-2b: the Review renewed its bytes at the press and a figure came out worse — the person looks again.
+  // The Review renewed its bytes at the press and a figure came out worse — the person looks again.
   if (/^REVIEW_RENEWED$/.test(code)) return 'priceRenewed'
   if (/^BYTES_AGED$/.test(code)) return 'deviceConfirm'
   if (/^TX_VERSION$/.test(code)) return 'txVersion'
@@ -873,7 +873,7 @@ export function tradeFailureCopy(code: string, locale: Locale = 'en'): TradeFail
   return failureCopyOf(tradeFailureKey(code), locale)
 }
 
-/** AG-2: «built again» is a note over a fresh Review, not a refusal — said in the warning tone. */
+/** «built again» is a note over a fresh Review, not a refusal — said in the warning tone. */
 export function failureTone(key: string): 'danger' | 'warning' {
   return key === 'bytesRebuilt' || key === 'priceRenewed' ? 'warning' : 'danger'
 }

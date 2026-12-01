@@ -5,7 +5,7 @@ import { DBC_TOKEN_AUTHORITY, LAUNCH_PRESETS } from "../../../lib/core/venues/me
 import { launchNetwork } from "../../../lib/launch/config.server.ts";
 import { launchPresetsView } from "../../../lib/launch/runtime.server.ts";
 import { pct, sinceLaunch, sol, span, usd } from "./format.ts";
-import { CITY_DEFAULT_PRESET, CITY_LAUNCH_MAINNET, CITY_LAUNCH_SWITCH, CITY_PRESETS, cityLaunchOpen, cityPreset, cityPresets } from "./gate.ts";
+import { CITY_DEFAULT_PRESET, CITY_LAUNCH_MAINNET, CITY_LAUNCH_SWITCH, CITY_PRESETS, cityLaunchOpen, cityPreset, cityPresets, openUnlessClosed } from "./gate.ts";
 import { costLine, launchFacts, reviewRows, ruleLines, shieldLine } from "./terms.ts";
 import { clockText, launchWindowNow, windowLine } from "./launch-window.ts";
 import { TERMS_WORDS } from "./words.ts";
@@ -46,8 +46,11 @@ test("devnet is open; mainnet opens by this one value", () => {
   assert.equal(cityLaunchOpen(null, true, true), false);
 });
 
-test("without the deployment's switch set to open, Launch stays closed on every network", () => {
-  assert.equal(CITY_LAUNCH_SWITCH, process.env.NEXT_PUBLIC_RYNTRA_CITY_LAUNCH === "open");
+test("Launch is open unless the deployment's switch says closed; closed, it is shut on every network", () => {
+  assert.equal(CITY_LAUNCH_SWITCH, (process.env.NEXT_PUBLIC_RYNTRA_CITY_LAUNCH ?? "").trim().toLowerCase() !== "closed");
+  assert.equal(openUnlessClosed(undefined), true);
+  assert.equal(openUnlessClosed("open"), true);
+  assert.equal(openUnlessClosed(" Closed "), false);
   for (const network of ["solana:devnet", "solana:mainnet", null]) assert.equal(cityLaunchOpen(network, true, false), false, String(network));
 });
 

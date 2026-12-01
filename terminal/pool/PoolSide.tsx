@@ -36,7 +36,8 @@ import { positionAdds, proOffer, ticketTabs, type DeskPool, type TicketTab } fro
 import { elsewhereBetter, pctOfBps } from './pool-view';
 import type { Read } from './usePro';
 import { POOL } from './words';
-import { useHarborPool, usePositionWay } from './position-way';
+import { HOLD_REREAD_MS, solPair, useOnePier } from './one-pier';
+import { useHarborPool, useOneCoin, useOneZap, usePositionWay, useServedPro } from './position-way';
 import s from '@/terminal/coin/ticket.module.css';
 import p from './pool.module.css';
 
@@ -205,9 +206,11 @@ function ProPosition({ row, peek, act }: { row: ProPoolRow; peek: boolean; act: 
     void useProPier.getState().loadPiers();
     if (EARN_OPEN) void useEarnData.getState().loadPiers();
   }, []);
-  const read = list.status === 'ready' || list.status === 'error' || list.status === 'closed';
+  // The list's pier, else this pool's own read one by one — any pool of SOL takes a position, not only the deepest.
+  const servedPro = useServedPro(useMemo(() => ({ venue: 'pro' as const, address: row.address, pro: row }), [row]));
+  const read = list.status === 'ready' ? servedPro !== 'waiting' : list.status === 'error' || list.status === 'closed';
   const network = list.status === 'ready' ? list.value.network : 'mainnet';
-  const served = list.status === 'ready' ? (list.value.piers.find((pier) => pier.address === row.address) ?? null) : null;
+  const served = servedPro === 'waiting' ? null : servedPro;
   const offered = served !== null && proOffered(served, network);
   const offer = proOffer(row, served !== null, offered);
   const pier = offer === 'ticket' ? served : null;
@@ -276,9 +279,16 @@ function Failed({ onAgain }: { onAgain: () => void }) {
   );
 }
 
-/** A DLMM pool's position: Earn's own form where Earn adds to the pool; elsewhere «soon», with the pool's page at Meteora. */
+/**
+ * A DLMM pool's position: Earn's own form in any pool of SOL (Earn's list, or the pool read for its page) —
+ * a coin of Token-2022 too (the form, with the coin's own fee and its hold said before the signature); a
+ * checked stock's pool takes its two coins; elsewhere one quiet line, with the pool's page at Meteora.
+ */
 function DlmmPosition({ pool, harbor, stock, peek, act }: { pool: DeskPool; harbor: ReturnType<typeof useHarborPool>; stock: ReturnType<typeof useDlmmStockPool>; peek: boolean; act: Act }) {
   const w = useWords(POOL);
+  const zap = useOneZap(pool.address);
+  const coin = useOneCoin(pool.address);
+  const one = useOnePier((st) => st.byAddress[pool.address] ?? null);
   const list = useEarnData((st) => st.piers);
   const owner = useWallet((st) => st.connection?.address ?? null);
   const states = usePier((st) => st.states);
@@ -288,22 +298,44 @@ function DlmmPosition({ pool, harbor, stock, peek, act }: { pool: DeskPool; harb
   useEffect(() => {
     if (owner && EARN_OPEN && PIER_MODE !== 'closed') void usePier.getState().loadStates(owner);
   }, [owner]);
+  // A coin that holds new money back is asked again while the page stands — a pause lifted opens the form by itself.
+  const coinHolds = coin?.hold != null;
+  useEffect(() => {
+    if (!coinHolds) return;
+    const timer = setInterval(() => void useOnePier.getState().reread(pool.address), HOLD_REREAD_MS);
+    return () => clearInterval(timer);
+  }, [coinHolds, pool.address]);
   // The form stands on the pool's own flow, as Earn's does — and again once an action that landed gives it back.
   useEffect(() => {
     if (harbor && placed !== harbor.address) place({ kind: 'pool', address: harbor.address });
   }, [harbor, placed, elsewhere, phase]);
   const pier = useMemo(() => (harbor ? pierOf(harbor) : null), [harbor]);
+  // A stock's pool takes its two coins, as it did; any other coin of Token-2022 takes the form from SOL.
+  if (zap === 'token-2022') {
+    if (stock.read) return <DlmmStockTicket read={stock.read} onConnect={connect} head={false} />;
+    if (stock.waiting) return <div className={p.sideWait} aria-busy="true" />;
+  }
   if (!harbor || !pier) {
     // The exchange's state stands over the tab already (`StockPoolFacts` above): the ticket draws no second copy.
     if (stock.read) return <DlmmStockTicket read={stock.read} onConnect={connect} head={false} />;
-    const waiting = (EARN_OPEN && (list.status === 'idle' || list.status === 'loading')) || stock.waiting;
-    return waiting ? <div className={p.sideWait} aria-busy="true" /> : <Soon why={w.soonPool} link={pool.page} act={act} />;
+    const oneWaits = EARN_OPEN && solPair(pool) && (one === null || one.status === 'loading');
+    const waiting = (EARN_OPEN && (list.status === 'idle' || list.status === 'loading')) || oneWaits || stock.waiting;
+    return waiting ? <div className={p.sideWait} aria-busy="true" /> : <Soon why={solPair(pool) ? w.soonPool : w.soonNoSol} link={pool.page} act={act} />;
   }
   if (placed !== harbor.address) return elsewhere || PIER_BUSY.has(phase) ? <Busy /> : <div className={p.sideWait} aria-busy="true" />;
   // Who may add here: the city's own switch, and this wallet's word from the engine — as on Earn.
   const mine = owner && states?.owner === owner ? states.value : null;
   const addOpen = mayAdd(PIER_MODE, mine?.add === 'on') && !(mine !== null && mine.add !== 'on' && !mine.stopped && mine.exit !== 'on');
-  return <PoolTicket key={harbor.address} bare peek={peek} pier={pier} row={poolRows([harbor])[0]!} addOpen={addOpen} onConnect={connect} />;
+  // A pair Earn did not check moves: one line before the signature.
+  const risk =
+    pier.pair === 'other' ? (
+      <OneLine line={w.risk} label={w.risk}>
+        <p>{w.riskWhyDlmm}</p>
+        {/* A coin whose issuer keeps a right over it — said where the person reads the risk. */}
+        {coin?.issuer ? <p>{w.riskIssuer}</p> : null}
+      </OneLine>
+    ) : null;
+  return <PoolTicket key={harbor.address} bare peek={peek} pier={pier} row={poolRows([harbor])[0]!} addOpen={addOpen} onConnect={connect} risk={risk} coin={coin} />;
 }
 
 /**

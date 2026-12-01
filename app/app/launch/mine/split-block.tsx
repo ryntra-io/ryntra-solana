@@ -30,7 +30,7 @@ import own from "./cabinet.module.css";
 import { SPLIT_WORDS, splitWords, type SplitWordKey } from "./split-words";
 
 /**
- * «Поділ твоєї частки» on a launch's card in the creator's cabinet (SOL-L2b): the creator divides their own share of the
+ * «Поділ твоєї частки» on a launch's card in the creator's cabinet: the creator divides their own share of the
  * fees — собі · глибина · спільнота · холдерам — by a rule they sign, then carries it out with their signature: buy steps
  * in the token's DLMM pool after the DEX, the community's transfer and the holders' rounds. What the rule owes and what
  * was done are the server's count from the chain; a figure not read is said so, never a zero.

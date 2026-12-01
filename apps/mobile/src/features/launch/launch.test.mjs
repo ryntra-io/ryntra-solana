@@ -701,7 +701,7 @@ test('English counts agree with their nouns: «1 holder», «2 holders», «1 la
   assert.equal(launchWords('uk')('risk_FEW_HOLDERS', { n: 1 }), 'Власників: 1')
 })
 
-test('AG-2: a launch signed late twice, built too short, or moved on a rebuild is said in its own words — nothing sent', async () => {
+test('a launch signed late twice, built too short, or moved on a rebuild is said in its own words — nothing sent', async () => {
   const { createFailureKey } = await import('./launch-model.ts')
   assert.equal(createFailureKey({ step: 'before', code: 'LAUNCH_SIGN_LATE', detail: null }), 'signLate')
   assert.equal(createFailureKey({ step: 'before', code: 'LAUNCH_BYTES_SHORT', detail: null }), 'bytesShort')

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-/* SOL-R2 «Швидка торгівля мемами»: what the one tap, the exit plan and the ticket around them must keep, read off the
+/* «Швидка торгівля мемами»: what the one tap, the exit plan and the ticket around them must keep, read off the
    source — the arithmetic itself is `lib/spot/meme-exits.test.mjs`'s. */
 
 const read = (path) => readFileSync(new URL(`../../../../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");

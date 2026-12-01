@@ -27,7 +27,7 @@ export function quotePrice(value: number | null | undefined, locale: Locale): st
 }
 
 /**
- * The market's price beside «Ринок» (ST-5), in the app's own price shape (`formatPrice`): a dollar quote as the page's
+ * The market's price beside «Ринок», in the app's own price shape (`formatPrice`): a dollar quote as the page's
  * head says it — «$0,0₅295» — any other quote the same figure in its own token, «0,0₇195 SOL»; never eleven places.
  * A dash when unknown. Display only: the price the button types stays the market's own (`typedPrice`).
  */
@@ -42,7 +42,7 @@ export function marketPriceText(
 }
 
 /**
- * A token amount an estimate says (ST-5): whole tokens from 1 000 up — «1 724 375», never «1 724 375,775969» of a meme —
+ * A token amount an estimate says: whole tokens from 1 000 up — «1 724 375», never «1 724 375,775969» of a meme —
  * and six significant digits below it; cut, never rounded up, so an estimate never says more than it is. A dash when
  * unknown. Display only: the amount typed and sent stays as it is.
  */

@@ -20,8 +20,7 @@
  * the stock itself. `NVDAx-SOL` and `GPUCAT-NVDAx` both contain NVDAx; only
  * the first is a place to buy NVDAx with money.
  *
- * **The dust line and the ranking, from the data read on 2026-09-21**
- * (`docs/research/meteora-dbc-spike-2026-09-21/`): the venue's test pools sit
+ * **The dust line and the ranking, from the data read on 2026-09-21**: the venue's test pools sit
  * at $0–715 TVL and the real stock pools at $1.4k–$4.7M, so a pool is
  * *meaningful* from $1,000 TVL. Pools rank by TVL, then by 24 h volume. The
  * *primary* pool — the one the summary leads with — is the deepest meaningful

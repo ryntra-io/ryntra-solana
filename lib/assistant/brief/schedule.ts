@@ -1,5 +1,5 @@
 /**
- * When «Ранковий огляд» comes (AI-10) — pure: no store, no clock of its own.
+ * When «Ранковий огляд» comes — pure: no store, no clock of its own.
  *
  * A person who turned the brief on gets it once a day at their time, 09:00
  * Kyiv time unless they chose another, on the clock of their timezone. The

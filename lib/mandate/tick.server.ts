@@ -22,7 +22,7 @@ import { PublicKey, type AddressLookupTableAccount, type Connection, type Transa
 
 import type { GuardStore } from "../guard/store.ts";
 import type { KeySigner } from "../launch/signer/signer.server.ts";
-import { bookOf, claimKey, fundOf, mandateOf, planOfEntry, readBook, readEntry, TRADES_KEPT, withTrade, writeEntry, type BookEntry, type BookStatus, type OpenGate } from "./book.server.ts";
+import { AGENT_BOOK, bookOf, bookSpent, claimKey, fundOf, mandateOf, ownLeftOf, planOfEntry, readBook, readEntry, withTrade, writeEntry, type BookEntry, type BookStatus, type OpenGate } from "./book.server.ts";
 import { frozenOn, isFrozen } from "./freeze.server.ts";
 import { reconcile } from "./mission.ts";
 import { DIP_WINDOW_MS, exitOf, planMarks, ruleOf, type ExchangeSession, type Mark } from "./plans.ts";
@@ -55,14 +55,136 @@ export const MARK_FRESH_MS = 30 * 60_000;
  */
 export const MARK_GAP_MS = 2 * MARK_EVERY_MS;
 
-/** The most mandates one pass trades for: a pass fits a minute of the function's time. */
-export const TRADES_PER_PASS = 6;
+/**
+ * How many mandates one pass works on at once. Each mandate is one worker's from its first read to its last
+ * write (`AGENT_LEASE_MS`), so no two workers, passes or instances ever write the same entry at once; the pass is bounded
+ * by time and by Jupiter's window (`./pace.ts`), not by a count of trades.
+ */
+export const PASS_WORKERS = 6;
 
 /**
  * After this long a pass starts no new mandate: the function has 60 s (`maxDuration`), and a trade already started takes
- * up to ~30 s — reads, the route, the signature, 12 s for the chain's answer. Whoever did not fit goes next pass.
+ * up to ~30 s — reads, the route, the signature, 12 s for the chain's answer.
  */
 export const PASS_STARTS_WITHIN_MS = 25_000;
+
+/**
+ * One mandate, one worker: the lease a pass takes on a mandate before it reads or writes its entry, in this
+ * minute's bucket and the one before, in one atomic claim (the shape of `./exit.server.ts` `saleClaimKeys`). The minute's
+ * exit pass and the five minutes' full pass, or two instances of either, never work one agent at the same time — one of
+ * them leaves it to the other. A lease is given back when its work is done; a process that died holds it at most two
+ * buckets.
+ */
+export const AGENT_LEASE_MS = 60_000;
+export const agentLeaseKey = (cluster: string, policy: string, bucket: number) => `w:${cluster}:${policy}:${bucket}`;
+
+/** The lease's two keys at `at`. */
+export function agentLeaseKeys(cluster: string, policy: string, at: number): readonly string[] {
+  const bucket = Math.floor(at / AGENT_LEASE_MS);
+  return [agentLeaseKey(cluster, policy, bucket), agentLeaseKey(cluster, policy, bucket - 1)];
+}
+
+/** Take the mandate's lease: its keys — this worker's until it gives them back; null — another worker has it now. */
+async function takeLease(store: GuardStore, entry: BookEntry, at: number): Promise<readonly string[] | null> {
+  const keys = agentLeaseKeys(entry.cluster, entry.record.policy, at);
+  const taken = await bookOf(store)
+    .insertAllIfAbsent(keys.map((key) => ({ key, value: { claimedAt: at } })))
+    .catch(() => false);
+  return taken ? keys : null;
+}
+
+async function giveLease(store: GuardStore, keys: readonly string[]): Promise<void> {
+  for (const key of keys) await bookOf(store).delete(key).catch(() => undefined);
+}
+
+/** Whether the book says the agent holds a coin it may have to sell: bought, not all sold — or a figure still to read. */
+function holdsCoin(entry: BookEntry): boolean {
+  if (!watchesExit(entry)) return false;
+  const booked = positionOf({ buys: entry.trades, sales: entry.sales ?? [], vaultRaw: null });
+  return booked.heldRaw > 0n || booked.unread;
+}
+
+/**
+ * Where each kind of pass starts its round: how many mandates of each group it has taken so far, kept in the
+ * book. A pass that could not look at every agent leaves the cursor where it stopped, and the next one starts there — so
+ * with more agents than a pass can look at, each still comes round in turn, never «the oldest first».
+ */
+export type PassCursor = Readonly<{ exits: number; buys: number }>;
+export const passCursorKey = (cluster: string, kind: "full" | "exit") => `r:${cluster}:${kind}`;
+const cursors = (store: GuardStore) => store.collection<PassCursor & Readonly<{ at: number }>>(AGENT_BOOK);
+
+async function readCursor(store: GuardStore, cluster: string, kind: "full" | "exit"): Promise<PassCursor> {
+  const row = await cursors(store)
+    .get(passCursorKey(cluster, kind))
+    .catch(() => undefined);
+  const count = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0);
+  return { exits: count(row?.exits), buys: count(row?.buys) };
+}
+
+/** The pass's groups: holders, buyers, and those whose trade is still on its way. */
+function groupsOf(book: readonly BookEntry[]): Readonly<{ exits: readonly BookEntry[]; buys: readonly BookEntry[]; rest: readonly BookEntry[] }> {
+  return {
+    exits: book.filter(holdsCoin),
+    buys: book.filter((entry) => !holdsCoin(entry) && (atWork(entry) || watchesExit(entry))),
+    /* Stopped, ended, spent — only one whose trade is still on its way needs a look; the rest of the book is not walked. */
+    rest: book.filter((entry) => !holdsCoin(entry) && !atWork(entry) && !watchesExit(entry) && entry.trades.some(isOpen)),
+  };
+}
+
+const round = <T>(list: readonly T[], at: number): readonly T[] => {
+  if (list.length < 2) return list;
+  const from = ((at % list.length) + list.length) % list.length;
+  return [...list.slice(from), ...list.slice(0, from)];
+};
+
+/**
+ * The pass's order, fair: first the mandates whose agent holds a coin it may have to sell — her stop before
+ * any buy — then those that buy, then those no longer at work whose trade is still on its way. Within each group the round
+ * starts where the last pass of its kind stopped (`cursor`).
+ */
+export function passOrder(book: readonly BookEntry[], cursor: PassCursor): readonly BookEntry[] {
+  const { exits, buys, rest } = groupsOf(book);
+  return [...round(exits, cursor.exits), ...round(buys, cursor.buys), ...rest];
+}
+
+/** The cursor after a pass that took `taken` of its queue: each group moved on by what it took of it. */
+async function moveCursor(store: GuardStore, cluster: string, kind: "full" | "exit", book: readonly BookEntry[], cursor: PassCursor, taken: number, at: number): Promise<void> {
+  const { exits, buys } = groupsOf(book);
+  const ofExits = Math.min(taken, exits.length);
+  const ofBuys = kind === "exit" ? 0 : Math.min(Math.max(0, taken - exits.length), buys.length);
+  const next = { exits: exits.length ? (cursor.exits + ofExits) % exits.length : 0, buys: buys.length ? (cursor.buys + ofBuys) % buys.length : 0, at };
+  await cursors(store)
+    .set(passCursorKey(cluster, kind), next)
+    .catch(() => undefined);
+}
+
+/**
+ * Run `work` over `queue` with `workers` at once: the first item always, after it nothing at or past `deadline` (ms of
+ * `now`). One item's failure is that item's alone — the others go on, and the pass ends only when every worker has.
+ * Returns how many items were taken.
+ */
+async function drain<T>(queue: readonly T[], workers: number, now: () => number, deadline: number, work: (item: T) => Promise<void>): Promise<number> {
+  let next = 0;
+  const worker = async () => {
+    while (next < queue.length) {
+      if (next > 0 && now() >= deadline) return;
+      const item = queue[next]!;
+      next += 1;
+      await work(item).catch(() => undefined);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(workers, queue.length)) }, worker));
+  return next;
+}
+
+/**
+ * The five minutes' full pass and the minute's exit pass share the agents: in the full pass's own minute the
+ * exit pass stands aside (the full pass looks at every holder's exit first), so the two do not race for the same leases
+ * and the full pass's buys, marks and bot sales are never left behind a lease. The full pass runs every five minutes
+ * (`vercel.json`, `/api/cron/agent-mandate`).
+ */
+export const FULL_PASS_EVERY_MIN = 5;
+export const fullPassMinute = (at: number): boolean => Math.floor(at / 60_000) % FULL_PASS_EVERY_MIN === 0;
 
 export type VenueBuy = Readonly<{
   instruction: TransactionInstruction;
@@ -108,11 +230,18 @@ export type TickDeps = Readonly<{
   trade?: typeof agentTrade;
   /**
    * A stock's exchange now, for a plan bought only in its hours (`./agent-service.server.ts` `stockSessionOf`);
-   * asked only when a buy is due. Absent, or no answer — the session is not known and the buy waits.
+   * asked only when a buy is due. Absent, or no answer — the session is not known and the buy waits. The exit
+   * of such a plan asks it too, on every pass while it holds the stock (`./exit.server.ts` `exitFor`) — closed, its stop
+   * waits for the open; not known, it is a price not read.
    */
   session?: (mint: string, now: number) => Promise<ExchangeSession | null>;
   /** The coin's trading now, for the exit's fade (`./exit.ts`); absent, or no answer — the fade is not applied. */
   market?: (mint: string) => Promise<ExitMarket>;
+  /**
+   * Whether Jupiter's shared window has room for the agent's buys now (`../solana/jupiter-budget.ts`
+   * `jupiterBackgroundAllowed`): a buy waits while people need the window; her exit never waits for it. Absent — room.
+   */
+  jupiterRoom?: () => boolean;
   /**
    * The deployment's switches, read by the cron's route from its environment and handed in
    * (`./agent-service.server.ts` `agentMinute`); this file reads none. Absent — every one closed:
@@ -234,50 +363,107 @@ async function withSettled(entry: BookEntry, deps: TickDeps, known?: PublicKey):
 /* Not a pause for `blind` — the price of what it keeps unread: its exit lifts that (`./exit.server.ts`), not the buys. */
 const atWork = (entry: BookEntry) => entry.status === "working" || (entry.status === "paused" && entry.pausedBy === "unread");
 
-/** One pass over the book. A mandate that cannot be read costs only itself: its clock runs, the others go on. */
+/**
+ * One pass over the book. A mandate that cannot be read costs only itself: its clock runs, the others go on. A
+ * queue of mandates in a fair order (`passOrder`), `PASS_WORKERS` at once, each under its own lease; no count of trades
+ * stops it — only the time (`PASS_STARTS_WITHIN_MS`) and Jupiter's window, which the cron's venue paces (`./pace.ts`).
+ */
 export async function runAgentPass(deps: TickDeps): Promise<readonly PassLine[]> {
   const now = deps.now ?? Date.now;
   const trade = deps.trade ?? agentTrade;
   const lines: PassLine[] = [];
-  let traded = 0;
   const started = now();
   const book = await readBook(deps.store, deps.gate.network);
   /* Her «Freeze» switches, read once; a list not read is no switch off — nothing new is bought this pass. */
   const frozen = await frozenOn(deps.store, deps.gate.network).catch(() => null);
-  for (const entry of book) {
-    if (lines.length > 0 && now() - started >= PASS_STARTS_WITHIN_MS) break;
-    /* A mandate whose agent keeps its coin is watched for its exit while it may still sell, at work or not. */
-    const watching = watchesExit(entry);
-    /* No longer trading, yet a trade it made may still have to be counted. */
-    if (!atWork(entry) && !watching) {
-      await withSettled(entry, deps).catch(() => entry);
-      continue;
+  const cursor = await readCursor(deps.store, deps.gate.network, "full");
+  const busy: BookEntry[] = [];
+  const one = (later: boolean) => async (listed: BookEntry) => {
+    const lease = await takeLease(deps.store, listed, now());
+    if (!lease) {
+      /* Another pass has it: tried once more at the end of this pass's queue — never just left out. */
+      if (!later) busy.push(listed);
+      return;
     }
-    /* Frozen: what is on its way is still read back by its signature; nothing new starts. */
-    if (!frozen || frozen.has(entry.record.policy)) {
-      await withSettled(entry, deps).catch(() => entry);
-      lines.push({ policy: entry.record.policy, did: frozen ? "frozen" : "unread" });
-      continue;
-    }
-    if (traded >= TRADES_PER_PASS) break;
-    let line: PassLine["did"] | null = null;
     try {
-      /* The exit first: a sale, a wait for a price, or a pause is this pass's one move for the mandate. */
-      /* What its buys brought is read first: the position the exit weighs is the chain's, not a guess. */
-      const exit = watching ? await exitFor(await withSettled(entry, deps), deps, now, trade) : { line: null, entry };
-      line = exit.line;
-      /* Then a bot's own sale — a grid's level, a signal's leave; any other plan answers nothing without a read. */
-      const bot = line === null && watching ? await botSaleFor(exit.entry, deps, now, trade) : { line, entry: exit.entry };
-      line = bot.line;
-      if (line === null && atWork(bot.entry)) line = await workFor(bot.entry, deps, now, trade);
-      else if (line === null) await withSettled(bot.entry, deps).catch(() => bot.entry);
-    } catch {
-      line = await notRead(deps.store, entry.record.policy, now(), entry.cluster).catch(() => "unread" as const);
+      /* The book's own row, read afresh under the lease: never a copy older than another pass's last write — not read, not written. */
+      const entry = await readEntry(deps.store, listed.record.policy, listed.cluster);
+      if (!entry) return;
+      const line = await passFor(entry, frozen, deps, now, trade);
+      if (line !== null) lines.push({ policy: entry.record.policy, did: line });
+    } finally {
+      await giveLease(deps.store, lease);
     }
-    if (line === null) continue;
-    lines.push({ policy: entry.record.policy, did: line });
-    if (line === "bought" || line === "failed" || line === "refused" || line === "sold") traded += 1;
+  };
+  const deadline = started + PASS_STARTS_WITHIN_MS;
+  const taken = await drain(passOrder(book, cursor), PASS_WORKERS, now, deadline, one(false));
+  if (busy.length && now() < deadline) await drain(busy, PASS_WORKERS, now, deadline, one(true));
+  await moveCursor(deps.store, deps.gate.network, "full", book, cursor, taken, now());
+  return lines;
+}
+
+/** One mandate's turn in the pass: its exit first, then a bot's own sale, then a buy; null — nothing to say. */
+async function passFor(entry: BookEntry, frozen: ReadonlySet<string> | null, deps: TickDeps, now: () => number, trade: typeof agentTrade): Promise<PassLine["did"] | null> {
+  /* A mandate whose agent keeps its coin is watched for its exit while it may still sell, at work or not. */
+  const watching = watchesExit(entry);
+  /* No longer trading, yet a trade it made may still have to be counted. */
+  if (!atWork(entry) && !watching) {
+    await withSettled(entry, deps).catch(() => entry);
+    return null;
   }
+  /*
+   * Frozen: what is on its way is still read back by its signature; nothing new is bought, and no sale of the agent's own
+   * choosing goes. Her stop still sells (`./exit.server.ts` `sellNow`) — «Freeze» never takes away the stop she set.
+   */
+  if (!frozen || frozen.has(entry.record.policy)) {
+    const still = watching ? await exitFor(await withSettled(entry, deps).catch(() => entry), deps, now, trade).catch(() => null) : null;
+    if (!still) await withSettled(entry, deps).catch(() => entry);
+    if (still?.line === "sold" || still?.line === "failed" || still?.line === "refused" || still?.line === "stopped" || still?.line === "paused") return still.line;
+    return frozen ? "frozen" : "unread";
+  }
+  try {
+    /* The exit first: a sale, a wait for a price, or a pause is this pass's one move for the mandate. */
+    /* What its buys brought is read first: the position the exit weighs is the chain's, not a guess. */
+    const exit = watching ? await exitFor(await withSettled(entry, deps), deps, now, trade) : { line: null, entry };
+    /* Then a bot's own sale — a grid's level, a signal's leave; any other plan answers nothing without a read. */
+    const bot = exit.line === null && watching ? await botSaleFor(exit.entry, deps, now, trade) : { line: exit.line, entry: exit.entry };
+    if (bot.line !== null) return bot.line;
+    if (atWork(bot.entry)) return await workFor(bot.entry, deps, now, trade);
+    await withSettled(bot.entry, deps).catch(() => bot.entry);
+    return null;
+  } catch {
+    return notRead(deps.store, entry.record.policy, now(), entry.cluster).catch(() => "unread" as const);
+  }
+}
+
+/**
+ * The minute's exit pass (`/api/cron/agent-exit`): only the mandates whose agent holds a coin, only her rules
+ * — the stop among them — the same `exitFor` the full pass runs, under the same lease. No buy, no bot's level, no clock
+ * of what could not be read (the full pass keeps those). Her stop is looked at every minute, not every five; a frozen
+ * agent's too, where only her stop sells.
+ */
+export async function runExitPass(deps: TickDeps): Promise<readonly PassLine[]> {
+  const now = deps.now ?? Date.now;
+  const trade = deps.trade ?? agentTrade;
+  const lines: PassLine[] = [];
+  const started = now();
+  const book = await readBook(deps.store, deps.gate.network);
+  const cursor = await readCursor(deps.store, deps.gate.network, "exit");
+  const holding = passOrder(book, cursor).filter(holdsCoin);
+  const taken = await drain(holding, PASS_WORKERS, now, started + PASS_STARTS_WITHIN_MS, async (listed) => {
+    const lease = await takeLease(deps.store, listed, now());
+    if (!lease) return;
+    try {
+      /* Read afresh under the lease; not read — not written (a copy from the pass's start may be older than a sale). */
+      const entry = await readEntry(deps.store, listed.record.policy, listed.cluster);
+      if (!entry || !holdsCoin(entry)) return;
+      const exit = await exitFor(await withSettled(entry, deps).catch(() => entry), deps, now, trade).catch(() => null);
+      if (exit?.line) lines.push({ policy: entry.record.policy, did: exit.line });
+    } finally {
+      await giveLease(deps.store, lease);
+    }
+  });
+  await moveCursor(deps.store, deps.gate.network, "exit", book, cursor, taken, now());
   return lines;
 }
 
@@ -323,10 +509,17 @@ async function workFor(given: BookEntry, deps: TickDeps, now: () => number, trad
   const coin = new PublicKey(given.receiveMint);
   const { receiver, decimals } = await coinOf(deps, mandate.terms.heldCoin ? mandate.vault : payeeOf(mandate.terms), coin);
   const entry = await withSettled(given, deps, receiver);
-  const left = await deps.connection.getTokenAccountBalance(mandate.budgetAccount, "confirmed").then(
+  const account = await deps.connection.getTokenAccountBalance(mandate.budgetAccount, "confirmed").then(
     (balance) => BigInt(balance.value.amount),
     () => null,
   );
+  /*
+   * What of that account is this budget's own — what she moved in for it less what its done trades spent, never
+   * more than the account holds. Every budget of her smart account lives on the same account of vault 0: the rest is
+   * another budget's, and the agent neither spends it nor counts it as this one's.
+   */
+  const left = ownLeftOf(entry, account);
+  const spentByBook = bookSpent(entry);
   /* The person's strategy: its prices, its exit, its launch's age. It holds a buy back; it never adds one. */
   const plan = planOfEntry(entry);
   /* Its pace slows the rhythm; it never quickens it. */
@@ -394,7 +587,7 @@ async function workFor(given: BookEntry, deps: TickDeps, now: () => number, trad
    * The money adds up before every spend — the budget she moved in is what the done trades spent plus what the
    * vault holds on chain. A vault holding less than the book can explain is money moved outside the book: nothing more.
    */
-  const books = reconcile({ budgetRaw: fundOf(entry), leftRaw: left, trades: entry.trades, full: entry.trades.length >= TRADES_KEPT });
+  const books = reconcile({ budgetRaw: fundOf(entry), leftRaw: left, trades: entry.trades, full: !spentByBook.whole, goneRaw: spentByBook.goneRaw });
   if (books.state === "off") return settle(deps.store, working, "paused", at, "mismatch");
   /* A level sold opens again. */
   const held = done.flatMap((row) => (row.level === undefined ? [] : [row.level]));
@@ -429,6 +622,8 @@ async function workFor(given: BookEntry, deps: TickDeps, now: () => number, trad
 
   /* Her switch read again just before the spend — a freeze turned on while this pass ran stops this buy. */
   if (await isFrozen(deps.store, entry.cluster, entry.record.policy).catch(() => true)) return "frozen";
+  /* A buy waits while Jupiter's shared window is low — people's own swaps first; its slot is not taken. */
+  if (deps.jupiterRoom && !deps.jupiterRoom()) return "waited";
   /* One claim per slot of the rhythm: a second instance on the same pass finds it taken and waits. */
   const { everyMs } = steadyRhythm(mandate.terms.perTrade, mandate.terms.perDay, plan.pace ?? null);
   const slot = Math.floor(at / everyMs);

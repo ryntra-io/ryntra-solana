@@ -15,7 +15,7 @@ export const maxDuration = 30;
 const LIMIT_DEFAULT = 50;
 
 /**
- * `GET /api/v1/events` (contract 1.68.0, DSC-1) — «Події ринку»: one feed of what happened on Solana's markets, the
+ * `GET /api/v1/events` — «Події ринку»: one feed of what happened on Solana's markets, the
  * newest first, each event with its type, when it happened and when Ryntra saw it, its sources, its transaction or
  * account on the explorer, its finality and the token's Pulse risk flags; a suspicious token's event never above the
  * first five clean ones. `kinds=` (comma-separated; none known is VALIDATION_ERROR) and `mint=` narrow it — a launch's

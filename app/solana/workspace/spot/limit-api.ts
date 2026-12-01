@@ -53,14 +53,14 @@ export type WalletRef = Readonly<{ wallet: string; address: string }>;
 
 export type SubmitAnswer = Readonly<{ state: string; signature: string; settled: boolean }>;
 
-/** How long from arriving a Review's bytes may still be signed; a server from before AG-1 sent no figure. */
+/** How long from arriving a Review's bytes may still be signed. */
 export function signableMsOfReview(review: LimitReview): number {
   return typeof review.signableMs === "number" && Number.isFinite(review.signableMs) ? review.signableMs : MAX_SIGNABLE_WINDOW_MS;
 }
 
 /**
  * Sign the reviewed placement in the wallet and hand the bytes to the relay — unless they aged out while the wallet
- * was open (AG-1): then nothing is sent and `REVIEW_AGED` asks the ticket for a fresh Review.
+ * was open: then nothing is sent and `REVIEW_AGED` asks the ticket for a fresh Review.
  */
 export async function signAndPlace(wallet: WalletRef, review: LimitReview, receivedAtMs: number): Promise<Readonly<{ ok: true; value: SubmitAnswer }> | LimitCallFailure> {
   const signed = await signTransaction({ wallet: wallet.wallet, address: wallet.address, unsignedWireBase64: review.transactionBase64, chain: "solana:mainnet" });
@@ -91,7 +91,7 @@ export async function signAndPlace(wallet: WalletRef, review: LimitReview, recei
 
 /** Build, sign and relay the cancellation (on DLMM also the claim) of one order. */
 export async function signAndCancel(wallet: WalletRef, order: Readonly<{ venue: LimitVenue; order: string }>): Promise<Readonly<{ ok: true; value: SubmitAnswer }> | LimitCallFailure> {
-  /* AG-1: a cancellation signed after its bytes' ~30 s is built again and signed once more, never sent dead. */
+  /* A cancellation signed after its bytes' ~30 s is built again and signed once more, never sent dead. */
   type CancelBuild = Readonly<{ transactionBase64: string; requestId: string | null; signableMs?: number }>;
   const fresh = await signFreshBytes<CancelBuild, string, LimitCallFailure>({
     build: async () => {

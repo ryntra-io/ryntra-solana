@@ -1,5 +1,5 @@
 /**
- * `.skr` names in the browser (SKR-4) — over `GET /api/v1/research/skr-name`, never over an RPC of the browser's own.
+ * `.skr` names in the browser — over `GET /api/v1/research/skr-name`, never over an RPC of the browser's own.
  *
  * The two directions keep the server's rules. A name's address is asked for every time, with `no-store`, and nothing
  * here keeps it: «Надіслати» calls `resolveSkrName` once to show it and again right before the wallet opens. An

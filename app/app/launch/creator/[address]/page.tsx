@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
 }
 
 /**
- * A creator's public profile (SOL-L2): every token the wallet launched through Ryntra, read from the chain — how far
+ * A creator's public profile: every token the wallet launched through Ryntra, read from the chain — how far
  * each went, its holders and volume, the creator's lock and sales. No ranking and no promotion; nothing private.
  */
 export default async function CreatorProfilePage({ params }: { params: Promise<{ address: string }> }) {

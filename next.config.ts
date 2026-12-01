@@ -116,7 +116,7 @@ const CSP = [
      can only be made by a script this policy already runs; no remote media is allowed. */
   "media-src 'self' blob:",
   "font-src 'self' data:",
-  /* `SEEKER_RELAY` is the Nostr relays Seeker Connect may carry its wallet session over (SKR-1): ciphertext only, end
+  /* `SEEKER_RELAY` is the Nostr relays Seeker Connect may carry its wallet session over: ciphertext only, end
      to end between this page and the phone's wallet. Primal's public relay (the default) and Solana Mobile's
      `relay.solanamobile.com` (the target, used once `NEXT_PUBLIC_SEEKER_RELAY_DOMAIN` names it), plus any other host
      the variable names (`lib/solana/seeker-connect.ts`), WebSocket only.
@@ -131,7 +131,7 @@ const CSP = [
      from Google until a visitor asks for the video. Without this directive the
      embed falls back to `default-src 'self'` and is blocked outright. */
   "frame-src https://www.youtube-nocookie.com",
-  /* The city's score (decision 70) keeps its beat in a worker that Tone.js builds from a blob of its own code, so a
+  /* The city's score keeps its beat in a worker that Tone.js builds from a blob of its own code, so a
      background tab does not drift the music. A blob can only be made by a script this policy already runs; no
      remote worker is allowed. Without it the browser refuses the worker and logs the refusal on every home visit. */
   "worker-src 'self' blob:",
@@ -181,7 +181,7 @@ const TURNSTILE = "https://challenges.cloudflare.com";
 const PREDICTIONS_CSP = CSP.replace("img-src 'self' data:", "img-src 'self' data: https://assets.agg.market").replace("connect-src 'self'", "connect-src 'self' wss://ws.agg.market").replace("script-src 'self'", `script-src 'self' ${TURNSTILE}`).replace("frame-src", `frame-src ${TURNSTILE}`);
 
 /* The landing (`/` and `/uk`) takes the site's policy: its market tape is
-   Ryntra's own since SOL-T4 (`app/(home)/market-tape.tsx`, the core's
+   Ryntra's own (`app/(home)/market-tape.tsx`, the core's
    sparkline on Solana's prices), so no third-party script, frame or image host
    is added for it. `lib/security-headers.test.mjs` pins it. */
 
@@ -191,7 +191,7 @@ const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // no-referrer keeps token-bearing URLs (e.g. /beta?t=…) out of outbound Referer headers
   { key: "Referrer-Policy", value: "no-referrer" },
-  /* The microphone is Ryntra's own (`self`) and no frame's: the question field's voice input (AI-06c, AI-08) — the
+  /* The microphone is Ryntra's own (`self`) and no frame's: the question field's voice input — the
      browser's recognition and the recording heard on the server — is refused by the browser under `microphone=()`. */
   { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
@@ -286,7 +286,7 @@ const nextConfig: NextConfig = {
       ...OLD_PREFIXES.flatMap((prefix) => [prefix, `${prefix}/:path*`]).map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
       /* The site's public pages still drawn in the old interface, until the city takes each over at its own address: reachable, out of the sitemap, and out of the index (`city/lib/open/site-map.ts`). */
       ...awaitingSources().map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
-      /* predict.ryntra.io only leads into the section (NAV-6c): nothing on it is
+      /* predict.ryntra.io only leads into the section: nothing on it is
          a page to index. */
       { source: "/:path*", has: PREDICT_HOST, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       /* The deployment hosts answer the same pages as ryntra.io; a crawler
@@ -351,7 +351,7 @@ const nextConfig: NextConfig = {
       { source: "/app/markets/:path((?!pools(?:/|$)).+)", destination: "/robinhood/workspace/:path", permanent: true },
       { source: "/app/terminal", destination: "/robinhood/workspace/terminal", permanent: true },
       { source: "/app/terminal/:path*", destination: "/robinhood/workspace/terminal/:path*", permanent: true },
-      /* SOL-C13, UX-010: a path under Swap is Swap — it no longer passes through Robinhood's workspace to the landing. */
+      /* A path under Swap is Swap — it no longer passes through Robinhood's workspace to the landing. */
       { source: "/app/swap/:path+", destination: "/app/swap", permanent: true },
 
       /* The handbook chapters these once pointed at redirect to the guides
@@ -374,8 +374,7 @@ const nextConfig: NextConfig = {
          with the investor deck and its PDFs (`lib/site/retired-pages.ts`); the partner deck's PDFs go to the partner page.
          Permanent — the old decks are not coming back. */
       { source: "/decks/ryntra-partners-:rest", destination: "/partners", permanent: true },
-      /* «Points and levels» merged into «Rewards» on 2026-10-26 (SOL-C17,
-         audit card UX-751, following Ріст 19). It documented the Points V1
+      /* «Points and levels» merged into «Rewards» on 2026-10-26. It documented the Points V1
          programme — levels, a lifetime total, a daily cap — which the server
          counts and no screen a person can open draws, so the page described a
          balance nobody could go and find. What a person has is the rank, and
@@ -383,6 +382,8 @@ const nextConfig: NextConfig = {
          Rewards did not — what points are not — moved there with it. A 308
          because it is not coming back, and the phone's deep links name the old
          slug (`apps/mobile/src/features/monitoring/deep-link.ts`). */
+      { source: "/docs/api", destination: "/developers", permanent: false },
+      { source: "/uk/docs/api", destination: "/developers", permanent: false },
       { source: "/docs/money/points", destination: "/docs/money/rewards", permanent: true },
       { source: "/uk/docs/money/points", destination: "/uk/docs/money/rewards", permanent: true },
 
@@ -399,9 +400,9 @@ const nextConfig: NextConfig = {
          handed. */
       { source: "/agents", destination: "/agents/workspace", permanent: true },
       { source: "/beta", destination: "/app", permanent: true },
-      /* One hop to Home (B18): `/app` → `/app/home` was the second. */
+      /* One hop to Home: `/app` → `/app/home` was the second. */
       { source: "/app/beta", destination: "/app/home", permanent: true },
-      /* `/app/agents` by its content (B18): the treasury where an agent's money and limits live, «Боти» where this
+      /* `/app/agents` by its content: the treasury where an agent's money and limits live, «Боти» where this
          deployment does not serve it — never the recurring-buy rules. Not permanent: the answer follows the build. */
       {
         source: "/app/agents",

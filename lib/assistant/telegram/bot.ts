@@ -15,8 +15,7 @@
  *   gives them back), the words come back with «Так / Виправити», and only
  *   «Так» asks them. Ryntra answers in text.
  * - The commands read what the web reads: /watch (and «/watch BONK» to start
- *   one), /plans (the plans there are — the plan with its critic comes with
- *   AI-11), /brief, /credits, /settings, /help.
+ *   one), /plans, /brief, /credits, /settings, /help.
  * - A notification's buttons: «Чому?» asks the note's question at the price
  *   it shows, «Мій план» shows the plans on that token, «Пауза» pauses the
  *   watch that rang (or the brief).
@@ -314,7 +313,7 @@ export async function hearVoice(deps: AssistantBotDeps, chatId: number, link: Li
   }
   if (!heard || !heard.ok) {
     await settleCredits(deps.store, context.holder, { holdId: held.holdId, charged: 0, idem: `${idem}:release`, nowMs: settledAt }).catch(() => null);
-    /* Silence the provider billed (AI-21): free to the person, counted in the deployment's day and in the chat's — free silence never spends everyone's day. */
+    /* Silence the provider billed: free to the person, counted in the deployment's day and in the chat's — free silence never spends everyone's day. */
     await settleVoiceSeconds(deps.store, { claimed: pending.seconds, heard: heard?.billedSeconds ?? 0, microUsd: heard?.costMicroUsd ?? 0, claimedAtMs: nowMs });
     if (heard && heard.billedSeconds) {
       const day = dayOf(settledAt);
@@ -362,7 +361,7 @@ export async function showCredits(deps: AssistantBotDeps, chatId: number, link: 
   await deps.tg.send(chatId, lines.join("\n\n"));
 }
 
-/** The plans there are — on one token, or all of them; the plan with its critic comes with AI-11. */
+/** The plans there are — on one token, or all of them. */
 export async function showPlans(deps: AssistantBotDeps, chatId: number, link: Linked, mint: string | null = null): Promise<void> {
   const words = wordsFor(link.chat.locale);
   const agent = await deps.agentFor(link.wallet, link.chat.telegramId);

@@ -3,8 +3,7 @@ import { normalizeReferralSub, REFERRAL_SUB_PARAM } from "../rewards/referral-su
 import { referralDestination } from "./referral-destination.ts";
 
 /**
- * Where a referral link lands a person: the city (Ryntra Partners R3, decision 75 — the old interface is closed and
- * no link leads into it).
+ * Where a referral link lands a person: the city.
  *
  * `/r/<code>` remembers the invitation in the browser and sends the person to `/?invite=<code>&s=<sub-ID>`; the
  * city's friend landing (`city/components/partners/**`) reads the same two parameters with `readInviteLanding`. The

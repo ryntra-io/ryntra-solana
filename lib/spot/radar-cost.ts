@@ -1,5 +1,5 @@
 /**
- * Market Radar's card (SOL-R1): what a buy would cost before the person opens
+ * Market Radar's card: what a buy would cost before the person opens
  * its Review — the sum asked, paid in USDC, quoted by the same lane choice the
  * ticket's quote uses (fee policy v2, `chooseQuote`), and split into what each
  * party takes.

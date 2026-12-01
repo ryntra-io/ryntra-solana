@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/{mint}/early-access/action/submit` (SOL-L5) — the action the wallet signed: the built bytes, with
+ * `POST /api/v1/launch/{mint}/early-access/action/submit` — the action the wallet signed: the built bytes, with
  * only the wallet's own fee and guard instructions added, signed; sent once. `PENDING` — sent and not confirmed in
  * time: the page reads the vault, never send again.
  */

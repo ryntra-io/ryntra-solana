@@ -27,7 +27,7 @@ export const GRID_NET: ProLimitsNetwork | null = proLimitsWindow(process.env.NEX
 export const CLASSIC_NET = LADDER_NET;
 /**
  * MET: the grid's first coin — its MET/SOL pool is Meteora DLMM Pro's, with the maker's bonus, so the Pro
- * venue is in front from the first look (decision 108: examples name SOL, JUP and MET).
+ * venue is in front from the first look.
  */
 export const MET_MINT = 'METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL';
 

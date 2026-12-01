@@ -347,7 +347,7 @@ export type TokenRuleCode = (typeof TOKEN_RULE_CODES)[number];
 /** The rules and policies that keep a market now — only what is live on it. */
 export const MARKET_RULE_CODES = [
   ...TOKEN_RULE_CODES,
-  /** «Правила на кривій» (SOL-L8): the rule program is frozen or upgraded only by one of Ryntra's multisigs — read at the program's own account. */
+  /** «Правила на кривій»: the rule program is frozen or upgraded only by one of Ryntra's multisigs — read at the program's own account. */
   "CURVE_RULES_PROGRAM_GOVERNED",
   "CONFIG_FIXED",
   "CURVE_HOLDS_FUNDS",
@@ -400,10 +400,10 @@ export type MarketRulesInput = Readonly<{
   migrated: boolean;
   /** The token's marks its launch receipt read from the mint — each with the account it is seen at; empty when not read. */
   tokenMarks: readonly Readonly<{ code: string; account: string }>[];
-  /** «Комісія за переказ» (SOL-L10): the rate on the curve the receipt read; absent or null — none. */
+  /** «Комісія за переказ»: the rate on the curve the receipt read; absent or null — none. */
   transferFeeBps?: number | null;
   /**
-   * «Правила на кривій» (SOL-L8): the launch's rules as its receipt holds them — the audited program read from the
+   * «Правила на кривій»: the launch's rules as its receipt holds them — the audited program read from the
    * mint, the set its config was made with and the governance of that program; absent or null — the token runs none.
    */
   curveRules?: Readonly<{ program: string; rules: readonly string[]; upgrade: string; upgradeAuthority: string | null; audit: string }> | null;

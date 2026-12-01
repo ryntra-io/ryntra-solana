@@ -5,12 +5,14 @@
  * - `review`, `submit`, `stop`, `relay` change what the agent does with a person's position, so each needs the wallet's
  *   own proof for a change (`requireWalletProof(…, "mutation")`, as autopay's routes): the phone's bearer, or
  *   the browser's proof the wallet signed (its sign-in or a `prove`) — never a wallet an account merely linked;
- * - `status` reads one wallet's cares — what the chain already shows of its policies — and is answered for the address the
- *   body names without a proof, as before: a person who turned the care on before the door asked for proofs still sees
- *   the agent and its «Stop», and so does one whose wallet app switched accounts since it signed in.
- * Without a proof a change is answered 401; a proof of another wallet than the one the body names, 403. The action is then
+ * - `status` reads one wallet's cares or keepers — what the chain already shows of its policies and approvals, public
+ *   data only — and is answered for the address the body names without a proof, as before: a person who turned the care
+ *   on before the door asked for proofs still sees the agent and its «Stop», and so does one whose wallet app switched
+ *   accounts since it signed in. Both screens read it so, before any proof is in the browser (`city/lib/earn/care.ts`
+ *   `load`, `terminal/earn/keeper/store.ts` `load`): asking a proof here would hide the agent and its «Stop» from them.
+ * Without a proof a change is answered 401; a proof of another wallet than the one the body names, 403. A change is then
  * asked for the proven address — never one a request names — so neither another browser nor `curl` with this site's
- * `Origin` can stop, re-point or read someone else's care knowing only their public address.
+ * `Origin` can stop or re-point someone else's care knowing only their public address. A read names what its body names.
  *
  * A browser's request comes from this site, the read too (as the pool doors always asked); a bearer carries no origin.
  * The rate is the pool actions' own. Whether the switch is open is the route's to ask first (closed — 404).

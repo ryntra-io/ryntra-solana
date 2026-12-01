@@ -1,6 +1,5 @@
 /**
- * The life of Phoenix's data on a page (PERP-4, spec §18 «REST snapshot → WebSocket deltas → local caches … reconnect
- * restores state from fresh snapshots»): a snapshot makes the cache live; deltas keep it live while they come in order;
+ * The life of Phoenix's data on a page: a snapshot makes the cache live; deltas keep it live while they come in order;
  * a read that failed, a gap in the deltas or silence past `maxAgeMs` makes it stale — said on screen as «Дані не
  * оновлюються» with the time of the last update, and new risk is closed; a stale cache is never patched back to life by
  * deltas: it recovers from a fresh snapshot only.

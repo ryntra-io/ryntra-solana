@@ -236,7 +236,7 @@ test("every district says what it is and what you do there, in one or two plain 
 });
 
 test("the share card of the city's address is the terminal's home card, 1200 × 630, for Open Graph and X alike", () => {
-  // Decision 105: no card shows the city — neither the generated one of 28.10 nor the live scene's frame.
+  // No card shows the city — neither the generated one of 28.10 nor the live scene's frame.
   assert.throws(() => read("/city/art/og-1200x630.jpg"), "the generated city of 28.10 is gone");
   assert.throws(() => read("/city/share-scene.jpg"), "the live city's frame for cards is gone");
   const meta = buildCityMetadata();

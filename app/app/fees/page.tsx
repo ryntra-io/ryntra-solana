@@ -15,7 +15,7 @@ export async function generateMetadata() {
 }
 
 /**
- * «Комісії» (SOL-X1): what $100 costs through Ryntra against the same route without it, what every trade's receipt
+ * «Комісії»: what $100 costs through Ryntra against the same route without it, what every trade's receipt
  * shows, and the comparison with Pump.fun, GMGN, Axiom and Jupiter, each figure with its source and the day it was
  * read. Ryntra's figures come from the code that charges them; nothing here changes a rate. A page of History.
  */

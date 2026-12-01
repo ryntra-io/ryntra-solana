@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Coin, Command } from '../../city/lib/command/parse.ts';
+import type { AskIntent } from './ask-live.ts';
 import type { ShelfId } from './shelves.ts';
 
 /**
@@ -13,7 +14,13 @@ import type { ShelfId } from './shelves.ts';
  * `subject` is the coin the screen in front is about: a coin's own screen names it, so «buy 50» means that coin, as it
  * does over a coin's window in the city.
  */
-export type Ask = Readonly<{ id: number; shelf: ShelfId; href: string; command: Command; said: string }>;
+export type Ask = Readonly<{ id: number; shelf: ShelfId; href: string; command: Command; said: string; intent?: AskIntent }>;
+
+/**
+ * The line's own answer to «what can you do» (`help`) and «earn on SOL» (`earn`) — one line and ready presses
+ * under the field, until the person presses one, types again or taps away.
+ */
+export type Answer = Readonly<{ said: string; kind: 'help' | 'earn' }>;
 
 /**
  * The model's question back — «Уточни: …» — with the sentence it was about, kept in the line for the person to
@@ -29,9 +36,10 @@ type AskState = {
   clarify: Clarify | null;
   /** A sentence's start a screen put into the line for the person to finish there; the line takes it once. */
   begun: Readonly<{ said: string }> | null;
+  answer: Answer | null;
 };
 
-export const useAsk = create<AskState>(() => ({ ask: null, subject: null, reading: null, clarify: null, begun: null }));
+export const useAsk = create<AskState>(() => ({ ask: null, subject: null, reading: null, clarify: null, begun: null, answer: null }));
 
 /** Puts a sentence's start into the agent's line, the keyboard with it: «Launch me a token …» — the person finishes it. */
 export function beginSentence(said: string): void {
@@ -47,8 +55,8 @@ export function addressOf(href: string): string {
 }
 
 /** Leaves a reading for the screen at `href`; a newer one replaces any that was not taken. */
-export function handOff(shelf: ShelfId, href: string, command: Command, said: string): Ask {
-  const ask: Ask = { id: next++, shelf, href: addressOf(href), command, said };
+export function handOff(shelf: ShelfId, href: string, command: Command, said: string, intent?: AskIntent): Ask {
+  const ask: Ask = { id: next++, shelf, href: addressOf(href), command, said, ...(intent ? { intent } : {}) };
   useAsk.setState({ ask });
   return ask;
 }
@@ -64,4 +72,9 @@ export function takeAsk(href: string): Ask | null {
 /** The coin the screen in front is about, or null when it is about none; a screen clears it as it closes. */
 export function setAskSubject(subject: Coin | null): void {
   if (useAsk.getState().subject?.mint !== subject?.mint) useAsk.setState({ subject });
+}
+
+/** The line's answer goes: a press, a new sentence, a tap away. */
+export function clearAnswer(): void {
+  if (useAsk.getState().answer) useAsk.setState({ answer: null });
 }

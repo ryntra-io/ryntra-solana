@@ -1,4 +1,4 @@
-/* «Ліміт» in the Spot ticket (B3): the price, the amount and the venue in the ticket's own boxes; the Review and the
+/* «Ліміт» in the Spot ticket: the price, the amount and the venue in the ticket's own boxes; the Review and the
    Receipt are the core's (`@ryntra/core/ui.css`). Every colour, size and duration is a token. */
 
 .panel {

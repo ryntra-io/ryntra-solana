@@ -1,5 +1,5 @@
 /**
- * The order routes' own decisions (B6b), apart from their wiring so a test can hold them — the collateral's
+ * The order routes' own decisions, apart from their wiring so a test can hold them — the collateral's
  * (`collateral-routes.ts`) with the order's ticket: the door lets the request in, the wallet a phone's bearer carries
  * must be the order's wallet, and only then does the action answer.
  */

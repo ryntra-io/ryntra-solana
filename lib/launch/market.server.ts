@@ -56,7 +56,7 @@ const CACHE_MS = 5_000;
 const MARKET_BUDGET_MS = 45_000;
 const HISTORY_BUDGET_MS = 25_000;
 /**
- * The newest page of the history for the first answer (SOL-P1): a token's market answers within the three seconds of
+ * The newest page of the history for the first answer: a token's market answers within the three seconds of
  * its limit even cold, with what this page reached; the full read goes on behind it.
  */
 const FIRST_HISTORY_MS = 1_200;
@@ -97,7 +97,7 @@ export type LaunchMarketFacts = Readonly<{
   /** Whether every trade of the token was read, and whether the last day's were. */
   historyComplete: boolean;
   dayReadWhole: boolean;
-  /** Which part of the token's history was read — a window's figure is exact only where it reaches (SOL-L2). */
+  /** Which part of the token's history was read — a window's figure is exact only where it reaches. */
   cover: Readonly<{ complete: boolean; coveredFrom: number | null; gaps: readonly number[] }>;
   /** The token's own history (without the opening minutes and the creator's trades read apart): the trades the windows add up. */
   historyTrades: readonly LaunchTrade[];
@@ -105,7 +105,7 @@ export type LaunchMarketFacts = Readonly<{
   liquidityChangeSlots: readonly number[] | null;
   /** The labels each trader carries on this token — the creator, their bundle, the snipers. */
   labels: ReadonlyMap<string, readonly LaunchHolderLabel[]>;
-  /** How long each step of this read took (SOL-P1) — what the route's `Server-Timing` names; never an address or an amount. */
+  /** How long each step of this read took — what the route's `Server-Timing` names; never an address or an amount. */
   timings: readonly StepTiming[];
 }>;
 
@@ -129,7 +129,7 @@ type CachedRead = {
 };
 const CACHE = new Map<string, CachedRead>();
 const CACHE_MAX = 500;
-/** How old a full read may be to stand in while the next one goes on (SOL-P1): the page's own refresh is 20 s. */
+/** How old a full read may be to stand in while the next one goes on: the page's own refresh is 20 s. */
 const PREVIOUS_MS = 60_000;
 const CREATOR_CURVES = new Map<string, Readonly<{ at: number; value: number | null }>>();
 
@@ -186,7 +186,7 @@ export function readLaunchMarketFacts(deps: MarketDeps, token: string): Promise<
 }
 
 /**
- * The market's answer for a page (SOL-P1): the full read when it ends inside `waitMs`; else, while a full read of the
+ * The market's answer for a page: the full read when it ends inside `waitMs`; else, while a full read of the
  * last minute stands in, that one — a page that had the whole market never drops to a part of it; else the first
  * answer — `first: true`, and the page asks again in a moment. A first answer already there is given at once: a second
  * person opening the page while the full read goes on never waits for it. A read that fails is the full read's failure.
@@ -254,7 +254,7 @@ async function curvesOf(reader: LaunchMarketReader, creator: string, now: number
 }
 
 /**
- * One read of a market, in two answers (SOL-P1). The first comes as soon as the newest page of the history is read
+ * One read of a market, in two answers. The first comes as soon as the newest page of the history is read
  * inside `FIRST_HISTORY_MS` — what that page did not reach (the rest of the history, the creator's own trades, the
  * opening minutes) said as not read yet, as a read that ran out of time says it; a market whose whole history the page
  * read is answered whole at once. The full read goes on from there, with everything the first one decoded kept.

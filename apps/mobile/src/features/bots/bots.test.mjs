@@ -80,7 +80,7 @@ test('the screen: «Мої боти» behind the wallet’s session, the rules b
   assert.match(code, /router\.push\('\/results'\)/)
   assert.match(code, /result=\{resultOf\(plan\)\}/)
   // The catalog's recurring buy names any token with liquidity: the search sheet over Bots, titled for the rule, and the
-  // token chosen opens on its page with its rule's sheet — never the Markets tab with no word of what it is for (ST-5).
+  // token chosen opens on its page with its rule's sheet — never the Markets tab with no word of what it is for.
   assert.match(code, /<AssetPickerSheet[\s\S]*?title=\{bots\.pickTokenFor\}/)
   assert.match(code, /autoinvest: '1'/)
   assert.doesNotMatch(code, /marketsPath\('all'\)/)

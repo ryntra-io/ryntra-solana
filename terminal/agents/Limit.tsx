@@ -12,7 +12,7 @@ import a from './agents.module.css';
 /**
  * The risk's edge in words, before any signature: what the agent can spend at most a day and in all — the
  * day the person wrote and the whole her signature takes (the action's own figure), or «your budget» before she writes
- * one, never a sum of Ryntra's (decision 108) — that it cannot withdraw, and that it stops at any moment. Big, in the
+ * one, never a sum of Ryntra's — that it cannot withdraw, and that it stops at any moment. Big, in the
  * card's own type: it is read before the wallet is asked for.
  */
 export function Limit({ budget }: { budget: AgentBudget | null }) {

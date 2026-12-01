@@ -2,7 +2,7 @@
  * A receipt for one payment: a payout line, or a private invoice that was paid. A short text file the person hands to
  * whoever asks — the recipient, the payer, an accountant.
  *
- * What it can be, by probe 2 (`docs/research/private-payments-2026-11-19/PROBE-2.md`, points 1–2):
+ * What it can be, by probe 2:
  * - the viewing key of one transaction opens every output of the payout and the payer's change, so it is never given;
  * - the per-output disclosure a third party could check against the chain needs the private balance's own viewing key
  *   bytes and parts of the ring's library this site does not carry yet; keys that come from the wallet do not give

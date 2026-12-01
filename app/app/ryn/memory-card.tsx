@@ -10,7 +10,7 @@ import styles from "./memory-card.module.css";
 import type { RynWord } from "./ryn-words";
 
 /**
- * What Ryntra knows about the person (AI-18), in three places:
+ * What Ryntra knows about the person, in three places:
  * - `MemoryCard` — «Що Ryntra знає про тебе», opened from «Що бачить Ryntra»: «Про мене» in their own words, the notes
  *   Ryntra kept from what they said (each with «Забути»), the answers of «Знайомство» with «Змінити», what the wallet
  *   shows now, and «Забути все»;

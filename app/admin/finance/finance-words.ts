@@ -2,7 +2,7 @@ import type { DifferenceKind, FinanceLineId, UnreadKind } from "@/lib/admin/fina
 import type { IncomeSource } from "@/lib/core/launch/revenue-rule";
 
 /**
- * Ryntra's financial panel (SOL-F1), in both languages. Short: a word or a number where there is one; what was not read
+ * Ryntra's financial panel, in both languages. Short: a word or a number where there is one; what was not read
  * is said so, never as a zero; the rules behind each figure are one disclosure down.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;
@@ -80,7 +80,7 @@ export const FINANCE_WORDS = {
   part_growth: bi("Growth budget", "Бюджет Росту"),
   part_revenue: bi("Revenue", "Дохід"),
   part_costs: bi("Costs", "Витрати"),
-  claimedNoLedger: bi("The vault's claims have no Ryntra record yet — SOL-L1d.", "Забирання сховищем ще не записуються в Ryntra — SOL-L1d."),
+  claimedNoLedger: bi("The vault's claims have no Ryntra record yet.", "Забирання сховищем ще не записуються в Ryntra."),
 
   differencesTitle: bi("Differences", "Розбіжності"),
   differencesNone: bi("No differences between Ryntra's records and the chain.", "Між записами Ryntra й ланцюгом розбіжностей немає."),
@@ -270,7 +270,7 @@ export const FINANCE_WORDS = {
   preset_demo: bi("Demo", "Демо"),
 
   methodTitle: bi("DefiLlama methodology — Launch", "Методологія DefiLlama — Лаунч"),
-  methodLead: bi("One rule for this panel and the DefiLlama adapter (SOL-L0 audit, §4).", "Одне правило для панелі й адаптера DefiLlama (аудит SOL-L0, §4)."),
+  methodLead: bi("One rule for this panel and the DefiLlama adapter.", "Одне правило для панелі й адаптера DefiLlama."),
   methodSource: bi("Ryntra's part", "Частка Ryntra"),
   methodRevenue: bi("Revenue", "Дохід"),
   methodBudget: bi("Market budget", "Бюджет ринку"),

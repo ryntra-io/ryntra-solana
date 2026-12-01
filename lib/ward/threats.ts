@@ -1,6 +1,5 @@
 /**
- * Ryntra's own list of addresses known to drain wallets on Solana — the open register the research asks for
- * (`docs/research/ryntra-system-2026-10-31/`, «Відкриті дані»). An entry stands only with its source: an incident
+ * Ryntra's own list of addresses known to drain wallets on Solana — the open register the research asks for. An entry stands only with its source: an incident
  * report, an on-chain trace a person can follow, a date. Nothing is added from memory or rumour, and an address
  * leaves the list the day its source is withdrawn.
  *

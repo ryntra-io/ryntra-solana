@@ -1,5 +1,5 @@
 /**
- * The news collector (AI-09, PLAN §5) — every ten minutes, for everyone.
+ * The news collector — every ten minutes, for everyone.
  *
  * Read the allow-listed feeds → keep the items that are new (one id per
  * link, `dedupe.ts`) → join them to the story they tell → find the tokens

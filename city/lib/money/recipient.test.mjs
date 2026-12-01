@@ -52,7 +52,7 @@ test("the engine's recipient check is believed only in the contract's shape", ()
   assert.equal(checkProblemWords("SOMETHING_NEW"), "That recipient cannot be paid from here.");
 });
 
-test("a look-alike of a recent recipient or of the wallet itself is held (SEC-2)", () => {
+test("a look-alike of a recent recipient or of the wallet itself is held", () => {
   const recent = "Ab1cXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX9Zz9";
   const planted = "Ab1cYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY9Zz9";
   assert.deepEqual(guardOf(planted, OWNER, [recent], true), { lookalike: recent, isNew: true });

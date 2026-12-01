@@ -13,9 +13,9 @@ import { reviewRows } from "./terms.ts";
 
 const USDC = { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", decimals: 6, usdPrice: 1 };
 
-test("the shield stays closed until the deployment opens it, and mainnet waits for a release decision", () => {
-  /* Nothing in the code opens it: the switch is the deployment's variable, the mainnet default the operator's one line. */
-  assert.equal(CITY_SHIELD_SWITCH, process.env.NEXT_PUBLIC_RYNTRA_CITY_SHIELD === "open");
+test("the shield is open unless the deployment says closed, and mainnet follows its one line in code", () => {
+  /* The switch is the deployment's emergency stop, the mainnet default one line in code. */
+  assert.equal(CITY_SHIELD_SWITCH, (process.env.NEXT_PUBLIC_RYNTRA_CITY_SHIELD ?? "").trim().toLowerCase() !== "closed");
   assert.equal(CITY_SHIELD_MAINNET, true, "the opening word of 9.11, after the fork and devnet passes");
   assert.equal(cityShieldOpen("solana:devnet", false, false), false);
   assert.equal(cityShieldOpen("solana:mainnet", true, false), false);

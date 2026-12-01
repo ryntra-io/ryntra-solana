@@ -4,13 +4,12 @@ import assert from "node:assert/strict";
 import { flowLive, isMoneyTab, MONEY_FLOWS, MONEY_OPEN, MONEY_PATHS, MONEY_TABS, moneyOpen, tabLive } from "./flag.ts";
 import { closeMoney, openMoney, useMoney } from "./open.ts";
 
-test("the money switch opens only on the exact word «open»", () => {
-  assert.equal(moneyOpen("open"), true);
-  assert.equal(moneyOpen(" open\n"), true);
-  for (const value of [undefined, "", "closed", "OPEN", "true", "1", "opened"]) assert.equal(moneyOpen(value), false, String(value));
+test("the money switch is open by default and closes only on an explicit emergency kill value", () => {
+  for (const value of [undefined, "", "open", " open\n", "OPEN", "true", "1"]) assert.equal(moneyOpen(value), true, String(value));
+  for (const value of ["closed", " closed\n", "CLOSED", "off", "false", "0"]) assert.equal(moneyOpen(value), false, String(value));
 });
 
-test("Send moves money and waits for the switch — to Solana and, through the bridge's engine, to another network; the other tabs never do", () => {
+test("Send moves money and respects the rollback switch — to Solana and, through the bridge's engine, to another network; the other tabs never close", () => {
   assert.deepEqual([...MONEY_TABS], ["topup", "send", "paylink", "activity", "portfolio"]);
   assert.deepEqual([...MONEY_PATHS], ["send"]);
   assert.equal(isMoneyTab("bridge"), false, "the bridge is Send's way now, not a tab");
@@ -20,20 +19,19 @@ test("Send moves money and waits for the switch — to Solana and, through the b
   }
 });
 
-test("a deployment without the switch has Send closed, both its ways", () => {
-  // The tests run without NEXT_PUBLIC_RYNTRA_CITY_MONEY, as production does until the owner opens it.
+test("a deployment without the rollback switch has Send and Bridge open by default", () => {
   assert.equal(process.env.NEXT_PUBLIC_RYNTRA_CITY_MONEY, undefined);
-  assert.equal(MONEY_OPEN, false);
-  assert.equal(tabLive("send"), false);
-  assert.equal(flowLive("bridge"), false);
+  assert.equal(MONEY_OPEN, true);
+  assert.equal(tabLive("send"), true);
+  assert.equal(flowLive("bridge"), true);
   assert.equal(tabLive("topup"), true);
   assert.equal(tabLive("portfolio"), true);
 });
 
-test("every path that moves money — Send, Bridge, a deposit from another network — waits for the same switch", () => {
+test("every path that moves money — Send, Bridge, a deposit from another network — opens by default and closes when the rollback switch is off", () => {
   assert.deepEqual([...MONEY_FLOWS], ["send", "bridge", "deposit"]);
   for (const flow of MONEY_FLOWS) {
-    assert.equal(flowLive(flow), false, `${flow} is closed by default`);
+    assert.equal(flowLive(flow), true, `${flow} is open by default`);
     assert.equal(flowLive(flow, false), false, flow);
     assert.equal(flowLive(flow, true), true, flow);
   }

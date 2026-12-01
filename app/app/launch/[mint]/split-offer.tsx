@@ -12,7 +12,7 @@ import styles from "../launch.module.css";
 import { splitWords } from "../mine/split-words";
 
 /**
- * «Частка творця» above the action on a token's page (SOL-L2b): the creator's division of their own share, read before a
+ * «Частка творця» above the action on a token's page: the creator's division of their own share, read before a
  * purchase — the rule in force and what each given part does, what it owes and what the creator has done, with the
  * creator's signed rule a link away. `view` is the split read within the page's budget (a rule on its way settled from
  * the chain); when that read did not come in time, `stored` — the split's own record — gives the rule without figures.

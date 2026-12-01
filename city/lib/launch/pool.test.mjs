@@ -78,12 +78,14 @@ test("the pool's own words are not the coin's name: the command line reads the n
 
 /* ------------------------------------------------------------------ the door */
 
-test("the door is behind two locks, both shut by default: the deployment's switch, and mainnet's own constant", () => {
-  assert.equal(CITY_POOL_SWITCH, false, "no deployment opened it here");
+test("the door is behind two locks, both open by default: the deployment's switch — its emergency stop — and mainnet's own constant", () => {
+  assert.equal(CITY_POOL_SWITCH, true, "open unless a deployment says closed");
   assert.equal(CITY_POOL_MAINNET, true, "mainnet is opened in code");
-  assert.equal(poolDoorOpen("solana:mainnet"), false, "the deployment's switch is still shut");
+  assert.equal(poolDoorOpen("solana:mainnet"), true, "open by default");
+  assert.equal(poolDoorOpen("solana:mainnet", false), false, "the switch shuts mainnet");
   assert.equal(poolDoorOpen("solana:mainnet", true), true, "the switch over the constant opens mainnet");
-  assert.equal(poolDoorOpen("solana:devnet"), false, "the switch is shut");
+  assert.equal(poolDoorOpen("solana:devnet"), true, "open by default");
+  assert.equal(poolDoorOpen("solana:devnet", false), false, "the switch shuts the stand");
   assert.equal(poolDoorOpen("solana:devnet", true), true);
   assert.equal(poolDoorOpen("solana:mainnet", true, false), false, "the switch alone does not open mainnet");
   assert.equal(poolDoorOpen("solana:mainnet", true, true), true);

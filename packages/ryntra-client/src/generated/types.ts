@@ -413,6 +413,7 @@ export type EarnBinsResponse = {
   readonly market: {
     readonly price: number | null;
     readonly gapPct: number | null;
+    readonly seen?: "read" | "unread" | "unpriced" | "none";
   };
   readonly rent: {
     readonly positionLamports: string;
@@ -502,6 +503,10 @@ export type EarnProPiersResponse = {
       readonly gapPct: number;
       readonly steps: number;
       readonly far: boolean;
+    } | null;
+    readonly hold?: {
+      readonly code: "COIN_HOOK" | "COIN_PAUSED" | "COIN_STEP_HOLD";
+      readonly until: string | null;
     } | null;
   })[];
   readonly at: string;
@@ -1123,6 +1128,19 @@ export type LaunchDistributionView = {
     readonly en: readonly (string)[];
   };
   readonly observedAt: string;
+};
+
+export type LaunchEarlyAccessListResponse = {
+  readonly network: "solana:devnet" | "solana:mainnet";
+  readonly launches: readonly ({
+    readonly mint: string;
+    readonly name: string;
+    readonly symbol: string;
+    readonly state: "PENDING" | "OPEN" | "PARTIAL";
+    readonly opensAt: number;
+    readonly publicAt: number;
+    readonly createdAt: string;
+  })[];
 };
 
 export type LaunchEarlyAccessView = {
@@ -1899,6 +1917,8 @@ export type LaunchMarketsResponse = {
   })[];
   readonly complete: boolean;
   readonly observedAt: string;
+  readonly total?: number;
+  readonly next?: number | null;
 };
 
 export type LaunchPoolListResponse = {
@@ -4323,6 +4343,7 @@ export type OperationId =
   | "listEarnPools"
   | "listEarnProPiers"
   | "listEarnProPositions"
+  | "listLaunchEarlyAccess"
   | "listLaunchPools"
   | "listMarketEvents"
   | "listSpotMarkets"
@@ -4402,6 +4423,7 @@ export type ResponseOf = {
   readonly listEarnPools: EarnPoolsResponse;
   readonly listEarnProPiers: EarnProPiersResponse;
   readonly listEarnProPositions: EarnProPositionsResponse;
+  readonly listLaunchEarlyAccess: LaunchEarlyAccessListResponse;
   readonly listLaunchPools: LaunchPoolListResponse;
   readonly listMarketEvents: MarketEventsResponse;
   readonly listSpotMarkets: SpotMarketsResponse;
@@ -4520,7 +4542,11 @@ export type ParamsOf = {
   readonly getLaunchMarketHealth: {
     readonly mint: string;
   };
-  readonly getLaunchMarkets: Readonly<Record<string, never>>;
+  readonly getLaunchMarkets: {
+    readonly offset?: number;
+    readonly limit?: number;
+    readonly creator?: string;
+  };
   readonly getLaunchPool: {
     readonly mint: string;
   };
@@ -4586,9 +4612,14 @@ export type ParamsOf = {
   };
   readonly getTeamRoles: Readonly<Record<string, never>>;
   readonly listEarnPools: Readonly<Record<string, never>>;
-  readonly listEarnProPiers: Readonly<Record<string, never>>;
+  readonly listEarnProPiers: {
+    readonly pool?: string;
+  };
   readonly listEarnProPositions: {
     readonly owner: string;
+  };
+  readonly listLaunchEarlyAccess: {
+    readonly creator: string;
   };
   readonly listLaunchPools: Readonly<Record<string, never>>;
   readonly listMarketEvents: {

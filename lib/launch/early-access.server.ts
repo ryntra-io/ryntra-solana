@@ -1,5 +1,5 @@
 /**
- * «Пресейл і ранній доступ» — the server's half (SOL-L5): who may open one, the build and the send of the creation, a
+ * «Пресейл і ранній доступ» — the server's half: who may open one, the build and the send of the creation, a
  * person's deposit, and the token page's view.
  *
  * Gating. On the devnet stand the format is open with `DEVNET_EARLY_ACCESS_BOUNDS`.
@@ -33,6 +33,7 @@ import { PublicKey, Transaction, VersionedTransaction, type Connection, type Key
 import type { ApiErrorCode } from "../api/v1/contract.ts";
 import {
   DEVNET_EARLY_ACCESS_BOUNDS,
+  MAINNET_EARLY_ACCESS_BOUNDS,
   RYNTRA_EARLY_ACCESS_SHARE_BPS,
   earlyAccessBoundsProblems,
   earlyAccessFill,
@@ -103,12 +104,41 @@ export function parseEarlyAccessBounds(raw: string | undefined): EarlyAccessBoun
 type ClusterOf = LaunchCluster | Pick<LaunchNetwork, "cluster">;
 const clusterOf = (network: ClusterOf): LaunchCluster => (typeof network === "string" ? network : network.cluster);
 
-/** The bounds on a network: the stand's on devnet, the configured ones on mainnet (null when absent or invalid). */
-export function earlyAccessBoundsFor(network: ClusterOf, env: Env = process.env): EarlyAccessBounds | null {
-  return clusterOf(network) === "devnet" ? DEVNET_EARLY_ACCESS_BOUNDS : parseEarlyAccessBounds(env[EARLY_ACCESS_BOUNDS_ENV]);
+/** The wider of two bounds, field by field: every least the lower, every most the higher, every mode either names. */
+export function widerEarlyAccessBounds(a: EarlyAccessBounds, b: EarlyAccessBounds): EarlyAccessBounds {
+  const least = (x: string, y: string) => (BigInt(x) < BigInt(y) ? x : y);
+  const most = (x: string, y: string) => (BigInt(x) > BigInt(y) ? x : y);
+  return Object.freeze({
+    modes: [...new Set([...a.modes, ...b.modes])],
+    minCapRaw: least(a.minCapRaw, b.minCapRaw),
+    maxCapRaw: most(a.maxCapRaw, b.maxCapRaw),
+    minIndividualCapRaw: least(a.minIndividualCapRaw, b.minIndividualCapRaw),
+    minDepositMinutes: Math.min(a.minDepositMinutes, b.minDepositMinutes),
+    maxDepositHours: Math.max(a.maxDepositHours, b.maxDepositHours),
+    maxStartDelayHours: Math.max(a.maxStartDelayHours, b.maxStartDelayHours),
+    minVestingHours: Math.min(a.minVestingHours, b.minVestingHours),
+    maxVestingHours: Math.max(a.maxVestingHours, b.maxVestingHours),
+    minStartMarketCapUsd: Math.min(a.minStartMarketCapUsd, b.minStartMarketCapUsd),
+    maxStartMarketCapUsd: Math.max(a.maxStartMarketCapUsd, b.maxStartMarketCapUsd),
+    maxPresaleBps: Math.max(a.maxPresaleBps, b.maxPresaleBps),
+  });
 }
 
-/** Whether an early-access launch may be built or deposited into here: the devnet stand always. */
+/**
+ * The bounds on a network: the stand's on devnet; on mainnet the format's own (`MAINNET_EARLY_ACCESS_BOUNDS`) — open by
+ * default —, null only where the deployment says `closed`. A JSON the operator wrote before
+ * narrows nothing: where it holds, each bound is the wider of the two, so a deployment whose own bounds went further
+ * than the format's keeps them.
+ */
+export function earlyAccessBoundsFor(network: ClusterOf, env: Env = process.env): EarlyAccessBounds | null {
+  if (clusterOf(network) === "devnet") return DEVNET_EARLY_ACCESS_BOUNDS;
+  const raw = env[EARLY_ACCESS_BOUNDS_ENV];
+  if (raw?.trim().toLowerCase() === "closed") return null;
+  const owned = parseEarlyAccessBounds(raw);
+  return owned ? widerEarlyAccessBounds(owned, MAINNET_EARLY_ACCESS_BOUNDS) : MAINNET_EARLY_ACCESS_BOUNDS;
+}
+
+/** Whether an early-access launch may be built or deposited into here: the devnet stand always; mainnet unless the deployment says `closed`. */
 export function earlyAccessOpenFor(network: ClusterOf, env: Env = process.env, ownerWord: boolean = EARLY_ACCESS_OWNER_WORD): boolean {
   if (clusterOf(network) === "devnet") return true;
   return ownerWord === true && earlyAccessBoundsFor(network, env) !== null;
@@ -239,9 +269,29 @@ export async function readEarlyAccessRecord(store: GuardStore, cluster: string, 
   return (await collection<EarlyAccessRecord>(store, EARLY_ACCESS_COLLECTIONS.records).get(recordKey(cluster, mint))) ?? null;
 }
 
-/** Every early access on a network, as Ryntra keeps it — read-only, for «Події ринку» (DSC-1). */
+/** Every early access on a network, as Ryntra keeps it — read-only, for «Події ринку». */
 export async function listEarlyAccessRecords(store: GuardStore, cluster: string): Promise<readonly EarlyAccessRecord[]> {
   return collection<EarlyAccessRecord>(store, EARLY_ACCESS_COLLECTIONS.records).valuesWithPrefix(`${cluster}:`);
+}
+
+/**
+ * A creator's own early-access launches from Ryntra's records, newest first: the coin, whether its three
+ * steps are on chain, and its two moments — so the link for the creator's people is found again. No chain read.
+ */
+export async function earlyAccessLaunchesOf(store: GuardStore, cluster: string, creator: string) {
+  const records = await listEarlyAccessRecords(store, cluster);
+  return records
+    .filter((record) => record.creator === creator)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .map((record) => ({
+      mint: record.mint,
+      name: record.name.slice(0, 64),
+      symbol: record.symbol.slice(0, 16),
+      state: record.state,
+      opensAt: record.schedule.depositStartsAt,
+      publicAt: record.schedule.activatesAt,
+      createdAt: record.createdAt,
+    }));
 }
 
 async function writeRecord(store: GuardStore, record: EarlyAccessRecord): Promise<void> {
@@ -317,7 +367,7 @@ export async function prepareEarlyAccess(deps: EarlyAccessDeps, input: PrepareEa
   if (mine.length >= LAUNCHES_PER_CREATOR_PER_DAY) return fail("LAUNCH_LIMIT", `One wallet launches at most ${LAUNCHES_PER_CREATOR_PER_DAY} tokens a day.`);
   if (!ticketKeyConfigured(deps.env)) return fail("LAUNCH_PAUSED", "Launching is paused; nothing was built.");
   const quote = earlyAccessQuote(deps.network);
-  /* SOL-L12: a pair whose issuer changed its token's rules takes no new launch until Ryntra's check. */
+  /* A pair whose issuer changed its token's rules takes no new launch until Ryntra's check. */
   if (await quotePaused(deps.store, deps.network.cluster, quote.mint)) return fail("LAUNCH_PAUSED", "The pair currency's issuer changed its token's rules; launches on it wait for Ryntra's check. Nothing was built.");
   const unit = await holdsQuoteUnit(deps.connection, input.creator, quote);
   if (unit === null) return fail("UNAVAILABLE", "The creator's USDC could not be read now; nothing was built. Try again.");
@@ -522,7 +572,7 @@ export async function submitEarlyAccess(
 export type PreparedDeposit = Readonly<{ ok: true; buildId: string; unsignedWireBase64: string; escrow: string; opensEscrow: boolean; amountRaw: string; expiresAt: string; signableMs: number }>;
 
 /**
- * Whether Ryntra took this launch down (MC-1, `takedown.server.ts`): its token, or the details its metadata names. A
+ * Whether Ryntra took this launch down (`takedown.server.ts`): its token, or the details its metadata names. A
  * launch taken down is not shown to newcomers and takes no deposit (review 8.11) — `prepareEarlyAccess` refuses its
  * details at creation already. A person's way back to their own tokens and USDC stays open: the actions never ask this.
  */

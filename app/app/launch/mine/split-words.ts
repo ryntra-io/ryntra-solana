@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * «Поділ твоєї частки» in the creator's cabinet and on the token's page (SOL-L2b), in both languages. Short and plain:
+ * «Поділ твоєї частки» in the creator's cabinet and on the token's page, in both languages. Short and plain:
  * what each part does and who does it; nothing promises income.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

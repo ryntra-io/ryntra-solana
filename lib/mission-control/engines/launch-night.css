@@ -1,5 +1,5 @@
-/* Mission Control · Launch Night (concept C) — the broadcast mode. Ported from
-   docs/research/ryntra-launch-2026-10-25/concepts/launch-night.html; every rule is scoped under .mc-launch-night,
+/* Mission Control · Launch Night (concept C) — the broadcast mode.
+   Every rule is scoped under .mc-launch-night,
    the engine's own layer is .ln-app. Root state classes: is-boot, is-demo, is-no3d, is-clean, is-reduced, post-a,
    post-b, is-empty, is-reading. */
 .mc-launch-night{
@@ -144,7 +144,7 @@
 /* hero / CTA (DEMO) and the live empty card */
 .mc-launch-night .ln-app .cta{position:absolute;z-index:14;left:var(--gl);top:calc(var(--lbt) + var(--sat) + 214px);width:min(372px,calc(100% - var(--gl) - var(--gr)));padding:22px 22px 20px;border-radius:20px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--glass-b);transition:opacity 420ms var(--ease),transform 520ms var(--ease)}
 .mc-launch-night .ln-app .cta.hide{opacity:0;transform:translateX(-26px);pointer-events:none}
-/* The demo's title card had the concept's launch and challenge buttons; without them (no call to launch before MC-1) it only covered the scoreboard. */
+/* The demo's title card had the concept's launch and challenge buttons; without them it only covered the scoreboard. */
 .mc-launch-night .ln-app .cta.ln-demo-only{display:none}
 .mc-launch-night:not(.is-empty) .ln-app .ln-empty{opacity:0;transform:translateX(-26px);pointer-events:none}
 .mc-launch-night .ln-app .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--warn);margin:0 0 12px;display:flex;align-items:center;gap:8px}

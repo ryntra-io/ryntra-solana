@@ -11,9 +11,7 @@
  * The fee is a share of the trade's amount, never on top of it: the trade cap, the day's cap and the budget count it with
  * the amount, and the person's minimum is what reaches her after it.
  *
- * The agent pays only by the router's lane. A pair whose flow names no fee there — dollar to dollar, a stock sold by RFQ,
- * a side the catalogue could not read — is not an agent trade: decision 91 asks a fee of every trade, and the chain rule
- * (`./terms.ts`) keeps Ryntra's fee account in the fee's place.
+ * The agent pays only by the router's lane.
  */
 
 import { createTransferCheckedInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";

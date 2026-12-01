@@ -22,14 +22,14 @@ import { MyResults } from "./my-results";
 import { RecurringStartButton, useRecurringStart } from "./recurring-start";
 
 /**
- * «Автоматика → Боти» — the terminal's «Правила» (B16): everything that runs on a person's rule, and the one home of a
- * trade plan (SOL-C15, UX-704: the assistant, a token's page and the builder all lead back here). With a wallet: the
- * grids on DLMM (B10) with each grid's result and «Зупинити», the recurring-buy rules, the trade plans with each
+ * «Автоматика → Боти» — the terminal's «Правила»: everything that runs on a person's rule, and the one home of a
+ * trade plan. With a wallet: the
+ * grids on DLMM with each grid's result and «Зупинити», the recurring-buy rules, the trade plans with each
  * plan's result, the results across them. A wallet not yet confirmed reads one sentence and one «Підтвердити
- * гаманець» for the rules and the plans together (UX-709). A guest meets the three paths it offers, each with an
+ * гаманець» for the rules and the plans together. A guest meets the three paths it offers, each with an
  * example, and one button: the wallet, as everywhere. «Обрати токен» opens the token picker and then the rule's own
- * sheet — the same one press from «Каталог» (UX-701). Every page says what a recurring buy is: Ryntra reminds, the
- * person signs each buy, and where the reminder arrives (UX-700). Under the head, «Що бот робить сам» (EXE-1): each
+ * sheet — the same one press from «Каталог». Every page says what a recurring buy is: Ryntra reminds, the
+ * person signs each buy, and where the reminder arrives. Under the head, «Що бот робить сам»: each
  * bot's honest state from the authority matrix, what it does alone and what waits for a signature.
  */
 export function BotsView({ locale, authority }: { locale: WorkspaceLocale; authority: BotsAuthority }) {
@@ -49,7 +49,7 @@ export function BotsView({ locale, authority }: { locale: WorkspaceLocale; autho
           <PageTitle id="bots-title" title={NAV_WORDS[locale].items.bots} help={word("mineLead")} lang={locale} />
         </div>
         <div className={styles.actions}>
-          {/* The catalogue stands under «Боти»: no tab above the page leads there any more (Menu 3, NAV-1). */}
+          {/* The catalogue stands under «Боти»: no tab above the page leads there any more. */}
           <Link className="rw-btn" href="/app/bots/catalog" prefetch={false}>
             <span>{word("catalog")}</span>
           </Link>
@@ -74,7 +74,7 @@ export function BotsView({ locale, authority }: { locale: WorkspaceLocale; autho
           <MyGrids locale={locale} />
 
           {unconfirmed ? (
-            /* UX-709: the rules and the plans read behind the same proof — one sentence, one button, not two gates. */
+            /* The rules and the plans read behind the same proof — one sentence, one button, not two gates. */
             <section className={styles.block} aria-labelledby="bots-confirm">
               <div className={styles.guest} data-bots-confirm>
                 <p id="bots-confirm" className={styles.guestLine}>{word("confirmAll")}</p>
@@ -97,7 +97,7 @@ export function BotsView({ locale, authority }: { locale: WorkspaceLocale; autho
                 <div className={styles.blockHead}>
                   <h2 id="bots-plans" className={styles.blockTitle}>{word("plans")}</h2>
                 </div>
-                {/* AI-20: the plans composed with Ryntra beside the person's own (UX-704); a new wallet reads its own. */}
+                {/* The plans composed with Ryntra beside the person's own; a new wallet reads its own. */}
                 <RyntraPlansInBots key={address ?? "none"} locale={locale} active={proven} />
                 <PlansPanel locale={locale} />
               </section>
@@ -143,7 +143,7 @@ export function BotsView({ locale, authority }: { locale: WorkspaceLocale; autho
   );
 }
 
-/** UX-700: where a rule's reminder arrives — «Сповіщення», and Telegram once it is connected on «Акаунт». */
+/** Where a rule's reminder arrives — «Сповіщення», and Telegram once it is connected on «Акаунт». */
 function RemindersWhere({ locale }: { locale: WorkspaceLocale }) {
   const word = botsWords(locale);
   return (

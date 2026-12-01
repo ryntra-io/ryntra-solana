@@ -579,7 +579,7 @@ export type TasksPanelProps = {
 /** How long a card a note opened stays marked. */
 const MARK_MS = 2_500
 
-/** «Доручення» (AI-19, 1.59.0) — under the watches in «Стежу»: questions Ryntra asks itself on a schedule. */
+/** «Доручення» — under the watches in «Стежу»: questions Ryntra asks itself on a schedule. */
 export function TasksPanel({ session, taskId, channels, onOpenConversation, onFocusY }: TasksPanelProps) {
   const copy = useCopy(WATCH_COPY)
   const shared = useSharedCopy()

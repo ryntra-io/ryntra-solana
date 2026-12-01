@@ -1,5 +1,6 @@
 import { FEE_SHARE_MAX_RECIPIENTS, FEE_SHARE_MIN_BPS, FEE_SHARE_TOTAL_BPS, TYPED_SHARES_OWNER_WORD, feeShareProblems, withCreatorShare, type FeeShare } from '../../../lib/core/launch/fee-shares.ts';
 import type { Network } from './engine.ts';
+import { openUnlessClosed } from './gate.ts';
 
 /**
  * «Share earnings» in the city's launch: the creator's fees split between the creator and one to four more
@@ -7,9 +8,8 @@ import type { Network } from './engine.ts';
  * handover (`lib/core/venues/meteora-dbc/fee-sharing.server.ts`). The city only says who gets what: it types the other
  * wallets and their parts, the creator keeps the rest, and the rule is the engine's (`feeShareProblems`).
  *
- * A door behind two locks, both shut by default:
- * - the city's switch, `NEXT_PUBLIC_RYNTRA_CITY_SHARE=open` — closed unless a deployment opens it, so the door can be
- *   shut again without a code change;
+ * A door behind two locks:
+ * - the city's switch — open, and `NEXT_PUBLIC_RYNTRA_CITY_SHARE=closed` shuts it again without a code change;
  * - the network: the devnet stand, and mainnet only where the engine opens typed shares — the very value the engine
  *   reads (`TYPED_SHARES_OWNER_WORD`), so the door and the engine never disagree. The crews' value is another one.
  *
@@ -28,8 +28,8 @@ export const SHARE_START_PERCENT = 10;
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-/** The city's switch for people: closed unless the deployment opens it. */
-export const CITY_SHARE_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_CITY_SHARE === 'open';
+/** The city's switch for people: open; `NEXT_PUBLIC_RYNTRA_CITY_SHARE=closed` is its emergency stop. */
+export const CITY_SHARE_SWITCH = openUnlessClosed(process.env.NEXT_PUBLIC_RYNTRA_CITY_SHARE);
 
 /** Whether the door shows on this network: the switch is open, and the network is the stand. */
 export function shareOpen(network: Network | null, ownerWord: boolean = TYPED_SHARES_OWNER_WORD, switchOpen: boolean = CITY_SHARE_SWITCH): boolean {

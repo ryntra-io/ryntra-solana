@@ -111,7 +111,7 @@ function ChartDoor({ icon, label, accessibilityLabel, onPress }: { icon: 'sparkl
 
 /**
  * The chart's own doors to Ryntra, quiet, under the line they are about: «Пояснити рух» for everyone; for a signed-in
- * wallet also «Стежити» — «Стежу» with this token chosen — and «План» — «Плани» with this token's plans first (AI-06).
+ * wallet also «Стежити» — «Стежу» with this token chosen — and «План» — «Плани» with this token's plans first.
  */
 export function ExplainMove({ mint, symbol, className }: { mint: string; symbol: string | null; className?: string }) {
   const copy = useCopy(AGENT_COPY)

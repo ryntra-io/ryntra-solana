@@ -41,7 +41,7 @@ import { formatAmount, formatUsdPrice, rawToNumber } from "./spot-format.ts";
 import styles from "./exit-plan.module.css";
 
 /**
- * «Швидка торгівля» on a token's page (SOL-R2): the person's quick sums and
+ * «Швидка торгівля» on a token's page: the person's quick sums and
  * shares, each one tap to the exact Review of the ticket beside it — the
  * wallet signs there or nothing moves — and «План виходу»: take profit at up
  * to three levels with a share each, a stop loss and a trailing stop.

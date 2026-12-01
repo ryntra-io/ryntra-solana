@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * One position of the connected wallet — an action page: its result against the entry, claim its fees or withdraw a
- * share of it. `?rebalance` (SOL-2b) — opened from a position out of its range: the form starts on «withdraw all».
+ * share of it. `?rebalance` — opened from a position out of its range: the form starts on «withdraw all».
  */
 export default async function PositionPage({ params, searchParams }: { params: Promise<{ address: string; position: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ address, position }, locale, query] = await Promise.all([params, solanaServerLocale(), searchParams]);

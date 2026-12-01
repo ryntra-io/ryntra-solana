@@ -15,7 +15,7 @@ import type { TokenMark } from "@/lib/spot/token-page";
 import styles from "./embed-chart.module.css";
 
 /**
- * The spot page's chart of one market and nothing around it (CH-21): the market's price, its candles at the chosen
+ * The spot page's chart of one market and nothing around it: the market's price, its candles at the chosen
  * interval and the market's own marks — the same public reads the spot page makes. No wallet is read here: the
  * person's orders and trades are the app's, on its own screens. The candles take the whole window under the chart's
  * bar, less the line of the sources under them.

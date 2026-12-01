@@ -93,7 +93,7 @@ test("opening the cabinet to visitors changed what is shown, never what is allow
      the person — the wallet — with the account inside its panel; the separate
      *Sign in* is gone. The panel holds Налаштування, then Від'єднати —
      Settings is one of its rows, not a second link in the identity block; the
-     language and the theme are the core's «Налаштувати» since B1. */
+     language and the theme are the core's «Налаштувати». */
   assert.equal((productShell.match(/<SolanaConnectionControl\s+identity=\{<WalletAccountIdentity \/>\}/g) ?? []).length, 1);
   assert.match(productShell, /preferences=\{\(close\) => \(\s*(?:<>\s*)?<Link className="rs-menu-item" href="\/app\/settings"/);
   assert.doesNotMatch(productShell, /<AccountControl\s*\/>/);
@@ -845,7 +845,7 @@ test("the cabinet's theme control is one the shell actually answers", () => {
     chip,
     /\.rs-status\[data-family="descriptor"\][\s\S]*?background: var\(--ry-st-paper-bg\)[\s\S]*?color: var\(--ry-muted\)/,
   );
-  /* The descriptor's ink is the theme's secondary ink since CI-1b. On the
+  /* The descriptor's ink is the theme's secondary ink. On the
      legacy palette `--ry-muted` and `--ry-st-paper-tx` are the same value in
      both themes; under the core's tokens only `--ry-muted` follows Porcelain,
      and the old pair measured 4.42:1 on its own ground. The environment chip
@@ -967,7 +967,7 @@ test("a workspace's own tools are added to the shared cluster, never a replaceme
 
   /* Settings has one persistent destination: the registry's, found by the search — and the wallet's panel opens
      the same address. */
-  /* Since Menu 3 the wallet panel's row reads «Акаунт»: «Налаштування» is the menu's own row (NAV-1). */
+  /* Since Menu 3 the wallet panel's row reads «Акаунт»: «Налаштування» is the menu's own row. */
   assert.match(read("app/shell/domains.ts"), /settings: \{ label: \{ en: "Account", uk: "Акаунт" \}, href: "\/app\/settings"/);
   assert.match(code("app/shell/app-shell.tsx"), /const settingsEntry: NavEntry \| null \| undefined = menu/);
   assert.match(read("app/app/product-shell.tsx"), /<Link className="rs-menu-item" href="\/app\/settings"/);
@@ -976,7 +976,7 @@ test("a workspace's own tools are added to the shared cluster, never a replaceme
   assert.doesNotMatch(settingsPage, /\bredirect\(|if\s*\(\s*!session/);
   const settings = code("app/app/settings/product-settings.tsx");
   assert.match(settings, /aria-labelledby="appearance-title"/);
-  /* The product's look is the core's «Налаштувати» since B1 (the menu's own row since Menu 3): Settings opens it and
+  /* The product's look is the core's «Налаштувати» (the menu's own row since Menu 3): Settings opens it and
      writes no theme of its own. */
   assert.match(settings, /onClick=\{\(\)=>openCustomize\(\)\}/);
   assert.doesNotMatch(settings, /applyThemePref|localStorage/);

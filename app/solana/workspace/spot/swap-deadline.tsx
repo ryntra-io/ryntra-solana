@@ -9,7 +9,7 @@ import { lifecycleEventFor } from "@/lib/stocks/lifecycle-events";
 import styles from "./spot.module.css";
 
 /**
- * A token its issuer set a swap deadline for, beside «Купити» (UX-504): the
+ * A token its issuer set a swap deadline for, beside «Купити»: the
  * date in red — «Обміняти до 12.03.2027, інакше токен згорить · не акція» —
  * and the swap one press away on the token's own page. Over the ticket on a
  * desk, over the pinned «Купити | Продати» on a phone; nothing for any other

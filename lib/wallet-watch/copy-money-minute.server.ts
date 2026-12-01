@@ -27,6 +27,7 @@ import type { GuardStore } from "../guard/store.ts";
 import { storeSurvivesColdStart } from "../guard/store.ts";
 import type { Fetch } from "../launch/signer/gcp-kms.server.ts";
 import type { KeySigner } from "../launch/signer/signer.server.ts";
+import { AGENT_JUPITER_PER_SECOND, createPacer } from "../mandate/pace.ts";
 import type { agentTrade } from "../mandate/run.server.ts";
 import type { CopyReads } from "./run.ts";
 import { COPY_CALL_CREDITS, COPY_READ_WORST, READ_MAX_NEW, metered } from "./run.ts";
@@ -146,6 +147,8 @@ export async function copyMoneyMinute(env: Env, deps: CopyMinuteDeps = {}): Prom
     journal: agentJournal(() => store),
     venue,
     readLeader: leaders.read,
+    /* Her stops' quotes at the agent's pace on Jupiter — never in a burst beside people's own swaps. */
+    pacer: createPacer(AGENT_JUPITER_PER_SECOND.copyStop),
     now,
     ...(deps.trade ? { trade: deps.trade } : {}),
   });

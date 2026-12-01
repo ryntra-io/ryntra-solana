@@ -12,7 +12,7 @@
  * every question. Compare-and-set on the store's revision keeps two answers
  * to one session from overwriting each other; the loser re-reads.
  *
- * AI-02: a conversation lives `AGENT_SESSION_RETENTION_DAYS` (90) days from
+ * A conversation lives `AGENT_SESSION_RETENTION_DAYS` (90) days from
  * its last turn. Past that it is not read back, not listed and not resumed,
  * and the wallet's own read removes it — the retention the line's plan
  * states, not a clean-up job over other wallets. «Нова розмова» opens a

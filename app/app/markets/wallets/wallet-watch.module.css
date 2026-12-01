@@ -1,5 +1,5 @@
 /*
- * «Ринки» → «Гаманці» (SOL-R4). The lookup on top; on a desk the followed wallets in a narrow column beside the open
+ * «Ринки» → «Гаманці». The lookup on top; on a desk the followed wallets in a narrow column beside the open
  * wallet, on a phone one under the other. Blocks, tables and the hero number are the core's; this file lays them out.
  */
 
@@ -551,7 +551,7 @@
   }
 }
 
-/* ── «Якби ти копіював» (SOL-R3) ────────────────────────────────────── */
+/* ── «Якби ти копіював» ────────────────────────────────────── */
 
 .reality {
   min-width: 0;

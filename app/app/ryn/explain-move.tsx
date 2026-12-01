@@ -13,13 +13,13 @@ import { rynWordsFor } from "./ryn-words";
  * Ryntra beside a token's price and over its chart — three presses that open
  * the assistant's side panel about this token:
  *
- * - «Пояснити рух» (AI-06a) asks «Що зрушило ціну …?» — the move with its
+ * - «Пояснити рух» asks «Що зрушило ціну …?» — the move with its
  *   sources, marked fact, unverified, inference or unknown; the cause is never
  *   claimed. A guest is answered too; a wallet's question is asked by itself
  *   only while the day's free credits pay for it.
- * - «Стежити» (AI-06) opens «Стежу» with this token chosen: a preset and
+ * - «Стежити» opens «Стежу» with this token chosen: a preset and
  *   «Увімкнути» are what is left.
- * - «План» (AI-06) opens «Плани»: this token's plans and a new one in the
+ * - «План» opens «Плани»: this token's plans and a new one in the
  *   builder. Nothing here signs, trades or spends.
  */
 export function ExplainMove({ mint, symbol, locale, className }: { mint: string; symbol: string | null; locale: WorkspaceLocale; className?: string }) {

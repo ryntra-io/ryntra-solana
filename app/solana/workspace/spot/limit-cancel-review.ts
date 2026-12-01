@@ -1,5 +1,5 @@
 /**
- * What a limit's cancellation brings back, for the core's Review before the wallet (SOL-C14). Only the figures: the
+ * What a limit's cancellation brings back, for the core's Review before the wallet. Only the figures: the
  * route builds the same cancellation it always did (`/api/solana/limits/cancel`), after «Підписати в гаманці».
  *
  * On Jupiter the fills are paid out as they happen, so a cancellation returns what has not filled. On Meteora DLMM the

@@ -11,7 +11,7 @@ import { FAILURE_WORDS, ISSUE_WORDS, TREASURY_WORDS } from "./treasury-words.ts"
 const code = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 /**
- * «Казна» (SOL-4): its page and its row of the menu live only where the deployment names the treasury's network —
+ * «Казна»: its page and its row of the menu live only where the deployment names the treasury's network —
  * devnet first, mainnet by the operator's canary — and both read the same one variable.
  */
 
@@ -42,7 +42,7 @@ test("with the treasury's network named, «Казна» is the core's group with
   assert.equal(out.row, "treasury");
 });
 
-test("on mainnet the row and the page say «Beta» and the network; on devnet the chip says devnet (SOL-C2, UX-003, UX-703)", () => {
+test("on mainnet the row and the page say «Beta» and the network; on devnet the chip says devnet", () => {
   const tags = (network) =>
     JSON.parse(
       execFileSync(process.execPath, ["--input-type=module", "-e", `const { MENU_TAGS, TREASURY_ON_MAINNET } = await import("./app/shell/domains.ts"); console.log(JSON.stringify({ tags: MENU_TAGS, mainnet: TREASURY_ON_MAINNET }));`], {
@@ -60,7 +60,7 @@ test("on mainnet the row and the page say «Beta» and the network; on devnet th
   assert.match(code("../frame.css"), /\.ryntra-menu__group\[data-group="treasury"\] > \.ryntra-menu__head::after \{\s*order: 1;\s*content: var\(--sol-menu-tag-treasury, none\);/);
 });
 
-test("a page outside every row lights none: the frame hands the core null, no row stands in for it (A14, SOL-C11)", () => {
+test("a page outside every row lights none: the frame hands the core null, no row stands in for it", () => {
   const frame = code("../product-shell.tsx");
   assert.match(frame, /section=\{row\}/);
   assert.doesNotMatch(frame, /NO_ROW/);

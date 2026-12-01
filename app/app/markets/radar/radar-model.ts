@@ -1,5 +1,5 @@
 /**
- * Market Radar's card, the part that is no picture (SOL-R1): which facts
+ * Market Radar's card, the part that is no picture: which facts
  * about a token it lists and in what words' order, which candles its chart
  * reads, and which sum its fees are counted for first. Pure.
  */
@@ -58,7 +58,7 @@ export function chartTimeframeOf(ageHours: number | null): SpotTimeframe {
   return "1h";
 }
 
-/** The sum the fees are counted for first: $100 where it is one of the person's quick sums (SOL-X1 measures at $100), else the first. */
+/** The sum the fees are counted for first: $100 where it is one of the person's quick sums, else the first. */
 export function firstCostSum(sums: readonly number[]): number {
   return sums.includes(100) ? 100 : (sums[0] ?? 100);
 }

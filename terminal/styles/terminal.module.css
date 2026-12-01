@@ -69,10 +69,17 @@
   --rail: 228px;
   --top: 68px;
   --tabbar: 76px;
-  /* One page for every section: the action page's width, its action column and its side column. */
+  /* One page for every section: the action page's width, its action column and its side column. A cabinet —
+     the person's own: Portfolio, Agents, Rewards — is wider (one system of widths, 29.11): its main column takes what
+     the side one leaves. */
   --page: 1120px;
   --page-main: 720px;
   --page-side: 376px;
+  --page-wide: 1360px;
+  /* The whole frame's scale:
+     1 up to 2400; a bigger screen draws the picture a little bigger — the frame's own gentle steps (shell.module.css).
+     A length in the viewport's units is divided by it, so the window stays the window. */
+  --scale: 1;
 
   min-height: 100dvh;
   color-scheme: dark;

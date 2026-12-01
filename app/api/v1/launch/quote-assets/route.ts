@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * `GET /api/v1/launch/quote-assets` (contract 1.83.0, SOL-L11) — the pair currencies this deployment checked, read from
+ * `GET /api/v1/launch/quote-assets` — the pair currencies this deployment checked, read from
  * the chain: Meteora's token badge for each (a pair without one is never offered, and only Meteora gives one), the
  * mint's program, extensions, fee and authorities against the register, the pair's price with the moment it was
  * observed, and the DBC version the fee needs. A pair whose every fact reads as it was checked is `OPEN`; a single

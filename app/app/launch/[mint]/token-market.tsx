@@ -42,7 +42,7 @@ type Word = ReturnType<typeof launchWords>;
 const API_HEADERS = { "X-Ryntra-API": "1" } as const;
 /** How often the page reads the market again while it is in view. */
 const REFRESH_MS = 20_000;
-/** A first answer (SOL-P1: `x-ryntra-read: first`) — the newest page of the history; the full read is asked for this soon after. */
+/** A first answer (`x-ryntra-read: first`) — the newest page of the history; the full read is asked for this soon after. */
 const FOLLOW_MS = 2_000;
 /** How many times in a row a first answer is followed so soon; past it the page reads on its own clock (`REFRESH_MS`). */
 const FOLLOWS = 10;
@@ -68,11 +68,11 @@ export function TokenMarket({
   creation = null,
 }: {
   initial: LaunchMarketResponse | null;
-  /** The server's read was a first answer (SOL-P1): the full read is asked for at once after the page is up. */
+  /** The server's read was a first answer: the full read is asked for at once after the page is up. */
   initialFirst?: boolean;
   /** The server's clock when it drew the page: the first draw in the browser counts «ago» from the same moment. */
   renderedAt?: number;
-  /** The launch's creation transaction: the token's age is checked there (SOL-L3). */
+  /** The launch's creation transaction: the token's age is checked there. */
   creation?: string | null;
   token: string;
   symbol: string;
@@ -81,7 +81,7 @@ export function TokenMarket({
   marksShown?: readonly string[];
   /** Launch's operator stop is closed: the trade panel says so in place of its action. */
   paused?: boolean;
-  slots: Readonly<{ head: ReactNode; marks: ReactNode; about: ReactNode; share: ReactNode; receipt: ReactNode; /** SOL-L5: what the creator offers buyers (Launch Boost) — above the action, so it is read before a purchase. */ offer?: ReactNode; /** MOS-1: the market's constitution, beside the launch's proof. */ constitution?: ReactNode }>;
+  slots: Readonly<{ head: ReactNode; marks: ReactNode; about: ReactNode; share: ReactNode; receipt: ReactNode; /** What the creator offers buyers (Launch Boost) — above the action, so it is read before a purchase. */ offer?: ReactNode; /** MOS-1: the market's constitution, beside the launch's proof. */ constitution?: ReactNode }>;
 }) {
   const word = launchWords(locale);
   const lang = coreLang(locale);
@@ -207,7 +207,7 @@ export function TokenMarket({
   const facts = market ? pageRisk(market.risk) : [];
   const healthNow = healthOf(health.health);
   const healthFlags = holderFlags(healthNow);
-  /* «Доказ запуску» (SOL-L3), drawn by the server in the marks' slot, states what this read holds with its links. */
+  /* «Доказ запуску», drawn by the server in the marks' slot, states what this read holds with its links. */
   const proofRead = useMemo(() => ({ market, health: healthNow }), [market, healthNow]);
   const provide = (node: ReactNode) => <LaunchReadContext.Provider value={proofRead}>{node}</LaunchReadContext.Provider>;
 
@@ -277,7 +277,7 @@ export function TokenMarket({
         </div>,
       );
     }
-    /* While the market is read: its skeleton in the market's own shape (SOL-P1). */
+    /* While the market is read: its skeleton in the market's own shape. */
     return provide(<TokenMarketSkeleton locale={locale} symbol={symbol} slots={slots} />);
   }
 
@@ -348,7 +348,7 @@ export function TokenMarket({
               </li>
             ) : null}
           </ul>
-          {/* AI-06a: what moved this token's price — the assistant's side panel with the question asked (the Assistant line). */}
+          {/* What moved this token's price — the assistant's side panel with the question asked (the Assistant line). */}
           <ExplainMove mint={token} symbol={symbol} locale={locale} /></div>
         <LaunchChart
           chart={market.chart}
@@ -609,7 +609,7 @@ function RiskStrip({
   const facts = all.filter(inAttention);
   const salesUnread = !sold && !market.creator.tradesComplete;
   const flags = holderFlags(health);
-  /* Nothing to say yet while the health is still read: the line keeps its place, so the page does not move when it comes (SOL-P1). */
+  /* Nothing to say yet while the health is still read: the line keeps its place, so the page does not move when it comes. */
   if (!sold && !facts.length && !salesUnread && !flags.concentrated && !flags.few) return healthReading ? <div className={styles.stripSkeleton} aria-hidden /> : null;
   return (
     <div className={styles.riskStrip} role="group" aria-labelledby="launch-strip">
@@ -813,7 +813,7 @@ const TRADES_PAGE = 20;
 
 function Trades({ market, wallet, locale, word, now, symbol }: { market: LaunchMarketResponse; wallet: string | null; locale: WorkspaceLocale; word: Word; now: number; symbol: string }) {
   const [shown, setShown] = useState(TRADES_PAGE);
-  /* A trade's time of day in the reader's own zone: drawn once the page has hydrated (SOL-P1). */
+  /* A trade's time of day in the reader's own zone: drawn once the page has hydrated. */
   const hydrated = useHydrated();
   const all = market.trades.rows;
   const rows = all.slice(0, shown);
@@ -1012,7 +1012,7 @@ function RiskList({ market, facts, locale, word, now, creation }: { market: Laun
     <>
       <ul className={styles.riskList}>
         {facts.map((fact) => {
-          /* A count over many holders is checked at the mint, which lists them all (SOL-L3): no fact of the token without its link. */
+          /* A count over many holders is checked at the mint, which lists them all: no fact of the token without its link. */
           const source = fact.source ?? riskFactEvidence(fact.code, { token: market.token, creator: market.creator.address, creation });
           return (
             <li key={fact.code} className={styles.riskRow} data-level={fact.level}>

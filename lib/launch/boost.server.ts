@@ -49,6 +49,7 @@ import type { ApiErrorCode } from "../api/v1/contract.ts";
 import { ATTRIBUTION_REGISTRY } from "../attribution/registry.ts";
 import {
   DEVNET_BOOST_BOUNDS,
+  MAINNET_BOOST_BOUNDS,
   boostBoundsHold,
   boostPayouts,
   boostRuleLines,
@@ -84,42 +85,21 @@ import { launchMarketReader } from "./trade-index.server.ts";
 
 /* ------------------------------------------------------------ bounds */
 
-/** The operator's bounds for mainnet campaigns, as JSON of `BoostBounds`. Absent or invalid, no campaign opens on mainnet. */
+/**
+ * Mainnet campaigns' emergency stop: `RYNTRA_LAUNCH_BOOST_BOUNDS=closed` opens no campaign there.
+ */
 export const BOOST_BOUNDS_ENV = "RYNTRA_LAUNCH_BOOST_BOUNDS";
 
 /**
- * The bounds campaigns stay inside here; null — Launch Boost is not open. The devnet stand has its own; mainnet only the
- * operator's, through `RYNTRA_LAUNCH_BOOST_BOUNDS`, and only on the deployment that writes launches there (its store is the
- * one the token page reads).
+ * The bounds campaigns stay inside here; null — Launch Boost is not open. The devnet stand has its own; mainnet has
+ * the lock program's own with the day's hold (`MAINNET_BOOST_BOUNDS`), on the deployment that writes launches there
+ * (its store is the one the token page reads), unless the deployment says `closed`.
  */
 export function boostBounds(network: LaunchNetwork, env: Env = process.env): BoostBounds | null {
   if (network.cluster === "devnet") return DEVNET_BOOST_BOUNDS;
   if (!launchWritesHere(network, env as NodeJS.ProcessEnv)) return null;
-  const raw = env[BOOST_BOUNDS_ENV]?.trim();
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<BoostBounds> | null;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const budget = parsed.maxBudgetRaw as Partial<BoostBounds["maxBudgetRaw"]> | undefined;
-    const bounds: BoostBounds = {
-      currencies: Array.isArray(parsed.currencies) ? parsed.currencies : [],
-      routes: Array.isArray(parsed.routes) ? parsed.routes : [],
-      minBonusBps: Number(parsed.minBonusBps),
-      maxBonusBps: Number(parsed.maxBonusBps),
-      minMinutes: Number(parsed.minMinutes),
-      maxDays: Number(parsed.maxDays),
-      maxStartDays: Number(parsed.maxStartDays),
-      minHoldHours: Number(parsed.minHoldHours),
-      maxHoldHours: Number(parsed.maxHoldHours),
-      minBuyFloorRaw: String(parsed.minBuyFloorRaw ?? ""),
-      maxCapShareBps: Number(parsed.maxCapShareBps),
-      maxBudgetRaw: { PAIR: budget?.PAIR === undefined ? null : budget.PAIR, TOKEN: budget?.TOKEN === undefined ? null : budget.TOKEN },
-    };
-    for (const value of [bounds.maxBudgetRaw.PAIR, bounds.maxBudgetRaw.TOKEN]) if (value !== null && typeof value !== "string") return null;
-    return boostBoundsHold(bounds) ? Object.freeze(bounds) : null;
-  } catch {
-    return null;
-  }
+  if (env[BOOST_BOUNDS_ENV]?.trim().toLowerCase() === "closed") return null;
+  return boostBoundsHold(MAINNET_BOOST_BOUNDS) ? MAINNET_BOOST_BOUNDS : null;
 }
 
 /* ------------------------------------------------------------ records */

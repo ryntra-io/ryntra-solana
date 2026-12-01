@@ -276,7 +276,7 @@ export const REFRESH_WHEN_LEFT_MS = 6 * 60 * 60 * 1000
  * A session held this long is refreshed at the next check, so its life runs
  * from the person's recent visits, not from the sign-in: with the server's
  * day, a visit within 21 hours of the last one keeps the wallet signed in
- * (ST-2; before, only a visit in the last six hours of the day did). Not
+ * (before, only a visit in the last six hours of the day did). Not
  * more often: each refresh replaces the bearer, and a refresh whose answer
  * the network loses leaves the phone a revoked one (request 59 b).
  */

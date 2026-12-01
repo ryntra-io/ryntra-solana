@@ -107,7 +107,7 @@ test('a sum of dollars as it is typed: one decimal mark in either language, cent
   for (const locale of ['uk', 'en']) {
     assert.equal(parseDollars('25', locale), 25)
     assert.equal(parseDollars('$25', locale), 25)
-    // ST-5: a single «,» or «.» is the decimal mark in both languages — a keypad offers either.
+    // A single «,» or «.» is the decimal mark in both languages — a keypad offers either.
     assert.equal(parseDollars('2,3', locale), 2.3, locale)
     assert.equal(parseDollars('2,35', locale), 2.35, locale)
     assert.equal(parseDollars('2.35', locale), 2.35, locale)
@@ -178,7 +178,7 @@ test('the amount field: what is on screen is the sum that is read — a key past
   }
 })
 
-test('the amount field writes the decimal mark as the language does, whichever the keypad sent (ST-5 r7)', () => {
+test('the amount field writes the decimal mark as the language does, whichever the keypad sent', () => {
   const type = (keys, locale) => {
     let held = ''
     for (const key of keys) held = amountFieldInput(held, `$${held}${key}`, 2, locale)
@@ -635,7 +635,6 @@ test('the sheet’s one action follows what stands between the person and a Revi
   assert.deepEqual(composeAction({ ...ready, lockedReview: true, connected: false }), { kind: 'release' })
   assert.deepEqual(composeAction({ ...ready, connected: false, signedIn: false }), { kind: 'connect' })
   assert.deepEqual(composeAction({ ...ready, signedIn: false }), { kind: 'sign-in', short: null })
-  // ST-5 r6: a balance already read that does not cover the sum is said before the wallet is asked to sign in.
   assert.deepEqual(composeAction({ ...ready, signedIn: false, insufficient: true }), {
     kind: 'sign-in',
     short: { alsoSol: false },
@@ -668,7 +667,7 @@ test('the sheet’s one action follows what stands between the person and a Revi
   assert.deepEqual(composeAction({ ...ready, amountUsd: 1, route: { state: 'none' } }), { kind: 'unavailable' })
   assert.deepEqual(composeAction({ ...ready, route: { state: 'idle' } }), { kind: 'buy', usd: 20 })
   assert.deepEqual(composeAction({ ...ready, preparing: true, needsSol: true }), { kind: 'preparing' })
-  // ST-5: both short — the dollars are named first, with the SOL beside them, never the SOL alone.
+  // Both short — the dollars are named first, with the SOL beside them, never the SOL alone.
   assert.deepEqual(composeAction({ ...ready, needsSol: true, insufficient: true }), { kind: 'not-enough', alsoSol: true })
   assert.deepEqual(composeAction({ ...ready, needsSol: true }), { kind: 'need-sol' })
   assert.deepEqual(composeAction({ ...ready, insufficient: true }), { kind: 'not-enough', alsoSol: false })
@@ -817,7 +816,7 @@ test('«≈» and «<» never end a line apart from their figure', () => {
   assert.equal(keepTogether('$0,07'), '$0,07')
 })
 
-test('only a quote for the typed sum says what it buys; its dollars are the quote’s own (ST-5 r10, SGOVx at $1 000)', () => {
+test('only a quote for the typed sum says what it buys; its dollars are the quote’s own', () => {
   const ten = { order: { inAmountRaw: '10000000' }, check: APPLE_CHECK }
   // The quote for $10 while $1 000 is typed: not this sum — the sheet is pricing.
   assert.equal(quoteForSum(ten, '1000000000', 6), false)
@@ -844,7 +843,7 @@ test('only a quote for the typed sum says what it buys; its dollars are the quot
   assert.equal(quotedSpendUsd(ten, null, 6), null)
 })
 
-test('a quote the limiter held back is asked again at the server’s pace for about a minute, then said (ST-5 r10)', () => {
+test('a quote the limiter held back is asked again at the server’s pace for about a minute, then said', () => {
   // The wait the refusal names is kept, with a margin past the window.
   assert.equal(limitPause(0, 0, 7), 7_250)
   assert.equal(limitPause(5, 20_000, 120), 60_250)

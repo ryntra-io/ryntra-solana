@@ -50,7 +50,7 @@ function periodText(period: Period, w: Words, lang: Lang): string {
 }
 
 /**
- * «Report» and «Accountant access» (decision 110; probe 2 — `docs/research/private-payments-2026-11-19/PROBE-2.md`):
+ * «Report» and «Accountant access»:
  * two quiet presses under the person's record, each opening in place.
  *
  * - «Report»: a period, the period's figure — one number — and its payments, each with its receipt; the table to

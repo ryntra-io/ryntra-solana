@@ -1,5 +1,5 @@
 /**
- * What the browser and the server share about Phoenix collateral (B6): the amounts, their bounds and the margin's shape.
+ * What the browser and the server share about Phoenix collateral: the amounts, their bounds and the margin's shape.
  * No Node module here — the page imports it. The actions are `collateral.ts` and `collateral-actions.ts`.
  */
 

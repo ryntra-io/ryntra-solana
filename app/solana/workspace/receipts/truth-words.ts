@@ -1,7 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * Execution truth (SOL-X1) in both languages: what arrived against the same route without Ryntra's fee, every fee
+ * Execution truth in both languages: what arrived against the same route without Ryntra's fee, every fee
  * of the trade and its actual cashback — the receipt's words, read off its own signed facts.
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

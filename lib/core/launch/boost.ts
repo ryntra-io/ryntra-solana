@@ -104,6 +104,32 @@ export const DEVNET_BOOST_BOUNDS: BoostBounds = Object.freeze({
   maxBudgetRaw: { PAIR: null, TOKEN: null },
 });
 
+/**
+ * The one bound of a campaign that stays Ryntra's, on purpose: a buyer keeps the tokens at least a day, or the bonus is
+ * farmed by buying and selling in one block.
+ */
+export const BOOST_MIN_HOLD_HOURS = 24;
+
+/**
+ * Mainnet's bounds: the creator's own choice inside what the lock program takes — any bonus
+ * up to the whole purchase, any window from a minute to a year, a cap per wallet up to the whole budget, any budget
+ * the creator holds. Only the least hold stays (`BOOST_MIN_HOLD_HOURS`).
+ */
+export const MAINNET_BOOST_BOUNDS: BoostBounds = Object.freeze({
+  currencies: ["PAIR", "TOKEN"] as const,
+  routes: ["ryntra", "any"] as const,
+  minBonusBps: 1,
+  maxBonusBps: 10_000,
+  minMinutes: 1,
+  maxDays: 365,
+  maxStartDays: 365,
+  minHoldHours: BOOST_MIN_HOLD_HOURS,
+  maxHoldHours: 365 * 24,
+  minBuyFloorRaw: "1",
+  maxCapShareBps: 10_000,
+  maxBudgetRaw: { PAIR: null, TOKEN: null },
+});
+
 /** A start a little in the past still holds: the form's clock and the server's differ, and the build takes seconds. */
 export const BOOST_START_SLACK_SECONDS = 300;
 

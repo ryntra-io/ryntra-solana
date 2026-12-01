@@ -8,7 +8,7 @@ import { MAX_SIGNABLE_MS, MIN_WALLET_WINDOW_MS } from './bytes-life.ts'
 import { WALLET_WAIT_MS } from './wallet-wait.ts'
 
 /**
- * AG-2 (2026-10-17): Solana's slots are 200 ms and bytes live ~150 blocks ≈ 30 s. Two promises, held here:
+ * Solana's slots are 200 ms and bytes live ~150 blocks ≈ 30 s. Two promises, held here:
  * 1. every place the phone hands a wallet bytes keeps them inside their life — a late signature is never sent, the
  *    operation is built again (once), and a wallet is never opened on bytes too short for it;
  * 2. no "may still land" clock gets shorter — "will not land" is the chain's word; shortening one could let live bytes
@@ -36,7 +36,7 @@ const GUARDED = {
 
 /**
  * The city's bridge hands the wallet bytes the page built and sends nothing: the page asked the engine for
- * them, signs through the app and sends them itself, so it — like the web (AG-1) — keeps their life. The app only relays
+ * them, signs through the app and sends them itself, so it — like the web — keeps their life. The app only relays
  * and must never send or build them.
  */
 const RELAYED = ['features/city/city-host.ts', 'features/city/use-city-host.ts']
@@ -64,7 +64,7 @@ test('every flow that opens a wallet on transaction bytes guards their life — 
   assert.equal(read('features/launch/launch-flow.ts').match(/signFresh</g)?.length, 3)
   assert.match(read('features/limits/limits-flow.ts'), /wait\.freshUntil != null && now\(\) > wait\.freshUntil/)
   assert.match(read('screens/trade/limit-panel.tsx'), /mayOpenWallet\(/)
-  // AG-2b: one press. A Review whose bytes aged is renewed and the wallet opens on the fresh bytes by itself — never a
+  // One press. A Review whose bytes aged is renewed and the wallet opens on the fresh bytes by itself — never a
   // second Review the person has to press again (each read past ~15 s would age it once more).
   const useTrade = read('features/trade/use-trade.ts')
   assert.match(useTrade, /fresh = await \(renewal\.current \?\? renew\(current\)\)/)

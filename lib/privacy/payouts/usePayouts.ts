@@ -30,7 +30,7 @@ import { repeatFrom, repeatNow, standing, stopRepeat, type Repeat, type RepeatMa
 import type { FeeRule } from './fee.ts';
 import type { PayCoin } from './list.ts';
 import { SIGNATURES, feeOfLanded, type Plan, type PlanStep } from './plan.ts';
-import { abilities, merge, mergeIsOn, partsOf, payOpen, readRegistered, transfer, turnMergeOn, type Abilities, type Stage, type StepCtx } from './run.ts';
+import { abilities, merge, mergeIsOn, partsOf, payOpen, readRegistered, transferPack, turnMergeOn, type Abilities, type Stage, type StepCtx } from './run.ts';
 
 const NETWORK = PRIVATE_NET;
 
@@ -259,25 +259,73 @@ export const usePayouts = create<State & Actions>((set, get) => {
     let end: PayEnd = 'done';
     let why: PayResult['why'] = null;
     let unsure = new Set<number>();
-    for (const s of plan.steps) {
+    for (let cursor = 0; cursor < plan.steps.length; ) {
+      const s = plan.steps[cursor];
+      if (s.kind === 'transfer') {
+        // Pack consecutive private-transfer steps so lists > 15 recipients sign together under one Wallet Standard approval.
+        const runSteps: Extract<PlanStep, { kind: 'transfer' }>[] = [];
+        while (cursor < plan.steps.length && plan.steps[cursor].kind === 'transfer') {
+          runSteps.push(plan.steps[cursor] as Extract<PlanStep, { kind: 'transfer' }>);
+          cursor += 1;
+        }
+        stage = 'proving';
+        show();
+        const outcome = await transferPack(
+          step,
+          runSteps.map((rs) => plan.batches[rs.batch]),
+          fee.to,
+          {
+            onBatchLanded: async (k, doneLanded) => {
+              const rs = runSteps[k];
+              if (!rs) return;
+              const ids = stepLines(rs, plan, index);
+              landedBatches.push(rs.batch);
+              record = { ...settle(record, ids, 'paid', doneLanded.signature), fee: unitsText(feeOfLanded(plan, landedBatches), coin.decimals) };
+              signed += SIGNATURES.transfer;
+              done += 1;
+              await save();
+              show();
+            },
+          },
+        );
+        if (outcome.error !== null) {
+          const code = outcome.error instanceof PrivateError ? outcome.error.code : null;
+          for (const k of outcome.failed) {
+            const rs = runSteps[k];
+            if (rs) record = settle(record, stepLines(rs, plan, index), 'failed', null);
+          }
+          if (outcome.unknown !== null) {
+            const rs = runSteps[outcome.unknown];
+            end = 'unknown';
+            why = null;
+            unsure = rs ? stepLines(rs, plan, index) : new Set();
+          } else {
+            end = outcome.sure ? 'stopped' : 'unknown';
+            why = code === 'WALLET_REFUSED' ? 'refused' : outcome.sure ? 'failed' : null;
+          }
+          break;
+        }
+        continue;
+      }
+      cursor += 1;
       const ids = stepLines(s, plan, index);
       stage = s.kind === 'link' ? 'signing' : 'proving';
       show();
       try {
         if (s.kind === 'mergeOn') await turnMergeOn(step);
         else if (s.kind === 'merge') await merge(step);
-        else if (s.kind === 'transfer') {
-          const landed = await transfer(step, plan.batches[s.batch], fee.to);
-          landedBatches.push(s.batch);
-          record = { ...settle(record, ids, 'paid', landed.signature), fee: unitsText(feeOfLanded(plan, landedBatches), coin.decimals) };
-        } else if (s.kind === 'open') {
+        else if (s.kind === 'open') {
           const landed = await payOpen(step, s.payment);
           record = settle(record, ids, 'paid', landed.signature);
         } else {
           // A link is the private balance's own: it reads its balance after our spends first.
           const priv = usePrivate.getState();
           await priv.refresh();
-          const url = await usePrivate.getState().makeLink(s.payment.units);
+          const url = await usePrivate.getState().makeLink(
+            s.payment.units,
+            coin.mint === RING_SOL ? undefined : coin.mint,
+            { symbol: coin.symbol, decimals: coin.decimals },
+          );
           if (!url) {
             const code = usePrivate.getState().failure?.code;
             throw new PrivateError(code === 'WALLET_REFUSED' ? 'WALLET_REFUSED' : 'SEND_FAILED', code ?? 'link');

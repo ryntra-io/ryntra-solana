@@ -103,20 +103,26 @@ export const PRIVATE_BALANCE_CAP_USD: number | null = null;
 export const DERIVE_FROM_WALLET: readonly string[] = [];
 
 /**
- * The wallets Helius named as giving the private balance's keys to a website today (Helius's answer of 27.11,
- * `docs/research/ryntra-private-2026-11-27/PLAN.md` §4а, `WALLETS.md`) — only to tell a person whose wallet cannot which
+ * The wallets Helius named as giving the private balance's keys to a website today — only to tell a person whose wallet cannot which
  * wallet can. It is not the owner's check: every wallet is still checked when it turns the balance on.
  */
 export const KEYS_WALLETS_HELIUS: readonly string[] = ['Backpack'];
 
-/** SOL a link carries for its own network fees, so whoever opens it needs no SOL: rent of its record and a few fees. */
+/**
+ * SOL a link carries for its own network fees, so whoever opens it needs no SOL: rent of its record (≈ 0.00159 SOL),
+ * an SPL / Token-2022 token account if taken to a wallet without one (≈ 0.00204–0.0022 SOL), and a few fees, while
+ * keeping the link's own account above rent-exempt minimum (≈ 0.00089 SOL).
+ */
 export const LINK_FEE_LAMPORTS = 5_000_000n;
 
 /**
- * The least a link may carry: taken to a fresh wallet, the amount itself must cover that wallet's rent-exempt minimum
- * (≈ 0.00089 SOL), or the withdrawal fails.
+ * The least SOL a SOL link may carry: taken to a fresh wallet, the amount itself must cover that wallet's rent-exempt
+ * minimum (≈ 0.00089 SOL), or the withdrawal fails.
  */
 export const LINK_MIN_LAMPORTS = 1_000_000n;
+
+/** The least smallest units a non-SOL coin link may carry: any positive amount (the link's SOL pays recipient ATA rent). */
+export const LINK_MIN_UNITS = 1n;
 
 export const LAMPORTS_PER_SOL = 1_000_000_000n;
 

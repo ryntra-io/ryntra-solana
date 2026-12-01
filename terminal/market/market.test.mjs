@@ -195,7 +195,7 @@ test("the first screen's promise: the agent's four sentences, each read as what 
   assert.equal(MARKET.en.sayScout, "Find new coins");
 });
 
-test("«Trade … with 0.1 SOL a day» names JUP, else MET — never another coin (decision 108)", () => {
+test("«Trade … with 0.1 SOL a day» names JUP, else MET — never another coin", () => {
   assert.equal(heroCoin([{ symbol: "PUMP" }, { symbol: "Bonk" }, { symbol: "JUP" }]).symbol, "JUP");
   assert.equal(heroCoin([{ symbol: "PUMP" }, { symbol: "MET" }]).symbol, "MET");
   assert.equal(heroCoin([{ symbol: "PUMP" }, { symbol: "Bonk" }]), null);
@@ -204,7 +204,7 @@ test("«Trade … with 0.1 SOL a day» names JUP, else MET — never another coi
 
 test("the home page draws the agent's promise first, then the market's depth, and the promise never asks for a wallet", () => {
   const screen = readFileSync(new URL("./MarketScreen.tsx", import.meta.url), "utf8");
-  // Decision 109: the agent's panel, the five doors, the Pulse, then the table.
+  // The agent's panel, the five doors, the Pulse, then the table.
   const at = ["<HomeHero", "<Tiles", "<Pulse", "<DepthMarket"].map((part) => screen.indexOf(part));
   assert.ok(at.every((i) => i > 0) && at.every((i, n) => n === 0 || i > at[n - 1]), "the agent's panel, the doors, the Pulse, the table — in that order");
   const hero = readFileSync(new URL("./HomeHero.tsx", import.meta.url), "utf8");

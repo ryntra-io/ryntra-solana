@@ -102,7 +102,7 @@ export function SheetSamples() {
         </Txt>
         <SheetAction title={words.refreshCheck} variant="secondary" onPress={() => undefined} />
       </Step>
-      {/* AG-2: the wallet answered after the bytes' ~30 s — built again by itself, then said plainly the second time. */}
+      {/* The wallet answered after the bytes' ~30 s — built again by itself, then said plainly the second time. */}
       <Step title={words.check}>
         {view ? <CheckRows view={view} what="Solana" /> : null}
         <ValidFor text={words.validFor(clockOf(30))} stale={false} />
@@ -111,7 +111,7 @@ export function SheetSamples() {
         </Txt>
         <SheetAction title={words.confirmInWallet} onPress={() => undefined} />
       </Step>
-      {/* AG-2b: pressed while the Review renews its bytes — the wallet opens by itself once they are fresh. */}
+      {/* Pressed while the Review renews its bytes — the wallet opens by itself once they are fresh. */}
       <Step title={words.check}>
         {view ? <CheckRows view={view} what="Solana" /> : null}
         <ValidFor text={words.renewingThenWallet} stale={false} />

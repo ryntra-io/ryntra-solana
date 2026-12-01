@@ -1,5 +1,5 @@
 /**
- * «План угоди й критик» in the Guard store (AI-11) — one collection,
+ * «План угоди й критик» in the Guard store — one collection,
  * `assistantPlans`, no DDL.
  *
  * `plan:solana:mainnet:<wallet>:<id>` — a person's trade plan: every version

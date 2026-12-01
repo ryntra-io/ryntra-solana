@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const view = (window: LaunchWindow) => ({ id: window.id, kind: window.kind, opensAt: new Date(window.opensAt).toISOString(), closesAt: new Date(window.closesAt).toISOString() });
 
 /**
- * `GET /api/v1/launch/windows` (contract 1.74.0, MC-2) — the launch windows' published schedule: a small window at the
+ * `GET /api/v1/launch/windows` — the launch windows' published schedule: a small window at the
  * top of every hour UTC, a big one every evening; the one open now, the next and the next evening. A window is a time
  * only — Ryntra holds and signs nothing for it. Public; no read of the chain.
  */

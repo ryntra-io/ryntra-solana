@@ -1,5 +1,5 @@
 /**
- * The fields a mint's profile is compared by (SOL-L12, `./mint-profile.ts`) — the names a page, a note and the API use
+ * The fields a mint's profile is compared by (`./mint-profile.ts`) — the names a page, a note and the API use
  * for a change of what the issuer can do. Pure and client-safe.
  */
 export const MINT_PROFILE_FIELDS = [

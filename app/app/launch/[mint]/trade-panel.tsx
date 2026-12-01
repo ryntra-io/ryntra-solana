@@ -50,7 +50,7 @@ const API_HEADERS = { "content-type": "application/json", "X-Ryntra-API": "1" } 
 const SLIPPAGES = [50, 100, 300, 500] as const;
 const DEFAULT_SLIPPAGE_BPS = 100;
 /**
- * How long a count stands before it is counted again (SOL-P1): a review is never signed on a quote older than this.
+ * How long a count stands before it is counted again: a review is never signed on a quote older than this.
  * Longer than the market's own refresh (20 s), which counts again by itself: the rounds count only where the market
  * could not be read again — and never in a hidden tab, so a page left open does not spend the hour's quotes.
  */
@@ -113,7 +113,7 @@ export function TradePanel({
   const base = `/api/v1/launch/${market.token}`;
   const busy = phase === "prepare" || phase === "sign" || phase === "send";
   const hydrated = useHydrated();
-  /* The bytes were built a second time: the first signature came back after they had aged (AG-1). */
+  /* The bytes were built a second time: the first signature came back after they had aged. */
   const [again, setAgain] = useState(false);
 
   /* ------------------------------------------------------------ the ticket's market */
@@ -179,8 +179,7 @@ export function TradePanel({
   }, [stage]);
 
   /*
-   * The trade counted as the amount is typed: what it gets, the fee and who receives it. A count lives `QUOTE_LIFE_MS`
-   * (SOL-P1): then it is counted again, its old figures shown greyed and not signable meanwhile; a count the node did not
+   * The trade counted as the amount is typed: what it gets, the fee and who receives it. A count lives `QUOTE_LIFE_MS`: then it is counted again, its old figures shown greyed and not signable meanwhile; a count the node did not
    * answer is said as not read — the review never stands on an old quote. The build counts once more at the press.
    */
   const [quoteRound, setQuoteRound] = useState(0);
@@ -522,7 +521,7 @@ export function TradePanel({
                 {word("feeSniper", {
                   fee: formatBps(shown.feeBps, locale),
                   end: formatBps(sniper.endBps, locale),
-                  /* A time of day in the reader's zone once the page has hydrated; the server's draw says it in UTC (SOL-P1). */
+                  /* A time of day in the reader's zone once the page has hydrated; the server's draw says it in UTC. */
                   time: new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-US", { hour: "2-digit", minute: "2-digit", ...(hydrated ? {} : { timeZone: "UTC" }) }).format(new Date(sniper.sniperUntil as string)),
                 })}
               </p>
@@ -662,7 +661,7 @@ export function TradePanel({
             <Link className={styles.markLink} href={`/app/swap?in=${side === "buy" ? pair.mint : market.token}&out=${side === "buy" ? market.token : pair.mint}`}>
               {word("jupiter")}
             </Link>
-            {/* The same token in Spot, which links back here: one token, two terminals that name each other (SOL-C10, UX-403). */}
+            {/* The same token in Spot, which links back here: one token, two terminals that name each other. */}
             <Link className={styles.markLink} href={`/app/spot?mint=${market.token}`}>
               {word("openInSpot")}
             </Link>

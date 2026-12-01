@@ -1,6 +1,5 @@
 /**
- * «Hold my coins above ×N until <when>» (Conviction Pool, `docs/research/conviction-pool-2026-11-20/REPORT.md`
- * §3 p. 5): the part of a sentence that asks the agent to keep the person's coins as a ladder in a DLMM Pro pool, sold
+ * «Hold my coins above ×N until <when>»: the part of a sentence that asks the agent to keep the person's coins as a ladder in a DLMM Pro pool, sold
  * only above a multiple of the price, under a lock for a term. English and Ukrainian, with the Russian a Ukrainian phone
  * often types: «launch me a token Kite and hold my coins above 2x until summer», «тримай мої KITE вище ×1,25 пів року».
  *

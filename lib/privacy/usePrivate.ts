@@ -59,11 +59,15 @@ import {
   type OwnSecrets,
   type WalletKeys,
 } from './flows.ts';
-import { PRIVATE_NET, privateNetwork } from './network.ts';
+import { PRIVATE_NET, RING_SOL, privateNetwork } from './network.ts';
+import { withExitIntent } from './relay-intent.ts';
+import { takeRelayRefusal } from './relay-refusal.ts';
 import { loadPrivate, proveForRelay } from './sdk.client.ts';
 import { copiedId, dropKeys, forget, heldKeys, holdKeys, ids, keysId, linkId, seal, unseal, type StoredKeys, type StoredLink } from './vault.client.ts';
 import { keysAnswerBytes, walletFeatures, walletSigner, watchedSigner } from './wallet.client.ts';
 import { useKeysNow } from './keys-now.ts';
+import { useSeenNow } from './seen-now.ts';
+import { balanceSeen } from './seen-state.ts';
 
 export type { PrivatePhase } from './check.ts';
 
@@ -75,7 +79,21 @@ export type PrivateBusy = 'on' | 'open' | 'hide' | 'return' | 'send' | 'link' | 
  */
 export type PrivateStage = 'keys' | 'again' | 'prepare' | 'sign' | 'send' | 'read';
 
-export type PrivateLink = Readonly<{ address: string; lamports: bigint; at: number; url: string }>;
+export type PrivateLink = Readonly<{
+  address: string;
+  /** Smallest units carried by the link (kept as `lamports` for compatibility, equals `amount`). */
+  lamports: bigint;
+  /** Ring mint carried by the link (`RING_SOL` for SOL). */
+  mint: string;
+  /** Smallest units carried by the link. */
+  amount: bigint;
+  /** Coin symbol remembered when the link was made, or 'SOL' for SOL links. */
+  symbol: string | null;
+  /** Coin decimals remembered when the link was made, or 9 for SOL links. */
+  decimals: number | null;
+  at: number;
+  url: string;
+}>;
 
 export type PrivateFailure = Readonly<{ code: string; detail: string }>;
 
@@ -111,14 +129,13 @@ type Actions = Readonly<{
   /** Older keys only: the key copy and the links nobody has taken yet, for the file the person saves. */
   keyCopy: () => Promise<Readonly<{ code: string; links: readonly string[] }> | null>;
   copySaved: () => Promise<void>;
-  /** `mint` — the coin, SOL when absent; `amount` in that coin's own units. */
-  /** `setup` — run first in the same signature (wrapped SOL unwrapped for SOL income). */
-  hide: (amount: bigint, mint?: string, setup?: readonly unknown[]) => Promise<boolean>;
+  /** `mint` — the coin, SOL when absent; `amount` in that coin's own units; `setup` runs first in the same signature; `tokenProgram` for Token-2022 coins. */
+  hide: (amount: bigint, mint?: string, setup?: readonly unknown[], tokenProgram?: string) => Promise<boolean>;
   /** `tokenProgram` — a Token-2022 coin's program, for the wallet's account of it. */
   giveBack: (amount: bigint, mint?: string, tokenProgram?: string) => Promise<boolean>;
-  /** 'sent' — privately to a wallet with a private balance; 'link' — that wallet has none, a link is the way (SOL only). */
+  /** 'sent' — privately to a wallet with a private balance; 'link' — that wallet has none, a link carries any ring coin. */
   send: (to: string, amount: bigint, mint?: string) => Promise<'sent' | 'link' | null>;
-  makeLink: (lamports: bigint) => Promise<string | null>;
+  makeLink: (amount: bigint, mint?: string, meta?: Readonly<{ symbol?: string; decimals?: number }>) => Promise<string | null>;
   takeBack: (address: string) => Promise<boolean>;
   clearFailure: () => void;
 }>;
@@ -139,6 +156,9 @@ export function openPrivateBook(owner: string): Readonly<{ ctx: Ctx; book: Book 
 
 function failureOf(error: unknown): PrivateFailure {
   if (error instanceof PrivateError) return { code: error.code, detail: error.message };
+  // The relay itself refused a call of this step and said why: that is the line, not the SDK's own error.
+  const held = takeRelayRefusal();
+  if (held && held !== 'LINK_READ_ONLY') return { code: held, detail: 'relay' };
   const codes = sdkCodes(error);
   return { code: codes.at(-1) ?? 'UNKNOWN', detail: error instanceof Error ? error.message : String(error) };
 }
@@ -216,7 +236,14 @@ export const usePrivate = create<State & Actions>((set, get) => {
 
   /** Only links that carry money are listed; one left half made is finished by the next «Send as a link». */
   async function readLinks(owner: string): Promise<readonly PrivateLink[]> {
-    return (await storedLinks(owner)).filter((l) => l.funded).map((l) => ({ address: l.address, lamports: BigInt(l.lamports), at: l.at, url: linkUrl(l.fragment) }));
+    return (await storedLinks(owner))
+      .filter((l) => l.funded)
+      .map((l) => {
+        const mint = l.mint ?? RING_SOL;
+        const amount = BigInt(l.lamports);
+        const sol = mint === RING_SOL;
+        return { address: l.address, lamports: amount, mint, amount, symbol: l.symbol ?? (sol ? 'SOL' : null), decimals: l.decimals ?? (sol ? 9 : null), at: l.at, url: linkUrl(l.fragment) };
+      });
   }
 
   async function copyDue(owner: string): Promise<boolean> {
@@ -242,16 +269,18 @@ export const usePrivate = create<State & Actions>((set, get) => {
 
   /**
    * Reads where this address stands before anything is asked of the wallet: the registry's record, then the keys this
-   * tab holds from the wallet, then older sealed keys — whichever matches the record opens the balance.
+   * tab holds from the wallet, then older sealed keys — whichever matches the record opens the balance. When
+   * `exitFallback` is true (a proven wallet opening or refreshing to reach «Return»), a `RELAY_BUDGET` refusal retries
+   * once under `withExitIntent` so a proven wallet can still open its balance and withdraw.
    */
-  async function open(owner: string): Promise<void> {
+  async function open(owner: string, exitFallback = false): Promise<void> {
     const mine = ++ticket;
     const wallet = get().wallet;
     const can = wallet ? walletFeatures(wallet) : null;
     const noSign = can && !can.signMessage && !can.deriveSeed ? ('no-sign' as const) : null;
     set({ held: null, failure: null });
     settle({ record: 'reading', inTab: null, sealed: null, cannot: facts.cannot ?? noSign });
-    try {
+    const run = async (): Promise<void> => {
       ctx = await loadPrivate();
       const record = await readRecord(ctx, owner);
       if (mine !== ticket) return;
@@ -283,9 +312,24 @@ export const usePrivate = create<State & Actions>((set, get) => {
       if (mine !== ticket) return;
       set({ links });
       settle({ record: record ? 'some' : 'none', inTab, sealed });
+    };
+    try {
+      await run();
     } catch (error) {
       if (mine !== ticket) return;
-      set({ failure: failureOf(error) });
+      const fail = failureOf(error);
+      if (exitFallback && fail.code === 'RELAY_BUDGET') {
+        try {
+          await withExitIntent(run);
+          return;
+        } catch (retryError) {
+          if (mine !== ticket) return;
+          set({ failure: failureOf(retryError) });
+          settle({ record: 'failed' });
+          return;
+        }
+      }
+      set({ failure: fail });
       settle({ record: 'failed' });
     }
   }
@@ -399,7 +443,7 @@ export const usePrivate = create<State & Actions>((set, get) => {
     refresh: async () => {
       const owner = get().owner;
       // «Try again» is the person's tap: where the relay asks for a proven wallet, it is proved first.
-      if (owner && (await proven())) await open(owner);
+      if (owner && (await proven())) await open(owner, true);
     },
 
     turnOn: async () => {
@@ -468,7 +512,7 @@ export const usePrivate = create<State & Actions>((set, get) => {
         // The keys match: held in this tab, and the balance read as on any visit — a read that fails asks «Try again»,
         // which reads again with these keys and never asks the wallet twice.
         holdKeys(NETWORK, owner, keys);
-        await open(owner);
+        await open(owner, true);
       } catch (error) {
         set({ failure: failureOf(error) });
       } finally {
@@ -499,7 +543,8 @@ export const usePrivate = create<State & Actions>((set, get) => {
           if (!seed) continue;
           const state = await readLink(ctx, seed).catch(() => null);
           if (state && state.held > 0n) {
-            await seal(linkId(NETWORK, owner, state.address), { seed: [...seed], lamports: state.held.toString(), at: Date.now(), address: state.address, fragment, funded: true } satisfies StoredLink);
+            const linkMint = state.mint === String(ctx.sdk.SOL_MINT) ? RING_SOL : state.mint;
+            await seal(linkId(NETWORK, owner, state.address), { seed: [...seed], lamports: state.held.toString(), mint: linkMint, at: Date.now(), address: state.address, fragment, funded: true } satisfies StoredLink);
           }
           seed.fill(0);
         }
@@ -534,7 +579,7 @@ export const usePrivate = create<State & Actions>((set, get) => {
       set({ copyDue: false });
     },
 
-    hide: (amount, mint, setup) => step('hide', () => hide(ctx!, signer(), book!, amount, mint, setup)),
+    hide: (amount, mint, setup, tokenProgram) => step('hide', () => hide(ctx!, signer(), book!, amount, mint, setup, tokenProgram)),
     giveBack: (amount, mint, tokenProgram) => step('return', () => giveBack(ctx!, signer(), book!, amount, mint, tokenProgram)),
 
     send: async (to, amount, mint) => {
@@ -551,20 +596,31 @@ export const usePrivate = create<State & Actions>((set, get) => {
       return needsLink ? 'link' : ok ? 'sent' : null;
     },
 
-    makeLink: async (lamports) => {
+    makeLink: async (amount, mint, meta) => {
       const owner = get().owner;
       if (!owner || !ctx || !book) return null;
       let url: string | null = null;
+      const storedMint = mint && mint !== String(ctx.sdk.SOL_MINT) ? mint : RING_SOL;
       const ok = await step('link', async () => {
         // A link left half made is finished first — its fees are paid already; a new one is made only when none waits.
         const pending = (await storedLinks(owner)).find((l) => !l.funded);
         const seed = pending ? Uint8Array.from(pending.seed) : crypto.getRandomValues(new Uint8Array(32));
         const fragment = pending?.fragment ?? (await encodeLinkSecret(seed));
-        const record = (address: string, funded: boolean): StoredLink => ({ seed: [...seed], lamports: lamports.toString(), at: pending?.at ?? Date.now(), address, fragment, funded });
-        const made = await makeLink(ctx!, signer(), book!, lamports, seed, async (address) => {
+        const record = (address: string, funded: boolean): StoredLink => ({
+          seed: [...seed],
+          lamports: amount.toString(),
+          mint: storedMint,
+          ...(meta?.symbol ? { symbol: meta.symbol } : {}),
+          ...(meta?.decimals !== undefined ? { decimals: meta.decimals } : {}),
+          at: pending?.at ?? Date.now(),
+          address,
+          fragment,
+          funded,
+        });
+        const made = await makeLink(ctx!, signer(), book!, amount, seed, async (address) => {
           await seal(linkId(NETWORK, owner, address), record(address, false));
           await copyChanged(owner);
-        });
+        }, mint);
         await seal(linkId(NETWORK, owner, made.link), record(made.link, true));
         seed.fill(0);
         url = linkUrl(fragment);
@@ -581,16 +637,18 @@ export const usePrivate = create<State & Actions>((set, get) => {
       const stored = await unseal<StoredLink>(id);
       if (!stored) return false;
       let gone = false;
-      const ok = await step('take', async () => {
-        const state = await readLink(ctx!, Uint8Array.from(stored.seed));
-        if (state.held <= 0n) {
-          gone = true; // already taken by whoever had the link
-          return null;
-        }
-        const landed = await takeLink(ctx!, state, owner, 'private');
-        gone = true;
-        return landed;
-      });
+      const ok = await step('take', () =>
+        withExitIntent(async () => {
+          const state = await readLink(ctx!, Uint8Array.from(stored.seed));
+          if (state.held <= 0n) {
+            gone = true; // already taken by whoever had the link
+            return null;
+          }
+          const landed = await takeLink(ctx!, state, owner, 'private');
+          gone = true;
+          return landed;
+        }),
+      );
       if (ok && gone) await forget(id);
       set({ links: await readLinks(owner) });
       return ok;
@@ -598,6 +656,20 @@ export const usePrivate = create<State & Actions>((set, get) => {
 
     clearFailure: () => set({ failure: null }),
   };
+});
+
+/* The mirror «can this balance be counted from the outside» (`seen-now.ts`), written after every read of the
+   balance. The lines that say what private hides read that one word, never the history: a balance not open, not read, or
+   never moved privately says «counted» (`seen-state.ts`). */
+usePrivate.subscribe((now, before) => {
+  if (now.held === before.held && now.owner === before.owner) return;
+  let records: readonly unknown[] | null = null;
+  try {
+    if (now.held && ctx && book && book.owner === now.owner) records = ctx.sdk.getPrivateTransactions(book.wallet) as readonly unknown[];
+  } catch {
+    records = null;
+  }
+  useSeenNow.setState({ balance: balanceSeen(records, now.held?.map((one) => one.mint)) });
 });
 
 /* Development only, as `window.__private` (as `__privateEarn`): the shots set where the private balance stands

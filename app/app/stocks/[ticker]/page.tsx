@@ -90,7 +90,7 @@ export default async function StockAssetPage({ params }: { params: Promise<{ tic
   const retired = retiredTokenFor(ticker);
   if (retired) return <RetiredCompany locale={locale} token={retired} />;
   const read = await readStockAsset(ticker);
-  /* A token whose issuer opened a swap window keeps its page with the deadline and the swap whatever the catalogues say (UX-503): its holders' every way in names it. */
+  /* A token whose issuer opened a swap window keeps its page with the deadline and the swap whatever the catalogues say: its holders' every way in names it. */
   const answer = companyPageAnswer(ticker, read);
   if (answer.kind === "event") return <CompanyEventPage locale={locale} event={answer.event} nowMs={Date.now()} />;
   if (answer.kind === "not-found") notFound();

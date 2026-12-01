@@ -1,4 +1,4 @@
-/* «Плани» (AI-06, AI-20): two ways to start a plan and one row to «Боти», where the plans live. Both themes through the tokens. */
+/* «Плани»: two ways to start a plan and one row to «Боти», where the plans live. Both themes through the tokens. */
 .tab {
   display: grid;
   gap: var(--ry-s3);

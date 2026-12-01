@@ -3,7 +3,7 @@ import type { RingState } from '../../../lib/launch/flow/counts.ts';
 import type { CheckState } from '../../../lib/mission-control/types.ts';
 
 /**
- * Silhouette and rings (L7; `docs/research/ryntra-launch-2026-10-29/SPEC.md` §4 and §6).
+ * Silhouette and rings.
  *
  * **A graduation means something.** A launch's tower joins the city's skyline only when its coin moved to its pool on
  * the chain *and* had `minBuyers` independent buyers fill its curve *and* spent `minCurveMinutes` on that curve.

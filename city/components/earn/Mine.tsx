@@ -23,7 +23,7 @@ function units(value: number): string {
 
 /**
  * «Mine»: what the wallet holds in Earn, read only — staked SOL valued in SOL with what it earned since it went in
- * through Earn, the piers with their status and SOL-2b's result, and each stock's dividend line read from its
+ * through Earn, the piers with their status and the result, and each stock's dividend line read from its
  * multiplier (a split is never a dividend). No wallet: one way to connect. Nothing yet: where to start. Either action
  * follows its line straight on: pushed to the window's foot it left a dark hole of 400 px under the line.
  */

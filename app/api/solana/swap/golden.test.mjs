@@ -13,10 +13,10 @@
  * Nothing reaches the network: `fetch` is replaced for the whole scenario, and
  * a call no scenario answers is recorded as `unexpected` and answered with a
  * deterministic HTTP 599. The clock is frozen at `T0` (`Date` only); the
- * real waits the routes make — the venue's 1.5 s pause and, since SOL-S1, the
+ * real waits the routes make — the venue's 1.5 s pause and the
  * execute route's 0.5 s landing read — advance the frozen clock by exactly
  * that much and then yield at once, so a poll runs its real number of rounds
- * in no real time. `Server-Timing` (SOL-S1) is recorded by its step names
+ * in no real time. `Server-Timing` is recorded by its step names
  * only: its durations are the machine's, not the route's behaviour.
  *
  * One value is not deterministic and is replaced in the record: the referral
@@ -217,7 +217,7 @@ function defaultRpc(world, method, params) {
       };
     case "isBlockhashValid":
       return { context: CONTEXT, value: world.blockhashValid ?? true };
-    /* AG-1: how long the order's bytes may still be signed — the tip and the slot speed (`lib/solana/blockhash-life.ts`). */
+    /* How long the order's bytes may still be signed — the tip and the slot speed (`lib/solana/blockhash-life.ts`). */
     case "getEpochInfo":
       return world.epochInfo ?? { absoluteSlot: CONTEXT.slot, blockHeight: fx.LAST_VALID_BLOCK_HEIGHT - 120, epoch: 925, slotIndex: 0, slotsInEpoch: 432_000, transactionCount: null };
     case "getRecentPerformanceSamples":
@@ -281,9 +281,30 @@ function installNetwork(t, world, currentCalls) {
       if (answer instanceof Error) throw answer;
       if (answer) return answer;
     }
+    /* The market-data gateway, where a scenario sets its address and answers it. */
+    if (host === GATEWAY_HOST && url.pathname === "/v1/risk" && world.gateway) return world.gateway(url);
     calls[calls.length - 1] = { ...record, kind: "unexpected-http" };
     return new Response("golden: unanswered request", { status: 599 });
   });
+}
+
+/** The gateway the token's risk facts are read from, in the scenarios that set its address. */
+const GATEWAY_HOST = "gateway.golden.invalid";
+const GATEWAY_ENV = { MD_GATEWAY_URL: `https://${GATEWAY_HOST}` };
+
+/**
+ * A gateway that has not answered yet: it answers 503 when `release` is called — after the route has answered, so the
+ * read behind the answer ends inside its own scenario and no other scenario meets it.
+ */
+function silentGateway() {
+  const held = [];
+  return {
+    answer: () => new Promise((resolve) => held.push(resolve)),
+    release: async () => {
+      for (const resolve of held.splice(0)) resolve(jsonResponse({ error: "unavailable", message: "golden: the gateway answers after the route" }, 503));
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+  };
 }
 
 /* ── Scenario harness ───────────────────────────────────────────────────── */
@@ -513,7 +534,7 @@ scenario("order refused: the issuer key is missing", async (ctx) => {
   await ctx.post("order", ORDER_INPUT, { env: { RYNTRA_AGENT_ISSUER_PRIVATE_KEY: null } });
 });
 
-/* SOL-S1 (line B's request 60): an unsigned Review no longer holds the wallet — the next order replaces it at once. */
+/* An unsigned Review no longer holds the wallet — the next order replaces it at once. */
 scenario("order: a new order replaces the owner's unsigned Review at once", async (ctx) => {
   await ctx.post("order", ORDER_INPUT, { setup: true });
   ctx.world.jupiterOrder = () => jsonResponse(fx.jupiterOrderBody({ overrides: { requestId: "req-replacing-review" } }));
@@ -707,7 +728,7 @@ scenario("execute: the wallet re-priced the compute budget and the adopted bytes
   });
 }, { fullStore: true });
 
-/* SOL-S1: our own broadcast is sent again — the same bytes, the same signature — every 2 s until an operator sees it. */
+/* Our own broadcast is sent again — the same bytes, the same signature — every 2 s until an operator sees it. */
 scenario("execute: the adopted bytes are sent again until the chain shows them", async (ctx) => {
   const order = await ctx.post("order", ORDER_INPUT, { setup: true });
   const adopted = fx.signWire(fx.buildSwapWire({ microLamports: 10_000 }));
@@ -802,4 +823,21 @@ scenario("quote refused: Jupiter says no route in its own words, with no code", 
 
 scenario("quote refused: a retired mint", async (ctx) => {
   await ctx.post("quote", { ...QUOTE_INPUT, outputMint: fx.RETIRED_MINT });
+});
+
+/* The price goes at once — the token's facts still on their way leave the quote's verdict INCOMPLETE, saying so. */
+scenario("quote: the price does not wait for the token's facts, and its verdict says they are still being read", async (ctx) => {
+  const gateway = silentGateway();
+  ctx.world.gateway = gateway.answer;
+  ctx.world.jupiterOrder = () => jsonResponse(fx.jupiterQuoteBody());
+  await ctx.post("quote", QUOTE_INPUT, { env: GATEWAY_ENV });
+  await gateway.release();
+});
+
+/* The Review still waits its own 1.5 s for the facts and carries the verdict; the bundle is made only after it. */
+scenario("order: with the token's facts still on their way, the Review waits its own time and carries the verdict", async (ctx) => {
+  const gateway = silentGateway();
+  ctx.world.gateway = gateway.answer;
+  await ctx.post("order", ORDER_INPUT, { env: GATEWAY_ENV });
+  await gateway.release();
 });

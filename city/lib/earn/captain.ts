@@ -4,13 +4,11 @@ import { SOL_MINT } from './lst.ts';
 import { isPierStyle, PIER_STYLES, STYLE_HALF, type PierStyle } from './pier.ts';
 
 /**
- * «Like the Captain» (`docs/research/ryntra-earn-2026-10-29/SPEC.md` E8): strategies with a record people can
+ * «Like the Captain»: strategies with a record people can
  * copy. A **strategy** is one of the city's own pier recipes — a SOL pier (a Meteora DLMM pool) and a style (its bins on
  * each side of the price, spread evenly); the recipe is an internal format and never a screen of its own. A **copy** is
  * a position opened through the city with that recipe; the chain says it exists, whose it is, in which pool and how wide.
  *
- * Its **record** is SOL-2b's own arithmetic (`lib/liquidity/catalog/track.ts`) on every live copy, once a day: the
- * fees (unclaimed, plus what was seen leaving) and the price's move, against keeping the same coins — «fees minus IL».
  * A strategy reaches a card only with a proven record: at least {@link CAPTAIN_MIN_DAYS} days of it and at least
  * {@link CAPTAIN_MIN_COPIES} copies from different wallets, each of at least {@link COPY_MIN_LAMPORTS}. Its deepest
  * fall is always beside its result. The past, never a promise: nothing here projects a figure forward.
@@ -132,7 +130,6 @@ export function passCopy(copy: CopyRecord, seen: SeenPosition | null, read: bool
   const close = () => ({ kind: 'closed' as const, copy: { ...copy, closedAt: now } });
   if (!seen || !recipe) return close();
   const entry = copy.entry;
-  // SOL-2b's own test: a price move trades one coin for the other, so both short is a withdrawal.
   const short = (held: number, put: number) => put > 0 && held < put * (1 - ENTRY_TOLERANCE);
   if (short(seen.x.amount, entry.x) && short(seen.y.amount, entry.y)) return close();
   // Fees that fell since the last pass left as a claim: counted at today's prices, never more than was seen.
@@ -151,7 +148,7 @@ export function passCopy(copy: CopyRecord, seen: SeenPosition | null, read: bool
 }
 
 /**
- * SOL-2b's sum for a copy: its entry's coins kept, at today's prices (hold); the position now plus its fees — unclaimed
+ * The sum for a copy: its entry's coins kept, at today's prices (hold); the position now plus its fees — unclaimed
  * and claimed — against that (net). Null without prices.
  */
 export function resultOf(copy: CopyRecord, seen: SeenPosition, now: number): CopyResult | null {

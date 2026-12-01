@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { botDayOf, readBotRows, type BotRows } from '@/lib/agent-drive/bots/rows';
 import { onlyRows } from '@/lib/assistant/watch/runtime.server';
 import type { GuardStore } from '@/lib/guard/store';
 import { AGENT_SYMBOL_ENV, agentResult } from '@/lib/mandate/agent-service.server';
@@ -21,6 +22,8 @@ import { runReportPass, type ReportPass, type ReportRead } from './report-watch'
  * browser's push, quiet hours, retries). Shut unless `RYNTRA_AGENT_REPORT=on` and the mandate's gate stands open.
  * On mainnet the day is checked against the chain — a trade the chain shows that the book does not hold
  * leaves the day's result unsaid (`checkedDay`); the count and the spend stay the book's.
+ * The day is all her mandates' at once, and her bots' — the copy with money, the grid, the keeper of a pool —
+ * each from its own record (`lib/agent-drive/bots/rows.ts`); a bot's record not read leaves its part out, never the day.
  */
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -53,11 +56,14 @@ export async function runAgentReport(env: Env, guard: Readonly<{ store: GuardSto
     const ours = pilot && pilot.status === 'working' && pilot.policy === entry.record.policy ? { weekUsd: pilot.care?.weekUsd ?? null, held: pilot.held?.why ?? null } : null;
     return { day, symbol: ticker && SYMBOL.test(ticker) ? ticker : null, solUsd: Number.isFinite(sol) && sol > 0 ? sol : null, total: view.net ? { netRaw: unbooked ? null : view.net.netRaw } : null, pilot: ours };
   };
+  /* Her bots' own records, read once for the pass on the first person due — seven reads by prefix, whoever is due. */
+  let bots: Promise<BotRows> | null = null;
   const pass = await runReportPass({
     store: guard.store,
     cluster: gate.network,
     clock: Date.now,
     read,
+    bots: async (owner, since, until) => botDayOf(await (bots ??= readBotRows(guard.store, gate.network)), owner, since, until),
     /* This pass's own deliveries, sent at once through the monitoring delivery — it sees only their rows. */
     deliver: (rows, atMs) => deliverOutbox(onlyRows(guard.store, rows), atMs),
   });

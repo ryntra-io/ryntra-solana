@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * What went into each position, kept in this browser per wallet (SOL-2b): the
+ * What went into each position, kept in this browser per wallet: the
  * chain holds no record of a deposit, so the page keeps the one the person
  * signed through Ryntra, or the one they type for a position opened elsewhere.
  * Another browser or a cleared one has none, and the page says so — it never

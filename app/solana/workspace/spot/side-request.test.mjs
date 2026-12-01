@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/solana/workspace/spot/side-request.test.mjs
 /**
- * B16: the phone's pinned «Купити | Продати» opens the ticket on its side — by the side buttons' own rules — and the
+ * The phone's pinned «Купити | Продати» opens the ticket on its side — by the side buttons' own rules — and the
  * workplace's first screen holds the strip, the chart, the bottom panel and the ticket.
  */
 import assert from "node:assert/strict";

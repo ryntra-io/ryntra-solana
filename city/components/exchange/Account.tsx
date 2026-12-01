@@ -184,7 +184,7 @@ function Account({ kind }: { kind: AccountKind }) {
         </div>
       )}
       <div className={s.itemActions}>
-        {/* Closing out (decision 86): collateral only comes home. */}
+        {/* Closing out: collateral only comes home. */}
         {!EXCHANGE_EXIT && (
           <button className={`${s.small} ${form?.action === 'deposit' ? s.chipOn : ''}`} title={closed} disabled={busy || !states?.deposit || !collateral?.canDeposit} onClick={() => openCollateral(form?.action === 'deposit' ? null : 'deposit')}>
             {w.deposit}

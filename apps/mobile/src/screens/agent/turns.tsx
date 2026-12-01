@@ -152,7 +152,7 @@ export function RynTurn({ turn, context, emphasis = false }: { turn: AgentTurn; 
   const leadShown = allOpen ? view.lead : view.lead.slice(0, LEAD_AT_REST)
   // The figures Ryntra read (a market, a stock, the evidence) are the answer's grounds, one tap deeper; a draft — the
   // place where the person acts — stays at rest (M27).
-  // News and «Що зрушило ціну?» are the answer itself: they stand at rest with the draft (ST-8, as the web shows them).
+  // News and «Що зрушило ціну?» are the answer itself: they stand at rest with the draft (as the web shows them).
   const readCards = view.cards.filter((card) => !isDraftCard(card) && !isAnswerCard(card)).length
   const folded = view.lead.length > LEAD_AT_REST || view.actions.length > 0 || readCards > 0
   // Two web pages can be one screen on the phone (Spot and the asset passport are both the asset): offered once.

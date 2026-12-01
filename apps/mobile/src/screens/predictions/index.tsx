@@ -119,7 +119,7 @@ export function EventRow({
 }
 
 /**
- * «Торгівля → Прогнози» (M12; decisions 56, 57 and 58): AGG's markets on outcomes inside Ryntra on Solana — the same
+ * «Торгівля → Прогнози»: AGG's markets on outcomes inside Ryntra on Solana — the same
  * events the web's hub lists, in its three orders and by category, each opening its own page; over them the wallet's
  * simulated account. Orders are a simulation for now, said in the head; what that means sits behind «?».
  */

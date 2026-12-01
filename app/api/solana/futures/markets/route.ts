@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
 /**
- * Phoenix's perpetual markets with their latest prices, volume and leverage — «Торгівля → Ф'ючерси» (B7). Public and
+ * Phoenix's perpetual markets with their latest prices, volume and leverage — «Торгівля → Ф'ючерси». Public and
  * read only; five seconds at the edge.
  */
 export async function GET(request: Request) {

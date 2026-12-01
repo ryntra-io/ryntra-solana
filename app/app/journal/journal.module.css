@@ -278,7 +278,7 @@
 
 .empty[data-tone="CALM"] svg { color: var(--rt-reconciled-green-fg); }
 
-/* ── honest result (DSC-2): paper and real side by side, never one sum ── */
+/* ── honest result: paper and real side by side, never one sum ── */
 
 .honest {
   display: grid;

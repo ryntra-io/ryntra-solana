@@ -1,5 +1,5 @@
 /**
- * How the app holds the chart's page in its WebView (CH-21): the origin the page runs under, what it may load, who may
+ * How the app holds the chart's page in its WebView: the origin the page runs under, what it may load, who may
  * speak, the look it opens in, and what covers it while it cannot show a chart. Pure — no React Native here, so the
  * rules are tested as they are.
  */

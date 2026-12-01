@@ -1,5 +1,5 @@
 /**
- * The asset page's own «Купити» and «Продати», offered to the pro chart opened over it (CH-21). The page decides — a
+ * The asset page's own «Купити» and «Продати», offered to the pro chart opened over it. The page decides — a
  * retired issuer's token, a halted stock or one not offered has no purchase; «Продати» only with a position — and runs
  * its own flow: the ticket for a coin, the company's sheet for a stock, each with its Review. The pro chart shows a
  * button only where the page offers it, with the page's own warning over «Купити», and pressing it goes back to the

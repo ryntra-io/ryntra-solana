@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
+import { funnelSay } from '@/city/lib/crew/funnel-say';
 import { cityAccount, useCityAccount, useReadiness } from '@/city/lib/quarter/account-live';
 import { shortAddress } from '@/city/lib/trade/format';
 import { useWallet } from '@/city/lib/trade/wallet';
@@ -66,7 +67,13 @@ export function WalletButton() {
           // The word a phone shows beside the icon stands in the button's name: «Connect wallet» holds «Connect»,
           // and on a Seeker the name says its Seed Vault too.
           aria-label={seeker ? `${label} · ${w.seedVault}` : label}
-          onClick={() => (step === 'pick' ? cityAccount.getState().cancel() : connectWallet())}
+          onClick={() => {
+            if (step === 'pick') {
+              cityAccount.getState().cancel();
+            } else {
+              connectWallet();
+            }
+          }}
         >
           {/* On a phone the button is this icon and one word, beside the bell: the wallet one tap from the first screen. */}
           <Icon name="portfolio" className={s.walletIcon} />
@@ -119,6 +126,7 @@ function warmLogos(): void {
 
 /** Connect and sign in with one message — the header's own request, so its one line shows here. */
 export function connectWallet(): void {
+  if (!useWallet.getState().connection) funnelSay('agent_connect_tap');
   void cityAccount.getState().begin(null, 'top');
 }
 
@@ -233,8 +241,14 @@ function WalletList({ inSheet = false }: { inSheet?: boolean }) {
   const firstGet = first ? null : (more.find((row): row is GetRow => row.kind === 'get') ?? null);
   // The amber step's wallet is not listed again under it.
   const rest = firstGet ? more.filter((row) => row !== firstGet) : more;
+  const appWord = (row: GetRow): 'install' | 'phantom' | 'solflare' =>
+    row.step === 'install' ? 'install' : row.key === 'phantom' ? 'phantom' : row.key === 'solflare' ? 'solflare' : 'install';
   // An install page opens beside Ryntra; on a phone an «Open» link hands this page to the wallet's app.
-  const follow = (row: GetRow) => (row.step === 'install' ? window.open(row.href, '_blank', 'noopener,noreferrer') : window.location.assign(row.href));
+  const follow = (row: GetRow) => {
+    funnelSay('agent_wallet_app', appWord(row));
+    if (row.step === 'install') window.open(row.href, '_blank', 'noopener,noreferrer');
+    else window.location.assign(row.href);
+  };
 
   return (
     <div className={s.login}>
@@ -288,6 +302,7 @@ function WalletList({ inSheet = false }: { inSheet?: boolean }) {
                 target={row.step === 'install' ? '_blank' : undefined}
                 rel="noreferrer noopener"
                 aria-label={row.step === 'install' ? w.installName(row.name) : w.openIn(row.name)}
+                onClick={() => funnelSay('agent_wallet_app', appWord(row))}
               >
                 <WalletLogo src={row.logo} name={row.name} />
                 <span className={s.choiceWords}>

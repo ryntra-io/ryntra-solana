@@ -22,9 +22,10 @@
  */
 
 import { createPublicKey, createHash, verify as verifyBytes } from "node:crypto";
-import { getAddressEncoder, getTransactionDecoder } from "@solana/kit";
+import { getAddressEncoder } from "@solana/kit";
 import type { Address } from "@solana/kit";
 
+import { decodeAnyWireTransaction } from "./swap-wire.ts";
 import type { TransferFingerprint, TransferPlan } from "./transaction.ts";
 
 /** DER SPKI prefix for a raw Ed25519 public key. Fixed by RFC 8410. */
@@ -124,9 +125,9 @@ export function verifySignatureOnly(args: {
   let messageBytes: Uint8Array;
   let signatures: Record<string, Uint8Array | null>;
   try {
-    const decoded = getTransactionDecoder().decode(Buffer.from(args.signedWireBase64, "base64"));
-    messageBytes = decoded.messageBytes as unknown as Uint8Array;
-    signatures = decoded.signatures as unknown as Record<string, Uint8Array | null>;
+    const decoded = decodeAnyWireTransaction(Buffer.from(args.signedWireBase64, "base64"));
+    messageBytes = decoded.messageBytes;
+    signatures = decoded.signatures as Record<string, Uint8Array | null>;
   } catch (cause) {
     return failure(
       "UNREADABLE",
@@ -199,9 +200,9 @@ export function checkSignedTransfer(args: {
   let messageBytes: Uint8Array;
   let signatures: Record<string, Uint8Array | null>;
   try {
-    const decoded = getTransactionDecoder().decode(Buffer.from(args.signedWireBase64, "base64"));
-    messageBytes = decoded.messageBytes as unknown as Uint8Array;
-    signatures = decoded.signatures as unknown as Record<string, Uint8Array | null>;
+    const decoded = decodeAnyWireTransaction(Buffer.from(args.signedWireBase64, "base64"));
+    messageBytes = decoded.messageBytes;
+    signatures = decoded.signatures as Record<string, Uint8Array | null>;
   } catch (cause) {
     return failure(
       "UNREADABLE",

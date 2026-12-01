@@ -1,5 +1,5 @@
 /**
- * The professional chart's page (CH-21): the core's own chart (`RyntraChart` of `@ryntra/core/chart`, unforked) on the
+ * The professional chart's page: the core's own chart (`RyntraChart` of `@ryntra/core/chart`, unforked) on the
  * candles the app puts in through the bridge (`src/features/pro-chart/bridge.ts`). It runs in the app's WebView from
  * the app's own bundle (`scripts/chart-page.mjs` builds it from the core's archive on `master`): it loads nothing from
  * the network — its page policy allows no connection at all — and it sends nothing but the bridge's three messages.

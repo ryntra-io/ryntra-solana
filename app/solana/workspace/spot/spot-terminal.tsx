@@ -16,11 +16,11 @@ import { SPOT_LAYOUT_PAGE, SPOT_PANELS, spotDockUntouched, type SpotPanelId } fr
 import styles from "./spot.module.css";
 
 /**
- * Spot's workplace on a desk — the core's terminal (B16, decision 61): the chart, the ticket, the market's tabs, the
+ * Spot's workplace on a desk — the core's terminal: the chart, the ticket, the market's tabs, the
  * account's and «Про токен» as panels whose borders are dragged up, down and aside, and which in «Налаштувати» are moved,
  * split, put away and brought back; the arrangement kept in this browser and found again after a reload.
  *
- * The page opens in the core's «Стандарт» — the chart and the ticket (A15; SOL-C11, decision 63) — and the core's row
+ * The page opens in the core's «Стандарт» — the chart and the ticket — and the core's row
  * under the terminal brings the rest back («Додати панель») and «Повернути стандарт» in one act. The presets — «Стандарт ·
  * Спокійно · Щільно · Торгівля · Скальп» — stand under the strip's one «⋯» (and in the frame's «Налаштувати»).
  * «Торгівля» puts the menu away; Esc or the frame's button leaves it for the layout it was entered from. «Скальп» needs an
@@ -68,7 +68,7 @@ export function SpotTerminal({ panels, tools }: { panels: Readonly<Record<SpotPa
   const preset = handle?.preset ?? "clean";
   /* The presets in the core's own words, the same as the frame's «Налаштувати» names them. */
   const presetWord = words(locale === "uk" ? "uk" : "en").workspace.presets;
-  /* The presets under the strip's one «⋯» (SOL-C12, UX-152) — the strip keeps its figures — and in the frame's
+  /* The presets under the strip's one «⋯» — the strip keeps its figures — and in the frame's
      «Налаштувати». «Повернути стандарт» is the core's row under the terminal. */
   const bar = (
     <div className={styles.layoutGroup} role="group" aria-label={text("Layout")} data-spot-layout data-layout-preset={preset}>

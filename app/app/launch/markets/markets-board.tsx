@@ -37,7 +37,7 @@ const FULL_CURVE: ReadonlySet<NonNullable<LaunchMarketRow["state"]>["code"]> = n
  * list of the chain; every figure the chain did not give is said as not read,
  * never as zero. One block of the core with the core's table in it: on a phone
  * the table scrolls sideways inside its block, the token's name standing still.
- * Drawn by the server with its list (SOL-P1) and again in the browser: its
+ * Drawn by the server with its list and again in the browser: its
  * «ago» counts from the server's moment until the page is up, its dates are
  * in the reader's own zone once it has hydrated.
  */
@@ -49,7 +49,7 @@ export function MarketsBoard({
 }: {
   locale: WorkspaceLocale;
   network: "solana:devnet" | "solana:mainnet";
-  /** The server's list, drawn with the page (SOL-P1); null — the browser reads it. */
+  /** The server's list, drawn with the page; null — the browser reads it. */
   initial?: LaunchMarketsResponse | null;
   /** The server's clock when it drew the page: the first draw in the browser counts from the same moment. */
   renderedAt?: number;
@@ -95,7 +95,7 @@ export function MarketsBoard({
     return () => window.clearInterval(timer);
   }, [read, complete]);
 
-  /* People's launches only: the team's technical validations are not on a public board (B15). */
+  /* People's launches only: the team's technical validations are not on a public board. */
   const markets = publicLaunchMarkets(list?.markets ?? []);
   /* The oldest read among the rows read: every figure is at least this fresh. */
   const reads = markets.filter((row) => row.read).map((row) => Date.parse(row.observedAt));
@@ -111,7 +111,7 @@ export function MarketsBoard({
           {network === "solana:devnet" ? <span className={styles.netChip}>{word("devnet")}</span> : null}
         </>
       }
-      /* «Мої лаунчі» and the launch form stand under the row «Лаунч» (Menu 3, NAV-1): no tab above the page leads there. */
+      /* «Мої лаунчі» and the launch form stand under the row «Лаунч»: no tab above the page leads there. */
       action={
         <div className={styles.boardActions}>
           <LinkButton href="/app/launch/mine">{word("mineTitle")}</LinkButton>
@@ -165,7 +165,7 @@ export function MarketsBoard({
           </div>
         </Block>
       )}
-      {/* SOL-L3: how many of people's markets lived to 7, 30 and 90 days, each with its proof — whatever the board shows. */}
+      {/* How many of people's markets lived to 7, 30 and 90 days, each with its proof — whatever the board shows. */}
       <SurvivalBlock locale={locale} network={network} />
     </Page>
   );
@@ -386,14 +386,14 @@ function BudgetCell({ budget, ours, read, money, word }: { budget: LaunchMarketR
   );
 }
 
-/** When a state began, as `sinceShort` says it — its date in the reader's zone once the page has hydrated (SOL-P1). */
+/** When a state began, as `sinceShort` says it — its date in the reader's zone once the page has hydrated. */
 function SinceShort({ at, word, locale, now }: { at: string; word: Word; locale: WorkspaceLocale; now: number }) {
   return <>{sinceShort(at, word, locale, now, useHydrated() ? undefined : "UTC")}</>;
 }
 
 /** The creator's lock: whole until its cliff, then freed step by step to its end; a lock whose dates were not read is said locked. */
 function CreatorLock({ row, locale, word, now }: { row: LaunchMarketRow; locale: WorkspaceLocale; word: Word; now: number }) {
-  /* The server draws the board too (SOL-P1): a date in the reader's own zone once the page has hydrated, in UTC before. */
+  /* The server draws the board too: a date in the reader's own zone once the page has hydrated, in UTC before. */
   const zone = useHydrated() ? undefined : "UTC";
   const lock = row.creatorLock;
   if (!lock) return <span className={styles.cellMuted}>{word("creatorNoLock")}</span>;

@@ -12,7 +12,8 @@ import { nativeSolPriceMint } from "@/lib/solana/catalog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 20;
+/* Room for the list's own read behind an answer (`OFAC_BACKGROUND_TIMEOUT_MS`): no answer waits for it. */
+export const maxDuration = 60;
 
 /**
  * `/api/v1/privacy/gate` — the rules before people's money in the private balance (`lib/privacy/gate/**`).

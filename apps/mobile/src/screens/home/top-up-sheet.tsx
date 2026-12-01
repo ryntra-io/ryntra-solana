@@ -32,7 +32,7 @@ export type TopUpSheetProps = {
  * never sent anywhere by the app. The network is named before anything else
  * can be done with it, because a transfer from another network is lost.
  * Where to send from and the SOL a purchase needs sit behind «?» beside the
- * address (ST-4). A guest sees one action — connecting the wallet.
+ * address. A guest sees one action — connecting the wallet.
  */
 export function TopUpSheet({
   visible,

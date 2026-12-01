@@ -63,7 +63,7 @@ export type PulseRead = Readonly<{
   observedAt: string;
   /** Some figures are a held copy, read minutes ago. */
   stale: boolean;
-  /** DSC-1: when the oldest of Jupiter's lists behind the rows was read — the time a figure is as old as; absent where none was. */
+  /** When the oldest of Jupiter's lists behind the rows was read — the time a figure is as old as; absent where none was. */
   readAt?: string;
   /** A source did not answer: the feed is drawn from the others and may lack rows — never older figures. */
   partial: boolean;
@@ -380,7 +380,7 @@ const answers = new Map<string, { value: Promise<PulseRead | SpotSourceFailure>;
 export type PulseAsk = Readonly<{ mode?: PulseMode; mints?: readonly string[] }>;
 
 /**
- * One feed, for everyone asking within a few seconds. `mode: "meme"` is Market Radar's cut (SOL-R1); «Обране» reads
+ * One feed, for everyone asking within a few seconds. `mode: "meme"` is Market Radar's cut; «Обране» reads
  * the mints it is given, in their order.
  */
 export function readPulse(feed: PulseFeed, window: TokenWindow, ask: PulseAsk = {}): Promise<PulseRead | SpotSourceFailure> {
@@ -394,7 +394,10 @@ export function readPulse(feed: PulseFeed, window: TokenWindow, ask: PulseAsk = 
   if (answers.size > 500) answers.clear();
   answers.set(key, { value, at: now });
   value.then((read) => {
-    if (!read.ok && answers.get(key)?.value === value) answers.delete(key);
+    if (answers.get(key)?.value !== value) return;
+    if (!read.ok) answers.delete(key);
+    /* The answer's span starts when it is there — a read slower than the span left everyone after it to read again. */
+    else answers.set(key, { value, at: Date.now() });
   }, () => answers.delete(key));
   return value;
 }
@@ -532,21 +535,41 @@ async function assembleWatchlist(window: TokenWindow, mode: PulseMode, mints: re
 
 type Searched = { out: Map<string, unknown>; failure: SpotSourceFailure | null; readAt: number | null; held: boolean };
 
+const JUPITER_SEARCH_BATCH = 100;
+
 /**
- * Full Jupiter rows for mints the lists do not carry, a hundred a read, a minute each, held at most as long as a Pulse
- * list ({@link LIST_GRACE_MS}); the failure when the read failed, and when the rows were read.
+ * Full Jupiter rows for mints the lists do not carry, batched in hundred-mint chunks (Jupiter's search limit),
+ * a minute each, held at most as long as a Pulse list ({@link LIST_GRACE_MS}); the failure when a batch failed,
+ * and when the rows were read.
  */
 async function searchByMints(mints: readonly string[]): Promise<Searched> {
   const out = new Map<string, unknown>();
-  const unique = [...new Set(mints)].sort().slice(0, 100);
+  const unique = [...new Set(mints)].sort();
   if (unique.length === 0) return { out, failure: null, readAt: null, held: false };
-  const read = await readJupiterList(`/search?query=${encodeURIComponent(unique.join(","))}`, LIST_TTL_MS, LIST_GRACE_MS);
-  if (!read.ok) return { out, failure: read, readAt: null, held: false };
-  for (const raw of read.raw) {
-    const id = raw && typeof raw === "object" ? (raw as { id?: unknown }).id : null;
-    if (typeof id === "string" && unique.includes(id) && !out.has(id)) out.set(id, raw);
+  const wanted = new Set(unique);
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += JUPITER_SEARCH_BATCH) {
+    chunks.push(unique.slice(i, i + JUPITER_SEARCH_BATCH));
   }
-  return { out, failure: null, readAt: read.readAt, held: read.stale };
+  const reads = await Promise.all(
+    chunks.map((chunk) => readJupiterList(`/search?query=${encodeURIComponent(chunk.join(","))}`, LIST_TTL_MS, LIST_GRACE_MS)),
+  );
+  let failure: SpotSourceFailure | null = null;
+  let readAt: number | null = null;
+  let held = false;
+  for (const read of reads) {
+    if (!read.ok) {
+      failure ??= read;
+      continue;
+    }
+    if (readAt === null || read.readAt < readAt) readAt = read.readAt;
+    if (read.stale) held = true;
+    for (const raw of read.raw) {
+      const id = raw && typeof raw === "object" ? (raw as { id?: unknown }).id : null;
+      if (typeof id === "string" && wanted.has(id) && !out.has(id)) out.set(id, raw);
+    }
+  }
+  return { out, failure, readAt, held };
 }
 
 /** Test seam: forget every cached read. */

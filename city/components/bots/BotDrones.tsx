@@ -16,7 +16,7 @@ const HOVER = 9;
 const ORBIT = 3.4;
 
 /**
- * The person's running bots in the city (B4): small garage drones hanging over their own quarter, one for each running
+ * The person's running bots in the city: small garage drones hanging over their own quarter, one for each running
  * paper bot, up to four. Light — a few meshes each, no shadows, no new textures but one shared glow. With «reduce
  * motion» they hang still. Nothing shows without a quarter of the person's own.
  */

@@ -1,5 +1,5 @@
 /**
- * The Perps terminal's own words (PERP-2), in both languages: its panels, the market's head, the order ticket with its
+ * The Perps terminal's own words, in both languages: its panels, the market's head, the order ticket with its
  * leverage, the book, the positions and orders and the account. Short — a terminal's words are labels, not sentences;
  * the Review and the receipt keep theirs in `order-words.ts`, the page's reads in `futures-words.ts`.
  */

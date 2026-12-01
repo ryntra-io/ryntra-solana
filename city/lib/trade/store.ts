@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { MAX_SIGNABLE_WINDOW_MS } from '../../../lib/solana/blockhash-life.ts';
 import { parseSwapClientAttempt, type SwapClientAttempt } from '../../../lib/solana/swap-client-safety.ts';
 import { renewAtMs, WORSE_FIGURES_SETTLE_MS } from '../../../lib/solana/swap-press.ts';
+import { walletSignsV1 } from '../../../lib/solana/wallet.client.ts';
 import { citySigner } from '../app-bridge/route.ts';
 import type { Tower } from '../market/types.ts';
 import { makeTradeCard, type CardOutcome, type CardRequest, type TradeCardFace } from './card.ts';
@@ -146,6 +147,8 @@ export const TYPING_MS = 450;
 
 /** A price on screen stays through a refresh refused for the moment (`momentary`) while it is this young; the next beat asks again. */
 export const KEEP_PRICE_MS = 60_000;
+/** The longest wait for Jupiter's window spent in silence; a longer one is said on the card while it runs. */
+export const QUIET_MOST_MS = 3_000;
 
 /** A price that did not come, in the card's own calm words: the engine's English never reaches the screen (`quote-copy.ts`). */
 export function quoteRefusal(code: string): Refusal {
@@ -375,11 +378,21 @@ let quoteTicket = 0;
 /** The ask whose answer stands on the card now: an older ask's answer, arriving late, never replaces it. */
 let shownTicket = 0;
 /**
- * The prices being asked this moment, by the choice they are for. A refresh of a choice already asked waits for that
- * ask — its answer is the one shown — instead of asking again and dropping it (eyes pass 20.11, №17: the first answer
- * came in 2.4 s, was let go, and the figure waited for a second ask until 9.8 s).
+ * The prices being asked this moment, by the choice they are for. Each entry holds the network call (with its optional
+ * quiet retry) and a list of listeners waiting on it — decoupled from any one caller's ticket. That way, if the card
+ * closes and reopens on the same choice (StrictMode, hydration remount) or switches away and back while the first ask
+ * is still in flight, the joining caller runs with its own fresh ticket and applies the answer instead of hanging on
+ * an estimate («≈»).
  */
-const asking = new Map<string, Promise<void>>();
+type QuoteFetchAnswer = Awaited<ReturnType<Engine['quote']>>;
+type SharedQuoteAsk = {
+  readonly promise: Promise<QuoteFetchAnswer>;
+  /** Fires if the shared ask enters a long quiet wait (> QUIET_MOST_MS), so any active caller shows the calm line. */
+  readonly onLongWait: Set<(refusal: Refusal) => void>;
+  /** Set once the shared ask enters a long quiet wait, so late joiners see the calm line too. */
+  longWaitRefusal: Refusal | null;
+};
+const asking = new Map<string, SharedQuoteAsk>();
 /** Coins whose decimals are being read from the chain this moment. */
 const readingDecimals = new Set<string>();
 let typingTicket = 0;
@@ -414,12 +427,21 @@ export const useTrade = create<TradeStore>((set, get) => {
     });
   };
 
+  const swapFormatFor = (walletName: string): 'v1' | undefined => {
+    try {
+      return walletSignsV1(walletName) ? 'v1' : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   const deps = (connection: Connection, quiet = false): FlowDeps => ({
     engine: env.engine,
     sign: (wire) => env.sign(connection, wire),
     attempts: env.attempts,
     now: env.now,
     sleep: env.sleep,
+    format: swapFormatFor(connection.wallet),
     onPhase: quiet ? undefined : (phase: FlowPhase) => set(phase === 'preparing' ? { phase } : { phase, auto: false }),
   });
 
@@ -599,31 +621,59 @@ export const useTrade = create<TradeStore>((set, get) => {
       const previous = get().quote;
       // A refresh of the same price keeps the old figures on screen until the new ones arrive.
       const kept = previous.status === 'ready' && previous.key === key ? previous : null;
-      // This very choice is being asked already (a beat of the refresh, the card opened again, the same amount typed
-      // back): the refresh waits for that ask — its answer is the one shown, and the venue's window is not spent twice.
-      const joined = asking.get(key);
-      if (joined) {
-        if (!kept && previous.status !== 'loading') set({ quote: { status: 'loading', key } });
-        return joined;
-      }
       const my = ++quoteTicket;
       if (!kept) set({ quote: { status: 'loading', key } });
-      const asked = { inputMint: choice.inputMint, outputMint: choice.outputMint, amountRaw: choice.askRaw };
-      // An answer stands while it is for the choice on the card and no newer ask's answer already stands there; asks
-      // started after it never drop it (they wait for it, above).
+      // An answer stands while it is for the choice on the card and no newer ask's answer already stands there; a caller
+      // that joins an ask already in flight keeps its own `my` so it never drops the answer and hangs on an estimate («≈»).
       const stale = () => get().launch || current()?.key !== key || shownTicket > my;
       const young = () => kept !== null && env.now() - kept.at < KEEP_PRICE_MS;
-      const ask = (async () => {
-        let answer = await env.engine.quote(asked);
-        // Refused only for the moment: a young price on screen simply stays (the next beat asks again); a field still
-        // waiting for its first price shimmers on and the price is asked once more, quietly — after the slot the venue
-        // names, never into the same full window again and again.
-        const wait = !answer.ok && !young() ? quietWaitMs(answer.failure, env.jitter()) : null;
-        if (wait !== null) {
-          await env.sleep(wait);
-          if (stale()) return;
-          answer = await env.engine.quote(asked);
-        }
+
+      let shared = asking.get(key);
+      if (!shared) {
+        const asked = { inputMint: choice.inputMint, outputMint: choice.outputMint, amountRaw: choice.askRaw };
+        const onLongWait = new Set<(refusal: Refusal) => void>();
+        const entry: SharedQuoteAsk = {
+          promise: Promise.resolve() as unknown as Promise<QuoteFetchAnswer>,
+          onLongWait,
+          longWaitRefusal: null,
+        };
+        const promise = (async (): Promise<QuoteFetchAnswer> => {
+          let answer = await env.engine.quote(asked);
+          // Refused only for the moment: a young price on screen simply stays (the next beat asks again); a field still
+          // waiting for its first price shimmers on and the price is asked once more, quietly — after the slot the venue
+          // names, never into the same full window again and again.
+          const currentQuote = get().quote;
+          const keptNow = currentQuote.status === 'ready' && currentQuote.key === key && env.now() - currentQuote.at < KEEP_PRICE_MS;
+          const wait = !answer.ok && !keptNow ? quietWaitMs(answer.failure, env.jitter()) : null;
+          if (wait !== null) {
+            // A wait longer than a moment is said at once — the calm line with its «Try again» — instead of a field
+            // shimmering up to ten seconds; the card still asks once more by itself.
+            if (!answer.ok && wait > QUIET_MOST_MS) {
+              const refusal = quoteRefusal(answer.failure.code);
+              entry.longWaitRefusal = refusal;
+              for (const notify of onLongWait) notify(refusal);
+            }
+            await env.sleep(wait);
+            if (get().launch || current()?.key !== key) return answer;
+            answer = await env.engine.quote(asked);
+          }
+          return answer;
+        })();
+        shared = { promise, onLongWait, get longWaitRefusal() { return entry.longWaitRefusal; }, set longWaitRefusal(v) { entry.longWaitRefusal = v; } };
+        asking.set(key, shared);
+        const drop = () => {
+          if (asking.get(key) === shared) asking.delete(key);
+        };
+        void promise.then(drop, drop);
+      }
+
+      const notifyWait = (refusal: Refusal) => {
+        if (!stale()) set({ quote: { status: 'error', key, refusal } });
+      };
+      if (shared.longWaitRefusal) notifyWait(shared.longWaitRefusal);
+      shared.onLongWait.add(notifyWait);
+      try {
+        const answer = await shared.promise;
         if (stale()) return;
         if (!answer.ok && momentary(answer.failure.code) && young()) return;
         if (answer.ok) for (const [mint, decimals] of Object.entries(answer.value.decimals ?? {})) learnDecimals(mint, decimals);
@@ -633,12 +683,8 @@ export const useTrade = create<TradeStore>((set, get) => {
             ? { status: 'ready', key, body: answer.value, at: env.now() }
             : { status: 'error', key, refusal: quoteRefusal(answer.failure.code) },
         });
-      })();
-      asking.set(key, ask);
-      try {
-        await ask;
       } finally {
-        if (asking.get(key) === ask) asking.delete(key);
+        shared.onLongWait.delete(notifyWait);
       }
     },
 

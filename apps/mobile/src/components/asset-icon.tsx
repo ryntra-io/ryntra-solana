@@ -24,7 +24,7 @@ export function AssetIcon({ symbol, icon, size = 40 }: AssetIconProps) {
       <Txt variant={size >= 48 ? 'ui' : 'label'} tone="faint">
         {symbol.slice(0, 2)}
       </Txt>
-      {/* Keyed and recycled by its address (ST-5): picking PUMP after SOL never keeps SOL's logo while PUMP's loads
+      {/* Keyed and recycled by its address: picking PUMP after SOL never keeps SOL's logo while PUMP's loads
           or fails — expo-image would otherwise hold the previous source on screen. */}
       {shown ? (
         <Image

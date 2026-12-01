@@ -57,7 +57,7 @@ export const PIECES: Readonly<Record<PieceKind, PieceRule>> = {
   lamp: { from: 1, size: 1, carries: false, ground: false, perQuarter: null },
   fountain: { from: 2, size: 1, carries: false, ground: true, perQuarter: 4 },
   sign: { from: 1, size: 1, carries: false, ground: false, perQuarter: 3 },
-  // The game buildings of decision 72: a shell in the quarter, no game and no money behind it yet.
+  // A shell in the quarter, no game and no money behind it yet.
   arcade: { from: 1, size: 2, carries: false, ground: true, perQuarter: 1 },
   vault_house: { from: 2, size: 2, carries: false, ground: true, perQuarter: 1 },
   mini_ring: { from: 3, size: 2, carries: false, ground: true, perQuarter: 1 },

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
-import { Icon } from '@/terminal/ui';
+import { Icon, scaleOf } from '@/terminal/ui';
 import { hydrateSide, setSheetOpen, setSideShut, setSideWidth, useSide } from './side';
 import { SIDE_MIN, sideAtPointer, sideByKey, sideClamp, sideMax } from './split-rules';
 import { SHELL } from './words';
@@ -68,7 +68,11 @@ export function Split({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const look = () => setRoom((was) => (was.split === el.clientWidth && was.win === window.innerWidth ? was : { split: el.clientWidth, win: window.innerWidth }));
+    // The window in the frame's own pixels (its scale on a big screen), as the split's width is.
+    const look = () => {
+      const win = Math.round(window.innerWidth / scaleOf(el));
+      setRoom((was) => (was.split === el.clientWidth && was.win === win ? was : { split: el.clientWidth, win }));
+    };
     look();
     const watch = new ResizeObserver(look);
     watch.observe(el);
@@ -82,7 +86,7 @@ export function Split({
     const box = sideBox.current;
     const body = wrap.current?.closest('main');
     if (!box || !body || phone !== 'sheet') return;
-    const look = () => body.style.setProperty('--sheet-h', `${Math.ceil(box.getBoundingClientRect().height)}px`);
+    const look = () => body.style.setProperty('--sheet-h', `${Math.ceil(box.getBoundingClientRect().height / scaleOf(box))}px`);
     look();
     const watch = new ResizeObserver(look);
     watch.observe(box);
@@ -113,7 +117,8 @@ export function Split({
   const move = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragging.current || !wrap.current) return;
     const rect = wrap.current.getBoundingClientRect();
-    const next = sideAtPointer(event.clientX, rect.right, rect.width, window.innerWidth);
+    const z = scaleOf(wrap.current);
+    const next = sideAtPointer(event.clientX / z, rect.right / z, rect.width / z, window.innerWidth / z);
     liveRef.current = next;
     setLive(next);
   };

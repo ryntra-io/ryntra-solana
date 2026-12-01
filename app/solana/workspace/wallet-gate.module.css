@@ -1,4 +1,4 @@
-/* The guest's gate is the core's EmptyState (B14); only its sentence is balanced here, so a two-line sentence never
+/* The guest's gate is the core's EmptyState; only its sentence is balanced here, so a two-line sentence never
    leaves one word hanging on its second line. */
 .gate :global(.ryntra-empty__text) {
   text-wrap: balance;

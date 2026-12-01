@@ -1,12 +1,12 @@
 /**
- * MC-1 — a token's picture checked before Ryntra stores it and serves it from its own domain (audit 24.10, B7).
+ * A token's picture checked before Ryntra stores it and serves it from its own domain (audit 24.10, B7).
  *
  * The check is OpenAI's moderation model, which reads images (`omni-moderation-latest`, `POST /v1/moderations`; the
  * endpoint is free of charge) through the key the assistant already holds (`OPENAI_API_KEY`). A picture it flags as
  * sexual, violent, graphic or self-harm is refused; a picture Ryntra took down before (its sha256) is refused without
  * asking. With the key set, a check that could not run refuses too — «unknown is not good»: the person is asked to try
  * again, nothing is stored. Without the key the check cannot run: on mainnet that refuses as well; a devnet stand or a
- * test stores the picture unchecked, as before MC-1. A picture the model cannot read (an animated GIF) is `UNREADABLE`:
+ * test stores the picture unchecked. A picture the model cannot read (an animated GIF) is `UNREADABLE`:
  * another file, never «try again».
  *
  * What it does not do: read text inside a picture for a borrowed brand, or recognise a real person's face — the report

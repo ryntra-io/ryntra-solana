@@ -48,7 +48,7 @@
    colour: on the legacy palette that is the same wash, and under the core's
    Graphite and Porcelain the soft tokens are transparent — the core's chips
    are a hairline and a word, and its text colours are set to read at 4.5:1 on
-   the panel, not on a tint of themselves (3.96–4.21:1 measured, CI-1b). */
+   the panel, not on a tint of themselves. */
 .rs-status[data-family="risk"][data-tone="verified"] {
   border-color: color-mix(in srgb, var(--ry-verified) 45%, transparent);
   background: var(--ry-verified-soft);

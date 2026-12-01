@@ -1,4 +1,4 @@
-/* Ryntra City (decision 70): the AFTERGLOW palette and the night ground, scoped to the city so the pages that
+/* Ryntra City: the AFTERGLOW palette and the night ground, scoped to the city so the pages that
    still run on the old design keep their own tokens. 3D materials read the same values from city/lib/palette.ts; the
    roles, faces and type scale are city/styles/brand.ts (the brandbook, docs/city/brand/BRANDBOOK.md). */
 

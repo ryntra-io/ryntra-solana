@@ -9,7 +9,7 @@
  * `RYNTRA_LAUNCH_COMMUNITY_CONFIGS` and the attribution registry lists it;
  * «Розширений» makes a config per launch within the bounds the operator approves
  * once (`RYNTRA_LAUNCH_ADVANCED_BOUNDS`) — without either, neither is offered
- * on mainnet (SOL-L5). A local
+ * on mainnet. A local
  * server can run the devnet stand instead — `RYNTRA_LAUNCH_STAND=devnet`,
  * never on production — whose presets are the devnet rehearsal's configs: the
  * same fields, with a test USDC and a test community token.
@@ -36,7 +36,7 @@
 import { Connection } from "@solana/web3.js";
 
 import { ATTRIBUTION_REGISTRY, SOLANA_FEE_WALLET, type RegistryEntry } from "../attribution/registry.ts";
-import { DEVNET_ADVANCED_BOUNDS, parseAdvancedBounds, type AdvancedBounds } from "../core/launch/advanced.ts";
+import { DEVNET_ADVANCED_BOUNDS, mainnetAdvancedBounds, type AdvancedBounds } from "../core/launch/advanced.ts";
 import { curveRulesProgramOf, type CurveRulesProgram } from "../core/launch/curve-rules.ts";
 import { quoteAssetsOffered } from "../core/launch/quote-asset.ts";
 import { TRANSFER_FEE_MAX_BPS, transferFeeOffered } from "../core/launch/transfer-fee.ts";
@@ -70,7 +70,7 @@ export type LaunchNetwork = Readonly<{
   configs: PresetConfigs;
   /** The pair of each preset with a config here: USDC, or for «Спільнота» the first community's token. */
   pairs: Readonly<Partial<Record<LaunchPresetId, LaunchPair>>>;
-  /** «Спільнота»: every community token offered here, each with its config (SOL-L5); empty — not offered. */
+  /** «Спільнота»: every community token offered here, each with its config; empty — not offered. */
   communities: readonly CommunityPair[];
   /**
    * «Розширений»: the bounds the operator approved, and the partner's vault every such config names as its fee claimer and
@@ -78,8 +78,8 @@ export type LaunchNetwork = Readonly<{
    */
   advanced: Readonly<{ bounds: AdvancedBounds; feeClaimer: string }> | null;
   /**
-   * «Правила на кривій» (SOL-L8): the audited rule program this deployment runs. Null everywhere by default — the
-   * preset is offered only with `RYNTRA_LAUNCH_CURVE_RULES=open`, the program's address, its published audit (SEC-3)
+   * «Правила на кривій»: the audited rule program this deployment runs. Null everywhere by default — the
+   * preset is offered only with `RYNTRA_LAUNCH_CURVE_RULES=open`, the program's address, its published audit
    * and DBC SDK 2.0.0, all four of the operator's giving.
    */
   curveRules?: CurveRulesProgram | null;
@@ -207,7 +207,7 @@ export function launchNetwork(env: NodeJS.ProcessEnv = process.env): LaunchNetwo
 function devnetStand(env: NodeJS.ProcessEnv, origin: string): LaunchNetwork {
   let stand: Omit<LaunchNetwork, "origin"> = DEVNET;
   /*
-   * Класичний on a test USDC of the stand's own (SOL-L5, `scripts/launch-qa/stand-setup.mjs`): the rehearsal of 05.10's
+   * Класичний on a test USDC of the stand's own (`scripts/launch-qa/stand-setup.mjs`): the rehearsal of 05.10's
    * test USDC has no key left to mint it. Захищений's config is on that old USDC, so it is not offered then, and
    * «Розширений» and early access trade the stand's own USDC. Both or neither.
    */
@@ -219,7 +219,7 @@ function devnetStand(env: NodeJS.ProcessEnv, origin: string): LaunchNetwork {
     stand = { ...stand, configs: { ...configs, classic: classicConfig }, pairs: { ...pairs, classic: { ...DEVNET.pairs.classic!, mint: classicPair } } };
   }
   /*
-   * A devnet rehearsal of its own (SOL-L6): a Micro config whose fee claimer is the stand's executor and its test USDC,
+   * A devnet rehearsal of its own: a Micro config whose fee claimer is the stand's executor and its test USDC,
    * named by the stand — the keys of the rehearsal of 10.10 are gone with its session. Both or neither.
    */
   const microConfig = env.RYNTRA_LAUNCH_DEVNET_MICRO_CONFIG?.trim();
@@ -267,19 +267,20 @@ export function communityPairs(env: NodeJS.ProcessEnv, cluster: LaunchCluster, r
 
 /**
  * The network with the formats this deployment offers: the community tokens it names, and «Розширений» — on mainnet
- * only with the operator's bounds (`RYNTRA_LAUNCH_ADVANCED_BOUNDS`) and the partner's vault the registry publishes; on the
- * stand with its own.
+ * inside the programs' own bounds (`mainnetAdvancedBounds`; `RYNTRA_LAUNCH_ADVANCED_BOUNDS=closed` stops it) with the
+ * partner's vault the registry publishes; on the stand with its own.
  */
 function withFormats(network: LaunchNetwork, env: NodeJS.ProcessEnv): LaunchNetwork {
   const named = communityPairs(env, network.cluster);
   const communities = [...network.communities, ...named.filter((pair) => !network.communities.some((known) => known.mint === pair.mint || known.config === pair.config))];
   const vault = network.cluster === "mainnet" ? registryAddress("solana-launch-fee-claimer") : network.advanced?.feeClaimer ?? null;
-  const owned = network.cluster === "mainnet" ? parseAdvancedBounds(env.RYNTRA_LAUNCH_ADVANCED_BOUNDS) : network.advanced?.bounds ?? null;
-  /* «Комісія за переказ» (SOL-L10) rides on «Розширений»: offered only with its flag open on SDK 2.0.0, at Ryntra's ceiling. */
+  /* Offered by default inside the programs' own bounds; the variable's `closed` is the emergency stop. */
+  const owned = network.cluster === "mainnet" ? mainnetAdvancedBounds(env.RYNTRA_LAUNCH_ADVANCED_BOUNDS) : network.advanced?.bounds ?? null;
+  /* «Комісія за переказ» rides on «Розширений»: offered only with its flag open on SDK 2.0.0, at Ryntra's ceiling. */
   const bounds = owned && transferFeeOffered(env, dbcSdkOf(env)) ? { ...owned, transferFeeMaxBps: TRANSFER_FEE_MAX_BPS } : owned;
   const advanced = bounds && vault ? { bounds, feeClaimer: vault } : null;
   /*
-   * «Правила на кривій» (SOL-L8): the rule program, with Ryntra's multisig as the one authority that may upgrade it
+   * «Правила на кривій»: the rule program, with Ryntra's multisig as the one authority that may upgrade it
    * where it is not frozen. Null until the operator opens the flag after the independent audit.
    */
   const multisig = registryAddress("solana-launch-fee-claimer");
@@ -298,7 +299,7 @@ function withFormats(network: LaunchNetwork, env: NodeJS.ProcessEnv): LaunchNetw
 
 /**
  * The partner's vault on this network — the fee claimer every «Класичний», «Захищений», «Спільнота» and «Розширений»
- * config names (SOL-L1d): on mainnet the attribution registry's; on the devnet stand the rehearsal's, or the stand's own
+ * config names: on mainnet the attribution registry's; on the devnet stand the rehearsal's, or the stand's own
  * (`RYNTRA_LAUNCH_DEVNET_PARTNER_VAULT`) when a rehearsal of its own made another multisig. Null — none known here.
  */
 export function launchPartnerVault(network: Pick<LaunchNetwork, "cluster">, env: NodeJS.ProcessEnv = process.env): string | null {
@@ -307,7 +308,7 @@ export function launchPartnerVault(network: Pick<LaunchNetwork, "cluster">, env:
 }
 
 /**
- * SOL-L1d's claims on this network — the partner vault's claims proposed through Squads on the treasury page, and the
+ * The claims on this network — the partner vault's claims proposed through Squads on the treasury page, and the
  * creator's «Забрати» with the curve's surplus and the locked LP's fee from the exit position: the devnet stand always;
  * mainnet only with `RYNTRA_LAUNCH_CLAIMS_V2=open`, the operator's switch. Closed, the treasury offers no launch claims and
  * «Забрати» builds what it built before — the curve's, the graduation's and the LP's fees, the LP's position from the
@@ -336,7 +337,7 @@ export function launchWritesHere(network: LaunchNetwork, env: NodeJS.ProcessEnv 
 /**
  * The pair a preset trades against here; a preset without a config here has none, and is refused before this is asked.
  * «Спільнота» has one per community token: `pairMint` names it (a launch's record carries it). «Розширений» trades
- * against USDC, as Захищений — or, where its config was made on one, against a checked pair currency (SOL-L11), which
+ * against USDC, as Захищений — or, where its config was made on one, against a checked pair currency, which
  * its record names too.
  */
 export function launchPair(network: LaunchNetwork, preset: LaunchPresetId, pairMint?: string, env: NodeJS.ProcessEnv = process.env): LaunchPair {
@@ -347,7 +348,7 @@ export function launchPair(network: LaunchNetwork, preset: LaunchPresetId, pairM
   }
   /*
    * A launch made while the bounds were offered stays readable after: its pair is the network's own whatever the bounds
-   * are now — unless its config was made on a checked pair currency (SOL-L11), and then that mint's own record says the
+   * are now — unless its config was made on a checked pair currency, and then that mint's own record says the
    * symbol and the decimals its figures are read in. Such a pair is not a dollar, so no surface turns it into one: its
    * price is read at the moment it is needed, never carried here as a constant.
    */
@@ -520,7 +521,7 @@ export function launchPoolFee(network: LaunchNetwork): Readonly<{ wallet: string
 
 /**
  * The configs a launch's own reads go through: the network's, and — «Розширений» — the launch's own config, made for it
- * alone, so its curve is found by its address and read as «Розширений» (SOL-L5).
+ * alone, so its curve is found by its address and read as «Розширений».
  */
 export function configsOfRecord(network: LaunchNetwork, record: Readonly<{ preset: LaunchPresetId; config: string }>): PresetConfigs {
   return record.preset === "advanced" ? { ...network.configs, advanced: record.config } : network.configs;

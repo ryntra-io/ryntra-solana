@@ -1,4 +1,4 @@
-/* The Perps terminal (PERP-2): the market's head in one line, then the core's terminal — the chart, the book, the
+/* The Perps terminal: the market's head in one line, then the core's terminal — the chart, the book, the
    ticket, the positions, the orders, the account — in the core's tokens, so it reads as every terminal of Ryntra does.
    Numbers are tabular; colour never says a thing alone — a side has its word, a loss its sign. */
 
@@ -948,7 +948,7 @@
   min-width: 0;
 }
 
-/* ------------------------------------------- the head's tools (PERP-6) */
+/* ------------------------------------------- the head's tools */
 
 .headLayout {
   flex-wrap: wrap;
@@ -1414,7 +1414,7 @@ button.moreButton {
   overscroll-behavior: contain;
 }
 
-/* ------------------------------------- the reader's settings (PERP-6, spec §14) */
+/* ------------------------------------- the reader's settings */
 
 /* Larger text: every panel and the head, not the chart, whose own drawing keeps its scale. */
 .page[data-scale="112"] .head,
@@ -1566,8 +1566,7 @@ button.moreButton {
   }
 }
 
-/* PERP-4 — the market's state, the data's life, the catalog's groups and the favorites (data and states only; the
-   terminal's layout is PERP-6's). */
+/* The market's state, the data's life, the catalog's groups and the favorites. */
 .marketMenu {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
@@ -1653,7 +1652,7 @@ button.moreButton {
   border-color: var(--ryntra-border);
 }
 
-/* ------------------------------------------------- PERP-5: the deal's core */
+/* ------------------------------------------------- The deal's core */
 
 /* How long the order stands (Pro): the choice, then one sentence of what it does. */
 .tifRow {
@@ -1718,7 +1717,7 @@ button.moreButton {
 
 /* ------------------------------------------------------------ Scalp Check */
 
-/* Beside the spread in Pro (PERP-7, spec §8): collapsed, one small word on the book's middle band. */
+/* Beside the spread in Pro: collapsed, one small word on the book's middle band. */
 .scalp {
   font-family: var(--ryntra-font-sans);
   font-size: var(--ryntra-type-caption-size);

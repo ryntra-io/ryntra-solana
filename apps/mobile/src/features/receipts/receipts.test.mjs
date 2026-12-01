@@ -297,7 +297,7 @@ test('dollars to the cent, cut and never rounded up; a crumb is «< $0.01», nev
   assert.deepEqual(full(shareFace(docFromClaim(sol('1500000'), 'x', 'uk'), true, 'uk')).got, ['0,0015 SOL'])
 })
 
-test('ST-5: a failed History row moves nothing in either view, and its title names no paid asset', () => {
+test('a failed History row moves nothing in either view, and its title names no paid asset', () => {
   const row = historyRow(
     {
       actionId: 'f-1',

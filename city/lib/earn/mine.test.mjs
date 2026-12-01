@@ -65,7 +65,7 @@ const view = (over = {}) => ({
   ...over,
 });
 
-test("a pier's fees and its SOL-2b result against holding come to SOL at today's price", () => {
+test("a pier's fees and its result against holding come to SOL at today's price", () => {
   const entry = { x: 1, y: 1.1, usd: 420, claimedUsd: 2, at: 1, source: "ryntra" };
   const row = pierRow(view(), entry, 200);
   // hold = 1×220 + 1.1×200 = 440; value 420; fees 4 + 2 = 6; net −14 USD = −0.07 SOL.

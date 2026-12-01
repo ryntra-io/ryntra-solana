@@ -6,7 +6,7 @@
  * accounts that already exist: the wallet's account of the asset it takes from (`depositor_token_account`) and its account
  * of the jlToken it pays into (`recipient_token_account`). A wallet that never held the jlToken has no such account, and a
  * SOL deposit takes wrapped SOL, which a wallet holding native SOL does not have: on the mainnet fork both fail with
- * `AccountNotInitialized` (`docs/research/city-204-autopilot/REPORT.md`). So the bytes the person signs carry, before the
+ * `AccountNotInitialized`. So the bytes the person signs carry, before the
  * deposit: the jlToken account, created if absent (idempotent); for SOL, the wrapped-SOL account, the SOL moved into it and
  * synced; and after the deposit, that wrapped-SOL account closed again when it held nothing before — the rent comes back.
  *

@@ -230,7 +230,7 @@ function Kit({ view, w, lang }: { view: DistrictView; w: PartnersWords; lang: La
   );
 }
 
-/** The partner's share by product (decision 93: launches and swaps): what is counted, and what is still coming. */
+/** The partner's share by product: what is counted, and what is still coming. */
 function ByProduct({ view, w, lang }: { view: DistrictView; w: PartnersWords; lang: Lang }) {
   return (
     <section className={s.byProduct} aria-label={w.byProduct}>

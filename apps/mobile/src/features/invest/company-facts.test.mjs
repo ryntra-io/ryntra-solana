@@ -73,8 +73,8 @@ test('money in the web’s short form: трлн, млрд, млн, тис. in Uk
   assert.equal(plain(moneyShort(2_970, 'uk')), '$2,97 тис.')
   assert.equal(moneyShort(41, 'uk'), '$41')
   assert.equal(moneyShort(0.5, 'uk'), '$0,50')
-  assert.equal(moneyShort(0.2, 'uk'), '$0,20', 'cents under a dollar (ST-5 r8: «$0,2»)')
-  assert.equal(moneyShort(3_195_000, 'en'), '$3.20M', 'one precision: never «$3.2M» beside «$3.19M» (ST-5 r8)')
+  assert.equal(moneyShort(0.2, 'uk'), '$0,20', 'cents under a dollar')
+  assert.equal(moneyShort(3_195_000, 'en'), '$3.20M', 'one precision: never «$3.2M» beside «$3.19M»')
   assert.equal(moneyShort(3_190_000, 'en'), '$3.19M')
   assert.equal(plain(moneyShort(-1.2e9, 'uk')), '−$1,20 млрд')
   assert.equal(moneyShort(1.93e12, 'en'), '$1.93T')
@@ -125,7 +125,7 @@ test('the exchange’s short name from its MIC, else its stated name without the
   assert.equal(exchangeShort(null), null)
 })
 
-test('the exchange’s clock and the pool’s venue in words, never a time-zone ID or a slug (ST-5 r6)', () => {
+test('the exchange’s clock and the pool’s venue in words, never a time-zone ID or a slug', () => {
   assert.equal(exchangeClock('America/New_York', 'en'), 'New York time')
   assert.equal(exchangeClock('America/New_York', 'uk'), 'час Нью-Йорка')
   assert.equal(exchangeClock('Europe/Paris', 'en'), 'Paris time')
@@ -385,7 +385,7 @@ test('the price over half a year: the closes as the pool closed them, its low an
   assert.equal(range.lowAt, candles[3].time * 1000)
   assert.equal(range.highAt, candles[50].time * 1000)
   assert.ok(range.position > 0 && range.position < 1)
-  // ST-5: a close on a fixed day does not move with the live price.
+  // A close on a fixed day does not move with the live price.
   for (const live of [190.83, 200, 205.5, 239]) {
     const moved = yearRange(yearPoints(candles, now), live, now)
     assert.equal(moved.low, 160, `low at a live ${live}`)

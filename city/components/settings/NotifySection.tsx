@@ -43,7 +43,7 @@ async function prove(): Promise<'ok' | 'declined' | 'failed'> {
 }
 
 /**
- * The notification centre (`docs/research/ryntra-city-helm-2026-10-29/SPEC.md` §10): «Mute all» and the quiet hours, the
+ * The notification centre: «Mute all» and the quiet hours, the
  * channels — Telegram connected in its row, the computer's permission — and every kind to the city, the computer or
  * nowhere. The liquidation risk has a lock where «off» is. Telegram is Ryntra's server's: a small mark beside the kinds
  * it tells there, never a choice the page pretends to make.

@@ -9,7 +9,7 @@ import { planWordsFor } from "../plans/plan-words";
 
 /**
  * The plan builder while its page is made: the core's action column in the middle of the canvas with the heading and
- * the form's place (SOL-C19) — not the shape of «Мої стратегії» the rest of the section waits in.
+ * the form's place — not the shape of «Мої стратегії» the rest of the section waits in.
  */
 export default function PlanBuilderLoading() {
   const { locale } = useSolanaI18n();

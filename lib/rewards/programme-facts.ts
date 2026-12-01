@@ -2,7 +2,7 @@ import { networkShareBps, type NetworkRules } from "./network-rules.ts";
 import { FIRST_TEN_CEILING_BPS, REWARD_RANKS, type RewardRules } from "./rules.ts";
 
 /**
- * What Rewards pays, as a guest reads it (Ріст 19, UX-750 and UX-752): every share from the rules in force — never a
+ * What Rewards pays, as a guest reads it: every share from the rules in force — never a
  * figure written on the page — and, beside each, whether it is money paid in USDC, money counted but not paid yet,
  * or status with no cash value.
  *

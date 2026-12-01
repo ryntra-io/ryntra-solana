@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `POST /api/v1/launch/crews/{id}/answer` (contract 1.74.0, MC-2) — an invitee's own yes or no for the handle they were
+ * `POST /api/v1/launch/crews/{id}/answer` — an invitee's own yes or no for the handle they were
  * invited by, with their proven wallet (a mutation: the wallet's own signature). The creator never answers for their
  * crew; a yes is taken back until liftoff. CAPABILITY_UNAVAILABLE where crews are not open.
  */
@@ -22,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!launchNetwork()) return apiFailure("LAUNCH_UNAVAILABLE", "Launch is not served here.");
   const deps = launchDeps();
   if (!deps) return apiFailure("LAUNCH_PAUSED", "Launching is paused; nothing was answered.");
-  if (!crewOpenOn(deps.network.cluster)) return apiFailure("CAPABILITY_UNAVAILABLE", "Crews are not open on mainnet yet.");
+  if (!crewOpenOn(deps.network.cluster)) return apiFailure("CAPABILITY_UNAVAILABLE", "Crews are not offered here.");
   const rate = await consumeSharedLaunchWrite("claimBuild", request.headers);
   if (!rate.allowed) return apiFailure("RATE_LIMITED", "Too many requests.", { headers: rateLimitHeaders(rate) });
   const { id } = await context.params;

@@ -1,7 +1,6 @@
 /**
  * Where the ladder composer may put a signed transaction, and by whose switch.
- * This is the first bot that moves funds, so it goes by the release protocol
- * (spec §18.3, decision 92): devnet → a release with a point to roll back to →
+ * This is the first bot that moves funds, so it goes by the release protocol: devnet → a release with a point to roll back to →
  * the operator tries it himself.
  *
  * Each network opens by its own switch and only by it; neither inherits the

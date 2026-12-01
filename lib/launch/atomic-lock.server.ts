@@ -1,9 +1,8 @@
 /**
- * MC-1 — the creator's lock on Micro and the demo market, atomic (`SPEC.md` 25.10: «Замок творця на Micro зараз
- * неатомарний — виправити»; SEC-1: the creator could move the purchase before the lock landed).
+ * The creator's lock on Micro and the demo market, atomic (`SPEC.md` 25.10: «Замок творця на Micro зараз
+ * неатомарний — виправити»; the creator could move the purchase before the lock landed).
  *
- * Before MC-1 the first purchase landed in the creator's wallet with the creation, and the lock followed as a second
- * transaction the creator's own wallet could make fail. Now both are one v1 transaction (SIMD-0385, up to 4 096 bytes;
+ * Now both are one v1 transaction (SIMD-0385, up to 4 096 bytes;
  * the legacy format's 1 232 cannot hold them — measured 1 375 on devnet): the pool payer pays it, the creator signs
  * first, then the new mint and the escrow's base, the pool payer last. It lands whole or not at all.
  *

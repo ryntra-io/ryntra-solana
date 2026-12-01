@@ -8,8 +8,8 @@
  * The phone is Ryntra on Solana and nothing else: no network row, no «Інші продукти» and no row that opens another
  * product — the web's menu draws those; the phone draws none of them. Ф'ючерси and Прогнози come to the phone itself
  * («тут ф'ючерси будуть, і ринок предсказаний буде, але пізніше»), as rows of «Торгівля» with the phone's own screens:
- * Ф'ючерси are Phoenix's perpetuals inside Ryntra on Solana (decision 56, C4), «Торгівля»'s third segment; Прогнози
- * its fourth — AGG's markets on outcomes entered with the Solana wallet (decisions 57 and 58, M12), drawn once the build
+ * Ф'ючерси are Phoenix's perpetuals inside Ryntra on Solana, «Торгівля»'s third segment; Прогнози
+ * its fourth — AGG's markets on outcomes entered with the Solana wallet, drawn once the build
  * shows them (`PREDICTIONS_LIVE`, the second release).
  */
 
@@ -133,7 +133,7 @@ export type MenuCopy = Readonly<{
 /** The menu's words — the core's own for every row and group, so the phone and the web say the same. */
 export const MENU_COPY: Copy<MenuCopy> = {
   en: {
-    // «Perps», as the web names Phoenix's perpetual futures since PERP-1.
+    // «Perps», as the web names Phoenix's perpetual futures.
     items: { ...coreNav.words.en.items, futures: 'Perps' },
     groups: coreNav.words.en.groups,
     menu: coreNav.words.en.menu,

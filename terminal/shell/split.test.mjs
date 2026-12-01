@@ -20,7 +20,8 @@ test("the default: 400 px on a 1440 window, wider on a wider one, never past SID
 
 test("the CSS default is the same line as the rule: 22vw + 84px between 380 and 480", () => {
   const css = read("./split.module.css");
-  assert.match(css, /--side-w: clamp\(380px, calc\(22vw \+ 84px\), 480px\);/);
+  // The window's width in the frame's own pixels (its scale on a big screen), as the rule reads it (Split.tsx).
+  assert.match(css, /--side-w: clamp\(380px, calc\(22vw \/ var\(--scale\) \+ 84px\), 480px\);/);
   assert.match(css, /max\(340px, min\(var\(--side-w\), calc\(100% - 496px\)\)\)/, "the screen's column keeps MAIN_MIN + GUTTER");
   assert.equal(MAIN_MIN + GUTTER, 496);
   assert.equal(SIDE_MIN, 340);

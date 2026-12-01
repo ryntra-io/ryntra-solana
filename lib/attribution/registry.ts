@@ -257,7 +257,7 @@ export const ATTRIBUTION_REGISTRY: readonly RegistryEntry[] = Object.freeze([
   place("solana-payout-cashback", "PAYOUT_CASHBACK", "PAYOUT_WALLET", EVERY_FEE_PRODUCT, "SUPPLY_SIDE"),
   place("solana-payout-friends", "PAYOUT_FRIENDS", "PAYOUT_WALLET", EVERY_FEE_PRODUCT, "SUPPLY_SIDE"),
   place("solana-payout-integrators", "PAYOUT_INTEGRATORS", "PAYOUT_WALLET", ["api"], "SUPPLY_SIDE"),
-  /* The rewards treasury (`RYNTRA_REWARDS_TREASURY_SOLANA`): cashback, friends and, since Ріст GR-09, the creator
+  /* The rewards treasury (`RYNTRA_REWARDS_TREASURY_SOLANA`): cashback, friends and, the creator
      partners' share of launch pools are paid from it. Never published. */
   { ...place("solana-payout-rewards", "PAYOUT_REWARDS", "PAYOUT_WALLET", [...EVERY_FEE_PRODUCT, "launch"], "SUPPLY_SIDE"), address: "CnYqvXcX7BaEKRB5AMbq5GkvQvNBdKPpvZRsdjJXiHr4" },
   place("solana-treasury", "TREASURY", "TREASURY_WALLET", [], "NONE"),
@@ -266,7 +266,7 @@ export const ATTRIBUTION_REGISTRY: readonly RegistryEntry[] = Object.freeze([
      used by Ryntra and are not Ryntra Launch's. */
   { ...place("solana-launch-config-classic", "LAUNCH_CONFIG", "DBC_CONFIG", ["launch"], "FEES"), address: "B6gheJ5PL6tpE9V3vQGYA8wLqe3pcFh1fgKf4aPxZh1G" },
   { ...place("solana-launch-config-protected", "LAUNCH_CONFIG", "DBC_CONFIG", ["launch"], "FEES"), address: "33KU1WNMVAXLBuGF1EQAHqWFnrsDevofJnw4VAamiK2G" },
-  /* «Спільнота» on JUP (SOL-L5), signed on mainnet 2026-10-20 at JUP $0.316: its curve in JUP,
+  /* «Спільнота» on JUP, signed on mainnet 2026-10-20 at JUP $0.316: its curve in JUP,
      the same multisig's vault 0 its fee claimer; read back from the chain whole — 167 fields as the rehearsal's. */
   { ...place("solana-launch-config-community-jup", "LAUNCH_CONFIG", "DBC_CONFIG", ["launch"], "FEES"), mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", address: "6PmbsMGNeFifnshbBYn2MC5mNhxexzfqVQceGJ2bv9qC" },
   { ...place("solana-launch-fee-claimer", "LAUNCH_FEE_CLAIMER", "DBC_FEE_CLAIMER", ["launch"], "NONE"), address: "22BZNVD9FuZPQvGwALBwhopSyxUCTuNNeTW1Lr1KsSvA" },
@@ -299,7 +299,7 @@ export const ATTRIBUTION_REGISTRY: readonly RegistryEntry[] = Object.freeze([
     mint: USDC,
     address: "4kVogGhWqheXKjteM2urywUS5L8q7AnSNJCYDna4VrDy",
   },
-  /* Ryntra's builder on Phoenix's Flight, registered by the operator on mainnet 2026-10-22 at 2 bps (B6b): a new account for
+  /* Ryntra's builder on Phoenix's Flight, registered by the operator on mainnet 2026-10-22 at 2 bps: a new account for
      this job alone, its key held outside this repository. Flight takes the fee from the taker part of an order routed
      through it — post-only orders stay Phoenix's own and pay none — and moves it into the builder's trader account. */
   { ...place("solana-perps-builder", "PERPS_BUILDER", "PHOENIX_FLIGHT_BUILDER", ["perps"], "FEES"), address: "AAsopcXAB2WzeaTtCfuPS7nanGod8EefReaeVQCSopyN" },

@@ -38,8 +38,8 @@ const ART: Readonly<Record<PartnersTab, string>> = {
 const DECK = '/partners';
 
 /**
- * «Ryntra Partners» inside the city's window frame: the two-sided offer first — the partner's share and the
- * friend's discount, decision 93 — then «Copy my link» at once, the three roles, and «Мій район» one tap
+ * «Ryntra Partners» inside the city's window frame: the two-sided offer first
+ * then «Copy my link» at once, the three roles, and «Мій район» one tap
  * away. The terms behind «i» are `termsRows` of `city/lib/partners/terms.ts`: one source, the same words as `/partners`.
  */
 export default function PartnersWindow() {

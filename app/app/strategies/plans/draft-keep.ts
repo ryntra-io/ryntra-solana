@@ -1,5 +1,5 @@
 /**
- * A plan written before its wallet is connected waits in this browser (SOL-C15, UX-702): the audit found a guest
+ * A plan written before its wallet is connected waits in this browser: the audit found a guest
  * filling the builder's fields to the end, then a save row with no button, and on a phone «Відкрити в Phantom»
  * reopening the page in the wallet's own browser with everything gone. Two places hold the draft until it is saved:
  *

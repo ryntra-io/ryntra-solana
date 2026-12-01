@@ -2,22 +2,24 @@
 
 import { useRouter } from 'next/navigation';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { run } from '@/city/lib/command/run';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { poolDoorHere, useLaunch } from '@/city/lib/launch/district';
 import { dropHold, leaveHold } from '@/city/lib/launch/hold-fill';
 import { usePool } from '@/city/lib/launch/pool';
+import type { LaunchDraft } from '@/lib/launch/draft';
 import type { Ask } from '@/terminal/shell/ask';
 import { shelfHref, shelfOn } from '@/terminal/shell/shelves';
 import { useTabInAddress } from '@/terminal/shell/address';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { SHELF_WORDS } from '@/terminal/shell/words';
-import { ActionBody, Chip, Icon, Page, PageHead, Panel, Tabs, cx } from '@/terminal/ui';
+import { ActionBody, Chip, Icon, Page, PageHead, Panel, Quiet, Tabs, cx } from '@/terminal/ui';
 import { Act } from './Act';
 import { launchDoors } from './doors';
+import { EarlyMine } from './EarlyMine';
 import { Form } from './Form';
 import { fillOf, freshSkip, launchCommandOf } from './launch-view';
 import { Glyph } from './glyphs';
@@ -38,20 +40,24 @@ const TABS: readonly Tab[] = ['new', 'mine', 'fresh'];
  * fills the form here; the screen draws no second line of its own (EYES-2 №21). The wallet opens only from the screen's
  * own button.
  */
-export function LaunchScreen() {
+export function LaunchScreen({ convictionOpen }: { convictionOpen?: boolean } = {}) {
   // One terminal: a desk shows the whole screen, a phone its own narrow one.
   const phone = useNarrow();
   const desk = !phone;
   const m = useLaunchModel();
   const w = useWords(LAUNCH_SCREEN);
   const shelves = useWords(SHELF_WORDS);
-  useLang();
+  const lang = useLang();
   const router = useRouter();
   const towers = useMarket().towers;
   const [tab, setTab] = useState<Tab>('new');
   // The menu leads to a tab: `/launch?tab=mine`; every turn of the tabs is written back.
   useTabInAddress(tab, setTab, TABS, 'new');
   const [byAgent, setByAgent] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [draftNote, setDraftNote] = useState<string | null>(null);
+  const [ideaState, setIdeaState] = useState<Readonly<{ idea: string; variant: number }> | null>(null);
+  const draftAbort = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const status = useLaunch((st) => st.status);
@@ -66,10 +72,105 @@ export function LaunchScreen() {
   model.current = m;
   // The draft as the agent's sentence left it: its mark stays until the person changes the form themselves.
   const filled = useRef<Readonly<{ name: string; symbol: string }> | null>(null);
+  // Snapshot of name/symbol at the instant an AI draft begins so «Try another» (non-empty form) never self-aborts,
+  // while manual typing immediately cancels the in-flight draft.
+  const draftBaseline = useRef<Readonly<{ name: string; symbol: string }> | null>(null);
+
+  const runIdeaDraft = useCallback(
+    async (idea: string, variant: number) => {
+      draftAbort.current?.abort();
+      const controller = new AbortController();
+      draftAbort.current = controller;
+      const snap = useLaunch.getState().draft;
+      draftBaseline.current = { name: snap.name, symbol: snap.symbol };
+      setDrafting(true);
+      setDraftNote(null);
+      setByAgent(false);
+      setIdeaState({ idea, variant });
+      try {
+        const res = await fetch('/api/launch/draft', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ idea, lang, variant }),
+          signal: controller.signal,
+        });
+        const body = (await res.json().catch(() => null)) as { ok?: boolean; draft?: LaunchDraft } | null;
+        if (controller.signal.aborted) return;
+        const drafted = body?.ok && body.draft ? body.draft : null;
+        if (!drafted) {
+          setDraftNote(w.draftFailed);
+          nameRef.current?.focus({ preventScroll: true });
+          return;
+        }
+        const launch = useLaunch.getState();
+        const step = launch.phase?.step ?? null;
+        const busyStep = step !== null && step !== 'done' && step !== 'pooled' && step !== 'opened' && step !== 'failed';
+        if (model.current.pressing() || busyStep) return;
+        // Clear any previous coin's picture when a reroll or new idea arrives without an image.
+        launch.setDraft({
+          name: drafted.name,
+          symbol: drafted.symbol,
+          picture: drafted.picture,
+        });
+        model.current.setAbout({ description: drafted.description });
+        model.current.leave('description');
+        filled.current = { name: drafted.name, symbol: drafted.symbol };
+        draftBaseline.current = null;
+        setByAgent(true);
+      } catch {
+        if (!controller.signal.aborted) {
+          setDraftNote(w.draftFailed);
+          nameRef.current?.focus({ preventScroll: true });
+        }
+      } finally {
+        if (draftAbort.current === controller) {
+          draftBaseline.current = null;
+          setDrafting(false);
+        }
+      }
+    },
+    [lang, w.draftFailed],
+  );
+
+  useEffect(() => () => draftAbort.current?.abort(), []);
+
   useEffect(() => {
     if (!waiting || status === 'reading') return;
     setWaiting(null);
     const poolOpen = poolDoorHere();
+    // A conceptual sentence («Запусти токен про кота-космонавта») drafts name, ticker, description and
+    // picture via `/api/launch/draft` while preserving any pool or Conviction hold terms from the sentence.
+    if (waiting.intent?.kind === 'launchIdea') {
+      setTab('new');
+      const launch = useLaunch.getState();
+      const step = launch.phase?.step ?? null;
+      const busyStep = step !== null && step !== 'done' && step !== 'pooled' && step !== 'opened' && step !== 'failed';
+      if (model.current.pressing() || busyStep) return;
+      if (step === 'done' || step === 'pooled' || step === 'opened' || step === 'failed') model.current.another();
+      else model.current.forget();
+      launch.setDraft({ name: '', symbol: '', picture: null });
+      model.current.setAbout({ description: '' });
+      const command = launchCommandOf(waiting.said, waiting.command, market.current, poolOpen);
+      run(
+        command,
+        launchDoors((draft) => {
+          const fill = fillOf(draft, poolOpen, new Date());
+          if (fill.pool) {
+            usePool.getState().setChoice(fill.pool);
+            launch.setEarly(null);
+          }
+          if (fill.hold) leaveHold(null, fill.hold);
+          else dropHold();
+        }),
+      );
+      void runIdeaDraft(waiting.intent.idea, 0);
+      return;
+    }
+    draftAbort.current?.abort();
+    draftBaseline.current = null;
+    setDrafting(false);
+    setDraftNote(null);
+    setIdeaState(null);
     const command = launchCommandOf(waiting.said, waiting.command, market.current, poolOpen);
     run(
       command,
@@ -84,7 +185,10 @@ export function LaunchScreen() {
         if (step === 'done' || step === 'pooled') model.current.another();
         else model.current.forget();
         const fill = fillOf(draft, poolOpen, new Date());
-        if (fill.pool) usePool.getState().setChoice(fill.pool);
+        if (fill.pool) {
+          usePool.getState().setChoice(fill.pool);
+          launch.setEarly(null);
+        }
         const said = { ...(fill.symbol ? { symbol: fill.symbol } : {}), ...(fill.name ? { name: fill.name } : {}) };
         if (Object.keys(said).length) launch.setDraft(said);
         // «… and hold my coins above ×2 until summer» — the multiple and the lock left for the form's Conviction
@@ -98,13 +202,19 @@ export function LaunchScreen() {
         if (!fill.name) nameRef.current?.focus({ preventScroll: true });
       }),
     );
-  }, [waiting, status]);
+  }, [waiting, status, runIdeaDraft]);
 
   const draft = useLaunch((st) => st.draft);
   useEffect(() => {
     const was = filled.current;
+    const base = draftBaseline.current;
+    if (drafting && base && (draft.name !== base.name || draft.symbol !== base.symbol)) {
+      draftAbort.current?.abort();
+      draftBaseline.current = null;
+      setDrafting(false);
+    }
     if (byAgent && was && (draft.name !== was.name || draft.symbol !== was.symbol)) setByAgent(false);
-  }, [draft, byAgent]);
+  }, [draft, byAgent, drafting]);
 
   const topUp = shelfOn('swap') ? () => router.push(shelfHref('swap', 'live')) : null;
   const newPicture = () => fileRef.current?.click();
@@ -125,7 +235,16 @@ export function LaunchScreen() {
     />
   );
   // The launch fee is said once, in the form's own row: the head marks only what changes the screen.
-  const marks = [byAgent ? <Chip key="agent" tone="warn">{w.byAgent}</Chip> : null, m.network === 'solana:devnet' ? <Chip key="net">{w.testNet}</Chip> : null].filter(Boolean);
+  const marks = [
+    drafting ? <Chip key="drafting" tone="warn">{w.drafting}</Chip> : null,
+    !drafting && byAgent ? <Chip key="agent" tone="warn">{w.byAgent}</Chip> : null,
+    !drafting && byAgent && ideaState ? (
+      <Quiet key="reroll" size="s" onClick={() => void runIdeaDraft(ideaState.idea, ideaState.variant + 1)}>
+        {w.draftAgain}
+      </Quiet>
+    ) : null,
+    m.network === 'solana:devnet' ? <Chip key="net">{w.testNet}</Chip> : null,
+  ].filter(Boolean);
   // The side column: on a desk the coin as people will see it and the coins new on the market; on a phone the launches
   // on Ryntra and the new coins, under the form.
   // The market's new coins, read once for the side list and the tab alike.
@@ -157,13 +276,15 @@ export function LaunchScreen() {
         <ActionBody side={side} className={l.newBody}>
           <Formats m={m} />
           <Panel tone="hi" pad="l" gap={20} edge label={w.newCoin} className={l.coinPanel}>
-            <Form m={m} fileRef={fileRef} nameRef={nameRef} />
+            {draftNote ? <p role="status" className={l.line}>{draftNote}</p> : null}
+            <Form m={m} fileRef={fileRef} nameRef={nameRef} convictionOpen={convictionOpen} />
             {act}
           </Panel>
         </ActionBody>
       </div>
       <div className={l.view} data-off={tab !== 'mine' ? '' : undefined}>
         <ActionBody>
+          <EarlyMine m={m} shown={tab === 'mine'} />
           <MinePanel m={m} shown={tab === 'mine'} onResume={() => setTab('new')} />
         </ActionBody>
       </div>
@@ -178,8 +299,9 @@ export function LaunchScreen() {
 
 /**
  * The ready formats as cards, the same on a desk and a phone: «Quick start» is the curve and trades at once;
- * «Own pool» — a Meteora DLMM Pro pool of its own, trading from the time picked, never «at once» — only where
- * the pool's door is open (D-M4). A tap sets the form below; nothing is built or signed.
+ * «Own pool» — a Meteora DLMM Pro pool of its own, trading from the time picked, never «at once» — where the
+ * pool's door is open (D-M4); «Your people first» — early access, the creator's people buying at one price before
+ * everyone — where the engine names its bounds. A tap sets the form below; nothing is built or signed.
  */
 function Formats({ m }: { m: LaunchModel }) {
   const { w } = m;
@@ -188,13 +310,16 @@ function Formats({ m }: { m: LaunchModel }) {
   const switchOpen = usePool((st) => st.switchOpen);
   const reading = !m.poolOpen && m.status === 'reading' && switchOpen;
   const still = m.working || m.settled || m.halfWay || reading;
-  if (!m.poolOpen && !reading) return null;
-  const cards: { id: 'curve' | 'pool'; glyph: 'bolt' | 'pool'; name: string; why: string; tag: string | null }[] = [
+  if (!m.poolOpen && !m.earlyOpen && !reading) return null;
+  const cards: { id: 'curve' | 'pool' | 'early'; glyph: 'bolt' | 'pool' | 'people'; name: string; why: string; tag: string | null }[] = [
     { id: 'curve', glyph: 'bolt', name: w.fmtQuick, why: w.fmtQuickWhy, tag: null },
-    { id: 'pool', glyph: 'pool', name: w.fmtPool, why: w.fmtPoolWhy, tag: w.fmtPoolTag },
+    // While the presets are read the pool's card holds its place; after, each door shows only where it is open.
+    ...(m.poolOpen || reading ? [{ id: 'pool' as const, glyph: 'pool' as const, name: w.fmtPool, why: w.fmtPoolWhy, tag: w.fmtPoolTag }] : []),
+    ...(m.earlyOpen && m.caps.length ? [{ id: 'early' as const, glyph: 'people' as const, name: w.fmtEarly, why: w.fmtEarlyWhy, tag: null }] : []),
   ];
+  if (cards.length < 2) return null;
   return (
-    <div className={l.formats} role="group" aria-label={w.formats} data-launch-format={m.format}>
+    <div className={l.formats} role="group" aria-label={w.formats} data-launch-format={m.format} data-count={cards.length}>
       {cards.map((card) => (
         <button
           key={card.id}
@@ -203,7 +328,7 @@ function Formats({ m }: { m: LaunchModel }) {
           className={cx(l.format)}
           disabled={still}
           onClick={() => !still && m.chooseFormat(card.id)}
-          data-launch-ready={card.id === 'curve' ? 'quick' : 'pool'}
+          data-launch-ready={card.id === 'curve' ? 'quick' : card.id}
         >
           <span className={l.formatSign}>
             <Glyph name={card.glyph} />

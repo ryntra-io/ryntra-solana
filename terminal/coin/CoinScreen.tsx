@@ -20,8 +20,7 @@ import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { POOL } from '@/terminal/pool/words';
-import { StockCoinFacts } from '@/terminal/stocks/StockCoinFacts';
-import { StockPoolsShelf } from '@/terminal/stocks/pools/StockPoolsShelf';
+import { useOffHoursRisk } from '@/terminal/stocks/useStockPoolFacts';
 import { Icon, Page, QuietLink, Tabs } from '@/terminal/ui';
 import { useCoinDepth } from './CoinDepth';
 import { CoinFacts } from './CoinFacts';
@@ -29,18 +28,15 @@ import { CoinHead, type HeadCoin } from './CoinHead';
 import { CoinLost } from './CoinLost';
 import { answeredReads } from './coin-view';
 import { CoinUnder, type MoreTabSpec, type UnderTab } from './CoinUnder';
-import { HoldSheet } from './conviction/Conviction';
-import { CreatorTab } from './creator/CreatorTab';
 import { CREATOR } from './creator/words';
 import { figure, standIn, type Named } from './coin-view';
 import { Desk } from './Desk';
-import { CoinPools, EarnDrawer, EarnHereReads, useCoinHasPool } from './earn-here/EarnHere';
+import { EarnHereReads, useCoinHasPool } from './earn-here/EarnHereReads';
 import { openBest, useDrawerReset } from './earn-here/store';
 import { setDeskFolded, useDesk } from './desk-store';
 import { DESK } from './desk-words';
 import { coinDoors } from './doors';
 import { HEAD } from './head-words';
-import { HoldersMap } from './holders-map/HoldersMap';
 import { HOLDER_MAP } from './holders-map/words';
 import { Holders, MarketTrades, Traders } from './MarketTabs';
 import { bare } from './parts';
@@ -51,7 +47,7 @@ import { useCoinPassport } from './passport/usePassport';
 import { quickSums } from './staples';
 import { Liquidity, Tape, type TapeTab } from './Tape';
 import { Ticket, TICKET_OPEN } from './Ticket';
-import { useSpotMarket, useTape } from './useCoinMarket';
+import { useSpotMarketRead, useTape } from './useCoinMarket';
 import { useStopsWatch } from './useStopsWatch';
 import { COIN } from './words';
 import u from './coin.module.css';
@@ -61,6 +57,15 @@ const CoinChart = dynamic(() => import('./CoinChart').then((m) => m.CoinChart), 
   ssr: false,
   loading: () => <div className={u.chartWait} aria-busy="true" />,
 });
+
+/** Below-fold, drawer, modal, and stock-only parts load after the first frame. */
+const CoinPools = dynamic(() => import('./earn-here/EarnHere').then((m) => m.CoinPools), { ssr: false });
+const EarnDrawer = dynamic(() => import('./earn-here/EarnHere').then((m) => m.EarnDrawer), { ssr: false });
+const HoldSheet = dynamic(() => import('./conviction/Conviction').then((m) => m.HoldSheet), { ssr: false });
+const CreatorTab = dynamic(() => import('./creator/CreatorTab').then((m) => m.CreatorTab), { ssr: false });
+const HoldersMap = dynamic(() => import('./holders-map/HoldersMap').then((m) => m.HoldersMap), { ssr: false });
+const StockCoinFacts = dynamic(() => import('@/terminal/stocks/StockCoinFacts').then((m) => m.StockCoinFacts), { ssr: false });
+const StockPoolsShelf = dynamic(() => import('@/terminal/stocks/pools/StockPoolsShelf').then((m) => m.StockPoolsShelf), { ssr: false });
 
 /** How long «Link copied» stands after a tap on Share. */
 const COPIED_MS = 2_000;
@@ -85,25 +90,29 @@ type Look = Readonly<{ mint: string; status: 'looking' | 'none' | 'failed' } | {
  * `creator` — the deployment opens the creator's tab and the largest holders' links (a server switch read by
  * the page): on a desk two tabs of the bottom panel, on a phone two parts of «About».
  */
-export function CoinScreen({ mint, creator = false }: { mint: string; creator?: boolean }) {
+export function CoinScreen({ mint, creator = false, initialCard = null }: { mint: string; creator?: boolean; initialCard?: Named | null }) {
   const w = useWords(COIN);
   const cw = useWords(CREATOR);
   const lw = useWords(HOLDER_MAP);
   const d = useWords(DESK);
   const hw = useWords(HEAD);
-  const towers = useMarket().towers;
+  const marketState = useMarket();
+  const towers = marketState.towers;
   const live = useMemo(() => towers.find((tower) => tower.id === mint) ?? null, [towers, mint]);
-  const market = useSpotMarket(mint);
+  const marketRead = useSpotMarketRead(mint);
+  const market = marketRead.value;
   // The coin's passport: the figures the head lacks, the risk line, «About the coin» — the market read handed in once.
   const { passport, status: passportStatus } = useCoinPassport(mint, { market });
   const passportLang = useLang();
   // The one sentence of risk over the buy button (under the price on a phone): none stands, or the passport did not
-  // come — no line at all.
-  const risk = riskSentence(passport, passportLang) ? <PassportRiskSentence passport={passport} /> : null;
+  // come — no line at all. For tokenized stocks outside exchange hours, show the honest off-hours line when no
+  // stronger passport risk stands.
+  const offHoursRisk = useOffHoursRisk(mint);
+  const risk = riskSentence(passport, passportLang) || offHoursRisk ? <PassportRiskSentence passport={passport} fallback={offHoursRisk} /> : null;
   const [round, setRound] = useState(0);
-  const look = useNamed(mint, live === null, round);
-  // A coin the market read does not hold is named by whichever answers first: its market (`/api/spot/market`) or the
-  // city's search.
+  // A coin the market read does not hold is named by its market (`/api/spot/market`), else by the city's search — asked
+  // once the market answered without it (both asked the same market at the same moment).
+  const look = useNamed(mint, live === null && marketRead.status !== 'reading' && market === null && initialCard === null, round);
   const named = market && !live ? market : null;
   const fromMarket = useMemo(
     () => (named ? standIn({ mint, symbol: named.symbol, name: named.name, icon: named.icon, verified: named.verified }) : null),
@@ -112,7 +121,8 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
     [mint, named?.symbol, named?.name, named?.icon, named?.verified],
   );
   const outside = useMemo(() => (look?.status === 'ready' ? standIn(look.coin) : null), [look]);
-  const coin: Tower | null = live ?? fromMarket ?? outside;
+  const fromCard = useMemo(() => (initialCard && initialCard.mint === mint ? standIn(initialCard) : null), [initialCard, mint]);
+  const coin: Tower | null = live ?? fromMarket ?? outside ?? fromCard;
   const depth = useCoinDepth(mint);
   const tape = useTape(mint, true, coin && coin.price > 0 ? coin.price : null);
   const [chartPrice, setChartPrice] = useState<number | null>(null);
@@ -122,6 +132,7 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
   const [wide, setWide] = useState(true);
   const saved = useSaved((st) => st.mints.includes(mint));
   const [copied, setCopied] = useState(false);
+  const [autoTrade, setAutoTrade] = useState<'buy' | 'sell' | null>(null);
   const narrow = useNarrow();
   const connected = useWallet((st) => Boolean(st.connection));
   const pw = useWords(POOL);
@@ -162,6 +173,18 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
     setView('mine');
   }, [mint]);
 
+  // Shared coin / result cards link straight into trade (`?trade=buy` or `?trade=sell`): pick the side on
+  // arrival, open the phone's ticket sheet once, and strip the parameter from the address bar.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const param = url.searchParams.get('trade');
+    if (param !== 'buy' && param !== 'sell') return;
+    useTrade.getState().setSide(param);
+    setAutoTrade(param);
+    url.searchParams.delete('trade');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [mint]);
+
   const share = useCallback(async () => {
     const url = coinLink(mint);
     try {
@@ -190,10 +213,11 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
   if (!coin) return <CoinLost look={look?.status === 'none' || look?.status === 'failed' ? look.status : 'looking'} onRetry={() => setRound((n) => n + 1)} />;
 
   const sym = bare(coin.symbol);
-  const measured = figure(coin, 'price');
+  const liveTower = marketState.source === 'live';
+  const measured = liveTower ? figure(coin, 'price') : null;
   // The chart's own price first — the live price, else the engine's newest close — so the head and the last bar agree.
   const price = chartPrice ?? market?.price ?? depth?.price ?? (measured !== null && measured > 0 ? measured : null);
-  const change = dayMove ?? market?.change24hPct ?? depth?.stats['24h']?.change ?? figure(coin, 'change24h');
+  const change = dayMove ?? market?.change24hPct ?? depth?.stats['24h']?.change ?? (liveTower ? figure(coin, 'change24h') : null);
   const logo = logoOf({ id: mint, icon: market?.icon ?? depth?.icon ?? coin.icon });
   const head: HeadCoin = { mint, symbol: coin.symbol, name: market?.name ?? coin.name, logo, verified: market?.verified ?? coin.verified };
   // The supply the market cap is counted on: Jupiter's capitalisation over its price; a company's token has none.
@@ -302,7 +326,7 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
               ) : null,
             )}
           </div>
-          {TICKET_OPEN ? <PhoneTicket coin={ref} sym={sym} price={price} foot={facts(false)} supply={cap} onOrders={() => pickTab('orders')} onEarn={earnOn} /> : null}
+          {TICKET_OPEN ? <PhoneTicket coin={ref} sym={sym} price={price} foot={facts(false)} supply={cap} onOrders={() => pickTab('orders')} onEarn={earnOn} autoOpen={autoTrade} /> : null}
         </>
       ) : (
         <Desk
@@ -311,7 +335,7 @@ export function CoinScreen({ mint, creator = false }: { mint: string; creator?: 
           ticket={
             TICKET_OPEN ? (
               <div className={u.ticketCol}>
-                <Ticket coin={ref} modes limits desk usd={price} onOrders={() => pickTab('orders')} onEarn={earnOn} foot={facts(true)} risk={risk ?? undefined} supply={cap} />
+                <Ticket coin={ref} side={autoTrade ?? 'buy'} modes limits desk usd={price} onOrders={() => pickTab('orders')} onEarn={earnOn} foot={facts(true)} risk={risk ?? undefined} supply={cap} />
               </div>
             ) : (
               facts(true)
@@ -346,10 +370,18 @@ type PhoneViewSpec = Readonly<{ id: PhoneView; label: string; draw: () => ReactN
  * with the coin's facts at its foot. The sheet closes with its grip, a tap over the page, or Escape. The page keeps room
  * for the bar under its last block, so the bar never covers a table's last rows.
  */
-function PhoneTicket({ coin, sym, price, foot, supply, onOrders, onEarn }: { coin: Readonly<{ id: string; symbol: string; name: string; icon: string | null }>; sym: string; price: number | null; foot: ReactNode; supply: number | null; onOrders: () => void; onEarn?: () => void }) {
+function PhoneTicket({ coin, sym, price, foot, supply, onOrders, onEarn, autoOpen = null }: { coin: Readonly<{ id: string; symbol: string; name: string; icon: string | null }>; sym: string; price: number | null; foot: ReactNode; supply: number | null; onOrders: () => void; onEarn?: () => void; autoOpen?: 'buy' | 'sell' | null }) {
   const d = useWords(DESK);
   const hw = useWords(HEAD);
-  const [open, setOpen] = useState(false);
+  const lang = useLang();
+  const [open, setOpen] = useState(Boolean(autoOpen));
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!autoOpen || autoOpened.current) return;
+    autoOpened.current = true;
+    useTrade.getState().setSide(autoOpen);
+    setOpen(true);
+  }, [autoOpen]);
   const side = useTrade((st) => st.side);
   // The quick sums are in what a buy is paid with on this coin's ticket: SOL, or dollars with USDC or USDT.
   const payMint = useTrade((st) => (st.tower?.mint === coin.id ? payAssetFor(coin.id, st.pay, st.other).mint : null));
@@ -388,7 +420,7 @@ function PhoneTicket({ coin, sym, price, foot, supply, onOrders, onEarn }: { coi
             {unit ? <span className={u.quickUnit}>{unit}</span> : null}
             {quick.sums.map((sum) => (
               <button key={sum} type="button" className={u.quickBtn} aria-pressed={held !== null && Number(held) === Number(sum)} aria-label={hw.quickBuy(quick.dollars ? `$${sum}` : `${sum} ${unit ?? ''}`.trim())} onClick={() => startWith(sum)}>
-                {quick.dollars ? `$${digits(sum)}` : digits(sum)}
+                {quick.dollars ? `$${digits(sum, lang)}` : digits(sum, lang)}
               </button>
             ))}
           </div>
@@ -406,7 +438,7 @@ function PhoneTicket({ coin, sym, price, foot, supply, onOrders, onEarn }: { coi
         <div className={u.sheetScrim} onClick={() => setOpen(false)} aria-hidden="true" />
         <div ref={sheet} tabIndex={-1} className={u.sheet} role="dialog" aria-modal="true" aria-label={side === 'sell' ? d.sellCoin(sym) : d.buyCoin(sym)}>
           <button type="button" className={u.sheetGrip} aria-label={d.close} onClick={() => setOpen(false)} />
-          <Ticket coin={coin} limits desk usd={price} onOrders={() => (setOpen(false), onOrders())} onEarn={onEarn ? () => (setOpen(false), onEarn()) : undefined} foot={foot} supply={supply} />
+          <Ticket coin={coin} side={autoOpen ?? 'buy'} limits desk usd={price} onOrders={() => (setOpen(false), onOrders())} onEarn={onEarn ? () => (setOpen(false), onEarn()) : undefined} foot={foot} supply={supply} />
         </div>
       </div>
     </>

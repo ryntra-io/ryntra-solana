@@ -1,5 +1,5 @@
 /**
- * The Solana app's theme is the core's since B1: Graphite by default,
+ * The Solana app's theme is the core's: Graphite by default,
  * Porcelain on choice (`<html data-theme="graphite|porcelain">`, chosen in
  * «Налаштувати» and kept in the core's `ryntra-look` cookie). The old names
  * stay in step for what still reads them: `data-ry-theme="dark|light"` on

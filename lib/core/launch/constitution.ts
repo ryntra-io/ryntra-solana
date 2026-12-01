@@ -384,7 +384,7 @@ export function buildMarketConstitution(input: ConstitutionInput): MarketConstit
       transferHook: mintField("transferHook.programId", null),
       extensions: mintField("extensions", [...receipt.token2022.extensions], "list"),
       /*
-       * No hook; and no fee extension — or, «Комісія за переказ» (SOL-L10), the rate the mint takes on every transfer until
+       * No hook; and no fee extension — or, «Комісія за переказ», the rate the mint takes on every transfer until
        * the DEX: the move to the DEX sets 0 % two epochs on and revokes the authority (RevokeZeroFee), so the rate here is
        * fixed for ever and the document's bytes do not move with the epoch.
        */

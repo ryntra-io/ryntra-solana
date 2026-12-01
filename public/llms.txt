@@ -7,6 +7,7 @@ Ryntra runs at https://ryntra.io, in the browser and in the Ryntra app for Andro
 ## Pages
 
 - [Docs](https://ryntra.io/docs): how Ryntra works
+- [Roadmap](https://ryntra.io/roadmap): what is live, what is in progress and what comes next
 - [Developers](https://ryntra.io/developers): connect an agent — sign in with Solana, read what is open, prepare then sign
 - [AI chats](https://ryntra.io/connector): connect Ryntra to an AI chat — token passports, the Solana market and a check of any transaction before signing; reads only
 - [For your AI](https://ryntra.io/agents.md): one sentence to paste into your AI, what it reads without signing in and what only the person does
@@ -20,6 +21,7 @@ Ryntra runs at https://ryntra.io, in the browser and in the Ryntra app for Andro
 - [Capabilities](https://ryntra.io/api/v1/capabilities): the contract version and every module with its readiness; public JSON
 - Sign in with Solana: `POST /api/v1/auth/challenge`, the wallet signs the message, then `POST /api/v1/auth/verify` returns a bearer session
 - Send the header `X-Ryntra-API: 1`; every error has one shape with a stable code
+- Key modules: market depth (`/api/v1/market/depth`), swaps (DFlow + Jupiter), Meteora DLMM, DLMM Pro & DAMM v2 pools (`/api/v1/earn/**`, `/api/v1/ladders/**`), token launch (`/api/v1/launch/**`), tokenized stocks (`/api/v1/stocks/**`), portfolio & pay (`/api/v1/portfolio`, `/api/v1/pay/requests`), and Ryntra Private (`/api/v1/privacy/ring`)
 
 ## Connector
 
@@ -30,7 +32,7 @@ Ryntra runs at https://ryntra.io, in the browser and in the Ryntra app for Andro
 ## Rules
 
 - No call takes a seed phrase or a private key, and Ryntra never asks for one.
-- Market data comes from public sources (Jupiter, the Solana network). Nothing Ryntra shows is financial advice.
+- Market and execution data come from public sources (DFlow, Jupiter, Meteora, Helius, the Solana network). Nothing Ryntra shows is financial advice.
 - Project keys and pay-per-call (x402) are not served yet. The MCP server reads and prepares links the person opens and signs on ryntra.io: it never moves funds or signs.
 
 ## Optional

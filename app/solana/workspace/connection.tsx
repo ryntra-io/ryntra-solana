@@ -96,7 +96,7 @@ export type SolanaConnectionValue = Readonly<{
   connectedBy: ConnectedBy | null;
   /**
    * A quiet note, not a failure: «Connect with Seeker» launched and nothing
-   * answered — what any phone that is not a Seeker says (SKR-1). Cleared by
+   * answered — what any phone that is not a Seeker says. Cleared by
    * the next attempt.
    */
   notice: "SEEKER_UNREACHABLE" | null;
@@ -285,7 +285,7 @@ export function SolanaConnectionProvider({ children }: { children: ReactNode }) 
          unanswered popup — the scores tie whenever no wallet has yet exposed a
          Solana account, and the tiebreak is alphabetical. */
       /* «Try again» names no wallet: it repeats the last one asked — Seeker's
-         quiet row included, which is in no list (SKR-1). */
+         quiet row included, which is in no list. */
       const target = name ?? wallets[0]?.name ?? lastTarget.current;
       lastTarget.current = target ?? null;
       if (!target) return;
@@ -302,7 +302,7 @@ export function SolanaConnectionProvider({ children }: { children: ReactNode }) 
           setPaused(false);
           writeWalletHint(result.connection.wallet);
         }
-        /* Seeker Connect's own answers (SKR-1): a closed overlay is nobody's
+        /* Seeker Connect's own answers: a closed overlay is nobody's
            failure and says nothing; a launch nothing answered is a quiet note
            beside the other ways in; every other code its overlay has already
            told the person, so the panel stays as it was and the button is the
@@ -445,7 +445,7 @@ export function SolanaConnectionControl({
   const { wallets, connection, connecting, error, errorKind, connect, disconnect, notice } = useSolanaConnection();
   const [read, setRead] = useState<WalletRead>({ status: "idle" });
   const address = connection?.address ?? null;
-  /* The wallet's `.skr` name, when it has one (SKR-4): on the trigger in place of the shortened address. */
+  /* The wallet's `.skr` name, when it has one: on the trigger in place of the shortened address. */
   const skrName = useSkrName(address, { self: true });
   /* A browser with no wallet at all: a phone's Safari or Chrome cannot carry
      one, so the panel offers this page inside Phantom's own browser; a
@@ -509,7 +509,7 @@ export function SolanaConnectionControl({
     };
   }, [address]);
 
-  /* «Connect with Seeker» (SKR-1). Seeker Connect is registered on Android
+  /* «Connect with Seeker». Seeker Connect is registered on Android
      only and listed only where a Seeker is likely (`detectWallets`). There,
      with no other wallet in the browser, it is the panel's one button, the
      wallet apps' own browsers under it; beside an injected wallet it is one
@@ -726,7 +726,7 @@ export function SolanaConnectionControl({
           <p className="rs-menu-hint" role="status">{seekerHint}</p>
         ) : null
       }
-      /* No wallet in this browser (B14, the B13 review's frame §5.4): on a phone, this page inside a wallet's own
+      /* No wallet in this browser (the review's frame §5.4): on a phone, this page inside a wallet's own
          browser; on a computer, the three wallets that work and the way back once one is installed. */
       unavailable={
         phone ? (

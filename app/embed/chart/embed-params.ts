@@ -1,5 +1,5 @@
 /**
- * What the phone asks of the chart page (CH-21): the market, the app's own theme and language, nothing else. The page
+ * What the phone asks of the chart page: the market, the app's own theme and language, nothing else. The page
  * keeps no choice of its own for either — the app opens it again when the person changes them there. Anything else in
  * the address is ignored: the page never reads a wallet, a sum or a side from it.
  */

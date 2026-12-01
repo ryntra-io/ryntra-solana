@@ -1,5 +1,5 @@
 /**
- * The public name lives here and nowhere else, so a rename is one edit. Ryntra City is the face of Ryntra (decision 70).
+ * The public name lives here and nowhere else, so a rename is one edit. Ryntra City is the face of Ryntra.
  */
 export const BRAND: Readonly<{ name: string; codename: string; hook: string; line: string; domain: string }> = {
   /** The public name. */

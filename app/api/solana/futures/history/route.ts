@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
 /**
- * A wallet's own history on Phoenix's perpetuals (PERP-5, spec §11.1): `?wallet=<address>&kind=trades|orders|funding`
+ * A wallet's own history on Phoenix's perpetuals: `?wallet=<address>&kind=trades|orders|funding`
  * and, to narrow it to one market, `&symbol=SOL` — the fills it made with their fees and realised result, the orders
  * it placed and what became of each, and the funding it paid or received with the time of every settlement. Phoenix's
  * own public reads by the public address alone, as the account read is; nothing is signed or held, and never cached.

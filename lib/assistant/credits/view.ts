@@ -2,7 +2,7 @@
  * What a person reads of their credits (contract 1.52.0): the state as the
  * budget carries it, and the latest entries — what was given, held, kept or
  * given back, never a word of a question. 1.54.0: with `purchase`, what is
- * sold here and to which treasury (AI-12).
+ * sold here and to which treasury.
  */
 
 import type { AssistantCreditEntry, AssistantCreditsResponse } from "../../api/v1/contract.ts";

@@ -102,8 +102,7 @@ function CostLine({ text }: { text: string }) {
 const COLUMNS = 'minmax(200px, 1.5fr) minmax(150px, 1.1fr) minmax(120px, 0.9fr) minmax(220px, auto)';
 
 /**
- * «Order ladder» (decision 109, p. 3; the engine as it is — `lib/bots/ladder`, the city's
- * `city/lib/bots/ladder*`): buy lower or sell higher at several prices of a coin's Meteora pool, every order placed
+ * «Order ladder»: buy lower or sell higher at several prices of a coin's Meteora pool, every order placed
  * with one signature in the person's own wallet. The form: the side, the amount and the coin, how many prices and how
  * far from the market; before the signature one line of what it costs, real money or test money first. Beside it, the
  * ladder itself — each price, the market's price above them. Under it, the wallet's ladders, each taken back on its

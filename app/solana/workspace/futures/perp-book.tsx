@@ -37,11 +37,11 @@ export function useBookSnapshot(feed: BookFeed | null): Readonly<{ book: BookSna
 }
 
 /**
- * The perpetual's order book to trade from (PERP-2): the asks over the bids with the running total and its depth bar,
+ * The perpetual's order book to trade from: the asks over the bids with the running total and its depth bar,
  * the mark and the spread between them; a price pressed becomes the ticket's limit price. The core's `OrderBook` is a
  * book to read — «a book to trade from is the product's own» — so this one is the terminal's, in the core's tokens.
  *
- * In Pro, Scalp Check stands beside the spread (PERP-7): what one round trip of a typed size costs on these very
+ * In Pro, Scalp Check stands beside the spread: what one round trip of a typed size costs on these very
  * levels. It is the book's own neighbour on purpose — the numbers it shows are walks of the book drawn right above it.
  */
 export function PerpBook({ book, ageMs, maxAgeMs, coin, markUsd, lang, pro = false, rates, onPick }: { book: BookSnapshot | null; ageMs: number | null; maxAgeMs: number; coin: string; markUsd: number | null; lang: Lang; pro?: boolean; rates?: ScalpRates; onPick?: (priceUsd: number) => void }) {

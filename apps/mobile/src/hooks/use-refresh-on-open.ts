@@ -36,7 +36,7 @@ export function useRefreshOnOpen(reads: readonly QuietRead[]) {
   useFocusEffect(useCallback(() => refreshNowAndOnReturn(() => refreshOld(current)), [current]))
 }
 
-/** The same for a sheet over a screen: when it is shown, and when the app comes back while it is shown (ST-7). */
+/** The same for a sheet over a screen: when it is shown, and when the app comes back while it is shown. */
 export function useRefreshWhenShown(shown: boolean, reads: readonly QuietRead[]) {
   const current = useLatest(reads)
   useEffect(() => (shown ? refreshNowAndOnReturn(() => refreshOld(current)) : undefined), [shown, current])

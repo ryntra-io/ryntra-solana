@@ -16,10 +16,10 @@ const BUDGET_MS = 35_000;
 const QUOTE_BUDGET_MS = 8_000;
 
 /**
- * The creators' notes, every ten minutes (vercel.json, SOL-L2): a few launches a pass read from the chain — the token
+ * The creators' notes, every ten minutes (vercel.json): a few launches a pass read from the chain — the token
  * launched, passed a number of holders, moved to the DEX, has creator fees to take — each written once into the
  * wallet's inbox and, where it connected Telegram, sent there by the monitoring pass. Before them, the pair currencies'
- * watch (SOL-L12): every pair's mint read once and held against its first profile — a change marks its markets, writes
+ * watch: every pair's mint read once and held against its first profile — a change marks its markets, writes
  * their creators a note and pauses new launches on it. Reads only; signs nothing. Called by Vercel's cron with
  * `CRON_SECRET`; anything else is refused.
  */

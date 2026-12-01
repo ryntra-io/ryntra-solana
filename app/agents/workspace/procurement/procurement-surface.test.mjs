@@ -138,8 +138,6 @@ test("USDC base units are printed as an amount a person reads", () => {
 test("no internal task id or planning reference reaches the page body", () => {
   // AGENT_CONTROL is an operator surface, and the registry's own rule still
   // holds: a reader sees what is true of the product, not how it was planned.
-  // `AGH-1` is the one exception and it is deliberate — it is the name of the
-  // missing deliverable, and naming it is how the blocker stays checkable.
   const body = PAGE.split("const COPY")[1] ?? "";
   for (const id of ["SOL-5", "AGT-1", "G0 ", "G4 "]) {
     assert.equal(body.includes(id), false, id);

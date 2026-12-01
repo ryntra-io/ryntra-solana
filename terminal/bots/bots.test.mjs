@@ -4,7 +4,8 @@ import test from "node:test";
 
 import { straightBars } from "../../city/lib/bots/path.ts";
 import { MENU } from "../shell/menu.ts";
-import { BOTS_PATH, BOT_IDS, EVERY_BOT_DOOR, PAPER_KIND, botHref, botOpen, botsOpen, isBotId, isPaperBot } from "./kinds.ts";
+import { BOTS_PATH, BOT_IDS, EVERY_BOT_DOOR, PAPER_KIND, botHref, botOpen, botsOpen, isBotId, isPaperBot, keeperDoor } from "./kinds.ts";
+import { KEEPER_START, careKept, keptEmpty, keptRows, keptWorking, stockKept } from "./keeper-rows.ts";
 import { CHOICES_MOST, LADDER_STEP_CHOICES, PACES, coinChoices, ladderDraft, ladderRows, ladderStart, paceOf, paperRows, paperStart, paperWorking, searchable, typedNumber, venueOf, weekOnPaper } from "./rows.ts";
 import { BOT_PAGE } from "./kinds.ts";
 import { BOTS } from "./words.ts";
@@ -36,14 +37,18 @@ test("the bots are the menu's, in its order, each at its own page", () => {
     assert.match(readFileSync(page(item.href), "utf8"), new RegExp(`botOpen\\("${item.id}", botDoors\\(\\)\\)`), `${item.id}: its page answers only where the bot stands`);
   }
   assert.ok(existsSync(page(BOTS_PATH)), "the section's own address");
-  assert.equal(MENU.find((group) => group.id === "bots").items.find((item) => item.id === "keeper").ready, false, "keeper: no screen yet, no item");
+  // The pool keeper has its screen — an item that stands, behind its own door.
+  const keeper = MENU.find((group) => group.id === "bots").items.find((item) => item.id === "keeper");
+  assert.deepEqual([keeper.ready, keeper.href, keeper.gate], [true, "/bots/keeper", "keeper"]);
   assert.equal(isBotId("grid"), true);
-  assert.equal(isBotId("keeper"), false);
+  assert.equal(isBotId("keeper"), true);
+  assert.equal(isBotId("scout"), false, "an agent is no bot");
 });
 
 test("a bot stands where its engine runs; the paper ones everywhere", () => {
-  assert.deepEqual(botsOpen(EVERY_BOT_DOOR), ["recurring", "grid", "ladder", "copy", "signals", "autopilot"]);
-  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false }), ["grid", "copy", "signals"], "the copy stands on paper everywhere");
+  assert.deepEqual(botsOpen(EVERY_BOT_DOOR), ["recurring", "grid", "ladder", "copy", "signals", "keeper", "autopilot"]);
+  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: false }), ["grid", "copy", "signals"], "the copy stands on paper everywhere");
+  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: true }), ["grid", "copy", "signals", "keeper"], "the pool keeper by its own door alone");
   assert.equal(botOpen("recurring", { trader: true, ladder: false, pilot: false }), true);
   assert.equal(botOpen("ladder", { trader: true, ladder: false, pilot: true }), false);
   assert.equal(botOpen("autopilot", { trader: true, ladder: true, pilot: false }), false, "the money autopilot opens with its engine");
@@ -117,7 +122,8 @@ test("a coin's venue: DLMM Pro first, the classic pool next, «no pool» only on
 });
 
 test("each bot stands on the page of its category: every bot a terminal with a chart", () => {
-  assert.deepEqual(BOT_PAGE, { recurring: "chart", grid: "chart", ladder: "chart", copy: "chart", signals: "chart", autopilot: "chart" });
+  // The pool keeper works on a pool, not on a coin: a list on the section's desk; the chart is the pool's page's.
+  assert.deepEqual(BOT_PAGE, { recurring: "chart", grid: "chart", ladder: "chart", copy: "chart", signals: "chart", keeper: "list", autopilot: "chart" });
   const grid = source("./Grid.tsx");
   assert.match(grid, /const MET = MET_MINT/, "MET opens the grid where DLMM Pro is open: its pool is Pro's");
   /** The props a screen gives its one coin field, however the line wraps. */
@@ -233,4 +239,115 @@ test("Recurring buys is the card that was the Agents screen's «Trader», its en
   assert.match(budget, /row\.role === 'trader'/u, "its rows are the traders at work — every one of them");
   // The section's mark and the tabs say how many work; the Agents screen no longer draws the trader.
   assert.doesNotMatch(source("../agents/AgentsScreen.tsx"), /Trader|NewAgent|MineTable/u);
+});
+
+/* ------------------------------------------------------------------------------------------------ the pool keeper */
+
+/* «Pool keeper» in «Bots»: what it does in one line, the pools it looks after from what «My agents» and the
+   position screen already read, each with the «Stop» it carries, and one amber action — to the pools. */
+
+test("the pool keeper's door is open unless the deployment closes it", () => {
+  assert.equal(keeperDoor(undefined), true, "unset: open — no variable to wait for");
+  assert.equal(keeperDoor(""), true);
+  for (const named of ["mainnet", "devnet", "open", "yes"]) assert.equal(keeperDoor(named), true, named);
+  for (const off of ["closed", "off", " Closed ", "OFF"]) assert.equal(keeperDoor(off), false, off);
+  assert.equal(botOpen("keeper", { ...EVERY_BOT_DOOR, keeper: false }), false);
+  assert.equal(botOpen("keeper", { trader: false, ladder: false, pilot: false, keeper: true }), true, "it waits for no other engine's door");
+  const kinds = source("./kinds.ts");
+  assert.match(kinds, /keeper: keeperDoor\(process\.env\.NEXT_PUBLIC_RYNTRA_AGENT_CARE\)/, "the care's own public switch, written out in full so the build inlines it");
+  assert.deepEqual([...new Set(kinds.match(/process\.env\.\w+/g))].sort(), ["process.env.NEXT_PUBLIC_RYNTRA_AGENT_CARE", "process.env.NEXT_PUBLIC_RYNTRA_CITY_LADDER"], "no new switch of its own");
+});
+
+const careRow = (key, extra = {}) => ({ key: `keeper:${key}`, role: "keeper", coin: null, pool: "earning", poolAddress: "Pool", daysLeft: null, state: "working", budget: null, trades: null, result: { raw: "1200000" }, span: "day", dayRaw: "1200000", stop: { care: key }, ...extra });
+const traderRow = { key: "trader:A", role: "trader", coin: { mint: "M", symbol: "JUP" }, pool: null, daysLeft: 3, state: "working", budget: null, trades: 1, result: null, span: "all", dayRaw: null, stop: null };
+const stockView = (key, extra = {}) => ({ key, nftMint: `nft-${key}`, pool: "StockPool", status: "working", stoppedBy: null, mode: "pull", choice: {}, hours: "open", shape: null, wait: null, waiting: false, movesToday: 0, lastAt: null, ...extra });
+
+test("the keeper's rows are «My agents»' own keeper rows, each with the «Stop» it already carries — and nothing else's", () => {
+  const moving = careRow("b", { pool: "moving", result: null, dayRaw: null });
+  const left = careRow("c", { pool: null, state: "stopped", result: null, dayRaw: null, left: true });
+  const unnamed = careRow("d", { poolAddress: null });
+  const rows = careKept([traderRow, careRow("a"), moving, left, unnamed]);
+  assert.deepEqual(
+    rows.map((row) => [row.key, row.kind, row.href, row.line, row.working, row.dayRaw]),
+    [
+      ["keeper:a", "pool", "/pool/Pool", "earning", true, "1200000"],
+      ["keeper:b", "pool", "/pool/Pool", "moving", true, null],
+      ["keeper:c", "pool", "/pool/Pool", "left", false, null],
+      ["keeper:d", "pool", "/earn", "earning", true, "1200000"],
+    ],
+    "a trader is no keeper; each row leads to its pool's own page — Earn where the pool is not named",
+  );
+  assert.deepEqual(rows.map((row) => row.stop?.stop), [{ care: "a" }, { care: "b" }, { care: "c" }, { care: "d" }], "«Stop» is the row's own, as «My agents» stops it; a stopped one's is «Withdraw»");
+  assert.equal(rows[0].stop.key, rows[0].key, "the row waiting on the wallet is found by the same key");
+  assert.deepEqual(careKept([]), []);
+});
+
+test("a stock pool's keeper at work is a row that leads to its pool's page, where its bounds and its stop stand", () => {
+  const status = { keepers: [stockView("k1"), stockView("k2", { status: "stopped", stoppedBy: "owner" }), stockView("k3", { hours: "closed" }), stockView("k4", { wait: "dividend-hold" }), stockView("k5", { hours: null })] };
+  const rows = stockKept(status);
+  assert.deepEqual(
+    rows.map((row) => [row.key, row.kind, row.href, row.line, row.working, row.stop]),
+    [
+      ["stock:k1", "stock", "/pool/StockPool", "pullOpen", true, null],
+      ["stock:k3", "stock", "/pool/StockPool", "pullClosed", true, null],
+      ["stock:k4", "stock", "/pool/StockPool", "hold", true, null],
+      ["stock:k5", "stock", "/pool/StockPool", "reading", true, null],
+    ],
+    "one that stopped is not a row; nothing is stopped from a list that does not hold its bounds",
+  );
+  assert.deepEqual(stockKept(null), [], "not read, or the keeper does not work here: no rows");
+  const all = keptRows([careRow("a"), careRow("c", { state: "stopped", left: true, pool: null })], status);
+  assert.deepEqual(all.map((row) => row.key), ["keeper:a", "keeper:c", "stock:k1", "stock:k3", "stock:k4", "stock:k5"], "the cares first, then the stock pools'");
+  assert.equal(keptWorking(all), 5, "a pool stopped and not withdrawn is not at work");
+  // Every word a row can say is one the position screen's dictionary has.
+  const keeperWords = source("../earn/keeper/words.ts");
+  for (const row of rows) assert.equal(keeperWords.match(new RegExp(`^\\s+${row.line}: '`, "gm"))?.length, 2, `${row.line}: in both languages`);
+});
+
+test("the list says one line for each state: no wallet, a read on its way, a read that did not answer, none yet", () => {
+  const base = { owner: "W", rows: 0, careOpen: true, careRead: true, careFailed: false };
+  assert.equal(keptEmpty({ ...base, owner: null, rows: 3 }), "connect", "no wallet: whatever was read is not hers");
+  assert.equal(keptEmpty({ ...base, rows: 2 }), null, "rows");
+  assert.equal(keptEmpty({ ...base, careRead: false }), "reading", "never a false «none» before the first answer");
+  assert.equal(keptEmpty({ ...base, careFailed: true }), "unread", "a read that failed is not «none»");
+  assert.equal(keptEmpty(base), "none");
+  assert.equal(keptEmpty({ ...base, careOpen: false, careRead: false }), "none", "the care closed on this deployment: nothing is being read");
+  assert.equal(keptEmpty({ ...base, careFailed: true, rows: 1 }), null, "a stock pool's keeper still stands when the care's read failed");
+});
+
+test("the keeper's screen: one amber action — to the pools; rows stop only by their own press; no engine of its own", () => {
+  const screen = source("./Keeper.tsx");
+  assert.equal(KEEPER_START, "/earn", "where a keeper is turned on today: a position on the Earn shelf");
+  assert.equal(screen.match(/<Action\b/g)?.length, 1, "one amber action on the screen");
+  assert.match(screen, /<Action onClick=\{\(\) => router\.push\(KEEPER_START\)\}[^>]*>\s*\{w\.keeperPick\}/, "it leads to the pools and signs nothing");
+  assert.equal(screen.match(/tone="hi"/g)?.length, 1, "the one panel the screen acts in");
+  // The rows are what «My agents» reads and the position screen's own store: no read, signature or send of its own.
+  assert.match(screen, /const data = useAgentsData\(\);/);
+  assert.match(screen, /keptRows\(data\.rows, stock\)/);
+  assert.match(screen, /const \{ stopping, stop, note \} = useStop\(/, "«Stop» is the care's own (`stopAgent`), one at a time");
+  assert.match(screen, /onClick=\{\(\) => onStop\(mine\)\}/, "only from a press");
+  for (const file of ["./Keeper.tsx", "./keeper-read.ts", "./keeper-rows.ts"]) {
+    assert.doesNotMatch(source(file), /fetch\(|signTransaction|sendTransaction|citySigner|lib\/care\/(?!stock-keeper-terms)/u, `${file}: no engine of its own`);
+  }
+  assert.match(source("./keeper-read.ts"), /useKeeper\.getState\(\)\.load\(owner\)/, "the stock pools' keepers through the position screen's own store");
+  assert.match(source("./BotsScreen.tsx"), /bot === 'keeper' \? \(\s*<KeeperBot \/>/);
+  // The one line of what it does stands outside the head a short desk folds away.
+  assert.match(screen, /<p className=\{b\.job\}>\{w\.keeperJob\}<\/p>/);
+  assert.doesNotMatch(screen, /<BotHead\b/, "the head's own line is hidden on a short desk; here that line is the screen");
+});
+
+test("the keeper's words: plain, both languages, the machinery behind the «i»", () => {
+  for (const lang of ["en", "uk"]) {
+    const w = BOTS[lang];
+    const surface = [w.keeper, w.keeperJob, w.keeperKick, w.keeperPick, w.keeperStock, w.keeperToday, w.keeperOpen, w.keeperEmpty, w.keeperConnect, w.keeperUnread, w.keeperAgain];
+    for (const said of surface) {
+      assert.ok(said && said.length <= 80, `${lang}: «${said}» is one line`);
+      assert.doesNotMatch(said, /DLMM|\bbin\b|бін|policy|політик|Squads|mandate|мандат|NFT|delegate|делегат|[1-9A-HJ-NP-Za-km-z]{32,}/u, `${lang}: «${said}»`);
+      assert.doesNotMatch(said, /!/u, `${lang}: «${said}» — no exclamation`);
+    }
+    for (const how of [w.keeperHowOn, w.keeperHowDoes, w.keeperHowStock, w.keeperHowSafe, w.keeperHowStop]) assert.ok(how.length > 20, `${lang}: behind the «i»`);
+  }
+  assert.equal(BOTS.uk.keeper, "Доглядач пулу");
+  assert.equal(BOTS.uk.keeperPick, "Обрати пул");
+  assert.equal(BOTS.en.keeperPick, "Pick a pool");
 });

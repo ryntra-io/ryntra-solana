@@ -27,11 +27,11 @@ import styles from "./rewards.module.css";
  *
  * ## One card (Ріст 19)
  *
- * The audit of 21.10 (UX-753) counted ≈45 figures and the friend's share in four forms. Now the page is one column
+ * The audit of 21.10 counted ≈45 figures and the friend's share in four forms. Now the page is one column
  * at the core's action width: one card — what is ready to claim, what was earned, what waits and why, the claim and
  * where it came from — and «Details» under it for the invitation, the rank, badges, the season, the history and the
- * rules. A guest, or a wallet not signed in yet, sees what the programme pays instead (`ProgrammeCard`, UX-750):
- * every share from the rules in force, each marked paid in USDC, counted, or status only (UX-752).
+ * rules. A guest, or a wallet not signed in yet, sees what the programme pays instead (`ProgrammeCard`):
+ * every share from the rules in force, each marked paid in USDC, counted, or status only.
  *
  * ## Nothing here explains the machinery
  *
@@ -425,7 +425,7 @@ export function RewardsCard({ programme = null }: { programme?: ProgrammeFacts |
   return (
     <div className={styles.column}>
     {invitationFirst ? referralCard : null}
-    {/* The one card (Ріст 19, UX-753): what is ready to claim, what was earned, what waits and why, the claim, and
+    {/* The one card: what is ready to claim, what was earned, what waits and why, the claim, and
         where it came from. Everything else is one «Details» below — never a second card of money. */}
     <section className={`${styles.panel} ${styles.earn}`} id="rewards-earnings" aria-label={claimNow ? honest.ready : honest.available}>
       {/* Before the owner sets the moment accrual begins, this page would

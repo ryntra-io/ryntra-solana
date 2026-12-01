@@ -39,6 +39,8 @@ import type { SwapCarrier } from "../../solana/swap-carrier.ts";
 import type { SwapExecutionSimulationSchema } from "../../solana/swap-execution-review.ts";
 import type { SolanaAssetPassport } from "../../solana/types.ts";
 import { readSpotMarket } from "../../spot/markets.server.ts";
+import { NEVER_STOCKS } from "../../stocks/pool-facts.ts";
+import { stockBuyRefusal } from "../../stocks/swap-guard.ts";
 import { findStockRow } from "../../stocks/universe.server.ts";
 import { resolveServiceFeeConfig } from "../../swap/service-fee.server.ts";
 import type { TradeIntent } from "../contracts.ts";
@@ -61,9 +63,10 @@ export type SwapPrepareRequest = Readonly<{
   carrier: Extract<SwapCarrier, { ok: true }>;
   input: Readonly<{ inputMint: string; outputMint: string; amountRaw: string; taker: string }>;
   origin: SolanaActionOriginRequest | undefined;
+  format?: "v0" | "v1";
 }>;
 
-/** The venue's answer, asked beside the passports (SOL-S1) and read by the order step. */
+/** The venue's answer, asked beside the passports and read by the order step. */
 type VenueAsk =
   | Readonly<{ ok: true; unsigned: NonNullable<SwapReviewGuardContext["unsigned"]>; order: NonNullable<SwapReviewGuardContext["order"]> }>
   | Readonly<{ ok: false; refusal: SwapRefusal }>
@@ -159,7 +162,7 @@ const venueEndpoint: PipelineStep<SwapPrepareContext, SwapRefusal> = {
 /**
  * Both Asset Passports, read live. Nothing here is fabricated or cached.
  *
- * SOL-S1: the
+ * The
  * two mints are read at once, and the venue is asked for the order beside them
  * rather than after them — the venue is the longest wait of the whole Review,
  * and nothing it answers is used until both passports pass. A refused mint
@@ -174,7 +177,24 @@ const assetPassports: PipelineStep<SwapPrepareContext, SwapRefusal> = {
     const handle = handleOf(context);
     context.venueAsk ??= askVenue(context);
     const mints = [input.inputMint, input.outputMint];
-    const reads = await Promise.all(mints.map((mint) => readMintAccount(handle, mint)));
+    const stockAsk = NEVER_STOCKS.has(input.outputMint)
+      ? Promise.resolve(null)
+      : (() => {
+          let timer: ReturnType<typeof setTimeout> | null = null;
+          return Promise.race([
+            findStockRow(input.outputMint).then((res) => (res.ok ? res.row : null)).catch(() => null),
+            new Promise<null>((resolve) => {
+              timer = setTimeout(() => resolve(null), 300);
+              timer.unref?.();
+            }),
+          ]).finally(() => {
+            if (timer) clearTimeout(timer);
+          });
+        })();
+    const [reads, stockCheck] = await Promise.all([
+      Promise.all(mints.map((mint) => readMintAccount(handle, mint))),
+      stockAsk,
+    ]);
     for (const [index, mint] of mints.entries()) {
       const read = reads[index];
       if (!read.ok) {
@@ -187,6 +207,11 @@ const assetPassports: PipelineStep<SwapPrepareContext, SwapRefusal> = {
       context.passports[mint] = passport.passport;
       context.reads[mint] = read;
       context.decimals[mint] = passport.passport.identity.decimals.value;
+    }
+    /* Buy-side stock & Token-2022 pause/halt/activation guard (selling is never blocked here). */
+    const buyRefusal = stockBuyRefusal({ outputMintRead: context.reads[input.outputMint], stockRow: stockCheck });
+    if (buyRefusal) {
+      return refuse(409, buyRefusal.code, buyRefusal.message);
     }
     return NEXT;
   },
@@ -232,7 +257,7 @@ async function askVenue(context: SwapPrepareContext): Promise<VenueAsk> {
       endpoint: need(context.endpoint, "endpoint"),
       referral,
       config,
-      lanes: { handle: handleOf(context), feeDiscountBps },
+      lanes: { handle: handleOf(context), feeDiscountBps, ...(context.format ? { txFormat: context.format } : {}) },
     });
     const account = { kind: "WALLET", network: "solana", address: input.taker } as const;
     const intent: TradeIntent = {

@@ -2,7 +2,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
  * The words of «З іншої мережі» — money from another network or an exchange,
- * sent to an address, with no second wallet (SOL-W1). Their own file, so the
+ * sent to an address, with no second wallet. Their own file, so the
  * money flows that share `invest-words.ts` are not edited for them.
  */
 
@@ -22,7 +22,7 @@ export const DEPOSIT_WORDS = {
   refunded: bi("Relay could not deliver this deposit and returned it.", "Relay не зміг доставити це поповнення й повернув його."),
   failedFill: bi("Relay could not deliver this deposit. Write to support and add this address.", "Relay не зміг доставити це поповнення. Напиши в підтримку й додай цю адресу."),
   exchangeOther: bi("No Solana on your exchange? Withdraw USDC on another network — “From another network”.", "На біржі немає Solana? Виведи USDC в іншій мережі — «З іншої мережі»."),
-  /* B18: the guest's page, the side column and where-and-how-long in each way's row. */
+  /* The guest's page, the side column and where-and-how-long in each way's row. */
   needsTitle: bi("What a purchase needs", "Що потрібно для покупок"),
   addressLater: bi("Your Solana address appears here once a wallet is connected.", "Твоя адреса Solana з'явиться тут, щойно підключиш гаманець."),
   addressTitle: bi("Your Solana address", "Твоя адреса Solana"),

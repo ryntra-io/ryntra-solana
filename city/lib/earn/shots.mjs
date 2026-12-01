@@ -171,7 +171,7 @@ for (const size of SIZES) {
   await page.route("**/api/auth/solana/session", (route) => json(route, 200, { signedIn: false, walletAddress: null, proof: null, at: Date.now() }));
 
   // What the device keeps: one SOL Saver lot (2.5 SOL for 2.3141 JupSOL 120 days ago), last year's dividend step seen,
-  // and SOL-2b's entry for the JitoSOL pier.
+  // and the entry for the JitoSOL pier.
   await page.addInitScript(({ owner, jupsol, nvdax }) => {
     try {
       if (window.localStorage.getItem("ryntra.city.earn.seeded")) return;

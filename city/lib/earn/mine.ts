@@ -1,7 +1,7 @@
 import type { PositionView } from '../../../lib/liquidity/catalog/positions.ts';
 import { positionResult, type PositionEntry } from '../../../lib/liquidity/catalog/track.ts';
 import type { LstFeed } from './feed.ts';
-import { lamportsOf, LST_BY_MINT, LSTS, type LstId } from './lst.ts';
+import { isSolanaMint, lamportsOf, lstByMint, lstCatalogOf, lstOf, SOL_MINT, type Lst, type LstId } from './lst.ts';
 
 /**
  * «Mine» in SOL: what the wallet holds in Earn and how it stands against just holding SOL.
@@ -9,7 +9,7 @@ import { lamportsOf, LST_BY_MINT, LSTS, type LstId } from './lst.ts';
  * - **LST balances** valued in SOL at the token's worth read from its pool.
  * - **The SOL Saver's lots** — what went in through Earn, kept on this device (the chain keeps no record of a
  *   purchase): their worth now against the SOL paid is what they earned, net of every cost on the way in.
- * - **Piers** — SOL-2b's own result (`lib/liquidity/catalog/track.ts`): the fees, and the position against the same
+ * - **Piers**: the fees, and the position against the same
  *   tokens kept in the wallet; dollars turned into SOL at today's SOL price, both sides at the same prices.
  *
  * The headline only adds figures that are already SOL. Stocks and their dividends stay in their own units on their
@@ -24,7 +24,7 @@ const DIGITS = /^\d{1,30}$/;
 export function readLot(raw: unknown): SaverLot | null {
   if (!raw || typeof raw !== 'object') return null;
   const v = raw as Record<string, unknown>;
-  if (typeof v.mint !== 'string' || !LST_BY_MINT.has(v.mint)) return null;
+  if (!isSolanaMint(v.mint) || v.mint === SOL_MINT) return null;
   if (typeof v.lstRaw !== 'string' || !DIGITS.test(v.lstRaw) || typeof v.lamports !== 'string' || !DIGITS.test(v.lamports)) return null;
   if (BigInt(v.lstRaw) <= 0n || BigInt(v.lamports) <= 0n) return null;
   if (typeof v.at !== 'number' || !Number.isFinite(v.at) || typeof v.signature !== 'string' || v.signature.length > 100) return null;
@@ -60,9 +60,10 @@ export type LstHolding = Readonly<{
  * now — a balance that shrank sold the oldest first, pro rata within a lot. What came from elsewhere has no cost
  * here and earns no figure: never a guessed one.
  */
-export function lstHolding(id: LstId, raw: bigint, feed: LstFeed | null, lots: readonly SaverLot[]): LstHolding {
-  const lst = LSTS.find((l) => l.id === id)!;
-  const rate = feed?.lsts.find((row) => row.id === id)?.rate ?? null;
+export function lstHolding(id: LstId, raw: bigint, feed: LstFeed | null, lots: readonly SaverLot[], extra?: readonly Lst[]): LstHolding {
+  const catalog = extra ?? lstCatalogOf(feed?.lsts);
+  const lst = lstOf(id, catalog)!;
+  const rate = feed?.lsts.find((row) => row.id === lst.id || row.mint === lst.mint)?.rate ?? null;
   const lamports = lamportsOf(raw, rate);
   const mine = lots.filter((lot) => lot.mint === lst.mint).sort((a, b) => a.at - b.at);
   const bought = mine.reduce((sum, lot) => sum + BigInt(lot.lstRaw), 0n);
@@ -92,9 +93,9 @@ export type PierRow = Readonly<{
   address: string;
   pair: string;
   status: PierStatus;
-  /** SOL-2b's fees on the position, lamports at today's SOL price; null without the figures. */
+  /** The fees on the position, lamports at today's SOL price; null without the figures. */
   feesLamports: bigint | null;
-  /** SOL-2b's net against holding the same tokens, lamports at today's SOL price; null without an entry or prices. */
+  /** The net against holding the same tokens, lamports at today's SOL price; null without an entry or prices. */
   vsHoldLamports: bigint | null;
   /** The position's price bounds, Y per X (null on the plain curve): what tells two positions of one pair apart. */
   lower: number | null;
@@ -124,7 +125,7 @@ export function pierRow(view: PositionView, entry: PositionEntry | null, solUsd:
 export type Headline = Readonly<{
   /** Net, in SOL: the Saver's lots worth now less what they cost, and the piers' fees. Null when nothing is measured. */
   earned: bigint | null;
-  /** Against just holding: the same lots (held SOL is what they cost), and the piers' SOL-2b net. Null when nothing is measured. */
+  /** Null when nothing is measured. */
   vsHold: bigint | null;
   /** Positions held with no figure of their own (bought elsewhere, an entry missing): left out of both and said so. */
   unmeasured: number;
@@ -156,10 +157,10 @@ export function headline(lsts: readonly LstHolding[], piers: readonly PierRow[])
 }
 
 /** The wallet's LSTs out of its coins, by mint: `{ mint, amountRaw }` rows as the engine read them. */
-export function lstBalances(assets: readonly Readonly<{ mint: string | null; amountRaw: string }>[]): Map<LstId, bigint> {
+export function lstBalances(assets: readonly Readonly<{ mint: string | null; amountRaw: string }>[], extra?: readonly Lst[]): Map<LstId, bigint> {
   const out = new Map<LstId, bigint>();
   for (const asset of assets) {
-    const lst = asset.mint ? LST_BY_MINT.get(asset.mint) : undefined;
+    const lst = asset.mint ? lstByMint(asset.mint, extra) : null;
     if (lst && DIGITS.test(asset.amountRaw) && BigInt(asset.amountRaw) > 0n) out.set(lst.id, BigInt(asset.amountRaw));
   }
   return out;

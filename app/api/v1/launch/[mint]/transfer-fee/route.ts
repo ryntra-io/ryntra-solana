@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `GET /api/v1/launch/{mint}/transfer-fee` (contract 1.72.0, SOL-L10) — «Комісія за переказ»: the rate, the RevokeZeroFee
+ * `GET /api/v1/launch/{mint}/transfer-fee` — «Комісія за переказ»: the rate, the RevokeZeroFee
  * timeline by epoch, and the withheld cycle — in holders' accounts, harvested to the mint, withdrawn by the creator —
  * each step with its transaction. Public; `LAUNCH_NO_TRANSFER_FEE` for a token that takes no fee on transfers.
  */

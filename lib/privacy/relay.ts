@@ -30,6 +30,21 @@ export type RelayTarget = 'rpc' | 'spr' | 'policy' | 'session';
 export const RELAY_SESSION_HEADER = 'ryntra-relay-session';
 
 /**
+ * The header the relay names its own refusal in, so the page can say why in one line (`relay-refusal.ts`): a
+ * rule before money (`GATE_…`, `relay-gate.ts`), the network's ceiling (`RELAY_BUDGET`, `relay-budget.server.ts`), or a
+ * link's session asked for more than the read of its link (`LINK_READ_ONLY`, `relay-link.ts`). Never Helius's answer.
+ */
+export const RELAY_REFUSAL_HEADER = 'ryntra-relay-refusal';
+
+/**
+ * The header the page sets while running a proven wallet's exit («Return» / stop / taking one's own link back), so the
+ * relay routes reads and proofs to the proven wallet's guaranteed exit reserve when the shared ceiling is spent. Not in
+ * `PASS_IN`: it stays on the relay, is ignored for unverified or link sessions, and for `sendTransaction` the relay
+ * verifies `ownWayBack` directly from the signed transaction's bytes.
+ */
+export const RELAY_INTENT_HEADER = 'ryntra-relay-intent';
+
+/**
  * Whether a network's relay keeps the strict rules (`relay-strict.ts`) and asks for the page's session token: mainnet,
  * where the key is a paid one. Devnet keeps the open rules below, as before.
  */

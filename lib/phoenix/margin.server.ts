@@ -4,7 +4,7 @@ import { marginAccountFrom, marketParamsFrom, spotParamsFrom, ticketMargin, type
 import { getJson, type PhoenixRead } from "./read.server.ts";
 
 /**
- * The reads behind the ticket's margin (PERP-4): Phoenix's markets and stats a few seconds per process, the collateral
+ * The reads behind the ticket's margin: Phoenix's markets and stats a few seconds per process, the collateral
  * assets a few minutes (they change when Phoenix lists one), the wallet's trader state each time — the account is the
  * person's and moves with every fill. Public reads by the wallet's address only; no key.
  */

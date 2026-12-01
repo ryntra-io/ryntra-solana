@@ -1,5 +1,5 @@
 /**
- * The words of the exchange's hours (SOL-K1) — the state the issuer's
+ * The words of the exchange's hours — the state the issuer's
  * calendar states and when it changes, on the reader's clock — kept apart
  * from the component (`market-hours.tsx`) so they are tested as they read.
  */

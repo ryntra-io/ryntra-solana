@@ -63,7 +63,7 @@ export function walletFailure(error: unknown): Readonly<{ code: string; detail: 
 const SHORT = { code: 'WALLET_FAILED', detail: null } as const
 
 /**
- * AG-2: the build's bytes live ~30 s, less a margin for each transaction sent after the first. The server says how long
+ * The build's bytes live ~30 s, less a margin for each transaction sent after the first. The server says how long
  * from arrival they may still be signed (`signableMs`, contract-additive — the pinned types predate it).
  */
 function buildSignableMs(built: unknown): number | null {
@@ -81,7 +81,7 @@ const MOVED = { code: 'LAUNCH_QUOTE_MOVED', detail: null } as const
 /* ---------------------------------------------------------------- the launch */
 
 /**
- * 1.71.0 (MC-1): `format: "v1"` — the wallet signs v1; on Micro and the demo market the one way a first buy (and its
+ * 1.71.0: `format: "v1"` — the wallet signs v1; on Micro and the demo market the one way a first buy (and its
  * lock, in the same transaction) is built. Contract-additive — the pinned types (1.66.0) predate it; the pin follows
  * production.
  */
@@ -143,7 +143,7 @@ export async function launchToken(input: CreateInput): Promise<CreateOutcome> {
     ...(b.lockUnsignedWireBase64 ? [b.lockUnsignedWireBase64] : []),
     ...(b.splitUnsignedWireBase64 ? [b.splitUnsignedWireBase64] : []),
   ]
-  /* AG-2: signed after the bytes' window, the launch is built again (never sent dead) — only if the first buy still gets at least as much. */
+  /* Signed after the bytes' window, the launch is built again (never sent dead) — only if the first buy still gets at least as much. */
   let first: LaunchBuildResponse | null = null
   type Stop = Readonly<{ code: string; detail: string | null }>
   let rebuilding = false
@@ -283,7 +283,7 @@ export async function tradeLaunch(
 ): Promise<TradeOutcome> {
   const step = input.onStep ?? (() => undefined)
   step('prepare')
-  /* AG-2: signed after the bytes' window, the trade is built again — only if its minimum and fee are no worse. */
+  /* Signed after the bytes' window, the trade is built again — only if its minimum and fee are no worse. */
   let first: LaunchTradeBuildResponse | null = null
   type Stop = Readonly<{ code: string; detail: string | null }>
   let rebuilding = false
@@ -377,7 +377,7 @@ export async function claimFees(
 ): Promise<ClaimOutcome> {
   const step = input.onStep ?? (() => undefined)
   step('prepare')
-  /* AG-2: signed after the bytes' window, the claim is built again and the wallet asked once more — never sent dead. */
+  /* Signed after the bytes' window, the claim is built again and the wallet asked once more — never sent dead. */
   type Stop = Readonly<{ code: string; detail: string | null }>
   let rebuilding = false
   const fresh = await signFresh<LaunchClaimBuildResponse, string[], Stop, Stop>({

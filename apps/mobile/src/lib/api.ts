@@ -675,7 +675,7 @@ export function fetchStockQuote(
   input: Readonly<{ ticker: string; side: StockSide; usd: number }>,
   signal?: AbortSignal,
 ): Promise<StockQuote> {
-  // Cents, as typed: the route takes a decimal sum, and the card says the sum it was quoted for (ST-5 r8).
+  // Cents, as typed: the route takes a decimal sum, and the card says the sum it was quoted for.
   const usd = Math.round(input.usd * 100) / 100
   return apiGet<StockQuote>(
     `/api/stocks/quote?ticker=${encodeURIComponent(input.ticker)}&side=${input.side}&usd=${usd}`,
@@ -1062,7 +1062,7 @@ export type SwapOrigin = Readonly<{
 }>
 
 /**
- * ST-3: how long the phone waits for the swap routes that do the venue's work. The order route asks Jupiter again on its
+ * How long the phone waits for the swap routes that do the venue's work. The order route asks Jupiter again on its
  * «too many requests» for up to ten seconds and then simulates the bytes; the execute route hands the signed bytes to
  * Jupiter for up to thirty seconds and reads the chain after. Cut at the default twelve, a slow but ordinary swap read
  * as «no network»: an order the server still made held the wallet, a send that landed waited for a press of
@@ -1604,7 +1604,7 @@ export const agentApi: AgentApi = {
     v1Words(() => v1Client(session, signal, AGENT_MESSAGE_TIMEOUT_MS).agent.critic(request)),
 }
 
-/* ---- The assistant's own surfaces (AI-13, request 68): the same routes the web calls, over the pinned client ---- */
+/* ---- The assistant's own surfaces: the same routes the web calls, over the pinned client ---- */
 
 export type {
   AgentBriefResponse,
@@ -1730,7 +1730,7 @@ export const assistantApi = {
     v1Words(() => v1Client(session, signal).notifications.disconnectTelegram()),
 } as const
 
-/** How a followed wallet's trades are told (SOL-R4, 1.63.0): every trade, only its sales, or none. */
+/** How a followed wallet's trades are told: every trade, only its sales, or none. */
 export type WalletWatchAlerts = 'all' | 'sells' | 'off'
 
 /** One wallet the person follows, as `/api/wallet-watch` lists it (outside v1, its own shape). */
@@ -1746,7 +1746,7 @@ export type WalletFollowRow = Readonly<{
 export type WalletFollows = Readonly<{ ok: true; address: string; wallets: readonly WalletFollowRow[] }>
 
 /**
- * The wallets the person follows (SOL-R4) — read, one's notes' mode changed, or one let go. The route lives outside
+ * The wallets the person follows — read, one's notes' mode changed, or one let go. The route lives outside
  * `/api/v1` and reads the bearer for exactly the person's own address; the phone has no list of followed wallets, so
  * these are reached only from a `wallet-watch` note.
  */

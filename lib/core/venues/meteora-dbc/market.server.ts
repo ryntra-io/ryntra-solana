@@ -70,7 +70,7 @@ const RETRY_PAUSE_MS = 400;
 /** How many of an account's newest signatures are read for a wallet's own trades. */
 const ACCOUNT_SIGNATURES = 200;
 const ACCOUNT_BUDGET_MS = 10_000;
-/** A window of a market's history read for its survival (SOL-L3): pages of a thousand signatures back to it, decoded in batches. */
+/** A window of a market's history read for its survival: pages of a thousand signatures back to it, decoded in batches. */
 const WINDOW_PAGES = 20;
 const WINDOW_DECODE_BATCH = 40;
 const WINDOW_BUDGET_MS = 15_000;
@@ -167,7 +167,7 @@ export type HolderRead = Readonly<{
 }>;
 
 /**
- * One transaction as decoded. `marks` (SOL-L2): it was read for the creator's and the LP's part of each swap and for a
+ * One transaction as decoded. `marks`: it was read for the creator's and the LP's part of each swap and for a
  * change of the graduated pool's liquidity; a decode without them is read again from the node when a history needs them.
  */
 export type Decoded = Readonly<{ slot: number; blockTime: number | null; failed: boolean; trades: readonly LaunchTrade[]; marks?: Readonly<{ v: 1; liquidityChanged: boolean }> }>;
@@ -204,7 +204,7 @@ const CONFIGS = new Map<string, Promise<PoolConfig>>();
 /* A launch's supply and decimals, and its pair's decimals. */
 const MINTS = new Map<string, Readonly<{ at: number; value: Readonly<{ supplyRaw: bigint; tokenDecimals: number; pairDecimals: number; pairProgram: string }> }>>();
 const MINT_CACHE_MS = 10 * 60 * 1000;
-/* A curve's state in flight or read less than a second ago, for reads that may share it (SOL-P1, `state({ shared })`). */
+/* A curve's state in flight or read less than a second ago, for reads that may share it (`state({ shared })`). */
 const STATES = new Map<string, { at: number; token: string; settled: number | null; value: Promise<MarketState> }>();
 const STATE_SHARE_MS = 1_000;
 /** A read of a curve still under way after this long is not joined again: a node that hangs leaves no quote stuck. */
@@ -232,7 +232,7 @@ function tokenAccountOf(data: Buffer): Readonly<{ mint: string; owner: string; a
   return { mint: new PublicKey(data.subarray(0, 32)).toBase58(), owner: new PublicKey(data.subarray(32, 64)).toBase58(), amount: data.readBigUInt64LE(64) };
 }
 
-/** A trade sent changes the market: its curve and its holders are read again, not taken from the shared reads (SOL-P1). */
+/** A trade sent changes the market: its curve and its holders are read again, not taken from the shared reads. */
 export function forgetSharedReads(token: string): void {
   for (const [key, entry] of STATES) if (entry.token === token) STATES.delete(key);
   for (const key of [...SCANS.keys()]) if (key.endsWith(`:${token}`)) SCANS.delete(key);
@@ -240,7 +240,7 @@ export function forgetSharedReads(token: string): void {
 
 export type LaunchMarketReader = Readonly<{
   /**
-   * `shared` (SOL-P1): a read of the same curve in flight, or ended less than `STATE_SHARE_MS` ago, is taken rather than
+   * `shared`: a read of the same curve in flight, or ended less than `STATE_SHARE_MS` ago, is taken rather than
    * read again — a crowd's quotes and market reads ask the node once a second, not once a person. A build asks fresh.
    */
   state(args: Readonly<{ token: string; pool: string; shared?: boolean }>): Promise<MarketState>;
@@ -261,7 +261,7 @@ export type LaunchMarketReader = Readonly<{
    */
   accountTrades(args: Readonly<{ token: string; state: MarketState; accounts: readonly string[]; since: number | null; creationSignature?: string | null; budgetMs?: number }>): Promise<Readonly<{ trades: readonly LaunchTrade[]; complete: boolean }>>;
   /**
-   * The trades of one window of time, `[from, to)` in unix seconds, on the curve and the graduated pool (SOL-L3: a
+   * The trades of one window of time, `[from, to)` in unix seconds, on the curve and the graduated pool (a
    * market's survival at day N), each account's signatures paged back past `from`. `found`: a trade the caller looks for
    * — once one is decoded the read stops. `complete`: every transaction of the window was listed and decoded.
    */
@@ -271,7 +271,7 @@ export type LaunchMarketReader = Readonly<{
   transaction(args: Readonly<{ token: string; state: MarketState; signature: string; fresh?: boolean }>): Promise<readonly LaunchTrade[] | null>;
   /**
    * Starts the scan of every account of the mint ahead of `holders`, which then waits for the same scan rather than a
-   * second one: it hangs on nothing of the history, so a read asks it beside the history (SOL-P1).
+   * second one: it hangs on nothing of the history, so a read asks it beside the history.
    */
   scanHolders(token: string): void;
   /** The DBC curves a wallet created, anywhere — null when the node does not answer the scan. */
@@ -373,7 +373,7 @@ export function createLaunchMarketReader(
   const dammCoder = (cpAmm._program as unknown as { coder: { events: { decode(data: string): { name: string; data: Record<string, unknown> } | null } } }).coder;
 
   function configOf(address: PublicKey): Promise<PoolConfig> {
-    /* Keyed by the SDK too: an account one version decoded is never quoted by the other (SOL-L9). */
+    /* Keyed by the SDK too: an account one version decoded is never quoted by the other. */
     const key = `${client.sdk}:${connection.rpcEndpoint}:${address.toBase58()}`;
     const cached = CONFIGS.get(key);
     if (cached) return cached;
@@ -408,7 +408,7 @@ export function createLaunchMarketReader(
 
   async function readState(token: string, pool: string): Promise<MarketState> {
     const tokenKey = new PublicKey(token);
-    /* A curve that graduated has one pool for ever: once known, the pool is read beside the curve, not after it (SOL-P1). */
+    /* A curve that graduated has one pool for ever: once known, the pool is read beside the curve, not after it. */
     const knownPool = GRADUATED_POOLS.get(pool) ?? null;
     const early = knownPool ? cpAmm.fetchPoolState(new PublicKey(knownPool)).catch(() => null) : null;
     const virtual = await client.state.getPool(new PublicKey(pool));
@@ -735,7 +735,7 @@ export function createLaunchMarketReader(
     const until = Date.now() + budgetMs;
     /* The scan has half the budget to list; the rest is the transactions'. */
     const listUntil = Date.now() + budgetMs / 2;
-    /* The curve's list and the pool's are two independent reads: asked at once (SOL-P1). */
+    /* The curve's list and the pool's are two independent reads: asked at once. */
     const [curveSignatures, poolSignatures] = await Promise.all([
       signaturesOf(token, new PublicKey(market.curve.pool), { limit }, listUntil),
       market.graduated ? signaturesOf(token, new PublicKey(market.graduated.pool), { limit }, listUntil) : Promise.resolve([]),
@@ -785,7 +785,7 @@ export function createLaunchMarketReader(
     const until = Date.now() + budgetMs;
     const signatures: string[] = [];
     let complete = true;
-    /* Each account's list is its own read: asked at once (SOL-P1), then taken in the accounts' order. */
+    /* Each account's list is its own read: asked at once, then taken in the accounts' order. */
     const lists = await Promise.all(accounts.map((account) => listedFrom(token, new PublicKey(account), { limit: ACCOUNT_SIGNATURES, since, tokenMoved: true }, Date.now() + budgetMs / 2).catch(() => null)));
     for (const listed of lists) {
       if (!listed) {

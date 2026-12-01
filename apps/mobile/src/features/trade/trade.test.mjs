@@ -853,7 +853,7 @@ test('sign and send: the wallet’s refusal, an unreadable signature and a windo
     sleep: () => new Promise(() => {}),
   })
   assert.equal(late.ok, false)
-  // AG-2: the bytes' ~30 s are checked before the Review's window — a signature 200 s late is past both, and never sent.
+  // The bytes' ~30 s are checked before the Review's window — a signature 200 s late is past both, and never sent.
   assert.equal(late.failure.code, 'BYTES_REBUILT')
   assert.equal(late.aged, 'late')
   assert.equal(late.invalidated, true)
@@ -1323,16 +1323,16 @@ test('«Обмін» says the network’s fee beside the rate — the quote’s 
   assert.equal(quoteNetworkFee({ signatureFeeLamports: '5000', priorityFeeLamports: '15000' }), '0.00002 SOL')
   assert.equal(quoteNetworkFee({ signatureFeeLamports: '5000', priorityFeeLamports: '15000' }, 'uk'), '0,00002 SOL')
   assert.equal(quoteNetworkFee({ signatureFeeLamports: '', priorityFeeLamports: '1' }), null)
-  // A Solana fee is never zero: a total of 0 is a fee the quote does not know — a dash where it is said (ST-5).
+  // A Solana fee is never zero: a total of 0 is a fee the quote does not know — a dash where it is said.
   assert.equal(quoteNetworkFee({ signatureFeeLamports: '0', priorityFeeLamports: '0' }, 'uk'), null)
   assert.equal(quoteNetworkFee({ signatureFeeLamports: '5000', priorityFeeLamports: '0' }, 'uk'), '0,000005 SOL')
   // Under six places it is said to the lamport, never cut to «0».
   assert.equal(quoteNetworkFee({ signatureFeeLamports: '0', priorityFeeLamports: '500' }), '0.0000005 SOL')
 })
 
-/* ---- AG-2: the bytes live ~30 s — a stand clock against the server's `signableMs` ---- */
+/* ---- The bytes live ~30 s — a stand clock against the server's `signableMs` ---- */
 
-test('AG-2: the wallet never opens on bytes with less than its window left; a fresh Review instead', async () => {
+test('the wallet never opens on bytes with less than its window left; a fresh Review instead', async () => {
   const { api } = apiDouble()
   const attempts = attemptsDouble()
   const prepared = (
@@ -1366,7 +1366,7 @@ test('AG-2: the wallet never opens on bytes with less than its window left; a fr
 })
 
 for (const seconds of [25, 30, 45, 60, 90]) {
-  test(`AG-2: a Ledger that confirms after ${seconds} s — the signature is never sent, the Review is built again`, async () => {
+  test(`a Ledger that confirms after ${seconds} s — the signature is never sent, the Review is built again`, async () => {
     const { api, calls } = apiDouble()
     const attempts = attemptsDouble()
     const prepared = (
@@ -1401,7 +1401,7 @@ for (const seconds of [25, 30, 45, 60, 90]) {
   })
 }
 
-test('AG-2: an aged Review is released only after its bytes should be dead, and the chain is asked at most four times', async () => {
+test('an aged Review is released only after its bytes should be dead, and the chain is asked at most four times', async () => {
   const waits = []
   let asked = 0
   const api = {
@@ -1421,7 +1421,7 @@ test('AG-2: an aged Review is released only after its bytes should be dead, and 
   assert.equal(out.ok, false)
   assert.equal(out.failure.code, 'BLOCKHASH_STILL_VALID')
   assert.equal(asked, 4)
-  // First the bytes' death (arrival + window + 5 s margin − now) and half a second for the chain (ST-3: from 1.5 s),
+  // First the bytes' death (arrival + window + 5 s margin − now) and half a second for the chain,
   // then three pauses of three seconds — the last ask still about ten seconds past the death, for a lagging RPC.
   assert.equal(RELEASE_ASKS, 4)
   assert.deepEqual(waits, [1_000 + 20_000 + 5_000 - 11_000 + 500, 3_000, 3_000, 3_000])
@@ -1438,7 +1438,7 @@ test('AG-2: an aged Review is released only after its bytes should be dead, and 
   assert.equal(once, 1)
 })
 
-test('AG-2b: fresh bytes open the wallet on the old press only when nothing is worse', () => {
+test('fresh bytes open the wallet on the old press only when nothing is worse', () => {
   const old = orderCore()
   assert.equal(freshOrderNoWorse(old, orderCore({ requestId: 'req-2' })), true)
   assert.equal(freshOrderNoWorse(old, orderCore({ minReceivedRaw: '46600000' })), true)
@@ -1452,13 +1452,12 @@ test('AG-2b: fresh bytes open the wallet on the old press only when nothing is w
   assert.equal(freshOrderNoWorse(old, orderCore({ minReceivedRaw: 'n/a' })), false)
 })
 
-test('AG-2b: an open Review renews itself a bounded number of times — about two minutes, within the action budget', () => {
+test('an open Review renews itself a bounded number of times — about two minutes, within the action budget', () => {
   assert.ok(REVIEW_RENEWALS >= 1 && REVIEW_RENEWALS <= 4)
 })
 
-/* ---- ST-3 «Швидкі обміни» ---- */
 
-test('ST-3: a send whose end the phone did not hear is checked by itself; a heard end or a refusal before the network is not', () => {
+test('a send whose end the phone did not hear is checked by itself; a heard end or a refusal before the network is not', () => {
   const pending = { schema: 'ryntra.mobile.trade-attempt', requestId: 'r', signature: 's', taker: TAKER, state: 'SUBMITTED_UNKNOWN' }
   const settled = { ...pending, state: 'SETTLED' }
   assert.equal(checkAfterSend({ ok: true, settlement: { state: 'PENDING' }, attempt: pending }), pending)
@@ -1468,7 +1467,7 @@ test('ST-3: a send whose end the phone did not hear is checked by itself; a hear
   assert.equal(checkAfterSend({ ok: false, failure: { code: 'X' }, phase: 'recovery' }), null)
 })
 
-test('ST-3: a slow execute that lands reads «Готово», a «still pending» one is checked until it lands — nothing sent twice', async () => {
+test('a slow execute that lands reads «Готово», a «still pending» one is checked until it lands — nothing sent twice', async () => {
   const calls = []
   const attempts = new Map()
   const store = { get: (t) => attempts.get(t) ?? null, set: (a) => attempts.set(a.taker, a), clear: (t) => attempts.delete(t) }
@@ -1496,7 +1495,7 @@ test('ST-3: a slow execute that lands reads «Готово», a «still pending�
   assert.equal(store.get(TAKER), null)
 })
 
-test('ST-3: the first asks of a check come every 1.5 s, then every 3 s', async () => {
+test('the first asks of a check come every 1.5 s, then every 3 s', async () => {
   const waits = []
   let asked = 0
   const store = { get: () => null, set: () => undefined, clear: () => undefined }
@@ -1511,7 +1510,7 @@ test('ST-3: the first asks of a check come every 1.5 s, then every 3 s', async (
   assert.deepEqual(waits, [1_500, 1_500, 1_500, 3_000, 3_000, 3_000])
 })
 
-test('ST-3: a check nobody waits on writes nothing back — a signature another check settled stays settled', async () => {
+test('a check nobody waits on writes nothing back — a signature another check settled stays settled', async () => {
   let held = null
   const store = { get: () => held, set: (a) => (held = a), clear: () => (held = null) }
   const attempt = { schema: 'ryntra.mobile.trade-attempt', requestId: 'r', signature: 's', taker: TAKER, state: 'SUBMITTED_UNKNOWN', context: null }
@@ -1527,7 +1526,7 @@ test('ST-3: a check nobody waits on writes nothing back — a signature another 
   assert.equal(held, null)
 })
 
-test('ST-3: a check the person walked away from stops asking and keeps the attempt for the next look', async () => {
+test('a check the person walked away from stops asking and keeps the attempt for the next look', async () => {
   let asked = 0
   let gone = false
   const attempts = new Map()
@@ -1547,7 +1546,7 @@ test('ST-3: a check the person walked away from stops asking and keeps the attem
   assert.equal(store.get(TAKER).state, 'SUBMITTED_UNKNOWN')
 })
 
-test('ST-5: a refresh that failed never leaves its old figure beside the refusal — «—» and one status line', () => {
+test('a refresh that failed never leaves its old figure beside the refusal — «—» and one status line', () => {
   // The quote for the amount on screen, its latest ask answered: shown, also while it refreshes under it.
   assert.equal(ticketEstimate({ matches: true, failed: false, fetching: false }), 'shown')
   assert.equal(ticketEstimate({ matches: true, failed: false, fetching: true }), 'shown')
@@ -1560,7 +1559,7 @@ test('ST-5: a refresh that failed never leaves its old figure beside the refusal
   assert.equal(ticketEstimate({ matches: false, failed: false, fetching: false }), 'none')
 })
 
-test('ST-3: a quote refused for a moment is asked once more by itself; a refusal that stands is said at once', () => {
+test('a quote refused for a moment is asked once more by itself; a refusal that stands is said at once', () => {
   assert.equal(QUOTE_ASK_AGAIN_MS, 1_000)
   // Ryntra's own fixed window is not asked again at one second; the venue's «too many requests» is.
   assert.equal(quoteAskAgain(new ApiError('RATE_LIMITED', 'x', 429), 0), false)
@@ -1586,7 +1585,7 @@ test('ST-5 r9–r10: «too many requests» is waited out for the pause it names,
     quoteLimitWait(new ApiError('RATE_LIMITED', 'x', 429, null, { retryAfterSeconds: 3 })),
     3_000 + QUOTE_LIMIT_MARGIN_MS,
   )
-  // Ryntra's 60-second window names up to 60 s (ST-5 r10): waited out, never said at once.
+  // Ryntra's 60-second window names up to 60 s: waited out, never said at once.
   assert.equal(
     quoteLimitWait(new ApiError('RATE_LIMITED', 'x', 429, null, { retryAfterSeconds: 47 })),
     47_000 + QUOTE_LIMIT_MARGIN_MS,
@@ -1683,7 +1682,7 @@ test('ST-5 r10: an estimate is never asked for minutes — an ask that does not 
   assert.equal(QUOTE_STUCK_ASKS, 2)
 })
 
-test('ST-3: the phone waits for the swap routes past the venue’s own wait — a slow send is never cut into «no network»', () => {
+test('the phone waits for the swap routes past the venue’s own wait — a slow send is never cut into «no network»', () => {
   // The routes' `maxDuration` is 60 s; the execute hands the bytes to the venue for up to 30 s, the order asks it again
   // for up to 10 s and then simulates.
   // The send waits past the venue's 30 s, never as long as the route's 60: the sheet cannot be left while it waits, and
@@ -1692,7 +1691,7 @@ test('ST-3: the phone waits for the swap routes past the venue’s own wait — 
   assert.ok(SWAP_ORDER_TIMEOUT_MS > 12_000 && SWAP_ORDER_TIMEOUT_MS <= 25_000)
 })
 
-test('«Комісія мережі» keeps the pair’s last stated fee for a crumb’s quote that states none — only when the person pays it (ST-5 r8)', async () => {
+test('«Комісія мережі» keeps the pair’s last stated fee for a crumb’s quote that states none — only when the person pays it', async () => {
   const { swapNetworkFee } = await import('./trade-model.ts')
   const pair = { inputMint: 'So11111111111111111111111111111111111111112', outputMint: 'USDC' }
   const stated = { ...pair, signatureFeeLamports: '5000', priorityFeeLamports: '0' }
@@ -1707,7 +1706,7 @@ test('«Комісія мережі» keeps the pair’s last stated fee for a c
   assert.equal(swapNetworkFee(unsaid, stated, 'uk'), null)
 })
 
-test('the Swap’s pay figure is grouped as the estimate beside it; the field stays as typed (ST-5 r8)', async () => {
+test('the Swap’s pay figure is grouped as the estimate beside it; the field stays as typed', async () => {
   const { groupedField } = await import('./trade-model.ts')
   assert.equal(groupedField('500000', 'en'), '500,000')
   assert.equal(groupedField('500000', 'uk'), '500 000')

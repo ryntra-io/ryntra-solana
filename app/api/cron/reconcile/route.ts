@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     const report = await reconcileSolanaWalletActions(getGuardRuntime().store, { apply: true, limit: 25 });
     const launchDeps = launchMarketDeps();
     const launches = launchDeps ? await reconcileLaunchTrades(launchDeps, { limit: 10 }).catch(() => []) : [];
-    /* Spot limits (B3): a placement or cancellation whose relay did not answer is read by its signature; open orders are refreshed from their venue. */
+    /* Spot limits: a placement or cancellation whose relay did not answer is read by its signature; open orders are refreshed from their venue. */
     const limits = await reconcileLimitOrders(getGuardRuntime().store, { limit: 25 }).catch(() => []);
     const chain = await readAttribution();
     return NextResponse.json(

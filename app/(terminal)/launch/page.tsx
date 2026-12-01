@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { launchNetwork } from "@/lib/launch/config.server";
+import { convictionOpenFor } from "@/lib/launch/conviction.server";
 import { LaunchScreen } from "@/terminal/launch/LaunchScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
 
@@ -13,5 +15,7 @@ export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name
    address answers 404, as every address of the terminal does. */
 export default function Page() {
   if (!shelfOn("launch")) notFound();
-  return <LaunchScreen />;
+  const network = launchNetwork();
+  const convictionOpen = Boolean(network && convictionOpenFor(network, process.env));
+  return <LaunchScreen convictionOpen={convictionOpen} />;
 }

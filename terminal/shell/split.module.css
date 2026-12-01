@@ -10,7 +10,7 @@
 
 .grid {
   /* The default follows the window: 22 % of it and 84 px is 400 at 1440, 506 → 480 at 1920. */
-  --side-w: clamp(380px, calc(22vw + 84px), 480px);
+  --side-w: clamp(380px, calc(22vw / var(--scale) + 84px), 480px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16px max(340px, min(var(--side-w), calc(100% - 496px)));
   align-items: start;
@@ -55,7 +55,7 @@
 
 .grip {
   position: absolute;
-  top: clamp(24px, calc(40vh - 120px), calc(100% - 64px));
+  top: clamp(24px, calc(40vh / var(--scale) - 120px), calc(100% - 64px));
   left: 50%;
   width: 6px;
   height: 44px;
@@ -168,7 +168,7 @@
     /* Under the header (z 4), so its lists — the events, the wallets, the agent's rows — stand over the sheet. */
     z-index: 3;
     gap: 12px;
-    max-height: 64dvh;
+    max-height: calc(64dvh / var(--scale));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0 16px 16px;

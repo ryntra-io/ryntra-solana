@@ -270,7 +270,7 @@ export function ConnectionCenter({
         </dl>
         {!identityWallet && telegramVerified ? (
           <div className={styles.walletLink}>
-            {/* The Solana wallet is linked in the account settings (SOL-W1: no Ethereum sign-in on Solana pages). */}
+            {/* The Solana wallet is linked in the account settings (no Ethereum sign-in on Solana pages). */}
             <Link className="btn btn-primary btn-sm" href="/app/settings#account">{copy.wallets.linkWallet}</Link>
           </div>
         ) : null}

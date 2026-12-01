@@ -236,7 +236,7 @@ const EN = {
   noStrategies: 'No strategies yet',
   // The history.
   csv: 'Download CSV',
-  // A tab of trades, not of receipts (decision 91: a receipt is never a heading), and never a dead end.
+  // A tab of trades, not of receipts, and never a dead end.
   noReceipts: 'No trades yet',
   side: { buy: 'Bought', sell: 'Sold' },
   ryntra: {

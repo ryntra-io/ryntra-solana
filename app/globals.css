@@ -133,7 +133,7 @@
   --blue: var(--rt-action-blue-fg);
 }
 
-/* A page that loads the core's tokens (the core chart, SOL-T4) gets `:root { color-scheme: dark }` from them, at the
+/* A page that loads the core's tokens (the core chart) gets `:root { color-scheme: dark }` from them, at the
    same weight as the rule above and later: the light theme keeps its light controls with one class of weight more. */
 :root:is([data-theme="light"], [data-theme="porcelain"]) {
   color-scheme: light;
@@ -787,7 +787,7 @@ a.bg-step:hover { border-color: var(--accent-line); background: var(--panel-hove
 .cb-onboard-steps p { font-size: 0.75rem; color: var(--text-dim); margin: 2px 0 0; line-height: 1.5; }
 .cb-onboard-mark { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); flex: none; }
 .cb-onboard-steps li.done .cb-onboard-mark { color: var(--success); background: var(--success-soft); }
-/* The core's chart (SOL-T4): its bar, the candles and its line of source and age share the box. */
+/* The core's chart: its bar, the candles and its line of source and age share the box. */
 .dm-chart { height: 560px; width: 100%; min-width: 0; display: flex; flex-direction: column; }
 .dm-core-chart { flex: 1 1 auto; min-height: 0; }
 .dm-chart-head { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }

@@ -11,7 +11,7 @@ import styles from "./ryn.module.css";
 import type { RynWord } from "./ryn-words";
 
 /**
- * Buying credits for USDC (AI-12) inside the «Кредити» fold: four packages; a
+ * Buying credits for USDC inside the «Кредити» fold: four packages; a
  * chosen one opens an order paid on the payment page the product already has
  * (`/pay/<id>` — a QR for a phone camera, a wallet in the browser). The order
  * is read again every few seconds until the chain says it is paid; the

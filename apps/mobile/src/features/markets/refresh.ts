@@ -14,7 +14,7 @@ export const OPEN_FRESH_MS = 30_000
  * The reads to ask again when their screen opens (a tab come back to, the app brought back): only a list already on
  * screen whose answer is older than `freshMs` and not being asked already. The age is counted from the answer's own
  * time, not from the query's `isStale`, which is not brought up to date while the app sleeps in the background. A list
- * never read is the screen's own first read, not this one's; the prices on screen stand while it answers (ST-7).
+ * never read is the screen's own first read, not this one's; the prices on screen stand while it answers.
  */
 export function readsToRefresh<T extends QuietRead>(reads: readonly T[], now: number, freshMs = OPEN_FRESH_MS): T[] {
   return reads.filter(

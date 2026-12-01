@@ -20,7 +20,7 @@ import { maskWallet } from "./business.ts";
  * masked address on one row, never a thread.
  */
 
-/** «report» (MC-1): a report on a launched token from its page — read first, as security is. */
+/** «report»: a report on a launched token from its page — read first, as security is. */
 export const FEEDBACK_TOPICS = ["question", "idea", "bug", "security", "report"] as const;
 export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
 

@@ -199,6 +199,23 @@
   display: none;
 }
 
+/* The line's own answer — «what can you do», «earn on SOL» — by the field: in the panel on a desk, over the
+   dock on a phone. */
+.answer,
+.dockAnswer {
+  padding: 0;
+}
+
+/* On a desk: a line of its own under the ready sentences, the width of a form. */
+.answer {
+  flex: 1 1 100%;
+  max-width: 560px;
+}
+
+.dockAnswer {
+  margin-bottom: 8px;
+}
+
 .dot {
   color: var(--dim);
 }
@@ -325,6 +342,10 @@
 
   /* The answer stands over the dock, by the field; the panel keeps the edge. */
   .under .note {
+    display: none;
+  }
+
+  .under .answer {
     display: none;
   }
 

@@ -3,7 +3,7 @@
  * the browser and in the test-network pass: «pass», «refuse», or «back» — only back to the person's own wallet.
  *
  * Why: the ring's protocol checks no address at all, and the largest private pool on Solana took stolen funds after an
- * exchange hack and had to stop deposits (`docs/research/private-payments-2026-11-19/SOLANA.md`, 3.3–3.4). So Ryntra
+ * exchange hack and had to stop deposits. So Ryntra
  * keeps its own rules in front of the ring:
  * - «Hide» (into the ring): refused while deposits are paused, from a flagged address, when the list source did not
  *   answer, and above the starting cap of a person's private balance.
@@ -12,7 +12,9 @@
  *   their own wallet; a flagged recipient is refused; an unanswered check holds the move — the own wallet stays open.
  *
  * Silence is never a silent yes or a silent no: an unanswered check refuses the move with its own line («the check is
- * not answering — nothing moved, try again in a minute»), and returning to one's own wallet never waits for it.
+ * not answering — nothing moved, try again in a minute»), and returning to one's own wallet never waits for it. A list
+ * past its age is said apart (`GATE_STALE`): trying again in a minute would not help, so the line says what is
+ * held and that the way back is open.
  *
  * The rules look at addresses only — never at a country or a place.
  * They hold on Ryntra's screens; the ring itself stays open to anyone with the SDK, which is why a ring of Ryntra's
@@ -32,6 +34,7 @@ export type GateCode =
   | 'GATE_BACK_ONLY' // a flagged owner, out to anyone but themselves
   | 'GATE_PAUSED' // new deposits are paused
   | 'GATE_UNCHECKED' // the check did not answer
+  | 'GATE_STALE' // the list is past its age: held until it is read again
   | 'GATE_OVER_CAP'; // above the starting cap
 
 export type Decision =
@@ -45,8 +48,11 @@ export type Decision =
  */
 export type Cap = Readonly<{ lamports: bigint | null }> | null;
 
-/** What the gate answers: the pause, the cap, and a mark for each address asked. It never says which list marked one. */
-export type GateAnswer = Readonly<{ paused: boolean; cap: Cap; marks: Readonly<Record<string, Mark>> }>;
+/**
+ * What the gate answers: the pause, the cap, and a mark for each address asked. It never says which list marked one.
+ * `stale` — the list is held but past its age, so every mark reads `unchecked` until it is read again.
+ */
+export type GateAnswer = Readonly<{ paused: boolean; cap: Cap; marks: Readonly<Record<string, Mark>>; stale?: boolean }>;
 
 /**
  * A move as the gate sees it. `to` is where the money goes: the owner's own address for «Return», another wallet for a
@@ -85,12 +91,14 @@ function markOf(answer: GateAnswer | null, address: string): Mark {
  * balance holds now, in lamports, read only when a cap is set (the server never learns it).
  */
 export function decide(move: GateMove, answer: GateAnswer | null, held: bigint | null = null): Decision {
+  // A list past its age is its own answer: the person is told what is held, not to try again in a minute.
+  const unanswered: GateCode = answer?.stale === true ? 'GATE_STALE' : 'GATE_UNCHECKED';
   if (move.kind === 'hide') {
     if (!answer) return no('refuse', 'GATE_UNCHECKED');
     if (answer.paused) return no('refuse', 'GATE_PAUSED');
     const mark = markOf(answer, move.owner);
     if (mark === 'flagged') return no('refuse', 'GATE_FLAGGED');
-    if (mark !== 'clear') return no('refuse', 'GATE_UNCHECKED');
+    if (mark !== 'clear') return no('refuse', unanswered);
     if (answer.cap) {
       // The cap is priced in SOL; another coin cannot be weighed against it here, so it waits — never slips past.
       if (move.mint !== undefined || answer.cap.lamports === null || held === null) return no('refuse', 'GATE_UNCHECKED');
@@ -105,14 +113,14 @@ export function decide(move: GateMove, answer: GateAnswer | null, held: bigint |
   const to: Mark = move.to === null ? 'clear' : markOf(answer, move.to);
   if (to === 'flagged') return no('refuse', 'GATE_FLAGGED_TO');
   if (from === 'flagged') return no('back', 'GATE_BACK_ONLY');
-  if (from !== 'clear' || to !== 'clear') return no('back', 'GATE_UNCHECKED');
+  if (from !== 'clear' || to !== 'clear') return no('back', unanswered);
   return PASS;
 }
 
 /** The answer's own words for the addresses asked: anything missing or unknown reads `unchecked`, never `clear`. */
 export function readAnswer(body: unknown, asked: readonly string[]): GateAnswer | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { paused, cap, marks } = body as { paused?: unknown; cap?: unknown; marks?: unknown };
+  const { paused, cap, marks, stale } = body as { paused?: unknown; cap?: unknown; marks?: unknown; stale?: unknown };
   if (typeof paused !== 'boolean') return null;
   let readCap: Cap;
   if (cap === null) readCap = null;
@@ -126,14 +134,15 @@ export function readAnswer(body: unknown, asked: readonly string[]): GateAnswer 
     const mark = given[address];
     out[address] = mark === 'clear' || mark === 'flagged' ? mark : 'unchecked';
   }
-  return { paused, cap: readCap, marks: out };
+  return stale === true ? { paused, cap: readCap, marks: out, stale: true } : { paused, cap: readCap, marks: out };
 }
 
 /** The answer as JSON: amounts as decimal text, so nothing is rounded on the way. */
-export function answerJson(answer: GateAnswer): Readonly<{ paused: boolean; cap: { lamports: string | null } | null; marks: Readonly<Record<string, Mark>> }> {
+export function answerJson(answer: GateAnswer): Readonly<{ paused: boolean; cap: { lamports: string | null } | null; marks: Readonly<Record<string, Mark>>; stale?: true }> {
   return {
     paused: answer.paused,
     cap: answer.cap ? { lamports: answer.cap.lamports === null ? null : answer.cap.lamports.toString() } : null,
     marks: answer.marks,
+    ...(answer.stale === true ? { stale: true as const } : {}),
   };
 }

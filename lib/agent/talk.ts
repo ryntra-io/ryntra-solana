@@ -1,5 +1,5 @@
 /**
- * AI-06c: a conversation, not only a market read.
+ * A conversation, not only a market read.
  *
  * «пишу йому "привіт", і він не реагує». A greeting,
  * a thanks, «хто ти?», «що вмієш?» and a general question about crypto,
@@ -25,7 +25,7 @@ import type { AgentAnswer } from "../api/v1/contract.ts";
 import { CRYPTO_TERMS, NETWORK_NAMES, NETWORK_TICKERS, type Intent } from "./intent.ts";
 import type { Locale } from "./provenance.ts";
 
-/* AI-18: `remember` — «запам'ятай…»: the note is already kept; the reply says so and where to see it. */
+/* `remember` — «запам'ятай…»: the note is already kept; the reply says so and where to see it. */
 export const TALK_KINDS = ["greeting", "thanks", "about", "concept", "chat", "remember"] as const;
 export type TalkKind = (typeof TALK_KINDS)[number];
 

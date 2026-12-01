@@ -5,7 +5,7 @@ import { isoDateTime } from "../zod/iso-datetime.ts";
 
 import { canonicalJson } from "../guard/canonical-json.ts";
 import { ServiceFeeSchema } from "../swap/service-fee.ts";
-import { JUPITER_SWAP_PATHS, assessJupiterOrderFreshness, type JupiterOrderQuote } from "./quotes.ts";
+import { JUPITER_SWAP_PATHS, SWAP_QUOTE_PROVIDERS, assessJupiterOrderFreshness, type JupiterOrderQuote } from "./quotes.ts";
 
 const QUOTE_HASH_DOMAIN = "ryntra.solana.swap-quote-review.v1";
 const REVIEW_HASH_DOMAIN = "ryntra.solana.swap-review-bundle.v1";
@@ -25,7 +25,7 @@ const QuoteSnapshotSchema = z
   .object({
     schema: z.literal("ryntra.solana.jupiter-order-quote"),
     schemaVersion: z.literal("1.0.0"),
-    provider: z.literal("jupiter"),
+    provider: z.enum(SWAP_QUOTE_PROVIDERS),
     path: z.enum(JUPITER_SWAP_PATHS),
     access: z.enum(["production", "degraded"]),
     tier: z.enum(["pro", "lite"]),

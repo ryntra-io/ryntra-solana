@@ -49,10 +49,11 @@ function tower(symbol, ago, over = {}) {
 const start = (t, over = {}) => ({ createdAt: t.launchedAt, graduated: false, graduatedAt: null, ...over });
 const startsOf = (...pairs) => new Map(pairs.map(([t, s]) => [t.token, s ?? start(t)]));
 
-test("the switch: closed unless `open`", () => {
-  assert.equal(nightSwitch(undefined), false);
-  assert.equal(nightSwitch("true"), false);
+test("the switch: open unless `closed`", () => {
+  assert.equal(nightSwitch(undefined), true);
+  assert.equal(nightSwitch("true"), true);
   assert.equal(nightSwitch("open"), true);
+  assert.equal(nightSwitch("closed"), false);
   assert.equal(nightOpen("solana:devnet", false), false);
   assert.equal(nightOpen("solana:devnet", true), true);
   assert.equal(nightOpen("solana:mainnet", true, false), false, "without the word on Launch in the city, mainnet stays shut");

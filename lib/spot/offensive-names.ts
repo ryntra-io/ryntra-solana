@@ -1,7 +1,7 @@
 /**
- * Hate words in a token's name or ticker (B2b, critic 19.10). Anyone can mint a
- * token on Solana with any name, and the feeds Ryntra reads — Pulse's new
- * tokens above all, open on Home since B2b — carry them as they are. A row
+ * Hate words in a token's name or ticker. Anyone can mint a
+ * token on Solana with any name, and the feeds Ryntra reads
+ * carry them as they are. A row
  * whose name or ticker carries a slur or a hate symbol is left out of what
  * Ryntra shows, never masked: the token stays reachable by its address, it is
  * just not offered. A guard on what Ryntra shows, not a judge of the chain.

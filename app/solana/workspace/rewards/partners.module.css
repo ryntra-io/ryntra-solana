@@ -897,7 +897,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Payouts (GR-09): «Get $X», the latest word about a payout, and the receipts. */
+/* Payouts: «Get $X», the latest word about a payout, and the receipts. */
 .payout {
   display: grid;
   gap: var(--ry-s2);

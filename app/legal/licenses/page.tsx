@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: PALETTE.inkDeep, colorScheme: "dark", viewportFit: "cover" };
 
 /**
- * The licences page (CH-17; the terminal's frame): the core's charts draw with open-source libraries —
+ * The licences page (the terminal's frame): the core's charts draw with open-source libraries —
  * KLineChart under Apache-2.0 — whose terms ask for their notice to be shown; the core's `ChartLicenses` gives each one
  * word for word. Both languages are drawn here, on the server, and the page shows the reader's.
  */

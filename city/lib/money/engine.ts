@@ -5,7 +5,7 @@
  * - Send — `/api/v1/money/recipient` (who), `/api/v1/research/skr-name` (a `.skr` name), `/api/solana/transfer/plan`
  *   (the exact transfer and its Review), `adopt` (a wallet that added its fee), `settle` (sent once), `recover` (what
  *   happened to a signature);
- * - Top up — `/api/swap/deposit-address` (SOL-W1: an address on another network that pays this wallet USDC);
+ * - Top up — `/api/swap/deposit-address` (an address on another network that pays this wallet USDC);
  * - Bridge — `/api/solana/cross-swap/{quote,plan,submit,status,receipt}` (Solana out to another network);
  * - Activity — `/api/solana/activity` and each lane's receipt; Portfolio — `/api/solana/holdings`.
  */

@@ -55,14 +55,14 @@ const clockText = (at: number, intl: string) => new Intl.DateTimeFormat(intl, { 
 const clockShort = (at: number, intl: string) => new Intl.DateTimeFormat(intl, { hour: "2-digit", minute: "2-digit" }).format(at);
 
 /**
- * The market's head (PERP-2, PERP-4): the market's name with its leverage — pressed, every Phoenix market with its
+ * The market's head: the market's name with its leverage — pressed, every Phoenix market with its
  * price, day and volume, found by typing its symbol or Phoenix's name for it, in the catalog's groups and the person's
  * favorites — the mark price large, then the index and the mark's signed gap to it, the funding rate with who pays and
  * the next settlement, the day's change, its volume and the highest leverage (the open interest waits for a live read
  * that fixes what Phoenix counts in it); where the market stands — trading, its underlying closed, priced by Phoenix
  * itself, paused — and, when Phoenix's prices stop coming, «Дані не оновлюються» with the time of the last update;
  * whether trading is open here; the layout's menu at the end. One line on a desk. Before «whether trading is open»,
- * Phoenix orders' honest state from the authority matrix (EXE-1), as a word.
+ * Phoenix orders' honest state from the authority matrix, as a word.
  */
 export function PerpsHeader({
   markets,

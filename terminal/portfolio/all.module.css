@@ -44,7 +44,7 @@
 .hero {
   justify-content: center;
   min-width: 0;
-  min-height: 400px;
+  min-height: 280px;
 }
 
 .heroRow {
@@ -260,14 +260,18 @@
 
 /* ── the three actions ────────────────────────────────────────────────── */
 
+/* The actions stand in one row while each has room (about 260 px), else one under another — never two and a lone one
+   with a hole beside it (one system of widths, 29.11: a laptop's cabinet). */
 .actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .action {
   display: flex;
+  flex: 1 1 calc((780px - 100%) * 999);
   align-items: center;
   gap: 14px;
   min-width: 0;
@@ -277,6 +281,17 @@
 
 .action:first-child {
   border-left: 0;
+}
+
+@container (max-width: 779px) {
+  .action {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .action:first-child {
+    border-top: 0;
+  }
 }
 
 .actionBadge {
@@ -821,7 +836,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  max-height: 46vh;
+  max-height: calc(46vh / var(--scale));
   overflow-y: auto;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -946,18 +961,8 @@
     gap: 8px 20px;
   }
 
-  .actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .action {
     padding: 12px 16px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .action:first-child {
-    border-top: 0;
   }
 
   /* The actions themselves stand in the thumb's bar; the tiles above say what each gives. */
@@ -1002,7 +1007,7 @@
 
   /* The list scrolls inside the sheet, so the one action stays in the thumb's reach. */
   .exitLists {
-    max-height: 34dvh;
+    max-height: calc(34dvh / var(--scale));
   }
 }
 

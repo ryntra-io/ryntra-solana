@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { LANDING_COPY } from "./landing-copy.ts";
 
-/* The market tape on the landing — Ryntra's own since SOL-T4: the core's sparkline on Solana's
+/* The market tape on the landing — Ryntra's own: the core's sparkline on Solana's
    prices, where TradingView's Ticker Tape stood. These hold the parts that
    keep it ours, honest about its sources, and the page light. */
 

@@ -140,12 +140,12 @@ test("the largest amount offered is the largest amount signable, and an amount a
   assert.doesNotMatch(engine, /disabled=\{!q \|\| !amountRaw/, "the unexplained five-way grey button is gone");
 });
 
-test("the destination on another network is text the person types, never a wallet to connect (SOL-W1)", () => {
+test("the destination on another network is text the person types, never a wallet to connect", () => {
   assert.doesNotMatch(engine, /Use my Base wallet|askEvmWallet|onConnectEvm|evmAddress/);
   assert.match(engine, /className=\{styles\.address\}/, "the receiving address is an input");
   assert.match(engine, /That is not an Ethereum-style address\./, "a mistyped address is named before Review");
 });
-test("nothing on a Solana page signs on another network: the EVM-origin branch is gone, a non-Solana plan is refused (SOL-W1)", () => {
+test("nothing on a Solana page signs on another network: the EVM-origin branch is gone, a non-Solana plan is refused", () => {
   assert.doesNotMatch(engine, /lib\/base\/wallet\.client|sendEvmTransaction|waitForEvmReceipt|EVM_WALLET_CHAINS/);
   assert.match(engine, /if \(plan\.plan\.origin === "solana"\) \{[\s\S]*?signTransaction\(\{ wallet: solana\.wallet/, "Solana sends are signed by the Solana wallet");
   assert.match(engine, /Not a Solana plan: nothing on a Solana page signs it/);
@@ -172,7 +172,7 @@ test("every surface that words a lane words the cross-chain one", () => {
     ["home-surface", "../home-surface.tsx"],
     ["holdings-card", "../holdings/holdings-card.tsx"],
     ["receipt-lines", "../receipts/receipt-lines.ts"],
-    /* A row's words live in `history-lines.ts` since B2b, shared with Home's «Останні операції». */
+    /* A row's words live in `history-lines.ts`, shared with Home's «Останні операції». */
     ["history-lines", "../history/history-lines.ts"],
   ]) {
     assert.ok(read(path).includes('CROSS_SWAP'), file);
@@ -183,12 +183,12 @@ test("every surface that words a lane words the cross-chain one", () => {
   assert.doesNotMatch(surface, /lane: "SEND" \| "SWAP"/, "a hand-copied lane union is how this happened");
 });
 
-test("only the Solana balance is read: another network has no wallet on this page (SOL-W1)", () => {
+test("only the Solana balance is read: another network has no wallet on this page", () => {
   assert.doesNotMatch(surface, /BASE_TO_SOLANA|ETHEREUM_TO_SOLANA/, "no CCTP direction is inferred from a swap network");
   assert.doesNotMatch(surface, /"\/api\/swap\/balance"|evmBalance|evmAddress/);
   assert.match(surface, /Another network's balance is not read: no wallet of that network is connected here\./);
 });
-test("only the Solana leg carries a wallet; money in from another network is a deposit address (SOL-W1)", () => {
+test("only the Solana leg carries a wallet; money in from another network is a deposit address", () => {
   assert.match(surface, /const walletChip = /);
   assert.match(surface, /if \(network !== "solana"\) return null;/);
   assert.match(surface, /\{walletChip\("from"\)\}/);
@@ -265,7 +265,7 @@ test("both legs say what the amount is worth, and say nothing when they do not k
   assert.match(surface, /\{sendUsd \? \(/);
   assert.match(surface, /\{receiveUsd \? \(/);
   assert.match(surface, /if \(raw === null \|\| decimals === null \|\| unit === undefined\) return null/);
-  assert.match(surface, /`≈ < \$\{formatUsdMoney\(0\.01, numbers\)\}`/, "a sum below a cent is a sum, not nothing — in the page's own number language (B18)");
+  assert.match(surface, /`≈ < \$\{formatUsdMoney\(0\.01, numbers\)\}`/, "a sum below a cent is a sum, not nothing — in the page's own number language");
 
   /* And it decides nothing. No button, no amount and no plan may read a price:
      what is signed is the quote's own minimum, from the rail that fills it. */
@@ -280,7 +280,7 @@ test("both legs say what the amount is worth, and say nothing when they do not k
 
 test("a network and an asset are told apart by their own marks, never by a letter or the action colour", () => {
   /* Measured on ryntra.io 2026-09-10: four identical discs in the colour of the button a person is meant to press.
-     Then letters: «B» for Base and BNB Chain, «A» for Arbitrum and the arrival-only network (the B13 review, item 12).
+     Then letters: «B» for Base and BNB Chain, «A» for Arbitrum and the arrival-only network (the review, item 12).
      Since B18 every network and coin wears its own mark, a file of this site (`../money/marks.tsx`, `public/marks/`),
      so a chain and a token are told apart by sight and the action colour is spent only on the action. */
   assert.match(surface, /<NetworkMark network=\{ref\.network\}/, "the network beside each amount");
@@ -321,16 +321,16 @@ test("the asset links at the foot of a Solana swap say what they are", () => {
      links: `SOL   USDC`, reading as something left behind rather than somewhere
      to go. The label existed only on the `aria-label`, so the one audience that
      could tell what the row was for was the one that could not see it. */
-  /* SOL-C13: each asset's row in the pair beside the converter carries its own visible «About» link (REDUNDANT, M4). */
+  /* Each asset's row in the pair beside the converter carries its own visible «About» link (REDUNDANT, M4). */
   const pair = read("../trade/swap-pair.tsx");
   assert.match(pair, /href=\{`\/app\/assets\?mint=\$\{side\.mint\}`\}[^>]*>\s*\{text\("About"\)\}/);
   const css = read("../trade/swap-pair.module.css");
   assert.match(css, /\.details \{[^}]*text-decoration: underline/);
 });
 
-test("a Solana page never speaks to an Ethereum wallet at all (SOL-W1)", () => {
+test("a Solana page never speaks to an Ethereum wallet at all", () => {
   /* Phantom answers \`window.ethereum\` on a Solana account with its own «Unsupported account» modal
-     (found on production 2026-09-10). Since SOL-W1 nothing here asks it anything. */
+     (found on production 2026-09-10). */
   for (const source of [surface, engine]) assert.doesNotMatch(source, /window\.ethereum|eth_accounts|eth_requestAccounts|EvmWallet/);
 });
 test("a provider refusal carries the provider's own words", () => {

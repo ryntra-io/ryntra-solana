@@ -121,7 +121,7 @@
     padding-inline: 8px;
   }
 
-  /* Inside the Spot's bottom panel (B16) the table has the panel's width less its edge: a long price and its unit
+  /* Inside the Spot's bottom panel the table has the panel's width less its edge: a long price and its unit
      wrap under each other rather than push the action past the edge. */
   .root :global(.ryntra-table) td {
     white-space: normal;
@@ -144,7 +144,7 @@
   }
 }
 
-/* The core's Review before a cancellation's signature (SOL-C14): a form, so a column in the middle of the screen, in a
+/* The core's Review before a cancellation's signature: a form, so a column in the middle of the screen, in a
    sheet over the terminal — at the foot of a phone, in the middle of a desk. */
 .sheet {
   position: fixed;

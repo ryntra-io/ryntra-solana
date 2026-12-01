@@ -5,7 +5,9 @@ import { agentCoins, bookOf } from '@/city/lib/command/parse';
 import { funnelSay } from '@/city/lib/crew/funnel-say';
 import { useWords } from '@/city/lib/i18n/dict';
 import type { Tower } from '@/city/lib/market/types';
+import { clearAnswer, useAsk } from '@/terminal/shell/ask';
 import { clearClarify, useAskNote } from '@/terminal/shell/ask-note';
+import { AskAnswer } from '@/terminal/shell/AskAnswer';
 import { NEW_COINS, SCOUT_AGENT, askRows, newCoinsRow, scoutRow } from '@/terminal/shell/ask-route';
 import { scoutReady } from '@/terminal/agents/scout/AgentTabs';
 import { engineGates } from '@/terminal/shell/engine';
@@ -13,7 +15,7 @@ import { takeLinkLeft, useLinkLeft } from '@/terminal/shell/LinkSay';
 import { useSay } from '@/terminal/shell/say';
 import { shelfOn, type ShelfId } from '@/terminal/shell/shelves';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Icon, Panel } from '@/terminal/ui';
+import { Icon, Panel, scaleOf } from '@/terminal/ui';
 import { DEPTH } from './depth-words';
 import { HERO, heroCoin, readySentences, type Sentence } from './sentences';
 import { MARKET } from './words';
@@ -39,6 +41,10 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
   const say = useSay();
   // The agent reading a sentence through the model, or its «Уточни: …» — in place of the line on the money.
   const note = useAskNote();
+  // The line's own answer («what can you do», «earn on SOL»): a line and ready sentences, by the field.
+  const answer = useAsk((st) => st.answer);
+  // On a desk the ready sentences stand right by it: «what can you do» is its line alone there (`ready`).
+  const told = (className: string, ready = false) => (answer && !note ? <AskAnswer className={className} ready={ready} /> : null);
   // A phone's field is too narrow for the whole example: it asks the short question, the sentences stand under it.
   const narrow = useNarrow();
   const titleId = useId();
@@ -52,7 +58,7 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
     const body = box?.closest('main');
     if (!box || !body) return;
     const look = () => {
-      const tall = Math.ceil(box.getBoundingClientRect().height);
+      const tall = Math.ceil(box.getBoundingClientRect().height / scaleOf(box));
       if (tall > 0) body.style.setProperty('--sheet-h', `${tall}px`);
       else body.style.removeProperty('--sheet-h');
     };
@@ -116,6 +122,7 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
             setText(event.target.value);
             setMissed(false);
             clearClarify();
+            clearAnswer();
           }}
           placeholder={example && !narrow && !docked ? w.homeAsk(example) : w.homeAskShort}
           aria-label={w.homeAskShort}
@@ -152,7 +159,7 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
             ) : null}
             {/* The agent's answer (reading, «Clarify: …») in its own line of plain size: on a desk in the edge's place, on a
                 phone over the dock, by the field it answers (`.dockNote`) — the edge stays in the panel there. */}
-            {note ? <AskNote note={note} className={h.note} /> : null}
+            {note ? <AskNote note={note} className={h.note} /> : told(h.answer, true)}
             <p className={h.safe} data-hero-limit="" data-under-note={note ? '' : undefined}>
               <Shield />
               <span>
@@ -173,6 +180,7 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
       </Panel>
       <div ref={dock} className={h.dock} data-terminal="ask-dock">
         {note ? <AskNote note={note} className={h.dockNote} /> : null}
+        {told(h.dockAnswer)}
         {ask(true)}
       </div>
     </>

@@ -227,7 +227,7 @@ export type SpotPoolChoice =
  * the quote in most pools and a hot launch can out-reserve Orca for a day.
  * That is what the rule is for: a wrong chart is worse than none. And «a stable
  * first» for everyone charted Bonk from a side pool against USDC whose last
- * trade was 18 minutes old while BONK/SOL traded every second (B15): a meme's
+ * trade was 18 minutes old while BONK/SOL traded every second: a meme's
  * market is where it trades.
  *
  * A young coin often has no such pool at all — its curve or its first
@@ -316,7 +316,7 @@ export function candlesDescribe(
 }
 
 /**
- * The chart's last bar at the page's one last price (B15): the header, the ticket and the chart print one figure, as a
+ * The chart's last bar at the page's one last price: the header, the ticket and the chart print one figure, as a
  * terminal's header is its last bar. The live price closes the bar of the moment — a new bar from the last close when
  * the moment's bar has not come from the source yet — and stretches its high or low to it. A price that misses the
  * last close by the band `candlesDescribe` refuses, a clock behind the bars, or no price leaves the candles as read.

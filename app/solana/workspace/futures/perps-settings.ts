@@ -1,10 +1,9 @@
 /**
- * The Perps terminal's settings (PERP-6, spec §5 and §14): Simple or Pro, the lines on the chart, the order type a new
+ * The Perps terminal's settings: Simple or Pro, the lines on the chart, the order type a new
  * ticket opens with, and the reader's own needs — the text's size, motion, contrast and larger targets. Kept in this
  * browser beside the layout, apart from any balance or order; nothing here is a key, an amount or a market.
  *
- * Simple and Pro are one terminal with the same data and the same actions at another density (decision 64: depth of
- * the same form, not two exchanges): Simple — the core's regular density, the positions as cards, every target 44 px;
+ * Simple and Pro are one terminal with the same data and the same actions at another density: Simple — the core's regular density, the positions as cards, every target 44 px;
  * Pro — the compact density, the positions as a table.
  *
  * The warnings that keep money from harm are not settings: there is no field to turn them off ({@link PERPS_GUARDS}).
@@ -49,7 +48,6 @@ export const PERPS_MODES: readonly PerpsMode[] = Object.freeze(["simple", "pro"]
 export const PERPS_SCALES: readonly PerpsScale[] = Object.freeze([100, 112, 125]);
 export const PERPS_ORDER_TYPES: readonly PerpsOrderType[] = Object.freeze(["market", "limit"]);
 
-/** Pro: the terminal as it stood before PERP-6 — a person who never opens the settings sees nothing move. */
 export const DEFAULT_PERPS_SETTINGS: PerpsSettings = Object.freeze({
   v: 1,
   mode: "pro",

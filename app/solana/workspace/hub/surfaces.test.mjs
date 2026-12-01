@@ -405,7 +405,7 @@ test("the connection control imports no signing capability", () => {
  */
 test("the workspace offers every detected wallet, and no failure is guessed to be a refusal", () => {
   const conn = stripJs(read(join(WORKSPACE, "connection.tsx")));
-  /* «Connect with Seeker» stands in for the list only when Seeker Connect is the one wallet there is (SKR-1). */
+  /* «Connect with Seeker» stands in for the list only when Seeker Connect is the one wallet there is. */
   assert.match(conn, /choices: (seekerFirst \? \[\] : )?wallets\.map\(/, "The control is handed a ranking instead of the wallets themselves.");
   assert.match(conn, /const seekerFirst = wallets\.length > 0 && wallets\.every\(\(wallet\) => wallet\.name === SEEKER_CONNECT_WALLET\)/);
   assert.match(conn, /connect: \(id\) => connect\(id\)/, "The chosen wallet's name never reaches connect().");
@@ -854,7 +854,7 @@ test("the Swap surface quotes server-side, keeps its deep link, and renders ever
   /* The browser never talks to the venue. Every quote is built by the server
      route, which holds the credential and reads both mints itself. */
   assert.ok(!/api\.jup\.ag/.test(card), "The card reaches the venue directly; the credential is server-only.");
-  /* SOL-S1: asked beside the passports and awaited before the price is used. */
+  /* Asked beside the passports and awaited before the price is used. */
   assert.match(route, /const priced = chooseQuote\(\{[\s\S]*const settled = await priced;/, "The quote route no longer asks fee policy v2's lane choice.");
   assert.match(route, /readMintAccount/, "The quote route no longer re-reads both mints live.");
 
@@ -889,7 +889,7 @@ test("the Swap surface quotes server-side, keeps its deep link, and renders ever
      and an expired Review offers a new one. */
   assert.doesNotMatch(card, /\} else if \(!fresh\) \{/, "The Review waits for a fresh estimate again.");
   assert.match(card, /if \(!connection \|\| attempt\) return;/, "The Review waits for an estimate again.");
-  /* SOL-S1: a Review whose window closed by time confirms in one press — the press builds fresh bytes, never the
+  /* A Review whose window closed by time confirms in one press — the press builds fresh bytes, never the
      expired ones (`pressRoute`); a structural refusal still asks for a new quote. */
   assert.match(card, /const preparedConfirmable = preparedReadiness !== null &&\s*\(preparedReadiness\.ready \|\| preparedReadiness\.code === "ORDER_EXPIRED" \|\| preparedReadiness\.code === "ORDER_TOO_SHORT"\);/, "An expired Review can reach a signature.");
   assert.match(card, /if \(!preparedConfirmable\) \{\s*ctaLabel = text\("Get a new quote"\)/, "A refused Review offers no new quote.");
@@ -921,15 +921,15 @@ test("the swap card is keyed V2, fee-honest, freshness-bound and canary-gated", 
   /* Fee honesty survives in the exact Review and Receipt, not as a customer
      cheat sheet. The last pre-wallet surface carries only the three values a
      person decides on. */
-  /* SOL-T3: the exact Review is the core ticket's — «Ти платиш · Отримуєш · Мінімум» are its own rows. SOL-C13 (UX-263):
-     its cost lines and its total are one count of the exact order — Jupiter, Ryntra, the network — and the account's
+  /* The exact Review is the core ticket's — «Ти платиш · Отримуєш · Мінімум» are its own rows.
+     Its cost lines and its total are one count of the exact order — Jupiter, Ryntra, the network — and the account's
      reserve is its own row beside them, never a cost line that the total leaves out. */
   assert.match(card, /<TradeTicket\b[\s\S]*?reviewed=\{ticketReviewed\}/, "The exact Review is no longer the core ticket's.");
   assert.match(card, /costLines=\{reviewCosts \? reviewCosts\.lines : \[\]\}/, "Review's cost lines are no longer the count its total is.");
   assert.match(card, /costsTotal=\{reviewCosts \? reviewCosts\.total :/, "Review's total is no longer the count its lines are.");
   assert.match(card, /label: text\("Account reserve, returned when the account closes"\)/, "The account's reserve is no longer said beside Review's costs, as the reserve it is.");
   assert.match(card, /reviewRows=\{ticketStage === "review" \? reviewRows : undefined\}/, "The account's reserve no longer reaches Review.");
-  assert.ok(!/Network fee estimate/.test(card), "Review prints its own network line beside the core's again (UX-263).");
+  assert.ok(!/Network fee estimate/.test(card), "Review prints its own network line beside the core's again.");
   assert.match(card, /finding\.outcome === "REVIEW"[\s\S]*reviewWarningCopies/,
     "Signable REVIEW findings are no longer shown to the human in plain language.");
   assert.match(card, /const effectiveSlippageBps = Math\.max[\s\S]*warnings\.push\(text\("The quote and minimum received use different slippage\."\)\)[\s\S]*effectiveSlippageBps > 300[\s\S]*warnings\.push\(text\("The price may move by more than 3%\."\)\)/,
@@ -1076,7 +1076,7 @@ test("M2 keeps exact Review, wallet approval and submit ambiguity as three separ
   assert.match(card, /EXPIRED_AFTER_SUBMIT/, "The card cannot end a stranded broadcast.");
 });
 
-test("Swap constrains its implicit grid track and never clips its pinned action (SOL-C13)", () => {
+test("Swap constrains its implicit grid track and never clips its pinned action", () => {
   const css = stripCss(read(join(WORKSPACE, "trade", "swap-card.module.css")));
   assert.match(
     css,
@@ -1084,7 +1084,7 @@ test("Swap constrains its implicit grid track and never clips its pinned action 
     "The quote-expiry control can widen the card past its column.",
   );
   const cardRule = /\.card\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
-  /* The core's ticket pins its action with `sticky`: an ancestor that clips or scrolls takes that away (UX-251, UX-901). */
+  /* The core's ticket pins its action with `sticky`: an ancestor that clips or scrolls takes that away. */
   assert.ok(!/overflow\s*:/.test(cardRule), "The converter clips its content again; the ticket's action cannot stay in sight.");
   /* Side by side from 1200 px — the converter where Spot keeps its ticket — and one column of the action width under it. */
   const layoutRule = /\.layout\s*\{([^}]*)\}/s.exec(css)?.[1] ?? "";
@@ -1098,7 +1098,7 @@ test("Swap keeps one accessible page heading and the workspace mobile interactio
   const card = read(join(WORKSPACE, "trade", "swap-card.tsx"));
   const css = stripCss(read(join(WORKSPACE, "trade", "swap-card.module.css")));
 
-  /* SOL-C13: the H1 is the core page's, and the page is named once (UX-273) — no panel title «Swap» under it; what
+  /* The H1 is the core page's, and the page is named once — no panel title «Swap» under it; what
      the page is for stands behind the «?», never as a line under the heading. */
   assert.match(page, /<Page\s+kind="overview"[\s\S]*?title=\{text\("Swap"\)\}[\s\S]*?help=\{text\(/,
     "Swap is no longer the core's page with its one heading and its «?».");
@@ -1131,7 +1131,7 @@ test("Swap is full-width, clean, and leaves technical evidence to the Receipt", 
   assert.match(modules, /id:\s*"trade"[\s\S]*?label:\s*"Swap"[\s\S]*?route:\s*`\$\{BASE\}\/swap`/);
   assert.ok(!/lead=/.test(page), "The customer Swap still opens with an explanatory header or info essay.");
   assert.match(legacy, /permanentRedirect/);
-  /* SOL-C13: as wide as the canvas, like the terminals — the converter where Spot keeps its ticket, the pair beside it
+  /* As wide as the canvas, like the terminals — the converter where Spot keeps its ticket, the pair beside it
      where Spot keeps its chart; the card's own engine is untouched by it. */
   assert.match(card, /id="trade-swap"[\s\S]*?data-swap-converter/);
   assert.match(card, /<SwapPair[\s\S]{0,400}age=\{priceAge\}[\s\S]{0,200}offline=\{offline\}/,
@@ -1163,7 +1163,7 @@ test("Send and Receipts keep the working-product journey customer-first", () => 
   const catalog = read(join(WORKSPACE, "i18n", "catalog.ts"));
   const receipts = read(join(WORKSPACE, "receipts", "page.tsx"));
 
-  /* One form, the frame of every page of «Гроші» (B18): the heading once, the 560 px form without a title of its
+  /* One form, the frame of every page of «Гроші»: the heading once, the 560 px form without a title of its
      own, and beside it the recent transfers read from the server's history — never a second balance read. The
      two-panel desk before it put a compose form beside a Review rail that had nothing in it until both were filled. */
   assert.match(send, /<MoneyPage[\s\S]{0,80}id="send"[\s\S]{0,200}title=\{NAV_WORDS\[lang\]\.items\.send\}/,
@@ -1283,7 +1283,7 @@ test("History shows four words a person knows and none a lane speaks", () => {
      `lib/solana/action-ledger.ts` — so this surface must contain no lane
      vocabulary at all. The check is on the source with comments stripped,
      because the file explains the rule it obeys. */
-  /* A row's words live in `history-lines.ts` since B2b, shared with Home's «Останні операції»: both are History's surface. */
+  /* A row's words live in `history-lines.ts`, shared with Home's «Останні операції»: both are History's surface. */
   const card = stripJs(read(join(WORKSPACE, "history", "history-card.tsx")) + read(join(WORKSPACE, "history", "history-lines.ts")));
 
   for (const laneWord of [

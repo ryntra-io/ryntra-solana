@@ -181,7 +181,7 @@ function Settings({ data, session, copy, now, locale }: { data: AssistantBriefRe
 }
 
 /**
- * «Ранковий огляд» (1.46.0, AI-10): one summary of the market for everyone, then only what changed in the wallet's own
+ * «Ранковий огляд»: one summary of the market for everyone, then only what changed in the wallet's own
  * tokens, positions and plans — every line marked fact or unverified, with its source and time; free every day. The
  * settings below it: on or off and the time, the zone as the person chose it on the web.
  */

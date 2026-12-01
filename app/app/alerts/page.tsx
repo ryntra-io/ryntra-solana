@@ -5,7 +5,7 @@ import { solanaServerLocale } from "@/app/solana/workspace/i18n/server";
 
 import { MonitoringPanel } from "./monitoring-view";
 
-/** The page's one name, in the reader's language, the bell's word (B18: «Сповіщення», not «Нагляд» nor «Monitoring»). */
+/** The page's one name, in the reader's language, the bell's word («Сповіщення», not «Нагляд» nor «Monitoring»). */
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await solanaServerLocale();
   return { title: words(locale).title, robots: { index: false, follow: false } };

@@ -1,10 +1,9 @@
 /**
- * «Портфель» — прибуток і збиток: the wallet's own result by the honest standard (DSC-2,
- * `lib/core/pnl/honest.ts`) — fees counted, what is locked in apart from what is still held, 7 · 30 · 90 days, each
+ * «Портфель» — прибуток і збиток: the wallet's own result by the honest standard — fees counted, what is locked in apart from what is still held, 7 · 30 · 90 days, each
  * coin's entry price, and the days in the plus and in the minus for a calendar.
  *
  * What it counts from: the wallet's own transactions on Solana as «Стеження за гаманцями» reads them
- * (`lib/wallet-watch`, SOL-R4) — every swap against SOL, USDC or USDT on any venue, in Ryntra and outside it — in SOL,
+ * (`lib/wallet-watch`) — every swap against SOL, USDC or USDT on any venue, in Ryntra and outside it — in SOL,
  * with the network's fee of each transaction; what is held valued at the price it would leave at now (the pool's depth
  * against the sale, Ryntra's fee and the network's on the way out). The legs and marks are those of `walletHonest`
  * (`lib/wallet-watch/honest.ts`), so the wallet's page and the Portfolio say one result; a test keeps them equal.

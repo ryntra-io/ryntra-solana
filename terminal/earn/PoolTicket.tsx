@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { spendable } from '@/city/lib/districts/harbor/deposit';
 import { CARE_MODE, careToWithdraw, useCare, type CareRow } from '@/city/lib/earn/care';
 import { SOL_MINT } from '@/city/lib/earn/lst';
@@ -11,12 +11,14 @@ import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { explorerTxUrl } from '@/lib/solana/explorer';
+import { holdNow, type OneCoin } from '@/terminal/pool/one-pier';
 import { Action, AmountField, Chip, Kick, Quiet, Segment, SwitchRow } from '@/terminal/ui';
 import { Facts, Note, OneLine, Result, RiskDots, TicketHead, iconOf } from './bits';
 import { CARE_STOP_IDS, careBlock, careDaySol, caredHere, careStopOf, careWidthOf, type CareStopId } from './care-ticket';
 import { noticeKey } from './failures';
 import { SHAPE_WORD, factRows, rangeLine } from './range/facts';
 import { GapNote } from './range/GapNote';
+import { binsFirstDeposit } from '@/lib/earn-pools/first-deposit';
 import { binsEmpty, dayEstimate, dayMove, edgeTexts, gapView, heldShare, pctText, rangeView, rangeWorth, reachOf, rentView } from './range/model';
 import { Names, RangeEditor, RangeLine, useEditorId } from './range/RangeEditor';
 import { useBins, useTune } from './range/useBins';
@@ -59,8 +61,13 @@ export function lineOf(parts: readonly (string | null)[]): string {
  * Where the agent's care is open, one switch more — «Your agent looks after it» (`./care-ticket.ts`, the city's
  * `city/lib/earn/care.ts`): turned on, the stop is picked and the one action gives the SOL to her agent, which opens the
  * position and looks after it; a care already at work on this pool stands on top with its own «Stop and take it back».
+ *
+ * `coin`: what the pool's other coin says by its own mint (a coin of Token-2022, read with the pool for its
+ * page). A fee it takes from every transfer of it stands as one line before the signature — the rate, and once the exact
+ * figures are built, what reaches the position after it; a program of its issuer's on every transfer, its issuer's pause
+ * or the window of a step of its units says its line and holds the action, before a wallet is asked for anything.
  */
-export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek = false }: { pier: Pier; row: PoolRow; addOpen: boolean; onConnect: () => void; bare?: boolean; peek?: boolean }) {
+export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek = false, risk = null, coin = null }: { pier: Pier; row: PoolRow; addOpen: boolean; onConnect: () => void; bare?: boolean; peek?: boolean; risk?: ReactNode; coin?: OneCoin | null }) {
   const w = useWords(EARN);
   const rw = useWords(RANGE);
   const lang = useLang();
@@ -86,7 +93,8 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
   const admitted = states?.add === 'on';
   const costs = costsFor?.pool === pier.pool.address ? costsFor.value : null;
   // The agent's care: offered where its switch is open and the pool is not a copied strategy; off until she turns it on.
-  const careOffered = CARE_MODE !== 'closed' && !copied;
+  // On the city's own pairs only — in a pool of any other coin the person looks after the position.
+  const careOffered = CARE_MODE !== 'closed' && !copied && pier.pair !== 'other';
   const [careChosen, setCareChosen] = useState(false);
   const caring = careOffered && careChosen;
   // In the private mode the SOL comes from the private balance — the wallet's open SOL is not what limits it.
@@ -117,14 +125,22 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
   // The pool's price far from the market's — and, with nothing at that price, no deposit until it meets it.
   const binsRead = bins.status === 'ready' ? bins.value : null;
   const gapNow = binsRead ? gapView(binsRead.market.gapPct, binsRead.stepBps, binsEmpty(binsRead.bins) ?? false) : null;
-  const held = gapNow?.held ?? false;
+  // Nothing at the pool's price and no market's price to set it against — no deposit, and one line says what to
+  // do: try again in a moment, or pick a pool with liquidity.
+  const firstRead = binsRead ? binsFirstDeposit(binsRead) : null;
+  const unseen = firstRead?.verdict === 'unread' || firstRead?.verdict === 'unpriced' ? firstRead.verdict : null;
+  const held = (gapNow?.held ?? false) || unseen !== null;
+  // The coin itself holds new money back — its issuer's program on every transfer, a pause, a step of its units.
+  const coinHeld = holdNow(coin, Date.now());
   // The exact figures of what is on the form, while the person reads it — the plain add's; the care builds its own.
   useEffect(() => {
     // From the private balance the Zap's figures are built once the SOL is out on the wallet: the press builds them.
     if (held || caring || !connection || fromPrivate || !admitted || !choice.key || phase !== 'idle' || notice || shown) return;
+    // A coin that holds new money back is not asked for figures its own door would refuse.
+    if (coinHeld) return;
     const timer = setTimeout(() => void usePier.getState().prepare(connection, { kind: 'add' }, useWallet.getState().holdings), AUTO_REVIEW_MS);
     return () => clearTimeout(timer);
-  }, [held, caring, fromPrivate, connection, admitted, choice.key, phase, notice, shown]);
+  }, [held, coinHeld, caring, fromPrivate, connection, admitted, choice.key, phase, notice, shown]);
 
   // The wallet's cares, read once the ticket knows the wallet: one at work on this pool stands on top.
   useEffect(() => {
@@ -187,6 +203,17 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
     : choice.split && choice.lamports !== null
       ? { from: `≈ ${solShort(choice.lamports - choice.split.solLamports)} SOL`, to: `${unitsShort(choice.split.otherUnits, pier.other.decimals)} ${pier.other.symbol}`, rate: solShort(1 / otherInSol(pier)), unit: pier.other.symbol }
       : null;
+  // The coin's own fee on a transfer — the exact rate of the Review once it stands, the mint's own before; and
+  // what reaches the position of the coin after it, from the Review's own deposit.
+  const coinFee = zapped?.preview.coinFee ?? null;
+  const coinFeeBps = coinFee ? Math.max(coinFee.bps, coinFee.next?.bps ?? 0) : (coin?.feeBps ?? null);
+  const coinIn = coinFee && zapped?.preview.deposit ? (pier.solSide === 'x' ? zapped.preview.deposit.y : zapped.preview.deposit.x) : null;
+  const coinFeeLine =
+    coinFeeBps === null
+      ? null
+      : coinIn && /^[1-9]\d*$/.test(coinIn.units)
+        ? w.coinFeeIn(digits(String(coinFeeBps / 100), lang), pier.other.symbol, digits(`${unitsShort(BigInt(coinIn.units), pier.other.decimals)} ${pier.other.symbol}`, lang))
+        : w.coinFee(digits(String(coinFeeBps / 100), lang), pier.other.symbol);
   const reviewCosts = zapped ? pierCosts(zapped) : null;
   const guestRent = read ? rentView(read.rent, read.activeId, half) : null;
   const rent = reviewCosts ? { pay: solShort(reviewCosts.rent), back: solShort(reviewCosts.rentBack), all: reviewCosts.rent === reviewCosts.rentBack, exact: true } : guestRent ? { pay: solShort(guestRent.pay), back: solShort(guestRent.back), all: guestRent.pay === guestRent.back, exact: false } : null;
@@ -353,7 +380,7 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
               </Quiet>
             </>
           ) : (
-            <Action onClick={give} busy={careBusy} disabled={careBusy || (connection !== null && careStopped !== null)} data-earn-care-give="">
+            <Action onClick={give} busy={careBusy} disabled={careBusy || held || (connection !== null && careStopped !== null)} data-earn-care-give="">
               {connection ? careLabel : w.connect}
             </Action>
           )}
@@ -361,9 +388,18 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
       ) : (
         <>
           {states?.stopped ? <Note>{w.paused}</Note> : closed || !addOpen ? <Note>{w.fClosed}</Note> : null}
-          {notice ? <Note tone={notice.tone}>{said ? w[said] : notice.text}</Note> : null}
+          {notice ? <Note tone={notice.tone}>{said ? w[said] : notice.text}</Note> : unseen ? <Note>{w[unseen === 'unread' ? 'marketUnread' : 'marketUnpriced']}</Note> : coinHeld ? <Note>{w[coinHeld === 'COIN_HOOK' ? 'holdHook' : coinHeld === 'COIN_PAUSED' ? 'holdPaused' : 'holdStep']}</Note> : null}
+          {/* A coin that takes its own fee on every transfer — one line before the signature, the count behind «i». */}
+          {coinFeeLine ? (
+            <OneLine line={coinFeeLine} label={w.coinFeeLabel}>
+              <p>{w.coinFeeWhy}</p>
+              <p>{w.coinFeeCounted}</p>
+            </OneLine>
+          ) : null}
+          {/* In a pool of a coin Earn did not check, one line before the signature says the pair moves. */}
+          {risk}
           {fromPrivate ? <PrivateAddPart pool={pier.pool.address} plan={privPlan} name={() => null} /> : null}
-          <Action onClick={press} busy={waiting || privStep !== null} disabled={waiting || privBusy || held || !addOpen || privBlocked || (connection !== null && (!admitted || Boolean(choice.problem)))}>
+          <Action onClick={press} busy={waiting || privStep !== null} disabled={waiting || privBusy || held || (coinHeld !== null && connection !== null) || !addOpen || privBlocked || (connection !== null && (!admitted || Boolean(choice.problem)))}>
             {held ? w.waitsMarket : connection ? label : w.connect}
           </Action>
         </>
@@ -460,9 +496,11 @@ function PoolOutcome({ pier, row }: { pier: Pier; row: PoolRow }) {
           ? (outcome.signatures.at(-1) ?? null)
           : null;
   const good = outcome.kind === 'done' || restDone;
-  const word = restDone ? w.restDone : outcome.kind === 'done' ? w.doneAdd : half ? w.partialSwap(pier.other.symbol) : outcome.kind === 'partial' ? w.partial : outcome.kind === 'failed' ? w.failed : w.unknown;
+  const word = restDone ? (rest?.coinKept ? w.restDoneKept(pier.other.symbol) : w.restDone) : outcome.kind === 'done' ? w.doneAdd : half ? w.partialSwap(pier.other.symbol) : outcome.kind === 'partial' ? w.partial : outcome.kind === 'failed' ? w.failed : w.unknown;
   const restReview = rest?.reviewed ? zapReviewOf(rest.reviewed) : null;
   const back = restReview ? zapFigures(restReview, pier).backSol : null;
+  // The coin cannot be swapped back now (its issuer paused it, the pool gives nothing for it) — the SOL comes back, the coin stays.
+  const coinStays = restReview && /^[1-9]\d*$/.test(restReview.preview.coinKept ?? '0');
   const restSaid = rest?.notice ? noticeKey(rest.notice.text, 'pool') : null;
   const waiting = phase === 'wallet' || phase === 'sending';
 
@@ -472,13 +510,14 @@ function PoolOutcome({ pier, row }: { pier: Pier; row: PoolRow }) {
       <Result
         good={good}
         word={word}
-        line={restDone ? w.doneTakeLine : outcome.kind === 'done' ? w.doneAddLine : null}
+        line={restDone ? (rest?.coinKept ? null : w.doneTakeLine) : outcome.kind === 'done' ? w.doneAddLine : null}
         link={signature ? explorerTxUrl('mainnet', signature) : null}
         linkLabel={w.explorer}
         extra={half && !restDone && back ? <p className={e.resultLine}>{w.restBack(digits(back, lang))}</p> : null}
       />
       <PrivateAddEnd pool={pier.pool.address} />
       {half && !restDone && rest?.notice ? <Note tone={rest.notice.tone}>{restSaid ? w[restSaid] : rest.notice.text}</Note> : null}
+      {half && !restDone && coinStays ? <Note tone="plain">{w.restCoinStays(pier.other.symbol)}</Note> : null}
       {outcome.kind === 'unknown' && connection ? (
         <Action onClick={() => void usePier.getState().recheck(connection.address)} busy={phase === 'sending'} disabled={phase === 'sending'}>
           {w.checking}

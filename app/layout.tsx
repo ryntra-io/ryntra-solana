@@ -58,7 +58,7 @@ const jsonLd = [
        knowledge panel. The mark with the word is the `image`. */
     logo: SITE + "/brand/city/icon-512.png",
     image: SITE + "/brand/city/logo-dark.png",
-    /* The first rule's line (decision 91), not the city's hook: the slogan says what Ryntra is today. */
+    /* The first rule's line, not the city's hook: the slogan says what Ryntra is today. */
     slogan: "Say it. Your agent does the rest.",
     description: CITY_WORDS.description,
     email: CONTACTS.email,

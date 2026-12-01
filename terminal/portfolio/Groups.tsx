@@ -9,7 +9,7 @@ import { resultShown, solPlain, usdShown, type Shown } from '@/terminal/agents/f
 import { RoleBadge } from '@/terminal/agents/glyphs';
 import { workerPath, type MineRow, type RowState } from '@/terminal/agents/rows';
 import { AGENTS } from '@/terminal/agents/words';
-import { TICKET_OPEN } from '@/terminal/coin/Ticket';
+import { TRADE_OPEN as TICKET_OPEN } from '@/city/lib/trade/gates';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
 import { sumText } from '@/terminal/earn/rows';
 import { coinHref, shelfOn } from '@/terminal/shell/shelves';

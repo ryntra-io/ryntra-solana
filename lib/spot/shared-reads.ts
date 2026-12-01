@@ -1,7 +1,7 @@
 /**
  * One read layer for the market data the city shows.
  *
- * Why (2026-11-06, `docs/research/city-200-qa/REPORT.md` item 13): the city's
+ * Why: the city's
  * first open, a change of the chart's interval, a search and a coin's window
  * answered `429` on `/api/spot/pulse`, `/api/spot/candles`, `/api/spot/token`
  * and `/api/solana/tokens/search`, and people saw an empty chart and an empty

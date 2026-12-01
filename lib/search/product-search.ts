@@ -2,17 +2,17 @@
  * The product's search (since 2026-09-24): one field in the top bar
  * that finds a token by its name, its ticker or its contract address, a
  * company, or an action — «Запустити токен», «Поповнити», «Історія»,
- * «Налаштування» — from any page (the core's menu since B1).
+ * «Налаштування» — from any page (the core's menu).
  *
  * Pure: the index in, the matches out. The index is the one Markets draws —
  * one company, one card; the venue's verified crypto; its verified memes; the
  * two dollars — so a search never names a company differently from the shelf.
- * The actions are the menu's own rows (`menuNavigation`, Menu 3 since NAV-1)
+ * The actions are the menu's own rows (`menuNavigation`, Menu 3)
  * and the pages that stand under them, so a place the menu draws is an action
  * the search finds, in both languages, and nothing else. A pasted contract address is a token:
  * it opens the token's page (`/app/token/<address>` finds which).
  *
- * The groups stand in the order of their best match (SOL-C2, UX-002): «SOL» + Enter opens Solana, not «Поповнити» — a
+ * The groups stand in the order of their best match: «SOL» + Enter opens Solana, not «Поповнити» — a
  * ticker typed whole outranks an action found only by the words a person may type for it.
  */
 
@@ -47,7 +47,7 @@ export type SearchGroupId = "actions" | "companies" | "privateCompanies" | "coin
 export type SearchResults = Readonly<{
   /** A pasted contract address, to open as a token. */
   address: string | null;
-  /** The groups in the order they are drawn: the best match first, so Enter opens it (UX-002). */
+  /** The groups in the order they are drawn: the best match first, so Enter opens it. */
   order: readonly SearchGroupId[];
   actions: readonly SearchAction[];
   companies: readonly ShelfCard[];
@@ -69,7 +69,7 @@ const WORDS: Readonly<Record<string, readonly string[]>> = {
   futures: ["perps", "перпи", "перпс", "perp", "perpetuals", "безстрокові", "futures", "ф'ючерси", "leverage", "плече", "phoenix", "фенікс", "order book", "стакан", "collateral", "застава"],
   bots: ["bots", "боти", "autoinvest", "автоінвест", "my bots", "мої боти", "rules", "правила", "plans", "плани", "strategies", "стратегії", "results", "результати", "recurring", "регулярна", "regularly", "регулярно", "dca", "budget", "бюджет"],
   "bots-catalog": ["catalog", "каталог", "recurring buy", "регулярна купівля", "weekly", "щотижня", "plan", "план"],
-  /* No ticker here: «SOL» and «USDC» are coins the search opens, not words for «Поповнити» (UX-002). */
+  /* No ticker here: «SOL» and «USDC» are coins the search opens, not words for «Поповнити». */
   deposit: ["top up", "поповнити", "deposit", "поповнення", "card", "картка", "money", "гроші", "funds", "кошти"],
   send: ["send", "надіслати", "transfer", "переказ", "переказати", "відправити"],
   receive: ["receive", "отримати", "address", "адреса", "qr"],
@@ -78,7 +78,7 @@ const WORDS: Readonly<Record<string, readonly string[]>> = {
   history: ["history", "історія", "transactions", "транзакції", "receipts", "квитанції", "operations"],
   assistant: ["ryntra", "ai", "ші", "assistant", "помічник", "ask", "спитати", "chat"],
   rewards: ["rewards", "винагороди", "points", "бали", "referral", "реферал", "cashback"],
-  /* «Налаштування» — the menu's own panel: the theme, the language, the density, the menu's place (UX-013). */
+  /* «Налаштування» — the menu's own panel: the theme, the language, the density, the menu's place. */
   customize: ["settings", "налаштування", "налаштувати", "customize", "language", "мова", "english", "українська", "theme", "тема", "dark", "light", "темна", "світла", "density", "щільність", "menu", "меню"],
   /* «Акаунт» — the account's page: wallets, Telegram, signing in. */
   settings: ["account", "акаунт", "profile", "профіль", "telegram", "wallets", "гаманці", "sign in", "вхід"],
@@ -145,7 +145,7 @@ export function searchActions(routes: readonly PageRoute[], locale: ProductLocal
     group.rows.map((row): SearchAction => ({
       id: row.id,
       label: row.label,
-      /* Perps say whose they are and what they let a person do now, as the menu's row does (UX-365). */
+      /* Perps say whose they are and what they let a person do now, as the menu's row does. */
       hint: group.id === "home" ? null : row.id === "futures" ? `${group.label} · Phoenix · ${FUTURES_NOW[locale]}` : group.label,
       href: row.href,
       icon: ROW_ICONS[row.id] ?? row.icon,
@@ -224,7 +224,7 @@ export const RESULT_LIMITS = { actions: 5, companies: 6, privateCompanies: 3, co
 const GROUP_ORDER: readonly SearchGroupId[] = ["actions", "companies", "privateCompanies", "coins"];
 
 /**
- * The groups in the order of their best match (UX-002): a group whose best answer is better stands higher, a tie keeps
+ * The groups in the order of their best match: a group whose best answer is better stands higher, a tie keeps
  * {@link GROUP_ORDER}. «SOL» finds Solana by its whole ticker (5) and no action any more, so Enter opens Solana; «swap»
  * finds the action by its whole word (5) before a coin that merely starts with it.
  */

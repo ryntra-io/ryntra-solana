@@ -1,5 +1,5 @@
 /**
- * The landing's market tape, read (SOL-T4): the eight markets' prices and day's change from Jupiter's catalogue in one
+ * The landing's market tape, read: the eight markets' prices and day's change from Jupiter's catalogue in one
  * read, and a day of hourly closes per market from the chart source the spot page uses (`readSpotCandles`, which keeps
  * its own reads and its own budget). Kept for `TAPE_TTL_MS`; a read never waits past `TAPE_DEADLINE_MS` — while a
  * refresh runs or when the sources do not answer, the last good read is shown, and past its time it says it is stale.

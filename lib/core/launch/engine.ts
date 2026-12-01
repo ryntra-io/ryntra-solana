@@ -11,7 +11,7 @@
  *   failing in a row, the executor's SOL low, the nodes not answering, the queue lagging, the switch not read, the
  *   passes silent. A condition is said when it begins, again every six hours while it holds if it needs the operator's
  *   hand, and once more when it clears; an event is said once. One line a thought, marked «Увага:», «Досі:» or
- *   «Минуло:», a number in place of a sentence (SOL-C9).
+ *   «Минуло:», a number in place of a sentence.
  */
 
 import { BUDGET_RULE } from "./budget.ts";

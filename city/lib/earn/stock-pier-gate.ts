@@ -5,7 +5,7 @@
  *
  * - `closed` (the default, and any value it does not know): the verified pairs read and show, and nothing is offered;
  * - `canary`: one wallet — named only in the server's environment and compared character for character — may build or
- *   moor; to everyone else it looks closed (the operator tries it first, decision 92);
+ *   moor; to everyone else it looks closed;
  * - `open`: everyone the engine admits.
  *
  * No sum of Ryntra's on a build in either state.

@@ -13,7 +13,7 @@
  * - `autopayMinute` — the executor's pass (cron `/api/cron/autopay`): each autopay whose moment has come — its window open
  *   and unpaid, a payment on its way, its end — gets its one step, within the pass's time budget.
  *
- * The switch goes by the release protocol (decision 92): devnet → a release with a point to roll back to → the person
+ * The switch goes by the release protocol: devnet → a release with a point to roll back to → the person
  * who owns Ryntra tries it. `RYNTRA_AUTOPAY` — `devnet` or `mainnet` opens it, anything else closes it; the executor's
  * address — `RYNTRA_AUTOPAY_AGENT` on devnet, on mainnet only the registry's agent; its key is the agent's budget's
  * (`../mandate/agent-service.server.ts` `agentKeyFor`: on mainnet only the registry's KMS key).

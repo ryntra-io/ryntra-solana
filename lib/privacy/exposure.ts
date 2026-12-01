@@ -1,16 +1,21 @@
 /**
  * What others see — for each private action, which of «who», «to whom» and «how much» the chain shows. Only what the
- * devnet runs confirmed (`docs/research/ryntra-private-2026-11-18/PROBE.md`, `scripts/privacy/inspect.mjs`), never more:
+ * devnet runs confirmed, never more:
  * - hide (deposit): who and how much are seen — the wallet pays into the ring's vault in the open;
  * - return (withdrawal): to whom and how much are seen — the vault pays the wallet in the open;
  * - send (private transfer): both addresses are seen (each output carries its recipient's tag in the open); the amount
  *   and the coin are hidden;
- * - link: the sender is seen paying the link's own network fees, so the link's address is tied to the sender. Recipient
- *   and amount stay hidden only while the link is taken into a private balance; taken to a wallet, the link's address
- *   pays the wallet in the open — the chain reads sender → link → recipient and the amount;
+ * - link: the sender is seen paying the link's own network fees, so the link's address is tied to the sender. Whoever
+ *   takes it is seen either way: into a private balance the transfer names its recipient, as every transfer
+ *   on the default ring does (`claimPrivate`); to a wallet the link's address pays the wallet in the open. Only the
+ *   amount depends on how it is taken: hidden into a private balance, seen to a wallet — the chain then reads
+ *   sender → link → recipient and the amount;
  * - claim into a private balance: the link's address (and through it the sender) and the recipient are seen; the amount
  *   is hidden;
  * - claim to a wallet: the sender (through the link), the wallet and the amount are seen;
+ * - pay in: a deposit from one wallet into another person's private balance — a private invoice paid from a
+ *   wallet. Like «hide» it crosses the ring's edge in the open, and it names whose balance it lands in: who, to whom
+ *   and how much are all seen;
  * - enable: the wallet is seen registering for a private balance; no amount moves.
  * «What for» never goes on chain: a deposit's memo lies there in plain text.
  *
@@ -20,8 +25,8 @@
  * band is mounted in its place.
  */
 
-export type PrivateAction = 'enable' | 'hide' | 'return' | 'send' | 'link' | 'claimPrivate' | 'claimWallet';
-/** `ifWallet` — hidden while the money stays in private balances, seen once it is taken to a wallet. */
+export type PrivateAction = 'enable' | 'hide' | 'payIn' | 'return' | 'send' | 'link' | 'claimPrivate' | 'claimWallet';
+/** `ifWallet` — hidden while a link is taken into a private balance, seen once it is taken to a wallet. */
 export type Seen = 'seen' | 'hidden' | 'ifWallet' | 'none';
 
 export type Exposure = Readonly<{ who: Seen; to: Seen; amount: Seen }>;
@@ -29,9 +34,10 @@ export type Exposure = Readonly<{ who: Seen; to: Seen; amount: Seen }>;
 const EXPOSURE: Readonly<Record<PrivateAction, Exposure>> = {
   enable: { who: 'seen', to: 'none', amount: 'none' },
   hide: { who: 'seen', to: 'none', amount: 'seen' },
+  payIn: { who: 'seen', to: 'seen', amount: 'seen' },
   return: { who: 'none', to: 'seen', amount: 'seen' },
   send: { who: 'seen', to: 'seen', amount: 'hidden' },
-  link: { who: 'seen', to: 'ifWallet', amount: 'ifWallet' },
+  link: { who: 'seen', to: 'seen', amount: 'ifWallet' },
   claimPrivate: { who: 'seen', to: 'seen', amount: 'hidden' },
   claimWallet: { who: 'seen', to: 'seen', amount: 'seen' },
 };

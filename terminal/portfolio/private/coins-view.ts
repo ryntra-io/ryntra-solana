@@ -5,8 +5,9 @@
  * - SOL first, then the coins the private balance holds, then the wallet's coins it could hide — each group by worth.
  * - SOL is one coin under two names: the ring's (`RING_SOL`) and the portfolio's native position (`wallet:sol`); wrapped
  *   SOL is a token account of its own and is not offered (the ring keeps SOL natively).
- * - A wallet coin of the classic token program can be hidden; a Token-2022 coin stays open for now — which of its
- *   extensions the ring admits changes with the program's upgrades, so it is not guessed here.
+ * - A wallet coin of the classic token program can be hidden; a Token-2022 coin can be hidden when its mint passes
+ *   `ringAdmits(..., 'live')` (refusing transfer hook, pausable, defaultAccountState, non-transferable, or not-yet-live
+ *   extensions honestly in one line — tokenized stocks are never admitted).
  * - Decimals: the wallet's read, else the ring's known coins, else what was remembered at «Hide»; a coin with none is
  *   drawn without an amount to type — «Return» then takes it all back, and the wallet names it.
  *
@@ -18,10 +19,11 @@ import { RING_SOL } from '../../../lib/privacy/network.ts';
 import { unitsOf, unitsText } from '../../../lib/privacy/payouts/check.ts';
 import type { WalletNow } from '../../../lib/privacy/income/model.ts';
 import { associatedAccount } from '../../../lib/privacy/income/hide.ts';
+import type { Admission, ExtensionName } from '../../../lib/privacy/stocks/ring-admits.ts';
 
 /** The classic SPL token program: its coins can go into the ring. */
 export const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
-/** The Token-2022 program: its coins are not offered to hide; a «Return» of one names it to the SDK. */
+/** The Token-2022 program: coins passing `ringAdmits(..., 'live')` can be hidden and returned. */
 export const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 /** USDC as the ring and the site know it: its picture is kept with the site. */
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -74,8 +76,10 @@ export type PrivateCoin = Readonly<{
   open: bigint | null;
   /** US dollars for one whole coin, when the market prices it. */
   price: number | null;
-  /** The ring takes it from this wallet: SOL, or a coin of the classic token program the wallet holds. */
+  /** The ring takes it from this wallet: SOL, classic SPL, or a Token-2022 coin not refused by `ringAdmits`. */
   canHide: boolean;
+  /** Extensions refused by the live ring program for a checked Token-2022 coin; empty when admitted or unchecked. */
+  ringRefusal: readonly ExtensionName[];
   /** Its token program when the wallet or the known coins say it; `native` for SOL. */
   program: 'native' | 'classic' | 'token2022' | 'unknown';
   /**
@@ -128,7 +132,18 @@ export function walletNowOf(answer: Pick<PortfolioResponse, 'positions'> | null,
   return { sol, wrapped: wrapped ?? 0n, coins };
 }
 
-const short = (mint: string): string => `${mint.slice(0, 4)}…${mint.slice(-4)}`;
+/** Short form of an unnamed mint address for display. */
+export const shortMint = (mint: string): string => `${mint.slice(0, 4)}…${mint.slice(-4)}`;
+
+/** Plain-language reason bucket for refused Token-2022 extensions: stocks/pausable/frozen, transfer hook, or other. */
+export type RingRefusalKind = 'freezeOrPause' | 'hook' | 'other';
+
+export function ringRefusalKind(refused: readonly ExtensionName[]): RingRefusalKind | null {
+  if (refused.length === 0) return null;
+  if (refused.includes('defaultAccountState') || refused.includes('pausableConfig')) return 'freezeOrPause';
+  if (refused.includes('transferHook')) return 'hook';
+  return 'other';
+}
 
 /** Worth in US dollars of `units` of a coin, or null when it cannot be told. */
 export function worthOf(units: bigint, decimals: number | null, price: number | null): number | null {
@@ -140,7 +155,8 @@ export function worthOf(units: bigint, decimals: number | null, price: number | 
  * The coins to draw. `held` — the private balance (`usePrivate`'s `held`); `wallet` — `walletCoins`; `fact` — the market;
  * `walletRead` — whether the wallet's coins may be offered to hide (false on the test network: the portfolio reads mainnet);
  * `memory` — what the private balance remembered of a coin when it was hidden (`useRemembered`): a coin hidden in full no
- * longer stands in the wallet's read. Nothing is asked of another route about the private balance.
+ * longer stands in the wallet's read; `admission` — live ring admission for a Token-2022 mint (null until checked on-chain).
+ * Nothing is asked of another route about the private balance.
  */
 export function privateCoins(
   held: readonly Readonly<{ mint: string; amount: bigint }>[],
@@ -148,6 +164,7 @@ export function privateCoins(
   fact: (mint: string) => CoinFact,
   walletRead = true,
   memory: (mint: string) => Readonly<{ symbol: string | null; decimals: number }> | null = () => null,
+  admission: (mint: string) => Admission | null = () => null,
 ): PrivateCoin[] {
   const byMint = new Map(wallet.map((c) => [c.mint, c]));
   const coin = (mint: string, hidden: bigint): PrivateCoin => {
@@ -157,13 +174,15 @@ export function privateCoins(
     const said = fact(marketMint);
     const kept = memory(mint);
     const decimals = own?.decimals ?? known?.decimals ?? kept?.decimals ?? null;
-    const symbol = known?.symbol ?? own?.symbol ?? said?.symbol ?? kept?.symbol ?? short(mint);
+    const symbol = known?.symbol ?? own?.symbol ?? said?.symbol ?? kept?.symbol ?? shortMint(mint);
     const open = own?.raw !== null && own?.raw !== undefined && own.raw > 0n ? own.raw : null;
     const program = mint === RING_SOL ? 'native' : own?.program === TOKEN_PROGRAM ? 'classic' : own?.program === TOKEN_2022 ? 'token2022' : own === undefined && known !== undefined ? 'classic' : 'unknown';
-    // SOL, or a coin of the classic program the wallet holds; a Token-2022 coin or one the wallet does not name — not offered.
-    const canHide = mint === RING_SOL || (own !== undefined && own.program === TOKEN_PROGRAM);
+    const checked = program === 'token2022' ? admission(mint) : null;
+    const ringRefusal: readonly ExtensionName[] = checked && !checked.admitted ? checked.refused : [];
+    // SOL, classic SPL, or a Token-2022 coin the wallet holds unless `ringAdmits` refused its extensions.
+    const canHide = mint === RING_SOL || (own !== undefined && (own.program === TOKEN_PROGRAM || (own.program === TOKEN_2022 && ringRefusal.length === 0)));
     const logo = mint === RING_SOL || mint === USDC_MINT ? 'static' : open !== null ? 'wallet' : 'letter';
-    return { mint, marketMint, symbol, decimals, hidden, open, price: said?.price ?? null, canHide, program, logo };
+    return { mint, marketMint, symbol, decimals, hidden, open, price: said?.price ?? null, canHide, ringRefusal, program, logo };
   };
   const out: PrivateCoin[] = [];
   const solHidden = held.find((h) => h.mint === RING_SOL)?.amount ?? 0n;
@@ -176,8 +195,8 @@ export function privateCoins(
     const offered = wallet
       .filter((c) => !seen.has(c.mint) && c.raw !== null && c.raw > 0n && (c.usd ?? 0) >= DUST_USD)
       .map((c) => coin(c.mint, 0n))
-      .filter((c) => c.canHide)
-      .sort(byWorth)
+      .filter((c) => c.canHide || c.ringRefusal.length > 0)
+      .sort((a, b) => (a.canHide === b.canHide ? byWorth(a, b) : a.canHide ? -1 : 1))
       .slice(0, MAX_OFFERED);
     out.push(...offered);
   }

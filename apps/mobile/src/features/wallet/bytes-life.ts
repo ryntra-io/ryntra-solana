@@ -1,5 +1,5 @@
 /**
- * How long a transaction the wallet is handed may still be signed (AG-1 on the web, AG-2 here).
+ * How long a transaction the wallet is handed may still be signed.
  *
  * Solana's slots are 200 ms now, and a recent blockhash is valid for 150 blocks: bytes built a moment ago live about
  * thirty seconds. The server measures their life on the chain when it builds them and says how long, from the
@@ -18,7 +18,7 @@
 export const BYTES_LIFE_MS = 30_000
 /** Room left at the end of the life for the signed bytes to be sent and land. */
 export const SUBMIT_MARGIN_MS = 5_000
-/** The window when a server sent none (a server from before AG-1): one life less the margin. */
+/** The window when a server sent none: one life less the margin. */
 export const MAX_SIGNABLE_MS = BYTES_LIFE_MS - SUBMIT_MARGIN_MS
 /** The least of a window worth opening a wallet on: a wallet raises its prompt, a person (or a Ledger) confirms. */
 export const MIN_WALLET_WINDOW_MS = 10_000

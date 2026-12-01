@@ -1,5 +1,5 @@
 /**
- * A wallet's own history on Phoenix's perpetuals (PERP-5, spec §11.1–§11.2, §18 «HistoryAdapter»): the fills it made,
+ * A wallet's own history on Phoenix's perpetuals: the fills it made,
  * the orders it placed and what became of them, and the funding it paid or received — each from Phoenix's own public
  * read (`/v1/trader/{wallet}/trades-history`, `…/order-history`, `…/funding-history`), parsed the way the rest of this
  * folder parses Phoenix: a field that is missing or not a number is a fact not known, never a zero.
@@ -173,7 +173,7 @@ export type FuturesFundingEvent = Readonly<{
   /**
    * What the settlement did to the collateral, dollars, with Phoenix's own sign: Phoenix adds funding to the account's
    * effective collateral, so a positive figure is funding received and a negative one funding paid. The figure itself
-   * is Phoenix's, unchanged; the two sums below only split it by that sign, and PERP-G1 checks the sign on the chain.
+   * is Phoenix's, unchanged.
    */
   amountUsd: number;
   ratePercent: number | null;

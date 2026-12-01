@@ -10,10 +10,10 @@
  * the issuer confirms in its own catalogue, else the most liquid one the
  * venue verifies. Comparing representations stays in «Профі».
  *
- * **Who is on the shelf.** An issuer whose instrument is put in front of a
- * beginner: xStocks and Backpack. Ondo is not on the beginner's shelf (the
- * liquidity of its tokens is too thin for a first purchase); its rows stay in
- * the screener. A representation that is halted, not offered for purchase or
+ * **Who is on the shelf.** An issuer whose listed-equity instruments are put
+ * in front of people: xStocks, Backpack, and Ondo. Where multiple issuers list
+ * the same company, issuer-catalogue confirmation beats tag-only and deeper
+ * liquidity wins. A representation that is halted, not offered for purchase or
  * has no price is not a default either — a card is something a person can buy
  * now.
  *
@@ -38,8 +38,8 @@ import type { StockIssuerId } from "./representations.ts";
 import { sameUnderlying } from "./underlying-group.ts";
 import type { StockRow, StockUniverse } from "./universe.server.ts";
 
-/** The issuers whose instruments a beginner is shown. */
-export const SHELF_ISSUERS: ReadonlySet<StockIssuerId> = new Set(["xstocks", "backpack"]);
+/** The issuers whose instruments are offered on the shelf (xStocks, Backpack, Ondo). */
+export const SHELF_ISSUERS: ReadonlySet<StockIssuerId> = new Set(["xstocks", "backpack", "ondo"]);
 
 /** The one issuer of the private shelf. */
 export const PRIVATE_SHELF_ISSUERS: ReadonlySet<StockIssuerId> = new Set(["prestocks"]);

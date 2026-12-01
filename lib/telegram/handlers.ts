@@ -24,7 +24,7 @@ import { handleReportPress } from "@/city/lib/autopilot/report-telegram.server";
 import { answerCallback, editMessage, editReplyMarkup, sendForceReply, sendMessage, tg, type InlineKeyboard } from "./api";
 
 /**
- * Ryntra's bot — since AI-07 the assistant «Ryntra» in Telegram
+ * Ryntra's bot — the assistant «Ryntra» in Telegram
  * (`lib/assistant/telegram/**`): `/start` says who Ryntra is and either what
  * to do here (a chat bound to an account) or how to connect it; questions,
  * voice messages, /watch /plans /brief /credits /settings /help and the
@@ -172,7 +172,7 @@ async function handleStart(
       await sendMessage(msg.chat.id, NOTIFY_CONNECT_COPY[lang].failed);
       return;
     }
-    /* AI-07: the chat is the assistant's from now on — remembered, then greeted as Ryntra. */
+    /* The chat is the assistant's from now on — remembered, then greeted as Ryntra. */
     await rememberChat(store, { telegramId: user.id, accountId: named.accountId, locale: lang === "uk" ? "uk" : "en", nowMs: Date.now() });
     await assistantStart(assistantBotDeps(), msg, { connected: true });
     return;
@@ -228,7 +228,7 @@ async function handleCallback(cb: TgCallback) {
   const user = cb.from;
   const chatId = cb.message?.chat.id ?? user.id;
   const messageId = cb.message?.message_id;
-  /* AI-07: the assistant's buttons (`a:…`); `a:np` opens the broadcast settings below. */
+  /* The assistant's buttons (`a:…`); `a:np` opens the broadcast settings below. */
   if (cb.data === "a:np") {
     await answerCallback(cb.id);
     await renderSettings(chatId, user.id, pickBetaLang(user.language_code));
@@ -348,7 +348,7 @@ async function handleAdmin(msg: TgMessage, cmd: string): Promise<boolean> {
       secret_token: secret,
       allowed_updates: ["message", "callback_query"],
     });
-    /* AI-07: the assistant's commands (`command: "settings"` among them) and its profile, English by default and Ukrainian for uk, written where Telegram holds something else; the beta's Russian list is cleared. */
+    /* The assistant's commands (`command: "settings"` among them) and its profile, English by default and Ukrainian for uk, written where Telegram holds something else; the beta's Russian list is cleared. */
     const profile = await ensureBotProfile(tg);
     const self = await tg<{ id: number; username: string }>("getMe", {});
     await sendMessage(
@@ -376,7 +376,7 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
   const msg = update.message;
   if (!msg?.from || msg.chat.type !== "private") return;
 
-  /* AI-07: a voice message is a question in the person's voice. */
+  /* A voice message is a question in the person's voice. */
   if (msg.voice || msg.audio) return assistantMessage(assistantBotDeps(), msg);
 
   const text = (msg.text ?? "").trim();
@@ -445,7 +445,7 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
 
   const state = await getState(msg.from.id);
   if (!state) return handleStart(msg, undefined, update.update_id, false);
-  /* AI-07: an unknown command is no question to pay for — the list of what the bot does; anything else is a question to the assistant. */
+  /* An unknown command is no question to pay for — the list of what the bot does; anything else is a question to the assistant. */
   if (cmd?.startsWith("/")) {
     await assistantCommand(assistantBotDeps(), msg, "/help", "");
     return;

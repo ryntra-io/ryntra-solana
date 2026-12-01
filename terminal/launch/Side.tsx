@@ -6,6 +6,7 @@ import type { LaunchMarketRow } from '@/lib/api/v1/contract';
 import { num } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { launchEngine, launchPoolEngine, poolDoorHere, useLaunch } from '@/city/lib/launch/district';
+import { allMarkets } from '@/city/lib/launch/engine';
 import { pct } from '@/city/lib/launch/format';
 import { POOL_AFTER, poolOpensAt, usePool } from '@/city/lib/launch/pool';
 import { PutCoinsRow } from '@/terminal/coin/conviction/Conviction';
@@ -15,7 +16,7 @@ import { WalletPick } from '@/terminal/coin/WalletPick';
 import { coinHref } from '@/terminal/shell/shelves';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { Action, Cell, Chip, CoinCell, Kick, ListRow, Panel, Quiet, Table, TableHead, TableRow, usdText } from '@/terminal/ui';
-import { usdShort, useWhen } from './Form';
+import { usdShort, useEarlyTimes, useWhen } from './Form';
 import { Glyph, type GlyphName } from './glyphs';
 import { logoOf } from '@/terminal/market/depth-view';
 import { ageOf, ageText, clockLeft, freshLaunches, measured, mineOf, showcase, type Mine } from './launch-view';
@@ -51,6 +52,8 @@ export function Preview({ m }: { m: LaunchModel }) {
   const about = m.check.clean.description;
   const links = LINK_MARKS.filter(([kind]) => m.check.clean.links[kind] !== null);
   const pool = m.format === 'pool' || pooled !== null;
+  // With its creator's people first, the card says when everyone may trade.
+  const early = useEarlyTimes(m);
   // With the take-profit ladder, part of the supply stays the creator's: the card says how much is locked, and no «fair».
   const ladder = !pooled && m.format === 'pool' && m.choice?.ladder === true;
   // The ladder and the reward for the pool's liquidity each keep a part out of the locked supply: the card says what is locked.
@@ -93,6 +96,11 @@ export function Preview({ m }: { m: LaunchModel }) {
             <span>{pooled ? w.opensIn : w.opens}</span>
             <b className={l.amber}>{wait ?? (opensAt !== null && now !== null ? (pooled ? clockLeft(opensAt - now) : when(opensAt)) : ' ')}</b>
           </div>
+        ) : m.format === 'early' ? (
+          <div className={l.seenStat}>
+            <span>{w.opens}</span>
+            <b className={l.amber}>{early ? when(early.publicAt) : ' '}</b>
+          </div>
         ) : m.preset ? (
           <div className={l.road}>
             <span className={l.roadHead}>
@@ -112,7 +120,7 @@ export function Preview({ m }: { m: LaunchModel }) {
             {locked < 10_000 ? w.lineLockedPart(pct(locked)) : w.locked}
           </Chip>
           <Chip>{pool ? `Meteora ${w.fmtPoolTag}` : 'Meteora'}</Chip>
-          {pool || m.shield?.on ? (
+          {pool || m.format === 'early' || m.shield?.on ? (
             <Chip>
               <Glyph name="shield" small />
               {w.shield}
@@ -128,10 +136,10 @@ export function Preview({ m }: { m: LaunchModel }) {
         <span className={l.listWords}>
           <b>{symbol}</b>
           <span>
-            {pool ? name : `${name} · ${w.justNow}`}
+            {pool || m.format === 'early' ? name : `${name} · ${w.justNow}`}
           </span>
         </span>
-        <span className={l.listCap}>{pool ? (wait ?? (opensAt !== null && !pooled ? when(opensAt) : '')) : m.preset ? usdText(m.preset.startMarketCapUsd, lang) : ''}</span>
+        <span className={l.listCap}>{pool ? (wait ?? (opensAt !== null && !pooled ? when(opensAt) : '')) : m.format === 'early' ? (early ? when(early.publicAt) : '') : m.preset ? usdText(m.preset.startMarketCapUsd, lang) : ''}</span>
       </div>
     </Panel>
   );
@@ -264,10 +272,11 @@ export function MinePanel({ m, shown, onResume }: { m: LaunchModel; shown: boole
 
   const load = useCallback(async () => {
     setRead((was) => ({ state: 'reading', rows: was.rows }));
-    const [markets, pooled] = await Promise.all([launchEngine().markets(), poolDoorHere() ? launchPoolEngine().then((engine) => engine.list()) : Promise.resolve(null)]);
+    // This wallet's own launches, every one of them: asked by its address, read to the last page.
+    const [markets, pooled] = await Promise.all([address ? allMarkets(launchEngine(), { creator: address }) : launchEngine().markets(), poolDoorHere() ? launchPoolEngine().then((engine) => engine.list()) : Promise.resolve(null)]);
     if (pooled?.ok) usePool.getState().setLaunches(pooled.data.launches);
     setRead(markets.ok ? { state: 'ready', rows: markets.data.markets } : { state: 'failed', rows: null });
-  }, []);
+  }, [address]);
 
   useEffect(() => {
     if (shown && address && network) void load();

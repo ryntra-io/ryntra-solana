@@ -236,7 +236,7 @@ export type HoldersReach = Readonly<{
 /** The node lists only the twenty largest token accounts of a coin. */
 export const LARGEST_ACCOUNTS_CEILING = 20;
 /** Listed from every account, where every account was read. */
-export const ALL_ACCOUNTS_CEILING = 100;
+export const ALL_ACCOUNTS_CEILING = 500;
 
 export function holdersReachOf(listed: number, allAccounts: boolean, holders: number | null): HoldersReach {
   return {

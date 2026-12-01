@@ -7,7 +7,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 import { changeMoment, changePhrase, hoursLine, hoursState, hoursTone, type ChangeMoment, type HoursSession } from "./market-hours-words";
 
 /**
- * The exchange's hours under the company's price (SOL-K1): the state the
+ * The exchange's hours under the company's price: the state the
  * issuer's calendar states — the regular session, extended or overnight
  * trading, closed — and when it changes, on the reader's own clock, with the
  * day when that is not today («Біржа зачинена · наступна сесія пн о 10:00»). The token

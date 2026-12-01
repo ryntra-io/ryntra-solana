@@ -1,5 +1,5 @@
 /**
- * «План угоди й критик» (AI-11) — the service.
+ * «План угоди й критик» — the service.
  *
  * A plan is composed once, on the person's press, at the price they were
  * shown: the strong model drafts the plan's words and the levels the person

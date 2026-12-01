@@ -106,7 +106,7 @@ export function CompanyView({ locale, asset, target = null, counterpart = null, 
   const privateFeeBps = path?.at === "solana" ? (counterpart?.transferFee?.basisPoints ?? null) : feeBps;
   const publicSince = preIpo && path?.swap ? (path.steps.find((step) => step.step === "ipo")?.date ?? null) : null;
   const buyerLine = isWatched(watched) && read?.open ? eventLine(watched, "buyer", lang, nowMs) : null;
-  /* The deadline in red right over «Купити», as Spot says it (UX-504). */
+  /* The deadline in red right over «Купити», as Spot says it. */
   const buyDeadline = isWatched(watched) ? spotDeadlineLine(watched, lang, nowMs, false) : null;
   const buyable = row.lifecycle.tradable && rep.tradingHalted !== true && typeof row.market.priceUsd === "number";
   /* «Продати з позиції»: the holder's sale beside the position, read as the page reads the company — unless the issuer's event already offers the holder a sale on this page, so no one sees two. */
@@ -129,9 +129,9 @@ export function CompanyView({ locale, asset, target = null, counterpart = null, 
   const exchangeName = preIpo ? null : exchangeShort(rep.exchange, facts?.exchange ?? null);
   const line = companyLine(rep.underlying.symbol, lang);
   const subline = [ticker && exchangeName ? `${ticker} · ${exchangeName}` : ticker, sector].filter(Boolean).join(" · ");
-  /* Which token this page sells, and whose: the symbol the wallet will show, its issuer, and that it is not a share (UX-502). */
+  /* Which token this page sells, and whose: the symbol the wallet will show, its issuer, and that it is not a share. */
   const tokenSubline = tokenLine(rep.symbol, rep.issuer.id, lang);
-  /* A private company's purchase carries its two strongest risks into the sheet, before any sum (UX-500): a sale may not go through, and the company's own word about tokens like this one. */
+  /* A private company's purchase carries its two strongest risks into the sheet, before any sum: a sale may not go through, and the company's own word about tokens like this one. */
   const buyRisks = preIpo ? [SALE_MAY_FAIL[lang], ...(notice ? [notice.line[lang]] : [])] : [];
   const label = helpTopic(truthTopic(rep.issuer.id), locale).title;
   const unit = rep.instrument.unitBasis === "token" ? "token" : "share";
@@ -203,7 +203,7 @@ export function CompanyView({ locale, asset, target = null, counterpart = null, 
           <div className={company.asideStick} data-terminal-aside>
             <div className={company.buyCard}>
               <p className={company.buyTitle}>{`${word("buyCompany")} ${name}`}</p>
-              {/* The rights at the purchase, on every width (UX-501): a listed company's token says what it tracks; a private company's, that it is not a share and a sale may fail (UX-500). */}
+              {/* The rights at the purchase, on every width: a listed company's token says what it tracks; a private company's, that it is not a share and a sale may fail. */}
               <p className={company.truth} data-company-truth>
                 <span className={company.truthLabel}>{label}</span>
                 <span className={company.truthText}>{preIpo ? preIpoRightsChip(lang) : truth}</span>

@@ -97,7 +97,7 @@ export function NetworkDeposit({
   recipient: string;
   locale: WorkspaceLocale;
   primary: boolean;
-  /** The page's one action (B18): «Копіювати адресу» pinned above a phone's bottom bar. Only where nothing else is. */
+  /** The page's one action: «Копіювати адресу» pinned above a phone's bottom bar. Only where nothing else is. */
   pinned?: boolean;
   initial?: DepositNetwork | null;
   /** Told when the person picks a network, so a page around this block can name it too. */

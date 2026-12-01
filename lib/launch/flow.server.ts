@@ -97,7 +97,7 @@ export type LaunchDeps = Readonly<{
   env?: Env;
   /** The creator's partner (the Growth line): profiles and the team's wallets. Absent — no partner is offered or bound. */
   partners?: PartnerDeps;
-  /** Where a checked pair currency's price is read (SOL-L11); absent — Jupiter, as every Ryntra surface prices a token. */
+  /** Where a checked pair currency's price is read; absent — Jupiter, as every Ryntra surface prices a token. */
   quotePrice?: QuotePriceReader;
   /** Where the shelf of checked stocks is read while a stock-paired launch is open; absent — the stocks engine. */
   stockShelf?: StockShelfReader;
@@ -126,7 +126,7 @@ export type LaunchFailureCode =
   | "SIGNATURE_MISSING"
   | "SUBMIT_FAILED"
   | "BUILD_FAILED"
-  /* SOL-L12: the pair currency's mint changed what its issuer can do; new launches on it wait. */
+  /* The pair currency's mint changed what its issuer can do; new launches on it wait. */
   | "QUOTE_PAUSED";
 
 export type LaunchFailure = Readonly<{ ok: false; code: LaunchFailureCode; message: string }>;
@@ -149,12 +149,12 @@ export type LaunchBuildRecord = Readonly<{
   payerCoveredLamports: string;
   messageSha256: string;
   /** The lock: its message, and the digest of its instructions (`reviewedDigest`) that a wallet's own additions leave as it is. */
-  lock: Readonly<{ schedule: CreatorLockId; escrow: string; amountRaw: string; cliffAt: number; endsAt: number; messageSha256: string; digest?: string; /** MC-1: the lock is inside the creation itself — one v1 transaction, both or neither. */ inCreation?: true }> | null;
+  lock: Readonly<{ schedule: CreatorLockId; escrow: string; amountRaw: string; cliffAt: number; endsAt: number; messageSha256: string; digest?: string; /** The lock is inside the creation itself — one v1 transaction, both or neither. */ inCreation?: true }> | null;
   /** «Спільнота» sharing the creator's fees: the vault, the shares and the second transaction's message and digest. */
   split: Readonly<{ vault: string; shares: readonly FeeShare[]; messageSha256: string; digest?: string }> | null;
-  /** MC-2: the crew whose yes the split's rows are — bound to the token once the launch is sent. */
+  /** The crew whose yes the split's rows are — bound to the token once the launch is sent. */
   crew?: string;
-  /** «Розширений» (SOL-L5): the launch's own numbers, as its config was made from them. */
+  /** «Розширений»: the launch's own numbers, as its config was made from them. */
   advanced?: AdvancedTerms | null;
   /**
    * The fresh keys that sign after the creator — the mint on the creation and the sharing, the escrow base on the lock —
@@ -162,7 +162,7 @@ export type LaunchBuildRecord = Readonly<{
    * from before the wallet signed first: its bytes carry those signatures already.
    */
   cosign?: string | null;
-  /** MC-1: "v1" — the creation is a v1 transaction (SIMD-0385) the creator's lock rides in; absent — legacy bytes, as before. */
+  /** "v1" — the creation is a v1 transaction (SIMD-0385) the creator's lock rides in; absent — legacy bytes, as before. */
   format?: "v1";
   /** The partner the creator saw before signing — bound to the pool once the launch lands. Absent when the request named no partner choice (a client without the review): nothing is bound. */
   partner?: Pick<PartnerCandidate, "wallet" | "code" | "source"> | null;
@@ -202,10 +202,10 @@ export type LaunchRecord = Readonly<{
    * it or it was never sent, and then the creator's wallet keeps the role and every fee. Absent on a launch before it.
    */
   feeSharing?: Readonly<{ vault: string; shares: readonly FeeShare[]; signature: string | null; state: "SHARED" | "PENDING" | "FAILED"; reason: string | null }> | null;
-  /** «Розширений» (SOL-L5): the launch's own numbers — the creator's choice and the bounds' part in force then. */
+  /** «Розширений»: the launch's own numbers — the creator's choice and the bounds' part in force then. */
   advanced?: AdvancedTerms | null;
   /**
-   * «Правила на кривій» (SOL-L8): the set its config was made with and the governance of the rule program in force
+   * «Правила на кривій»: the set its config was made with and the governance of the rule program in force
    * then. Absent on every launch until the preset opens; its receipt says the rules from here and the chain's hook
    * from the mint.
    */
@@ -241,9 +241,9 @@ export type PrepareInput = Readonly<{
   advancedConfig?: string;
   /** "offered" — the partner the review showed; "none" — removed; a code — another partner in its place. Absent — a client with no review: no partner is bound. */
   partner?: "offered" | "none" | Readonly<{ code: string }>;
-  /** MC-1: "v1" when the creator's wallet signs v1 transactions — the only way a locked first purchase is built. */
+  /** "v1" when the creator's wallet signs v1 transactions — the only way a locked first purchase is built. */
   format?: "v1";
-  /** MC-2: the crew that shares the creator's fees (`crew.server.ts`) — the vault's rows come from its record, never the request. */
+  /** The crew that shares the creator's fees (`crew.server.ts`) — the vault's rows come from its record, never the request. */
   crew?: string;
 }>;
 
@@ -264,7 +264,7 @@ export type PreparedLaunch = Readonly<{
   /** The creator's SOL both transactions take, as simulated and counted before the signature. */
   creatorCostLamports: string;
   expiresAt: string;
-  /** How long from arriving the creator may still sign (AG-1). */
+  /** How long from arriving the creator may still sign. */
   signableMs: number;
   /** The partner the build binds the pool to, masked as the review shows it; undefined — no partner choice was asked. */
   partner?: PartnerView;
@@ -310,7 +310,7 @@ export async function prepareLaunch(deps: LaunchDeps, input: PrepareInput, conte
   } catch {
     return fail("PRESET_UNAVAILABLE", "That community token is not offered on this network.");
   }
-  /* SOL-L12: a pair whose issuer changed its mint since Ryntra first read it — the fee on transfers, an authority, an
+  /* A pair whose issuer changed its mint since Ryntra first read it — the fee on transfers, an authority, an
      extension — takes no new launch until it reads as before or the operator accepts the change. */
   if (await quotePaused(deps.store, deps.network.cluster, pairMint)) {
     return fail("QUOTE_PAUSED", "The pair currency's issuer changed its token's rules; launches on it wait for Ryntra's check. Nothing was built.");
@@ -333,7 +333,7 @@ export async function prepareLaunch(deps: LaunchDeps, input: PrepareInput, conte
     if (!chosen || chosen.cliffDays < preset.creatorLockMinDays) {
       return fail("LOCK_REQUIRED", `On «${preset.name.en}» a first purchase is locked with nothing unlocking for ${preset.creatorLockMinDays} days.`);
     }
-    /* MC-1: the purchase and its lock land together or not at all — one v1 transaction; a legacy one cannot hold both
+    /* The purchase and its lock land together or not at all — one v1 transaction; a legacy one cannot hold both
        (1 375 bytes of 1 232). A wallet that does not sign v1 launches here without a first purchase. */
     if (input.format !== "v1") return fail("LOCK_NEEDS_V1", `On «${preset.name.en}» a first purchase and its lock are one v1 transaction; this wallet does not sign v1. Launch without a first purchase, or use a wallet that signs v1.`);
   }
@@ -344,7 +344,7 @@ export async function prepareLaunch(deps: LaunchDeps, input: PrepareInput, conte
        too — the same vault and handover a crew writes. Open on the devnet stand. */
     if (preset.id !== "community" && !(isCrewPreset(preset.id) && typedSharesOpenOn(deps.network.cluster))) return fail("SHARES_INVALID", "Only «Спільнота» and a crew share the creator's fees.");
   }
-  /* MC-2: a crew's rows — the creator and every member who said yes — from the crew's own record. */
+  /* A crew's rows — the creator and every member who said yes — from the crew's own record. */
   if (input.crew !== undefined) {
     const aboard = await crewSharesFor({ store: deps.store, cluster: deps.network.cluster, now: deps.now }, { id: input.crew, creator: input.creator, preset: preset.id, symbol: stored.metadata.symbol, name: stored.metadata.name });
     if (!aboard.ok) return fail("SHARES_INVALID", aboard.message);
@@ -397,7 +397,7 @@ export async function prepareLaunch(deps: LaunchDeps, input: PrepareInput, conte
     advanced = made.terms;
     configs = { ...configs, advanced: made.config };
     /*
-     * A config made on a checked pair currency (SOL-L11) carries that mint for ever, so the launch opens its curve in
+     * A config made on a checked pair currency carries that mint for ever, so the launch opens its curve in
      * it — and its facts are read again here, before the pool: the badge, the fee, the authorities and the unit must
      * still be the ones checked, or the creator keeps their config and launches nothing on a pair that moved.
      */
@@ -442,7 +442,7 @@ export async function prepareLaunch(deps: LaunchDeps, input: PrepareInput, conte
   let v1: AtomicCreation | null = null;
   if (input.lock) {
     /*
-     * «Комісія за переказ» (SOL-L10): the lock's own transfer would pay the fee too, so the escrow would hold less than
+     * «Комісія за переказ»: the lock's own transfer would pay the fee too, so the escrow would hold less than
      * the purchase; Met Lock with a Token-2022 transfer fee is proven on devnet first. Until then no lock on such a token.
      */
     if (advanced?.transferFeeBps) return fail("BUILD_FAILED", "A creator's lock on a token with a transfer fee is not offered yet.");
@@ -461,7 +461,7 @@ export async function prepareLaunch(deps: LaunchDeps, input: PrepareInput, conte
     lockKey = lockBuild.baseKey;
     const lockTx = Transaction.from(Buffer.from(lockBuild.wireBase64, "base64"));
     if (preset.creatorLockMinDays !== null) {
-      /* MC-1: Micro and the demo market — the lock's instructions after the creation's, in one v1 transaction. */
+      /* Micro and the demo market — the lock's instructions after the creation's, in one v1 transaction. */
       const atomic = await atomicCreation(deps, { creation: tx, lock: lockTx, creator: input.creator, validUntil: Number(built.validUntil ?? 0) });
       if (!atomic.ok) return atomic;
       v1 = atomic;
@@ -627,7 +627,7 @@ async function payerSigns(payer: LaunchSigner, creation: Transaction | V1Creatio
   await signTransaction(payer, creation);
 }
 
-/** MC-1: the creation and the lock as one v1 transaction (`atomic-lock.server.ts`); a refusal builds nothing. */
+/** The creation and the lock as one v1 transaction (`atomic-lock.server.ts`); a refusal builds nothing. */
 async function atomicCreation(deps: LaunchDeps, input: Readonly<{ creation: Transaction; lock: Transaction; creator: string; validUntil: number }>): Promise<AtomicCreation | LaunchFailure> {
   const composed = await composeAtomicCreation(deps.connection, { ...input, payer: deps.poolPayer.publicKey }).catch((error: unknown) => ({ ok: false as const, reason: error instanceof Error ? error.message : "The launch could not be built." }));
   return composed.ok ? composed : fail("BUILD_FAILED", composed.reason);
@@ -841,7 +841,7 @@ export async function sendOnce(
   check: Readonly<{
     second?: Connection | null;
     landed?: (minSlot: number | null, cap: () => number) => Promise<boolean | null>;
-    /** SOL-P1: how long the send and the confirmation took, pushed here when given — the route's `Server-Timing`. */
+    /** How long the send and the confirmation took, pushed here when given — the route's `Server-Timing`. */
     timings?: StepTiming[];
   }> = {},
 ): Promise<Sent> {
@@ -983,7 +983,7 @@ export async function submitLaunch(
     if ("ok" in signed) return signed;
     splitTx = signed;
   }
-  /* MC-2: the crew is held for this token before anything is counted or sent — only while its answers are still the
+  /* The crew is held for this token before anything is counted or sent — only while its answers are still the
      build's rows; a yes taken back since, or another launch holding it, and nothing goes. */
   let heldCrew = false;
   if (build.crew && build.split) {
@@ -1074,7 +1074,7 @@ export async function submitLaunch(
   if (sent.outcome === "REJECTED" || sent.outcome === "FAILED") {
     await removeLaunch(deps.store, pending);
     if (build.preset === "advanced") await returnAdvancedConfig(deps, build.config).catch(() => undefined);
-    /* MC-2: a launch that never was holds no crew. */
+    /* A launch that never was holds no crew. */
     if (heldCrew && build.crew) await releaseCrew(deps.store, build.cluster, build.crew, build.token);
     if (firstBuy) await failLaunchTrade(deps, build.cluster, signature, sent.reason ?? "The network refused the launch.").catch(() => undefined);
     /* Refused before the chain saw it: it cost nobody anything, so it counts against no limit. A failure on chain cost the payer its fee and stays counted. */
@@ -1259,7 +1259,7 @@ export async function settleFeeSharing(deps: LaunchReadDeps, record: LaunchRecor
 export const REFERRAL_ROUTE_FOLLOWS_TO = true;
 
 /**
- * The link a creator shares (SOL-L1e): the token's short address — `/t/<8>/<code>` with their referral code once the
+ * The link a creator shares: the token's short address — `/t/<8>/<code>` with their referral code once the
  * referral route lands on the page it names, `/t/<8>` otherwise. It answers a link preview with the token's card and
  * sends a person on to the token (`lib/launch/share-link.ts`).
  */

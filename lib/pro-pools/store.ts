@@ -160,6 +160,17 @@ export type ProStore = Readonly<{
   unread(network: ProPoolNetwork, limit: number): Promise<readonly PendingTx[]>;
   /** Lets go of transactions older than `days` (the newest `keep` of each pool stay) and of pools no longer written. */
   purge(network: ProPoolNetwork, holder: string, days: number, keep: number): Promise<number>;
+  /** Optional v6 database size and backlog read (`pro_pool_health`); null when the migration is not applied yet. */
+  health?(network: ProPoolNetwork): Promise<StoreHealth | null>;
+}>;
+
+export type StoreHealth = Readonly<{
+  tableBytes: number;
+  dbBytes: number;
+  liveRows: number;
+  deadRows: number;
+  unreadRows: number;
+  oldestSec: number | null;
 }>;
 
 /* ── the day from stored rows ────────────────────────────────────────────────────────────────────────────────────── */

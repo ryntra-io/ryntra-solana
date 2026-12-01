@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
 /**
- * One Phoenix market's bars (B7): `?symbol=SOL&tf=1h` — the traded price's and the mark price's, for the core chart.
+ * One Phoenix market's bars: `?symbol=SOL&tf=1h` — the traded price's and the mark price's, for the core chart.
  * Public and read only; at the edge for five seconds on the minute's bars, up to thirty on the day's.
  */
 export async function GET(request: Request) {

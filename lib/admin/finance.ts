@@ -1,5 +1,5 @@
 /**
- * Ryntra's financial panel (SOL-F1) — the projection. Pure and client-safe; the reads are `finance.server.ts`.
+ * Ryntra's financial panel — the projection. Pure and client-safe; the reads are `finance.server.ts`.
  *
  * Eight sums, each put beside the chain's own record of it, and the launch business's figures:
  *
@@ -107,7 +107,7 @@ export type FinanceLaunch = Readonly<{
   claimsComplete: boolean;
   /**
    * Ryntra's own record of the partner's claims — the executor's budget ledger on Micro and the demo market, the revenue
-   * journal of the vault's Squads proposals on the others (SOL-L1d), which names each claim's transaction and leaves its
+   * journal of the vault's Squads proposals on the others, which names each claim's transaction and leaves its
    * amount to the chain (`pairRaw: null`); null where it was not read.
    */
   ledgerClaims: readonly Readonly<{ signature: string; source: FinanceClaimSource; pairRaw: string | null }>[] | null;
@@ -648,7 +648,7 @@ function launchFigures(launch: FinanceLaunch, terminal: ReadonlySet<string>, rea
     const curvePaid = curveEarned > unclaimed ? curveEarned - unclaimed : 0n;
     const graduationPaid = counters.graduation.migrated && counters.graduation.withdrawn ? creatorGraduationFeeRaw(counters.graduation) : 0n;
     const lpPaid = big(counters.lp?.claimedRaw);
-    /* The creator's part of the curve's surplus, by the curve's own flag (SOL-L1d). */
+    /* The creator's part of the curve's surplus, by the curve's own flag. */
     const surplusPaid = counters.surplus?.withdrawn ? creatorSurplusRaw(counters.surplus) : 0n;
     const paidOut = curvePaid + graduationPaid + lpPaid + surplusPaid;
     creators = { ...dollars(paidOut), ...(tradesWhole ? {} : { atMost: true }) };
@@ -1009,7 +1009,7 @@ function metricsOf(inputs: FinanceInputs, launches: readonly FinanceLaunch[], re
  *                  support − cashback − friends' rewards − the growth budget.
  *
  * One flow is counted once: a terminal fee by its transaction (`terminalFeeOperations`), a launch's income by its
- * source; Ryntra's own fee inside a launch trade is the terminal's (SOL-F1's rule); claimed and claimable are the
+ * source; Ryntra's own fee inside a launch trade is the terminal's; claimed and claimable are the
  * earned money's state, and the market's budget is not Ryntra's — each is shown beside the gross, never added to it.
  * Costs no ledger records yet are the bills entered by hand (`finance-manual.ts`); one not entered is «no data», and the
  * contribution is then a ceiling.

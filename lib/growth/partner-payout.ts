@@ -59,7 +59,7 @@ import { walletHold } from "./review-store.ts";
  * outage must not stop every payout.
  *
  * Payouts exist on Solana only. A pool on the other network pays on its own
- * network once a share Ryntra actually claimed there exists (audit GR-00, R6);
+ * network once a share Ryntra actually claimed there exists;
  * until then its figures are shown and not paid.
  */
 

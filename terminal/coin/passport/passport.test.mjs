@@ -236,7 +236,7 @@ test("one sentence of risk over the buy button: the fact worth a look first; non
 
 test("the coin's screen mounts that sentence alone: over the buy button on a desk, under the price on a phone", () => {
   const screen = readFileSync(new URL("../CoinScreen.tsx", import.meta.url), "utf8");
-  assert.match(screen, /const risk = riskSentence\(passport, passportLang\) \? <PassportRiskSentence passport=\{passport\} \/> : null;/);
+  assert.match(screen, /const risk = riskSentence\(passport, passportLang\) \|\| offHoursRisk \? <PassportRiskSentence passport=\{passport\} fallback=\{offHoursRisk\} \/> : null;/);
   assert.match(screen, /\{risk \? <div className=\{u\.phoneRisk\}>\{risk\}<\/div> : null\}/);
   assert.match(screen, /foot=\{facts\(true\)\} risk=\{risk \?\? undefined\} supply=\{cap\}/);
   assert.doesNotMatch(screen, /<PassportRisk\b/);

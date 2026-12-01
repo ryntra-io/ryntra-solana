@@ -65,8 +65,7 @@ test("the canonical mark is the traced geometry with the master's own ramp", { s
 });
 
 test("every icon artifact embeds the canonical geometry", { skip: needsDevelopmentRepository("the traced brand geometry under scripts/brand/") }, () => {
-  /* Since decision 70 (26.10) the site's own icon is Ryntra City's mark — the Sol Spire through the Eclipse, drawn by
-     scripts/city/brand.mjs and checked by scripts/city/brand-tokens.test.mjs. The traced R stays the mark of the frozen
+  /* The traced R stays the mark of the frozen
      workspace pages and of the files below. */
   const icon = read("app/icon.svg");
   assert.ok(icon.includes("M32 2 L37.2 30 L36.2 60 L27.8 60 L26.8 30 Z"), "app/icon.svg is the city's spire");
@@ -172,7 +171,7 @@ test("no chrome draws a logo of its own", () => {
   }
 });
 
-test("the share card is the terminal's (decision 105): a real frame of the section and the header's mark, not the R", () => {
+test("the share card is the terminal's: a real frame of the section and the header's mark, not the R", () => {
   const og = read("app/opengraph-image.tsx");
   assert.match(og, /from "@\/terminal\/share\/card\.server"/);
   assert.match(og, /return sectionCard\(/);

@@ -9,7 +9,7 @@ const PORTFOLIO = code("app/app/portfolio/page.tsx");
 const HOLDINGS_PAGE = code("app/solana/workspace/holdings/page.tsx");
 const HOLDINGS = code("app/solana/workspace/holdings/holdings-card.tsx");
 const LOADING = code("app/app/portfolio/loading.tsx");
-/* The loading page is the cabinet's shared bones (SOL-C16); what it promises a screen reader is promised there. */
+/* The loading page is the cabinet's shared bones; what it promises a screen reader is promised there. */
 const BONES = code("app/app/bones.tsx");
 const WALLET_DATA = code("app/app/wallet-data.tsx");
 const CSS = read("app/solana/workspace/holdings/holdings.module.css");
@@ -81,7 +81,7 @@ test("loading, failed reads and incomplete reads cannot render as an empty walle
   assert.match(HOLDINGS, /holdings\.status === "error"/);
   assert.match(HOLDINGS, /holdings\.status === "ready" && !holdings\.complete/);
   assert.match(HOLDINGS, /holdings\.status === "ready" && holdings\.complete && rows\.length === 0/);
-  /* The value: a number only for a wallet read whole — `portfolioValue` decides, the one rule Home draws too (B2b). */
+  /* The value: a number only for a wallet read whole — `portfolioValue` decides, the one rule Home draws too. */
   assert.match(HOLDINGS, /portfolio\.phase === "ready" && portfolio\.total !== null \?/);
   assert.match(HOLDINGS, /activity\.status === "error" \|\| \(activity\.status === "ready" && !activity\.complete && moving\.length === 0\)/);
 });

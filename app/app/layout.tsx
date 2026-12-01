@@ -24,7 +24,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
   /* What the server already knows about the wallet's proof, handed to every
      page before it renders: a wallet sign-in is the proof of its own address,
      so the common case costs no second read; an account signed in by email or
-     Google is the proof of the Solana wallet it linked by signature (SOL-W3),
+     Google is the proof of the Solana wallet it linked by signature,
      so that person sees their pages without a signature either. */
   const proofRead = walletSignin ? null : await readWalletProof({ allowLink: true });
   const proven = walletSignin ?? (proofRead?.status === "ok" ? proofRead.proof.address : null);
@@ -32,7 +32,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
   const checking = read.status === "unavailable" || proofRead?.status === "unavailable";
   const locale = normalizeWorkspaceLocale(store.get(WORKSPACE_LOCALE_COOKIE)?.value);
   /* The menu's place and the look, read here and decoded by the core in the frame: the server never loads the core's
-     components (B1). */
+     components. */
   const menuCookie = store.get(MENU_COOKIE)?.value;
   const lookCookie = store.get(LOOK_COOKIE)?.value;
   /* Signed in means an account that can keep personal data: a recorded

@@ -77,7 +77,7 @@ test("a reported copy is believed only when the chain shows it as the recipe", (
   assert.deepEqual(confirmed.copy.last, { holdUsd: 480, netUsd: 0, feesUsd: 0, at: T0 + 1000 });
 });
 
-test("a live copy is SOL-2b's sum: fees and the price's move against keeping its coins", () => {
+test("a live copy sums fees and the price's move against keeping its coins", () => {
   const live = passCopy(copy(), seen(), true, T0).copy;
   // SOL up: the pool sold some SOL for JitoSOL along the way; worth less than keeping, fees on top.
   const later = passCopy(live, seen({ x: 1.1, y: 1.07, ux: 0.01, uy: 0.012, jito: 252, sol: 210 }), true, T0 + DAY);

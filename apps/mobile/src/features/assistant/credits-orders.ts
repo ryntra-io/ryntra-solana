@@ -22,7 +22,7 @@ import { creditedMore, ORDER_POLL_MS, orderPolls, payHeld, withOrder } from './c
 import { creditsChanged, creditsKey } from './use-credits'
 
 /**
- * Buying credits from the phone (AI-12, 1.54.0): an order is opened for a package, and the order IS a `lib/pay`
+ * Buying credits from the phone: an order is opened for a package, and the order IS a `lib/pay`
  * request under the same id — so it is paid exactly as a Ryntra link is: the server builds the transfer with its
  * reference, the wallet signs those bytes through MWA and nothing else, the server sends what the wallet signed, once.
  * The order is then read every few seconds until the chain says it is paid, and the credits are the server's.

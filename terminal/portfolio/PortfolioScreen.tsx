@@ -18,11 +18,12 @@ import { openPanel } from '@/terminal/shell/frame';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { NARROW, useNarrow } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
+import { coinHref } from '@/terminal/shell/shelves';
 import { SHELF_WORDS } from '@/terminal/shell/words';
 import { Recent } from '@/terminal/swap/Recent';
 import { turnMoney as showMoney } from '@/terminal/swap/state';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
-import { Action, ActionBody, Chip, Icon, Kick, Page, PageHead, Panel, Quiet, QuietLink, privateModeOpen, usePrivateMode } from '@/terminal/ui';
+import { Action, ActionBody, Chip, CoinLogo, Icon, Kick, Page, PageHead, Panel, Quiet, QuietLink, privateModeOpen, usePrivateMode } from '@/terminal/ui';
 import { ActPanel, ActSheet } from './Acts';
 import { AgentsAsk, useAgentsAsk } from './AgentsAsk';
 import { addressOf, collectable, exitLines, exitable, mintOf, primaryOf, shortAddress, type ActionId } from './all-view';
@@ -34,7 +35,7 @@ import { exitBusy, followExit, openExit, settleExit, useExit } from './exit';
 import { Glyph } from './glyphs';
 import { Groups, type CoinAsk } from './Groups';
 import { AddressField, Bones, Welcome } from './Lookup';
-import { mayClose } from './portfolio-view';
+import { mayClose, unitsFigure } from './portfolio-view';
 import { PrivatePanel } from './Private';
 import { PnlPanel } from './pnl/PnlPanel';
 import { setAct, setWatch, usePortfolioScreen, type Act } from './state';
@@ -81,6 +82,9 @@ function pickTrade(coin: CoinRef, side: 'buy' | 'sell'): void {
 
 /** The panel's place on a desk, brought into view as it opens. */
 const ACT_ID = 'portfolio-act';
+
+/** How long «sell everything» said waits for the wallet's coins to be read. */
+const EXIT_SAID_MS = 60_000;
 
 /**
  * The Portfolio — «Everything in Solana»: whatever a wallet holds across Solana, in one place. Without a wallet the
@@ -239,8 +243,18 @@ export function PortfolioScreen() {
     [open],
   );
 
+  // «sell everything», «exit everything» — «Exit everything» opens once the wallet's coins to sell are read; the
+  // person reads what goes and signs there. No wallet, or nothing to sell: the page from the top, its «Connect wallet».
+  // The sentence holds for a minute: a wallet connected long after never opens a panel by itself.
+  const [exitSaid, setExitSaid] = useState<number | null>(null);
+
   // A sentence for the agent that leads here: the portfolio from the top, or the recent activity.
   useAskHere((ask) => {
+    if (ask.intent?.kind === 'exit') {
+      setExitSaid(Date.now());
+      requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      return;
+    }
     if (ask.command.kind !== 'money') return;
     const place = ask.command.place === 'activity' ? recent.current : top.current;
     requestAnimationFrame(() => place?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
@@ -253,6 +267,11 @@ export function PortfolioScreen() {
   const collect = useMemo(() => collectable(groups), [groups]);
   // «Exit everything» stands only where there is something to sell: a coin Jupiter carries no route for is not counted.
   const exits = useMemo(() => exitLines(groups, unrouted).filter(exitable).length, [groups, unrouted]);
+  useEffect(() => {
+    if (exitSaid === null || !own || !exits || !door.canExit) return;
+    setExitSaid(null);
+    if (Date.now() - exitSaid < EXIT_SAID_MS) exit('exit');
+  }, [exitSaid, own, exits, door.canExit, exit]);
   const cleanSol = cleanRead?.canClean ? estimateSol(cleanRead, cleanChoice) : null;
   const dustCount = groups.find((group) => group.id === 'dust')?.count ?? 0;
   const offers = useMemo(() => {
@@ -279,24 +298,34 @@ export function PortfolioScreen() {
   const panel = act ? <ActPanel act={act} data={data} onClose={closeAct} onTopUp={topUp} price={price} /> : null;
   const held = data.read === 'ready' && data.sum !== null && !data.sum.empty;
   const money = own && held ? <MoneyActions amber={act === null && primary === 'topUp'} sends={sends} busy={busy} onTopUp={topUp} /> : null;
-  // The side column holds only the panel the person opened (QA 19.11: the private balance and «Recent» kept a column of
-  // their own, and the tables beside them were cramped). The lists take the page's whole width; under them the history,
-  // and the private balance at the foot — on a phone too. Both come with the wallet's read, never before it: the menu's
-  // «History» (`#history`) finds its place once the page above it stands (`usePlaceOnArrival`).
-  const side = panel && !narrow ? <div id={ACT_ID}>{panel}</div> : null;
   // While the terminal is private (the header's shield), the private balance — its sum and its coins
   // — is the page's first block, and the open wallet's total, actions and groups stand under it; public, it keeps its
-  // place at the foot. Only on the person's own wallet and with the wallet's read, as before: one place for it on the
-  // page, so its form is never drawn anew under the person's hand when the read lands.
+  // place beside or under the money. Only on the person's own wallet and with the wallet's read, as before: one place
+  // for it on the page, so its form is never drawn anew under the person's hand when the read lands.
   const lead = own && privateModeOpen() && privateMode === 'private';
   const pocket = own ? <PrivatePanel answer={data.answer} fact={data.fact} lead={lead} /> : null;
   const first = lead ? pocket : null;
-  const foot = (
+  const history = <History own={own} address={address} place={recent} />;
+  // A cabinet (one system of widths, 29.11 — the money on the form's 720 with the screen empty around it, «курник»): the
+  // money's total, actions and tables keep one wide main column that never moves, and on a desk the side column beside
+  // it is never empty — the panel the person opened on top, the recent activity and the private balance under it, as
+  // the Swap keeps its «Recent». The private balance comes with the wallet's read. A narrow desk and a phone keep them
+  // at the foot, under the lists; there the menu's «History» (`#history`) finds its place once the page above it stands
+  // (`usePlaceOnArrival`), so it comes with the read too.
+  const ready = data.read === 'ready';
+  const side = narrow ? null : (
     <>
-      <History own={own} address={address} place={recent} />
-      {lead ? null : pocket}
+      {panel ? <div id={ACT_ID}>{panel}</div> : null}
+      {history}
+      {ready && !lead ? pocket : null}
     </>
   );
+  const foot = narrow ? (
+    <>
+      {history}
+      {lead ? null : pocket}
+    </>
+  ) : null;
 
   // One page for every section: the name and the wallet shown at the head, another wallet's address and the
   // money's own actions on the right; then the total, the three actions and the groups in the action column, and in the
@@ -330,7 +359,7 @@ export function PortfolioScreen() {
     ) : null;
 
   return (
-    <Page>
+    <Page kind="cabinet">
       <div ref={top}>
         <PageHead title={names.portfolio} tabs={whose ?? (own && owner ? <WalletChip address={owner} /> : null)} mark={deskMark} />
       </div>
@@ -344,15 +373,18 @@ export function PortfolioScreen() {
       ) : null}
 
       {!address ? (
-        <ActionBody>
+        // The way in stands where the total will — the main column — and the history's place beside it, as a wallet
+        // shows them: the field is never stretched across the whole cabinet (one system of widths, 29.11). The same on the
+        // server's paint and after it, on a phone too (under the way in), so nothing leaves the first frame.
+        <ActionBody side={narrow ? history : side} sideLabel={m.recent}>
           <Welcome onShow={setWatch} onConnect={connect} />
         </ActionBody>
       ) : data.read === 'reading' ? (
-        <ActionBody>
+        <ActionBody side={side} sideLabel={m.recent}>
           <Bones label={w.reading} busy />
         </ActionBody>
       ) : data.read === 'failed' ? (
-        <ActionBody>
+        <ActionBody side={side} sideLabel={m.recent}>
           {/* Where the total would stand: its name, what went wrong in the flare's colour in place of the figure, and a
               quiet «Try again» under it — the same form in both languages, whatever the line's length (eyes 20.11, 89). */}
           <Panel pad="l" gap={12} edge label={w.unread} className={a.failed}>
@@ -513,15 +545,167 @@ function WalletChip({ address }: { address: string }) {
   );
 }
 
+type ChainTrade = Readonly<{
+  signature: string;
+  slot: number;
+  at: number | null;
+  side: 'buy' | 'sell';
+  mint: string;
+  tokensRaw: string;
+  decimals: number;
+  quote: string | null;
+  quoteAmount: number | null;
+  symbol: string | null;
+  icon: string | null;
+}>;
+
+type OtherHistoryState =
+  | Readonly<{ status: 'idle'; address: null; trades: readonly ChainTrade[] }>
+  | Readonly<{ status: 'loading'; address: string; trades: readonly ChainTrade[] }>
+  | Readonly<{ status: 'ready'; address: string; trades: readonly ChainTrade[] }>
+  | Readonly<{ status: 'failed'; address: string; trades: readonly ChainTrade[] }>;
+
+const OTHER_HISTORY_SHOWN = 8;
+const HISTORY_CLOCK_MS = 30_000;
+
+function tradeUnits(raw: string, decimals: number): number | null {
+  if (!/^\d+$/.test(raw) || !Number.isInteger(decimals) || decimals < 0 || decimals > 18) return null;
+  const value = Number(BigInt(raw)) / 10 ** decimals;
+  return Number.isFinite(value) ? value : null;
+}
+
+function tradeLogo(mint: string, icon: string | null): Readonly<{ src: string; also: readonly string[] }> {
+  const proxy = icon && /^https:\/\//i.test(icon) && icon.length <= 320 ? `/api/spot/icon?mint=${mint}&u=${encodeURIComponent(icon)}` : null;
+  const byMint = `/api/icon/${mint}`;
+  return proxy ? { src: proxy, also: [byMint] } : { src: byMint, also: [] };
+}
+
 /**
- * «History» — where the menu's «History» leads (`#history`): the wallet's swaps, transfers and bridges made in Ryntra,
- * newest first, the engine's own ledger as «Recent» reads it. Another wallet's history from the chain is not read yet:
- * it says so in one line, and how it works waits behind «i».
+ * «History» — where the menu's «History» leads (`#history`): the connected wallet's swaps, transfers and bridges made
+ * in Ryntra, or any looked-up wallet's recent Solana swaps read directly from the chain (`/api/wallet-watch/wallet`),
+ * newest first. How it works waits behind «i».
  */
 function History({ own, address, place }: { own: boolean; address: string | null; place: RefObject<HTMLDivElement | null> }) {
   const w = useWords(PORTFOLIO);
+  const lang = useLang();
   const [how, setHow] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [state, setState] = useState<OtherHistoryState>({ status: 'idle', address: null, trades: [] });
   const howId = useId();
+  const other = !own && address ? address : null;
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [other]);
+
+  useEffect(() => {
+    if (!other) return;
+    const timer = setInterval(() => setNow(Date.now()), HISTORY_CLOCK_MS);
+    return () => clearInterval(timer);
+  }, [other]);
+
+  useEffect(() => {
+    if (!other) {
+      setState({ status: 'idle', address: null, trades: [] });
+      return;
+    }
+    const controller = new AbortController();
+    setState({ status: 'loading', address: other, trades: [] });
+    fetch(`/api/wallet-watch/wallet?q=${encodeURIComponent(other)}`, { headers: { accept: 'application/json' }, signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { ok?: boolean; view?: { trades?: ChainTrade[] } | null };
+        if (!body.ok) throw new Error('bad');
+        const trades = Array.isArray(body.view?.trades) ? body.view.trades : [];
+        if (!controller.signal.aborted) setState({ status: 'ready', address: other, trades });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ status: 'failed', address: other, trades: [] });
+      });
+    return () => controller.abort();
+  }, [other, attempt]);
+
+  const agoText = (atSeconds: number | null): string | null => {
+    if (atSeconds === null || !Number.isFinite(atSeconds)) return null;
+    const diff = Math.max(0, Math.floor(now / 1000 - atSeconds));
+    if (diff < 60) return w.historyJustNow;
+    if (diff < 3600) return w.historyMinutes(digits(String(Math.floor(diff / 60)), lang));
+    if (diff < 86_400) return w.historyHours(digits(String(Math.floor(diff / 3600)), lang));
+    if (diff < 172_800) return w.historyYesterday;
+    return w.historyDays(digits(String(Math.floor(diff / 86_400)), lang));
+  };
+
+  const trades = state.address === other ? state.trades : [];
+  const shown = expanded ? trades : trades.slice(0, OTHER_HISTORY_SHOWN);
+
+  let otherBody;
+  if (!other) {
+    otherBody = <p className={a.historyLine}>{w.historyConnect}</p>;
+  } else if (state.status === 'loading' || state.address !== other) {
+    otherBody = (
+      <div className={a.groupBody} aria-busy="true" aria-label={w.historyReading}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className={a.boneRow}>
+            <span className={a.boneDisc} />
+            <span className={`${a.bone} ${a.boneFill}`} />
+          </div>
+        ))}
+      </div>
+    );
+  } else if (state.status === 'failed') {
+    otherBody = (
+      <div className={`${a.groupBody} ${a.blank}`}>
+        <p className={a.blankLine}>{w.historyFailed}</p>
+        <Quiet size="s" onClick={() => setAttempt((n) => n + 1)}>
+          {w.historyAgain}
+        </Quiet>
+      </div>
+    );
+  } else if (!trades.length) {
+    otherBody = <p className={a.historyLine}>{w.historyEmpty}</p>;
+  } else {
+    otherBody = (
+      <div className={a.groupBody}>
+        <ul className={a.rows}>
+          {shown.map((trade) => {
+            const symbol = trade.symbol ?? shortAddress(trade.mint);
+            const units = tradeUnits(trade.tokensRaw, trade.decimals);
+            const logo = tradeLogo(trade.mint, trade.icon);
+            const when = agoText(trade.at);
+            const quoteText = trade.quote && trade.quoteAmount !== null ? digits(`${unitsFigure(trade.quoteAmount)} ${trade.quote}`, lang) : null;
+            return (
+              <li key={`${trade.signature}:${trade.mint}:${trade.side}`}>
+                <Link href={coinHref(trade.mint, 'live')} className={a.row}>
+                  <CoinLogo src={logo.src} also={logo.also} symbol={symbol} size="m" />
+                  <span className={a.words}>
+                    <span className={a.rowName}>{trade.side === 'buy' ? w.historyBought(symbol) : w.historySold(symbol)}</span>
+                    <span className={a.sub}>{when ?? shortAddress(trade.signature)}</span>
+                  </span>
+                  <span className={a.rowSide}>
+                    <span className={a.rowValue}>{units === null ? '—' : digits(`${trade.side === 'buy' ? '+' : '−'}${unitsFigure(units)}`, lang)}</span>
+                    {quoteText ? (
+                      <span className={a.rowMove} data-tone={trade.side === 'buy' ? 'up' : 'down'}>
+                        {quoteText}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {trades.length > OTHER_HISTORY_SHOWN ? (
+          <button type="button" className={a.moreRow} aria-expanded={expanded} onClick={() => setExpanded((was) => !was)}>
+            {expanded ? w.historyFewer : w.historyAll(digits(String(trades.length), lang))}
+            <Icon name="chevron" size="s" />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div ref={place} id="history" className={a.history}>
       {own ? (
@@ -538,7 +722,7 @@ function History({ own, address, place }: { own: boolean; address: string | null
               <ExplainBox id={howId}>{w.historyText}</ExplainBox>
             </div>
           ) : null}
-          <p className={a.historyLine}>{address ? w.historyOther : w.historyConnect}</p>
+          {otherBody}
         </Panel>
       )}
     </div>

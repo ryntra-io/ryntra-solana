@@ -346,6 +346,19 @@ export function strictCallRefusal(call: unknown, wallet: string | null = null): 
   return argumentsRefusal(method, list, wallet) ?? optionsRefusal(method, list);
 }
 
+/**
+ * The signed transaction a checked body sends — the bytes of its `sendTransaction` — or null when it sends none (a read,
+ * a simulation). The relay holds the gate's list against it before it goes (`relay-gate.ts`).
+ */
+export function sentTransaction(calls: readonly unknown[]): Uint8Array | null {
+  for (const call of calls) {
+    const { method, params } = (call ?? {}) as { method?: unknown; params?: unknown };
+    if (method !== 'sendTransaction' || !Array.isArray(params) || typeof params[0] !== 'string') continue;
+    return decodeBase64(params[0]);
+  }
+  return null;
+}
+
 /** The keys of a JSON-RPC 2.0 call; on mainnet nothing else rides beside them — not even the same name in other letters. */
 const ENVELOPE: readonly string[] = ['jsonrpc', 'id', 'method', 'params'];
 

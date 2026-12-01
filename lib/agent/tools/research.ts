@@ -177,7 +177,7 @@ function metricLabel(id: EvidenceMetricId, locale: Locale): string {
 }
 
 /**
- * AI-21 (the phone's request 71): why an observation is missing, in the
+ * Why an observation is missing, in the
  * person's words. The evidence layer says it as the provider's transport did
  * — «The request was refused (422).», «The provider answered 503.» — and
  * that sentence reached a person inside the Critic's finding, in English
@@ -219,7 +219,7 @@ export function evidenceReasonWords(reason: string | null, locale: Locale): stri
   return kept ? w(locale, `${kind}; this is the last observation held`, `${kind}; це останнє збережене спостереження`) : kind;
 }
 
-/** An evidence window as a person says it: «now» is a moment, never «over now»; «24h» is «24 год» in Ukrainian (AI-21). */
+/** An evidence window as a person says it: «now» is a moment, never «over now»; «24h» is «24 год» in Ukrainian. */
 export function windowWords(window: string): readonly [string, string] {
   if (window === "now") return ["at this moment", "на цей момент"];
   if (window === "24h") return ["over 24 h", "за 24 год"];
@@ -227,7 +227,7 @@ export function windowWords(window: string): readonly [string, string] {
   return [`over ${window}`, `за ${window}`];
 }
 
-/** A status code after a transport's words, or a transport's sentence — what a person never reads (AI-21). */
+/** A status code after a transport's words, or a transport's sentence — what a person never reads. */
 const TRANSPORT = /\b(?:refused|answered|HTTP)\s*\(?\s*\d{3}\b|request was refused|refused the key|request failed|status code/i;
 /** A sentence the evidence layer writes about its source or its observation — English, whatever the reader's language. */
 const EVIDENCE_SENTENCE = /^(?:The provider|The request|Request failed|The source|This source|No (?:credit|usage) budget|The credit|The usage|No provider key|This is the last (?:observation|check) held|The observation (?:asked|is for|is from)|The metric is not one)\b/;
@@ -238,7 +238,7 @@ const TRANSPORT_START = /(?:[—–-]\s*)?(?:The provider|The request|Request fa
  * Words written elsewhere — a Monitoring note's reason, which repeats the
  * evidence layer's — repeated to a person without the evidence layer's own
  * sentences in them: those are said as `evidenceReasonWords` says them, in the
- * reader's language (AI-21). The note's own words and figures stay.
+ * reader's language. The note's own words and figures stay.
  */
 export function withoutTransport(text: string, locale: Locale): string {
   const parts = text.split(/(?<=[.!?…])\s+/u);
@@ -289,7 +289,7 @@ export function evidenceRun(read: MarketEvidenceRead, input: z.output<typeof Evi
   const state = read.state === "FRESH" ? "current" : "stale";
   const cite = ctx.citations.add({ tool: "evidence_read", source: `${rights.attribution.text} · ${input.window}`, observedAt: snapshot.observedAt ?? snapshot.fetchedAt, state, ref: `${provider}:${snapshot.subject.mint}:${input.window}:${snapshot.fetchedAt}`, href });
   /*
-   * AI-03: a figure the source does not cover for this token is left out and
+   * A figure the source does not cover for this token is left out and
    * named once, not drawn as a card of «unavailable» cells — Nansen's
    * screener covers no wrapped SOL, and four empty cells were what a person
    * saw beside «why is SOL moving?». Nothing is zero; the gap is said.
@@ -669,7 +669,7 @@ export const watchlistRead: AgentTool<z.ZodObject<Record<string, never>>> = {
     const mints = await ctx.readers.watchlist(ctx.owner);
     const cite = ctx.citations.add({ tool: "watchlist_read", source: w(locale, "Watchlist", "Список спостереження"), observedAt: new Date(ctx.nowMs).toISOString(), state: "current", ref: null, href: "/app/markets?tab=watchlist" });
     if (mints.length === 0) return { ...emptyRun("watchlist_read", "research", "empty", "current"), notes: [note("observation", w(locale, "The watchlist is empty.", "Список спостереження порожній."), [cite.id])] };
-    /* AI-03: the first eight read at once, each with its own time; a token the catalogue could not read is counted, never dropped silently. */
+    /* The first eight read at once, each with its own time; a token the catalogue could not read is counted, never dropped silently. */
     const shown = mints.slice(0, 8);
     const reads = await Promise.all(shown.map((mint) => ctx.readers.spotMarket(mint).catch(() => ({ ok: false as const, reason: "unreadable" }))));
     const runs: ToolRun[] = [];

@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * «Повторюй за гаманцем»: the wallets one proven wallet's agent copies on paper, on her budget — start, stop,
- * and each copy at the price now. Every verb needs proof for exactly the address in question, as the paper copies of
- * SOL-R3 (`../paper/route.ts`), in the same record: the cron fills both (`runWalletWatchPass`). This route never fills,
+ * and each copy at the price now.
+ * This route never fills,
  * signs, sends or trades.
  * The read below carries her copies with money — and her starts
  * that landed only in part — whatever the switch: reading her own copies, like stopping them, never waits for it.

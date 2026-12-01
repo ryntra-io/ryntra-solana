@@ -1,7 +1,7 @@
 import type { LaunchPresetView } from '../../../lib/api/v1/contract.ts';
 import { launchPreset } from '../../../lib/core/venues/meteora-dbc/presets.ts';
 import type { Network } from './engine.ts';
-import { CITY_DEFAULT_PRESET, type CityPresetId } from './gate.ts';
+import { CITY_DEFAULT_PRESET, openUnlessClosed, type CityPresetId } from './gate.ts';
 import type { LaunchTower } from './towers.ts';
 
 /**
@@ -27,10 +27,11 @@ export const CITY_SHIELD = Object.freeze({
 export const CITY_SHIELD_MAINNET = true; // Fork 24/24, devnet 25/25
 
 /**
- * The deployment's switch: the shield opens only where `NEXT_PUBLIC_RYNTRA_CITY_SHIELD=open`. Anything else keeps the
- * city exactly as it was — the same default preset, the same «Bot shield» switch, no halo — without a code change.
+ * The deployment's switch: the shield is open, and `NEXT_PUBLIC_RYNTRA_CITY_SHIELD=closed` is its
+ * emergency stop — it puts the city back as it was (the default preset, the «Bot shield» switch, no halo) without a
+ * code change.
  */
-export const CITY_SHIELD_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_CITY_SHIELD === 'open';
+export const CITY_SHIELD_SWITCH = openUnlessClosed(process.env.NEXT_PUBLIC_RYNTRA_CITY_SHIELD);
 
 /** Whether the shield is open on the network the engine serves: the switch is open, and the network is allowed. */
 export function cityShieldOpen(network: Network | null, ownerWord: boolean = CITY_SHIELD_MAINNET, switchOpen: boolean = CITY_SHIELD_SWITCH): boolean {

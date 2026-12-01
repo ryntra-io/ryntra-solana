@@ -46,7 +46,7 @@ export type DetailsCopy = Readonly<{
   referencePerShare: string
   unavailable: string
   /**
-   * Two distances on one page, named apart (ST-5 r8): the token's own price against the share — the issuer's list basis
+   * Two distances on one page, named apart: the token's own price against the share — the issuer's list basis
    * — and the price a quote for an amount executes at against it.
    */
   tokenVsShare: string
@@ -61,7 +61,7 @@ export type DetailsCopy = Readonly<{
   volume24h: string
   liquidity: string
   marketCap: string
-  /** A stock token's own market cap — the token's value on the chain, never the company's (ST-5 r7). */
+  /** A stock token's own market cap — the token's value on the chain, never the company's. */
   tokenMarketCap: string
   holders: string
   /* the pool's chart */
@@ -94,8 +94,7 @@ export type DetailsCopy = Readonly<{
   receiveFor: (usd: string) => string
   giveFor: (usd: string) => string
   /**
-   * The shares the quoted tokens stand for, beside the tokens a person actually receives (ST-5 r10: «≈ 4,558 NVDAx
-   * (4,566 акції)», never the share count under the token's name): the figure as written, its value for the noun.
+   * The shares the quoted tokens stand for, beside the tokens a person actually receives: the figure as written, its value for the noun.
    */
   sharesBeside: (figure: string, value: number) => string
   perShareRow: string
@@ -103,7 +102,7 @@ export type DetailsCopy = Readonly<{
   noReference: string
   priceImpact: string
   /**
-   * A quote whose price for the share stands far from the reference (ST-5 r7): the distance is the figure that matters,
+   * A quote whose price for the share stands far from the reference: the distance is the figure that matters,
    * said over the rows — the price impact is then no cost to read and is not shown.
    */
   quoteFar: (pct: string, above: boolean) => string

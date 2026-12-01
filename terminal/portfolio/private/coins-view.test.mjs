@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DUST_USD, MAX_OFFERED, NATIVE_SOL, NEW_COIN_SOL, TOKEN_PROGRAM, coinText, coinUnits, hiddenWorth, privateCoins, walletCoins, worthOf } from './coins-view.ts';
+import { DUST_USD, MAX_OFFERED, NATIVE_SOL, NEW_COIN_SOL, TOKEN_PROGRAM, coinText, coinUnits, hiddenWorth, privateCoins, ringRefusalKind, walletCoins, worthOf } from './coins-view.ts';
 import { RING_SOL } from '../../../lib/privacy/network.ts';
+import { STOCK_EXTENSIONS, ringAdmits } from '../../../lib/privacy/stocks/ring-admits.ts';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
@@ -37,11 +38,11 @@ test('walletCoins: native SOL under the ring\'s name; wrapped SOL and pool coins
   assert.deepEqual(walletCoins(null), []);
 });
 
-test('privateCoins: SOL first, then what the private balance holds, then wallet coins the ring takes — by worth', () => {
+test('privateCoins: SOL first, then what the private balance holds, then wallet coins (classic + safe Token-2022) — by worth', () => {
   const held = [{ mint: RING_SOL, amount: 1_000_000_000n }, { mint: USDC, amount: 20_000_000n }];
   const coins = privateCoins(held, walletCoins(answer), fact);
-  assert.deepEqual(coins.map((c) => c.symbol), ['SOL', 'USDC', 'BONK'], 'Token-2022 and dust are not offered');
-  const [sol, usdc, bonk] = coins;
+  assert.deepEqual(coins.map((c) => c.symbol), ['SOL', 'USDC', 'BONK', 'PYUSD'], 'safe Token-2022 is offered; dust is not');
+  const [sol, usdc, bonk, pyusd] = coins;
   assert.equal(sol.hidden, 1_000_000_000n);
   assert.equal(sol.open, 2_500_000_000n);
   assert.equal(sol.marketMint, NATIVE_SOL, 'logos and prices read SOL by its native mint');
@@ -52,11 +53,27 @@ test('privateCoins: SOL first, then what the private balance holds, then wallet 
   assert.equal(bonk.decimals, 5);
   assert.equal(bonk.canHide, true, 'a classic-program coin can be hidden');
   assert.equal(bonk.logo, 'wallet', 'it stands in the public wallet: its picture tells nothing new');
+  assert.equal(pyusd.hidden, 0n);
+  assert.equal(pyusd.canHide, true, 'a Token-2022 coin not refused by ring-admits can be hidden');
+  assert.equal(pyusd.program, 'token2022', 'carries its Token-2022 program for both Hide and Return');
+  assert.deepEqual(pyusd.ringRefusal, []);
   assert.equal(sol.logo, 'static');
   assert.equal(usdc.logo, 'static', 'the picture of USDC is kept with the site');
-  const t22 = privateCoins([{ mint: T22, amount: 1n }], walletCoins(answer), fact).find((c) => c.mint === T22);
-  assert.equal(t22.canHide, false, 'Token-2022 is not offered to hide');
-  assert.equal(t22.program, 'token2022', 'a «Return» names its program to the SDK');
+
+  // Priced Token-2022 ($500) sorts above BONK ($300) when admissible, and below BONK when refused by ringAdmits.
+  const factWithT22 = (mint) => (mint === T22 ? { symbol: 'PYUSD', icon: null, price: 10 } : fact(mint));
+  const admitted = privateCoins(held, walletCoins(answer), factWithT22);
+  assert.deepEqual(admitted.map((c) => c.symbol), ['SOL', 'USDC', 'PYUSD', 'BONK']);
+
+  // Token-2022 mints carrying ring-refused extensions (hook, pausable, defaultAccountState / stock tokens) are honestly refused.
+  const refused = privateCoins(held, walletCoins(answer), factWithT22, true, () => null, (m) => (m === T22 ? ringAdmits(STOCK_EXTENSIONS, 'live') : null));
+  const t22Refused = refused.find((c) => c.mint === T22);
+  assert.equal(t22Refused.canHide, false, 'stock/pausable/frozen Token-2022 cannot be hidden');
+  assert.ok(t22Refused.ringRefusal.includes('pausableConfig') && t22Refused.ringRefusal.includes('defaultAccountState'));
+  assert.equal(ringRefusalKind(t22Refused.ringRefusal), 'freezeOrPause');
+  assert.equal(ringRefusalKind(['transferHook']), 'hook');
+  assert.equal(ringRefusalKind(['nonTransferable']), 'other');
+  assert.deepEqual(refused.map((c) => c.symbol), ['SOL', 'USDC', 'BONK', 'PYUSD'], 'admissible coins sort ahead of refused ones');
 });
 
 test('privateCoins: a coin only in the private balance keeps its name; one unknown to everyone is a short address, not an amount to type', () => {

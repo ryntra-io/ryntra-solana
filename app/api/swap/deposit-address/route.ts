@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 /**
- * «Поповнити з іншої мережі чи біржі» — an address to send USDC to (SOL-W1).
+ * «Поповнити з іншої мережі чи біржі» — an address to send USDC to.
  *
  * `POST {network, recipient}` asks Relay for an open deposit address on that
  * network whose fills pay USDC to `recipient` on Solana, checks the answer

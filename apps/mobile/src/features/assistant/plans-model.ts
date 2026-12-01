@@ -1,5 +1,5 @@
 /**
- * Plans with Ryntra (AI-11, 1.61.0) as values — pure. The plan is the server's: Ryntra writes it on the person's word,
+ * Plans with Ryntra as values — pure. The plan is the server's: Ryntra writes it on the person's word,
  * the plan engine sizes it and counts the fees, the critic argues with it. This module only turns the person's fields
  * into a request (figures parsed in the person's language, the loss limit or the budget required, at most three
  * targets), says which of the person's words the plan allows now, groups the critic's findings and names a refusal.

@@ -1,5 +1,5 @@
 /**
- * The Exchange's quotes across networks (B9): Relay first, deBridge second,
+ * The Exchange's quotes across networks: Relay first, deBridge second,
  * Mayan third, each with Ryntra's 25 bps through its
  * own fee parameter (`../fees.ts`).
  *

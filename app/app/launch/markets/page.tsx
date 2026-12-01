@@ -15,7 +15,7 @@ import { MarketsBoard } from "./markets-board";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-/** How long the page's HTML waits for the list (SOL-P1): within it the board is drawn by the server, past it the browser reads it. */
+/** How long the page's HTML waits for the list: within it the board is drawn by the server, past it the browser reads it. */
 const PAGE_LIST_MS = 1_500;
 
 export async function generateMetadata() {
@@ -30,7 +30,7 @@ export async function generateMetadata() {
  * anyone, no wallet: its state of the cycle, the curve's way to the DEX, the
  * pool's liquidity, the market's budget, depth at −5 %, days on the DEX,
  * holders and the creator. The server's list comes with the page when it is
- * read within `PAGE_LIST_MS` (SOL-P1: the first screen without waiting for the
+ * read within `PAGE_LIST_MS` (the first screen without waiting for the
  * scripts); the browser reads it again on its own clock.
  */
 export default async function LaunchMarketsPage() {

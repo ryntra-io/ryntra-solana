@@ -17,7 +17,7 @@
  * message can never start one.
  *
  * No model is called: the answers are composed from the engine's figures.
- * Whether these tools spend assistant credits is open (AI-04, `credits.ts`).
+ * Whether these tools spend assistant credits is open (`credits.ts`).
  */
 
 import type { Candle } from "../../bots/backtest/candles.ts";

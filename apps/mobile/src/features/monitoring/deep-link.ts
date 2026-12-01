@@ -68,7 +68,7 @@ const ASSISTANT_PLAN = /^[A-Za-z0-9_-]{3,80}$/
 const ORDER_ID = /^[A-Za-z0-9_-]{1,64}$/
 /** A morning brief's day, or `latest` — the newest. */
 const BRIEF_DAY = /^(\d{4}-\d{2}-\d{2}|latest)$/
-/** The assistant's tabs (AI-06): Розмова · Стежу · Плани · Огляди · Кредити. */
+/** The assistant's tabs: Розмова · Стежу · Плани · Огляди · Кредити. */
 const ASSISTANT_TABS: ReadonlySet<string> = new Set(['chat', 'watch', 'plans', 'brief', 'credits'])
 const VERSION = /^[1-9][0-9]{0,3}$/
 /** A plain positive decimal, up to nine whole digits and six places — the web ticket's own shape for a sum. */
@@ -197,7 +197,7 @@ export function mapDeepLink(url: string, options: MapOptions = {}): MappedLink {
     const id = assistantPlan[1] ?? ''
     return { path: ASSISTANT_PLAN.test(id) ? `/ryn-plan/${id}` : '/ryn?tab=plans', kind: 'native' }
   }
-  // A followed wallet's trade (1.63.0, SOL-R4): the phone has no «Гаманці», so the note itself opens, with its words.
+  // A followed wallet's trade: the phone has no «Гаманці», so the note itself opens, with its words.
   if (name === '/app/markets' && params.get('tab') === 'wallets') {
     const wallet = params.get('wallet')
     return { path: wallet && MINT.test(wallet) ? `/monitoring/open?wallet=${wallet}` : '/monitoring', kind: 'native' }

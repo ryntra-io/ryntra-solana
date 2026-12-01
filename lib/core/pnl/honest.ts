@@ -1,6 +1,6 @@
 /**
- * «Чесний PnL» (DSC-2) — one standard for what a wallet or a book of trades made, wherever Ryntra shows a result:
- * «Стеження за гаманцями» (SOL-R4), the «Журнал», the platform's own metric in the admin, and — on their request — the
+ * «Чесний PnL» — one standard for what a wallet or a book of trades made, wherever Ryntra shows a result:
+ * «Стеження за гаманцями», the «Журнал», the platform's own metric in the admin, and — on their request — the
  * Growth line's boards. The market's bare «PnL» hides the fees and what was never sold; this one says both, and says
  * how much of the figure is known.
  *
@@ -35,7 +35,7 @@ export const VERDICT_MIN_COMPLETENESS_PCT = 95;
 export const DAY_S = 86_400;
 /**
  * A Solana swap's network fee when the transaction's own is not on record — the base fee and a priority fee a meme swap
- * needs to land, the same figures «Реальність послідовника» (SOL-R3) states. Said as an estimate wherever it is used.
+ * needs to land, the same figures «Реальність послідовника» states. Said as an estimate wherever it is used.
  */
 export const ESTIMATED_NETWORK_FEE_SOL = 0.000105;
 const EPS = 1e-12;

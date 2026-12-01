@@ -23,7 +23,7 @@ export function FileVerifier() {
     try{const next=await verifyArtifact(parsed,controller.signal);if(request.current===controller)setResult(next);}catch{if(request.current===controller&&!controller.signal.aborted)setError(uk?"Перевірка недоступна. Спробуй ще раз.":"Verification is unavailable. Try again.");}finally{if(request.current===controller)setBusy(false);}
   }
   const yes=uk?"Підтверджено":"Confirmed",no=uk?"Не підтверджено":"Not confirmed",na=uk?"Не стосується":"Not applicable";
-  /* A form: the core's action column in the middle of the canvas, the way back above it (SOL-C19). */
+  /* A form: the core's action column in the middle of the canvas, the way back above it. */
   return <Page kind="action" className={styles.actionPage} title={uk?"Перевірити файл":"Verify a file"} lang={uk?"uk":"en"}>
     <Link className={styles.back} href="/app/agents">← {uk?"До агентів":"Back to agents"}</Link>
     <form className={styles.form} onSubmit={e=>{e.preventDefault();void verify();}}>

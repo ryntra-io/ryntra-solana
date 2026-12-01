@@ -1,5 +1,5 @@
 /**
- * «Реальність послідовника» (SOL-R3) — the pools' bars around a wallet's trades, read from GeckoTerminal through the
+ * «Реальність послідовника» — the pools' bars around a wallet's trades, read from GeckoTerminal through the
  * Spot chart's own minute budget (`getJson`, the page's share: a chart a person has open keeps its reserve), and what
  * Jupiter says of each token now. One pools read (shared with the chart for five minutes) and one bars read per token;
  * the four tokens bought last, the rest «not measured» with the reason. The bars are kept per token and width for

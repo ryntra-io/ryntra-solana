@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { getGuardRuntime } from "@/lib/guard/runtime";
 import { carryIncome } from "@/lib/mandate/book.server";
-import { mandateFailure, mandateHeaders, openMandate, readMandateBody } from "@/lib/mandate/http.server";
+import { mandateFailure, mandateHeaders, openMandate, ownerProof, readMandateBody } from "@/lib/mandate/http.server";
 import { incomeOpen, mandateConnection, reviewIncome } from "@/lib/mandate/service.server";
 
 export const runtime = "nodejs";
@@ -52,7 +52,9 @@ export async function POST(request: Request) {
     if (!review.ok) return mandateFailure(review.code === "VALIDATION_ERROR" ? 400 : review.code === "UNAVAILABLE" ? 503 : review.code === "NOT_FOUND" ? 404 : 422, review.code, review.reason, gate.rate);
     return Response.json({ network: gate.network, record: review.record, transactions: review.transactions }, { headers: mandateHeaders(gate.rate) });
   }
-  const carried = await carryIncome({ from: body.from, record: body.record }, gate, { store, connection });
-  if (!carried.ok) return mandateFailure(carried.code === "NOT_FOUND" ? 404 : 422, carried.code, carried.reason, gate.rate);
+  const refused = await ownerProof(request, body.record.owner, gate.rate);
+  if (refused) return refused;
+  const carried = await carryIncome({ from: body.from, record: body.record }, gate, { store, connection, provenOwner: body.record.owner });
+  if (!carried.ok) return mandateFailure(carried.code === "NOT_FOUND" ? 404 : carried.code === "UNAUTHORIZED" ? 401 : 422, carried.code, carried.reason, gate.rate);
   return Response.json({ network: gate.network, status: carried.entry.status }, { headers: mandateHeaders(gate.rate) });
 }

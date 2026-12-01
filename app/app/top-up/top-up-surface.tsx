@@ -38,7 +38,7 @@ import styles from "./top-up.module.css";
  * своєму гаманці» (Phantom takes the card; the page never does) and
  * «Переказати з біржі» (the steps, the address, the network). When dollars
  * are there and only the network's SOL is missing, the same three rows are
- * worded for SOL. A fourth, «З іншої мережі» (SOL-W1), takes USDC from
+ * worded for SOL. A fourth, «З іншої мережі», takes USDC from
  * another network or an exchange that has no Solana: an address to send to,
  * never a second wallet to connect.
  *
@@ -63,9 +63,9 @@ export function TopUpSurface({ locale, need, from }: { locale: WorkspaceLocale; 
 }
 
 /**
- * A guest (B18, the B13 review's item 11): the same page — the two things a purchase needs, «—» where the wallet's
+ * A guest (the review's item 11): the same page — the two things a purchase needs, «—» where the wallet's
  * figures will be, and every way to top up, open to read — so a person with USDC on an exchange learns the way before
- * connecting anything. A wallet is needed only for an address, and the page's one action asks for it (B14).
+ * connecting anything. A wallet is needed only for an address, and the page's one action asks for it.
  */
 function GuestTopUp({ locale, need }: { locale: WorkspaceLocale; need: Need | null }) {
   const word = investWords(locale);
@@ -173,7 +173,7 @@ function Ways({
 /**
  * «Твоя адреса Solana» beside the form on a desk: the code a phone's camera reads, the address whole and one copy —
  * the way in from another wallet or an exchange, always in sight. A guest sees where it will be, and the form's own
- * button connects the wallet (B14: one button). Below a desk the same block is the «З іншого гаманця» row.
+ * button connects the wallet (one button). Below a desk the same block is the «З іншого гаманця» row.
  */
 function AddressAside({ locale, address }: { locale: WorkspaceLocale; address: string | null }) {
   const word = investWords(locale);
@@ -299,7 +299,7 @@ function WalletTopUp({ address, locale, need, from }: { address: string; locale:
           <span className={styles.lineBone} aria-hidden="true" />
         )}
       </section>
-      {/* Once both lines are checked the page's one action is the purchase — pinned on a phone (B18). */}
+      {/* Once both lines are checked the page's one action is the purchase — pinned on a phone. */}
       {state === "ready" ? (
         <MoneyAction>
           <Link className="ryntra-button ryntra-button--primary ryntra-button--block" href={from ?? "/app/markets"}>
@@ -392,7 +392,7 @@ function WayRow({ way, open, onToggle, icon, title, sub, children }: { way: Way;
  * whole, one button to copy it, and — for another wallet — a QR code of the
  * bare address, which every wallet and exchange scanner reads (a `solana:`
  * link is refused by some, among them Phantom's). `compact` draws the code at
- * 160 px for the side column (B18).
+ * 160 px for the side column.
  */
 function AddressBlock({ address, locale, withQr = false, compact = false, primary, note }: { address: string; locale: WorkspaceLocale; withQr?: boolean; compact?: boolean; primary: boolean; note: string | null }) {
   const word = investWords(locale);

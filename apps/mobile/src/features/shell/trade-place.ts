@@ -1,7 +1,7 @@
 /**
  * «Торгівля» as a value — pure (NEW-LOOK §3): its segments in order. The phone is Solana only: Ринки, Обмін, Ф'ючерси and Прогнози, all in
- * Ryntra on Solana — Ф'ючерси are Phoenix's perpetuals (decision 56, C4); Прогнози the markets on outcomes on AGG, entered
- * with the Solana wallet (decisions 57 and 58, M12). The futures terminal on another network is not a segment of the
+ * Ryntra on Solana — Ф'ючерси are Phoenix's perpetuals; Прогнози the markets on outcomes on AGG, entered
+ * with the Solana wallet. The futures terminal on another network is not a segment of the
  * phone, nor is Predictions a door to another product. Прогнози are drawn only where the build shows them
  * (`PREDICTIONS_LIVE`, the second release); until then «Торгівля» is Ринки · Обмін · Ф'ючерси.
  */

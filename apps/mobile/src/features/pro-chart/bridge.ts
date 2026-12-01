@@ -1,5 +1,5 @@
 /**
- * The professional chart's bridge (CH-21): the app and the page in its WebView speak only these messages, JSON on
+ * The professional chart's bridge: the app and the page in its WebView speak only these messages, JSON on
  * both sides. The page is the core's chart (`@ryntra/core/chart`, built into `chart-page/page.generated.ts`); it fetches
  * nothing and sends nothing — the app reads the candles from the Ryntra API and puts them in, and the page says only
  * that it is ready, which interval the person chose, or that its engine failed.

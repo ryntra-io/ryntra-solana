@@ -8,7 +8,7 @@ import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { flowLive } from '@/city/lib/money/flag';
 import { botDoors } from '@/terminal/bots/kinds';
-import { Icon } from '@/terminal/ui';
+import { Icon, scaleOf } from '@/terminal/ui';
 import { useAddressTail } from './address';
 import { useBotsWorking } from './bots-count';
 import { closePanel, togglePanel, useFrame, useWhere } from './frame';
@@ -28,7 +28,7 @@ import s from './shell.module.css';
  * networks does) and the bots' engines, as their screens open (`terminal/bots/kinds.ts` `botDoors`).
  */
 export const engineDoor = (gate: MenuGate): boolean => {
-  if (gate === 'trader' || gate === 'ladder' || gate === 'pilot') return botDoors()[gate];
+  if (gate === 'trader' || gate === 'ladder' || gate === 'pilot' || gate === 'keeper') return botDoors()[gate];
   if (gate === 'bridge') return flowLive('bridge') || flowLive('deposit');
   return flowLive(gate);
 };
@@ -214,7 +214,9 @@ function Group({
     const button = head.current?.getBoundingClientRect();
     const height = panel.current?.offsetHeight ?? 0;
     if (!button) return;
-    setTop(Math.max(EDGE, Math.min(button.top - 10, window.innerHeight - height - EDGE)));
+    // In the frame's own pixels (its scale on a big screen).
+    const z = scaleOf(head.current);
+    setTop(Math.max(EDGE, Math.min(button.top / z - 10, window.innerHeight / z - height - EDGE)));
   }, [fly, icons]);
   useEffect(() => () => void (timer.current !== null && window.clearTimeout(timer.current)), []);
 

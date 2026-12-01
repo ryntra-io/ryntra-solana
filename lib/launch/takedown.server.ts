@@ -1,5 +1,5 @@
 /**
- * MC-1 — taking a launched token's picture, description and links down, and putting them back.
+ * Taking a launched token's picture, description and links down, and putting them back.
  *
  * The terms say Ryntra may hide them (`lib/legal/texts/launch.ts`); this is how. A token's metadata URI and its
  * picture's address name the same bytes for ever — the mint holds the URI — so nothing is rewritten: Ryntra stops

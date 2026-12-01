@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 /**
- * `GET /api/v1/research/skr-name` — a Seeker owner's `.skr` name (contract 1.65.0, SKR-4).
+ * `GET /api/v1/research/skr-name` — a Seeker owner's `.skr` name.
  *
  * `?name=alice.skr` — the address that owns the name now. Read from the chain on every request and never cached, here
  * or at the edge: it is the address money goes to, and «Надіслати» asks again right before the wallet opens.

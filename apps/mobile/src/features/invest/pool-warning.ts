@@ -2,12 +2,11 @@ import type { Locale } from '../../lib/i18n.ts'
 import { dollarsText } from './buy-model.ts'
 
 /**
- * A stock token's pool that cannot stand for the share (ST-5 r7: SGOVx at $2 090 a token against a $100,59 share, $0,2
- * in its pool): the page says so in plain words at its head and again right over «Купити», and the purchase's sheet over
+ * A stock token's pool that cannot stand for the share: the page says so in plain words at its head and again right over «Купити», and the purchase's sheet over
  * its own action. Two facts, each the page's own read — never a guess:
  *
  * - **far** — the price against the issuer's reference for the share, beyond `POOL_FAR_PCT` either way. The freshest
- *   figure says it (ST-5 r8): a live quote's price for a share — the purchase's own estimate, or the quote for an
+ *   figure says it: a live quote's price for a share — the purchase's own estimate, or the quote for an
  *   amount — wins over the pool's listed price, which may be minutes old; with no live figure, the pool's own
  *   deviation, the list basis the row states. Said only where a reference stands: with no reference, no claim.
  * - **empty** — the pool's liquidity, as the venue states it, under `POOL_EMPTY_USD`: a fact of the pool, said even
@@ -16,13 +15,13 @@ import { dollarsText } from './buy-model.ts'
 export const POOL_FAR_PCT = 10
 export const POOL_EMPTY_USD = 1_000
 
-/** How long a live quote may judge the warning: past it the pool's own listed price speaks again (ST-5 r9). */
+/** How long a live quote may judge the warning: past it the pool's own listed price speaks again. */
 export const LIVE_FRESH_MS = 5 * 60_000
 /** The live figures a page keeps, one per sum — the newest few. */
 const LIVE_KEPT = 8
 
 /**
- * Which engine priced a live figure (ST-5 r10): `swap` — the swap quote the purchase sheet buys through
+ * Which engine priced a live figure: `swap` — the swap quote the purchase sheet buys through
  * (`/api/solana/swap/quote`), `stock-quote` — the quote card under «Деталі» (`/api/stocks/quote`). The two may route a
  * thin pool differently, so only the purchase's own engine judges the warning over a purchase.
  */
@@ -44,8 +43,7 @@ export type PoolWarning = Readonly<{
   liveUsd: number | null
   empty: boolean
   /**
-   * A larger sum a live quote actually priced near the share, and when (ST-5 r9: SGOVx — $10 at +47 674 %, $1 000 at
-   * $100,81): said beside a far price only where such a quote was seen; null otherwise — the threshold is never guessed.
+   * A larger sum a live quote actually priced near the share, and when: said beside a far price only where such a quote was seen; null otherwise — the threshold is never guessed.
    */
   fairFrom: Readonly<{ usd: number; at: number }> | null
 }>
@@ -64,8 +62,7 @@ export function poolWarningOf(
     referencePerShare: number | null | undefined
     liquidityUsd: number | null | undefined
     /**
-     * The freshest live quote for the share **at the sum about to be bought** — it wins over the pool's own price
-     * (ST-5 r8). A quote for another sum never stands in for it (ST-5 r9): pick it with `liveAt`.
+     * The freshest live quote for the share **at the sum about to be bought** — it wins over the pool's own price. A quote for another sum never stands in for it: pick it with `liveAt`.
      */
     live?: LiveShareQuote | null
     /** A larger sum priced near the share (`fairFromOf`), said beside a far price; null for none. */
@@ -111,7 +108,7 @@ export function heardLive(held: readonly LiveShareQuote[], next: LiveShareQuote)
 
 /**
  * The fresh live figure for exactly this sum from the purchase's own engine — the newest — or null: a quote for
- * another sum, or from the quote card's engine (ST-5 r10), never judges this one.
+ * another sum, or from the quote card's engine, never judges this one.
  */
 export function liveAt(seen: readonly LiveShareQuote[], usd: number | null | undefined, nowMs: number): LiveShareQuote | null {
   let best: LiveShareQuote | null = null
@@ -122,8 +119,7 @@ export function liveAt(seen: readonly LiveShareQuote[], usd: number | null | und
 
 /**
  * The smallest larger sum a fresh live quote priced near the share, with no larger sum seen far — or null. Only what
- * was quoted, and only through the engine the purchase buys through (ST-5 r10: the quote card's fair $1 000 said
- * «Від $1 000 ціна близька до акції» while the purchase at $1 000 was priced far): never a guess, never another engine.
+ * was quoted, and only through the engine the purchase buys through: never a guess, never another engine.
  */
 export function fairFromOf(
   seen: readonly LiveShareQuote[],

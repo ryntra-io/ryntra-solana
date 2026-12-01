@@ -8,7 +8,7 @@ import { launchWords, type LaunchWordKey } from "../launch-words";
 import styles from "../launch.module.css";
 
 /**
- * The pair currency's watch on a market's page (SOL-L12): when the pair token's issuer changed what it can do to
+ * The pair currency's watch on a market's page: when the pair token's issuer changed what it can do to
  * holders — the fee on transfers, an authority, an extension — since Ryntra first read it, the page says so first: what
  * changed and since when. Trading goes on; new launches on that pair wait. Nothing is drawn while the pair reads as it
  * did, or has not been read.

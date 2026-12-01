@@ -8,9 +8,7 @@
  *
  * ## In production both ports are absent, and the route says so
  *
- * There is no facilitator client in this repository — the credential is the
- * owner's and arrives with it — and the deep report itself is AGH-1 and is not
- * built. So the wiring below resolves both to `null` and the route answers
+ * So the wiring below resolves both to `null` and the route answers
  * `503` with the exact list: the owner's four values, the facilitator client
  * and the deliverable. That is not a stub standing in for a feature. Issuing a
  * quote for an answer that does not exist is the `PAID_BUT_UNSERVED` case, and
@@ -50,7 +48,6 @@ export type TokenReportDependencies = Readonly<{
   ledger?: () => FulfilmentLedger;
   /** `null` while Ryntra holds no facilitator credential, which is always here. */
   facilitator?: () => FacilitatorClient | null;
-  /** `null` while the deep report is AGH-1 and not built. */
   deliverable?: () => Deliverable | null;
   now?: () => Date;
   nonce?: () => string;

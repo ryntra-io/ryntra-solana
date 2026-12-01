@@ -16,7 +16,7 @@
  * Every action is the proven wallet's own: the door (`./door.server.ts`) hands these functions only the address the
  * wallet proved, never one a request names.
  *
- * The switch goes by the release protocol (decision 92): devnet → a release with a point to roll back to → the person
+ * The switch goes by the release protocol: devnet → a release with a point to roll back to → the person
  * who owns Ryntra tries it. `RYNTRA_AGENT_CARE` — `devnet` or `mainnet` opens it, anything else closes it (404); the
  * agent's key is the agent's budget's (`../mandate/agent-service.server.ts`: on mainnet only the registry's KMS key).
  * Ryntra takes no fee here: the fee table names none for looking after a position.
@@ -473,9 +473,10 @@ export async function careMinute(
       /* The next pass reads this care again. */
     }
   }
-  /* The stock pool's keeper, the same agent on the same cron — only where its own switch names a network, so a
-     care without it loads nothing of DLMM Pro. Its failure never fails this pass. */
-  const keeper = stockKeeperGate(env).open
+  /* The stock pool's keeper, the same agent on the same cron — only where its own switch names this care's
+     network (never another's), so a care without it, or on another network, loads nothing of DLMM Pro. Its failure never fails this pass. */
+  const keeperSwitch = stockKeeperGate(env);
+  const keeper = keeperSwitch.open && keeperSwitch.network === gate.network
     ? await import("./stock-keeper.server.ts").then((module) => module.stockKeeperMinute(env, { store, ...(deps.now ? { now: deps.now } : {}) })).catch(() => ({ ran: false, reason: "failed" }) as const)
     : null;
   return { ran: true, cares: rows.length, acted, skipped, ...(keeper ? { keeper } : {}) } as const;

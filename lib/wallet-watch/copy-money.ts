@@ -18,7 +18,13 @@
  * - **one order a minute** (`COPY_ORDER_EVERY_MS`), and none while one is on its way (`unsettledOrder`): an order is
  *   written down with its signature before it is sent, and read back from the chain before the next;
  * - **a trade handled is never handled again** — the slot it is handled through (`throughSlot`) stands beside
- *   the keys of the newest trades (`seen`), so a leader with more trades than the keys kept repeats none.
+ *   the keys of the newest trades (`seen`), so a leader with more trades than the keys kept repeats none;
+ * - **her own stop** — a coin worth so much less than the copy paid for it is sold whole, whatever the leader
+ *   does, and is not bought again (`./copy-stop.ts`; the buy of a coin her stop sold is missed as `exited`);
+ * - **a buy only from its own** — what her signature moved in for the copy (`fundRaw`, the server's review's own
+ *   figure) less what its buys spent (`copySpent`: those the record let go too, `spentGoneRaw`) and spend on their way
+ *   (`copyOwnLeft`); past it a buy is missed as `budget`. Every budget of her smart account may stand on the same account
+ *   of vault 0 (`../mandate/shared-vault.server.ts`): what is over its own is another budget's, and the copy never spends it.
  *
  * Pure: no clock unless given, no network.
  */
@@ -147,6 +153,22 @@ const RowSchema = z
      * while it stands, after a reload too; cleared once a check reads the vault empty (`copyStanding`).
      */
     rest: z.literal(true).optional(),
+    /**
+     * What her signature moved into her vault for the copy, lamports — the figure of the server's own review
+     * (`budgetFund` of her numbers), never one she sends; absent — a copy of before, which does not know it.
+     */
+    fundRaw: z.string().regex(RAW).optional(),
+    /**
+     * What the copy's done buys spent among the orders the record let go (`withOrders`), lamports — written from
+     * its start beside `fundRaw`, so the record knows what every buy of its spent, however many orders it keeps.
+     */
+    spentGoneRaw: z.string().regex(RAW).optional(),
+    /**
+     * When her stop was built on her freeze, ms — written by the same compare-and-set as the freeze. While her stop
+     * may still land (`COPY_STOP_HOLD_MS`), no order of the copy is written (`raceOf`) and her «Resume» waits: her stop keeps
+     * nothing back for one more order.
+     */
+    stoppingAt: z.number().int().nonnegative().optional(),
     updatedAt: z.string(),
   })
   .strict();
@@ -195,8 +217,11 @@ export function copyMandateOf(row: CopyMoneyRow, agent: PublicKey): Mandate {
   };
 }
 
-/** The record of a mandate she just signed, as a copy keeps it. */
-export function copyRowOf(input: Readonly<{ mandate: Mandate; leader: string; sharePct: number; boundPct: number; nowIso: string }>): CopyMoneyRow {
+/**
+ * The record of a mandate she just signed, as a copy keeps it. `fund` — what her signature moves into her vault
+ * for the copy, the review's own figure; the record then counts what its buys spend of it from the start.
+ */
+export function copyRowOf(input: Readonly<{ mandate: Mandate; leader: string; sharePct: number; boundPct: number; nowIso: string; fund?: bigint }>): CopyMoneyRow {
   const { mandate } = input;
   const terms = mandate.terms;
   const coins = terms.copyCoins ?? [];
@@ -229,8 +254,57 @@ export function copyRowOf(input: Readonly<{ mandate: Mandate; leader: string; sh
     seen: [],
     orders: [],
     lastOrderAt: null,
+    ...(input.fund === undefined ? {} : { fundRaw: input.fund.toString(), spentGoneRaw: "0" }),
     updatedAt: input.nowIso,
   });
+}
+
+/* ------------------------------------------------------------- Its own money */
+
+/** How long after her stop is built it may still land, ms — her stop's transactions live far less (their blockhash). */
+export const COPY_STOP_HOLD_MS = 5 * 60_000;
+
+/** Whether her stop, built on her freeze, may still land: no order of the copy then, and no «Resume». */
+export const stopOnItsWay = (row: Pick<CopyMoneyRow, "stoppingAt">, nowMs: number): boolean => row.stoppingAt !== undefined && nowMs - row.stoppingAt < COPY_STOP_HOLD_MS;
+
+/**
+ * What the copy's buys spent of the budget, lamports: every buy done — those the record let go too
+ * (`spentGoneRaw`) — and what its buys on their way may still spend (`pending`). A buy refused or failed spent nothing.
+ */
+export function copySpent(row: Pick<CopyMoneyRow, "orders" | "spentGoneRaw">): Readonly<{ spent: bigint; pending: bigint }> {
+  let spent = row.spentGoneRaw === undefined ? 0n : BigInt(row.spentGoneRaw);
+  let pending = 0n;
+  for (const order of row.orders) {
+    if (order.side !== "buy") continue;
+    if (order.status === "ok") spent += BigInt(order.amountRaw);
+    else if (order.status === "sent") pending += BigInt(order.amountRaw);
+  }
+  return { spent, pending };
+}
+
+/**
+ * What her signature moved in for the copy, lamports, when the record knows it and counts every buy from its
+ * start (`spentGoneRaw` beside it); null — a copy of before, which knows neither.
+ */
+export const copyFundOf = (row: Pick<CopyMoneyRow, "fundRaw" | "spentGoneRaw">): bigint | null => (row.fundRaw !== undefined && row.spentGoneRaw !== undefined ? BigInt(row.fundRaw) : null);
+
+/** The copy's own rest by its record, lamports: what she moved in less what its done buys spent; null — not known. */
+export function copyRestOf(row: Pick<CopyMoneyRow, "orders" | "fundRaw" | "spentGoneRaw">): bigint | null {
+  const fund = copyFundOf(row);
+  if (fund === null) return null;
+  const rest = fund - copySpent(row).spent;
+  return rest > 0n ? rest : 0n;
+}
+
+/**
+ * What of the budget the copy may still spend, lamports: its own rest less its buys on their way; null — a copy
+ * of before, which spends by its day's cap alone, as ever.
+ */
+export function copyOwnLeft(row: Pick<CopyMoneyRow, "orders" | "fundRaw" | "spentGoneRaw">): bigint | null {
+  const rest = copyRestOf(row);
+  if (rest === null) return null;
+  const left = rest - copySpent(row).pending;
+  return left > 0n ? left : 0n;
 }
 
 /* ------------------------------------------------------------- the day, the order on its way */
@@ -311,6 +385,11 @@ export function pastCopyBound(lamports: bigint, units: bigint, leader: number | 
   return Number(lamports) / Number(units) > leader * (1 + boundPct / 100) * (1 + 1e-9);
 }
 
+/** No coin of the copy put out by her stop — a copy without one, or before its first stop. */
+const NO_COINS_OUT: ReadonlySet<string> = new Set();
+/** Why a buy of a coin her stop sold is missed — the engine's own word beside `exited`. */
+export const COPY_STOPPED_OUT = "her stop sold this coin";
+
 export type CopyStep =
   | Readonly<{ kind: "miss"; trade: WalletTrade; missed: CopyMoneyMiss; reason: string | null }>
   | Readonly<{ kind: "buy"; trade: WalletTrade; amount: bigint; coin: CopyCoin }>
@@ -323,7 +402,7 @@ export type CopyStep =
  * trade that is an order — a buy or a sale — and that order last; none when nothing is left. A trade from before the copy
  * started, one another wallet paid for, or a token-for-token leg is not copied, as on paper.
  */
-export function nextCopySteps(row: CopyMoneyRow, trades: readonly WalletTrade[], nowMs: number): readonly CopyStep[] {
+export function nextCopySteps(row: CopyMoneyRow, trades: readonly WalletTrade[], nowMs: number, out: ReadonlySet<string> = NO_COINS_OUT): readonly CopyStep[] {
   const since = Math.floor(Date.parse(row.since) / 1000);
   const nowS = Math.floor(nowMs / 1000);
   /* A trade acted on is known by the day's orders too — never pushed out by misses — not by the keys alone. */
@@ -335,6 +414,8 @@ export function nextCopySteps(row: CopyMoneyRow, trades: readonly WalletTrade[],
   const size = copyBuySize(BigInt(row.mandate.perTrade), perDay, coins.length);
   const ends = Number(row.mandate.expiresAt);
   const spent = copyDaySpent(row, copyDayOf(row, nowMs));
+  /* A buy only from its own — what she moved in for the copy less what its buys spent and spend. */
+  const own = copyOwnLeft(row);
   /* Under the slot handled through, less a minute's margin the keys kept still cover, a trade is history. */
   const history = (row.throughSlot ?? 0) - COPY_SLOT_MARGIN;
   const steps: CopyStep[] = [];
@@ -352,9 +433,11 @@ export function nextCopySteps(row: CopyMoneyRow, trades: readonly WalletTrade[],
       if (coin) return steps;
       continue;
     }
-    const missed: CopyMoneyMiss | null = late ? "late" : !coin ? "outside" : leaderLeft(ordered, trade) ? "exited" : nowS >= ends ? "ended" : spent + size > perDay ? "budget" : null;
+    /* A coin her own stop sold is out for good — the leader's next buy of it is not the copy's (`./copy-stop.ts`). */
+    const stopped = coin !== null && out.has(trade.mint);
+    const missed: CopyMoneyMiss | null = late ? "late" : !coin ? "outside" : stopped || leaderLeft(ordered, trade) ? "exited" : nowS >= ends ? "ended" : spent + size > perDay || (own !== null && own < size) ? "budget" : null;
     if (missed || !coin) {
-      steps.push({ kind: "miss", trade, missed: missed ?? "outside", reason: null });
+      steps.push({ kind: "miss", trade, missed: missed ?? "outside", reason: stopped && missed === "exited" ? COPY_STOPPED_OUT : null });
       continue;
     }
     steps.push({ kind: "buy", trade, amount: size, coin });
@@ -383,7 +466,8 @@ export function missedOrder(step: Readonly<{ trade: WalletTrade; missed: CopyMon
 
 /**
  * The row with these orders on top and their trades handled, the newest kept. `throughSlot` — the newest slot
- * of the trades handled now; the row keeps the highest it has seen.
+ * of the trades handled now; the row keeps the highest it has seen. An order on its way is never let go — its
+ * fate is read back first — and what the done buys the row lets go spent is counted (`spentGoneRaw`), in the same write.
  */
 export function withOrders(row: CopyMoneyRow, orders: readonly CopyOrder[], nowIso: string, handled: readonly string[] = [], throughSlot?: number): CopyMoneyRow {
   const seen = [...new Set([...row.seen, ...handled, ...orders.map((order) => order.key)])].slice(-COPY_SEEN_KEPT);
@@ -396,9 +480,11 @@ export function withOrders(row: CopyMoneyRow, orders: readonly CopyOrder[], nowI
   const nowMs = Date.parse(nowIso);
   const day = all.filter((order) => dayOrder(order, nowMs)).slice(0, COPY_DAY_ORDERS_MAX);
   let room = Math.max(COPY_MISSES_MIN, COPY_ORDERS_KEPT - day.length);
-  const kept = all.filter((order) => (day.includes(order) ? true : room-- > 0));
+  const kept = all.filter((order) => (day.includes(order) || order.status === "sent" ? true : room-- > 0));
   const through = throughSlot === undefined ? row.throughSlot : Math.max(row.throughSlot ?? 0, throughSlot);
-  return { ...row, seen, orders: kept, ...(through === undefined ? {} : { throughSlot: through }), updatedAt: nowIso };
+  /* Only a record that counts from its start counts on — one of before never gets a count shorter than the truth. */
+  const gone = row.spentGoneRaw === undefined ? null : all.reduce((sum, order) => (order.side === "buy" && order.status === "ok" && !kept.includes(order) ? sum + BigInt(order.amountRaw) : sum), BigInt(row.spentGoneRaw));
+  return { ...row, seen, orders: kept, ...(through === undefined ? {} : { throughSlot: through }), ...(gone === null ? {} : { spentGoneRaw: gone.toString() }), updatedAt: nowIso };
 }
 
 /** The leader's coins, the newest buy first — what the screen offers her to sign for: no SOL, no dollars, at most ten. */

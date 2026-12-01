@@ -130,7 +130,7 @@ function SignedInRules({ session, place, copy }: { session: Session; place: Rule
   const shelf = useCompanyShelf()
   const [managing, setManaging] = useState<AutoinvestRule | null>(null)
   const [picking, setPicking] = useState(false)
-  // «Знайти інший токен»: the search over every token, a sheet over this screen (ST-5) — never the Markets tab.
+  // «Знайти інший токен»: the search over every token, a sheet over this screen — never the Markets tab.
   const [searching, setSearching] = useState(false)
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [switching, setSwitching] = useState<string | null>(null)
@@ -444,7 +444,7 @@ export function HomeRuleCard({
  * company, a coin, a meme; never the dollars a rule pays with — then the
  * popular companies, the server's list, the web's own (1.20.0), without what
  * the wallet holds; «Знайти інший токен» opens the search over every token,
- * titled for the recurring buy, over this screen (ST-5). A tap opens the token
+ * titled for the recurring buy, over this screen. A tap opens the token
  * with its rule's sheet; the server judges the floor.
  */
 /** The oldest of some times — the time a list drawn from several reads is true at; null when none is a time. */
@@ -506,10 +506,10 @@ function CompanyPicker({
   const owned = [...ownedCompanies, ...ownedTokens]
   const popular = (listed.data?.companies ?? []).filter((company) => !held.has(company.mint))
   const today = invest.today
-  /* Each list's prices carry their time, as the Swap and Buy pickers say it (ST-5 r8): what the wallet holds is true at
+  /* Each list's prices carry their time, as the Swap and Buy pickers say it: what the wallet holds is true at
      the older of the reads it is drawn from — the shelf's for a company, the holdings' for a coin; the popular companies
      at the server's read. A refresh that did not answer leaves the last prices standing under their time, with no
-     «Ціни не оновлюються» line (ST-7). */
+     «Ціни не оновлюються» line. */
   const ownedLine = pricesLine(
     markets,
     oldestOf([

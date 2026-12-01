@@ -359,8 +359,8 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
-  width: min(660px, calc(100vw - 32px));
-  max-height: min(620px, calc(100dvh - 160px));
+  width: min(660px, calc(100vw / var(--scale) - 32px));
+  max-height: min(620px, calc(100dvh / var(--scale) - 160px));
   border: 1px solid var(--edge);
   background: var(--panel-up);
   box-shadow: 0 24px 64px color-mix(in srgb, var(--ink-deep) 80%, transparent);
@@ -654,7 +654,7 @@ li[aria-selected='true'] > .pickRow {
     left: 8px;
     right: 8px;
     width: auto;
-    max-height: calc(100dvh - 72px - var(--tabbar) - 16px);
+    max-height: calc(100dvh / var(--scale) - 72px - var(--tabbar) - 16px);
   }
 
   .pickRow,

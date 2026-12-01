@@ -3,8 +3,7 @@
  * public API's answers turned into what the page draws, and nothing else. Read only: no wallet signs here, no order
  * is built, no key is held; the person's positions and orders are read by the wallet's public address alone.
  *
- * The shapes are the official SDK's (`@ellipsis-labs/rise` 0.6.2, 12.10.2026 — the source of the B7a audit,
- * `docs/research/phoenix-2026-10-20/REPORT.md` §9): `GET /v1/view/exchange/markets`, `GET /v1/markets/stats/latest`,
+ * The shapes are the official SDK's: `GET /v1/view/exchange/markets`, `GET /v1/markets/stats/latest`,
  * `GET /v1/view/orderbook/{symbol}`, `GET /v1/candles_v2/{symbol}` and `GET /v1/trader/state/{authority}`. Every
  * field is checked here rather than trusted: a field that is missing or not a number is no number on the screen.
  *
@@ -12,10 +11,10 @@
  * ticks is ticks × `tickSize` × 10^`baseLotsDecimals` / 10^6 dollars; a base lot is 10^−`baseLotsDecimals` of the
  * asset (`baseLotsDecimals` may be negative — PUMP is −2). The book's levels are dollars and base units already.
  *
- * The funding rate is read from `GET /v1/funding/{symbol}/rates`, whose field names its unit (`fundingRatePercentage`,
- * PERP-4) — never from the stats' `current_funding_rate`, whose unit the SDK does not name (B7a §9): a number a hundred
+ * The funding rate is read from `GET /v1/funding/{symbol}/rates`, whose field names its unit (`fundingRatePercentage`)
+ * — never from the stats' `current_funding_rate`, whose unit the SDK does not name: a number a hundred
  * times wrong is worse than none. The open interest is read from the
- * market's configuration, whose field names its unit (`statsSnapshot.openInterestBaseLots`, PERP-2), and not drawn
+ * market's configuration, whose field names its unit (`statsSnapshot.openInterestBaseLots`), and not drawn
  * until a live read fixes whether one side or both are counted.
  */
 
@@ -56,7 +55,7 @@ export function candlesCacheSeconds(timeframe: FuturesTimeframe): number {
 export const CANDLES_PER_READ = 500;
 
 /**
- * The catalog's groups (PERP-4, spec §6.3): crypto, commodities and equity as Phoenix's catalog names them. Phoenix's
+ * The catalog's groups: crypto, commodities and equity as Phoenix's catalog names them. Phoenix's
  * catalog (SDK 0.6.2) has no asset-class field: `commodityMetadata.isCommodity` marks every market that trades by a
  * calendar — gold and oil as much as Tesla — and `metadata.classifications` carries tags such as `pre-ipo` and
  * `new-listing`. A class word in `classifications` is taken when Phoenix sends one; a calendar market without one is
@@ -78,9 +77,9 @@ export type FuturesMarket = Readonly<{
   symbol: string;
   /** `active` trades; `gated` is listed by the exchange but not open to orders (SDK `exchange-cache/store.ts`). */
   status: "active" | "gated";
-  /** Where the market stands now, its session included (PERP-4); absent from an answer before PERP-4 — read as `status`. */
+  /** Where the market stands now, its session included. */
   state?: FuturesMarketState;
-  /** The catalog's group (PERP-4); absent before PERP-4. */
+  /** The catalog's group. */
   group?: FuturesGroup;
   /** Phoenix's own name of the market (`metadata.name`), and the words it is also found by (`searchAliases`). */
   name?: string | null;
@@ -95,7 +94,7 @@ export type FuturesMarket = Readonly<{
   /** The highest leverage of the first tier: a bigger position gets less (`leverageTiers`). */
   maxLeverage: number | null;
   /**
-   * The leverage tiers from the smallest position up (PERP-2): up to `maxSizeUnits` of the asset a position takes this
+   * The leverage tiers from the smallest position up: up to `maxSizeUnits` of the asset a position takes this
    * leverage; a bigger one the next tier's. The last tier has no ceiling (null). Empty when Phoenix sent none.
    */
   leverageTiers?: readonly LeverageTier[];
@@ -110,7 +109,7 @@ export type FuturesMarket = Readonly<{
   /** Quote lots per base lot per tick, and the base decimals: the units of the trader state's ticks and lots. */
   tickSize: number | null;
   baseLotsDecimals: number | null;
-  /** Phoenix's fee on the part that takes liquidity and on the part that rests, fractions of the notional (B6b); null when not sent. */
+  /** Phoenix's fee on the part that takes liquidity and on the part that rests, fractions of the notional; null when not sent. */
   takerRate?: number | null;
   makerRate?: number | null;
   markPrice: number | null;
@@ -150,7 +149,7 @@ export type FuturesPosition = Readonly<{
       are not known — the position is still shown, its size unknown. */
   size: number | null;
   entryPrice: number | null;
-  /** The position's take profit and stop loss as Phoenix's conditional orders hold them, trigger prices in dollars (B6b); null — none. */
+  /** The position's take profit and stop loss as Phoenix's conditional orders hold them, trigger prices in dollars; null — none. */
   tpPrice?: number | null;
   slPrice?: number | null;
 }>;
@@ -167,10 +166,10 @@ export type FuturesOrder = Readonly<{
   reduceOnly: boolean;
   stop: boolean;
   status: string;
-  /** Phoenix's sequence number of the order, the id a cancel names (B6b); null when Phoenix sent none. */
+  /** Phoenix's sequence number of the order, the id a cancel names; null when Phoenix sent none. */
   sequence?: string | null;
   /**
-   * The index of the position's conditional order this row is the placed leg of (PERP-5): Phoenix's own order rows
+   * The index of the position's conditional order this row is the placed leg of: Phoenix's own order rows
    * carry no index, so it comes from the position's trigger that names this sequence number. Absent — this row is not
    * a conditional order of a position Ryntra can read, and no single cancel of it can be built.
    */
@@ -191,9 +190,9 @@ export type FuturesAccount = Readonly<{
   collateralSol: number | null;
   positions: readonly FuturesPosition[];
   orders: readonly FuturesOrder[];
-  /** The account's margin (B6, `/v1/view/trader`); null when not read or there is no account. */
+  /** The account's margin (`/v1/view/trader`); null when not read or there is no account. */
   margin?: PhoenixMarginWire | null;
-  /** The margin of each other subaccount that holds a position — isolated margin, one market each (SOL-C7); absent when none. */
+  /** The margin of each other subaccount that holds a position — isolated margin, one market each; absent when none. */
   subaccountMargins?: readonly PhoenixMarginWire[];
   observedAt: number;
 }>;
@@ -235,7 +234,7 @@ const triggerStands = (entry: Json): boolean => {
 };
 
 /**
- * The orders a position's conditional triggers are placed as, by the sequence number each names (PERP-5): the only
+ * The orders a position's conditional triggers are placed as, by the sequence number each names: the only
  * place a conditional order's index comes from, so a single cancel of one can be built from the table.
  */
 function attachedConditionals(position: Json, into: Map<string, Readonly<{ index: number; leg: "tp" | "sl" }>>): void {
@@ -263,7 +262,7 @@ function triggerPrice(list: unknown, market: MarketUnits | undefined): number | 
   return null;
 }
 
-/** The first tier's leverage is the market's highest: a bigger position slides down the tiers (B7a §1). */
+/** The first tier's leverage is the market's highest: a bigger position slides down the tiers. */
 function maxLeverageOf(tiers: unknown): number | null {
   if (!Array.isArray(tiers)) return null;
   const values = tiers.map((tier) => (isObject(tier) ? positive(tier.maxLeverage) : null)).filter((value): value is number => value !== null);
@@ -426,7 +425,6 @@ export function markIndexGap(market: Pick<FuturesMarket, "markPrice" | "oraclePr
   return { usd: markPrice - oraclePrice, fraction: markPrice / oraclePrice - 1 };
 }
 
-/** A market's state for an answer read before PERP-4 carried one: its listing word alone. */
 export const stateOf = (market: Pick<FuturesMarket, "status" | "state">): FuturesMarketState => market.state ?? (market.status === "active" ? "trading" : "paused");
 
 /** Whether a market's text matches a search: its symbol, Phoenix's name and aliases, case-blind. */
@@ -455,7 +453,7 @@ export type FuturesFunding = Readonly<{
 
 /**
  * The newest funding rate of `GET /v1/funding/{symbol}/rates` (SDK `FundingRateHistoryResponse`): the field names its
- * unit — a percentage — unlike the stats' `current_funding_rate`, whose unit the SDK does not name (B7a §9). Null when
+ * unit — a percentage — unlike the stats' `current_funding_rate`, whose unit the SDK does not name. Null when
  * Phoenix sent no usable point.
  */
 export function fundingFrom(raw: unknown, symbol: string, observedAt: number): FuturesFunding | null {
@@ -612,7 +610,7 @@ export function accountFrom(raw: unknown, wallet: string, markets: readonly Futu
     const index = num(sub.subaccountIndex) ?? 0;
     const collateral = num(sub.collateral);
     if (collateral !== null) collateralLots = (collateralLots ?? 0) + collateral;
-    /* SOL as collateral (B7a §2): its own balance in lamports, never folded into the dollars. */
+    /* SOL as collateral: its own balance in lamports, never folded into the dollars. */
     for (const spot of Array.isArray(sub.spotCollaterals) ? sub.spotCollaterals : []) {
       if (!isObject(spot) || text(spot.symbol).toUpperCase() !== "SOL") continue;
       const balance = num(spot.balance);

@@ -744,7 +744,7 @@ export type LaunchMarketsClientChecks = [
 
 export const launchMarketsClientChecks: LaunchMarketsClientChecks = [true, true, true, true];
 
-/* 1.67.0 — the capability and authority matrix (EXE-1): both directions. */
+/* 1.67.0 — the capability and authority matrix: both directions. */
 export type AuthorityClientChecks = [
   Same<z.output<typeof AuthorityRowV1Schema>, Client.AuthorityRowV1>,
   Same<z.output<typeof AuthorityMatrixV1Schema>, Client.AuthorityMatrixV1>,
@@ -753,7 +753,7 @@ export type AuthorityClientChecks = [
 
 export const authorityClientChecks: AuthorityClientChecks = [true, true, true];
 
-/* 1.72.0 — «Комісія за переказ» (SOL-L10): the cycle, the timeline and the creator's two steps, both directions. */
+/* 1.72.0 — «Комісія за переказ»: the cycle, the timeline and the creator's two steps, both directions. */
 export type LaunchTransferFeeClientChecks = [
   Same<z.output<typeof LaunchTransferFeeResponseSchema>, Client.LaunchTransferFeeResponse>,
   Same<z.input<typeof LaunchTransferFeeBuildRequestSchema>, Client.LaunchTransferFeeBuildRequest>,

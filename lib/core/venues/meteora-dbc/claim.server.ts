@@ -58,7 +58,7 @@ export type CreatorFeesObservation = Readonly<{
   graduatedAt: number | null;
   /**
    * The graduated pool and the creator role's position in it, when there is one — with the position's liquidity (free,
-   * vesting and locked for ever) and the pool's, the share of its fees the role takes (SOL-L2).
+   * vesting and locked for ever) and the pool's, the share of its fees the role takes.
    */
   graduated: Readonly<{
     pool: Address;
@@ -66,12 +66,12 @@ export type CreatorFeesObservation = Readonly<{
     positionNftAccount: Address | null;
     positionLiquidity?: string | null;
     poolLiquidity?: string;
-    /** SOL-L12: the position's NFT mint, and its liquidity by lock — free, vesting, locked for ever; null without a position. */
+    /** The position's NFT mint, and its liquidity by lock — free, vesting, locked for ever; null without a position. */
     nftMint?: Address | null;
     liquidity?: Readonly<{ unlocked: string; vested: string; permanent: string }> | null;
   }> | null;
   sharing: FeeSharingObservation | null;
-  /** SOL-L12: who the config sends the curve's leftover base tokens to, and whether they were withdrawn. */
+  /** Who the config sends the curve's leftover base tokens to, and whether they were withdrawn. */
   leftover?: Readonly<{ receiver: Address; withdrawn: boolean }>;
   read: CreatorFeesRead;
 }>;
@@ -284,12 +284,6 @@ export async function buildCreatorClaim(connection: Connection, args: Readonly<{
   return finish(connection, pack(parts, payer), payer, sources, expected);
 }
 
-/**
- * «Забрати» as it was built before SOL-L1d — the path kept while SOL-L1d's claims are closed on the network
- * (`launchClaimsV2Open`, mainnet without the operator's switch): the curve's, the graduation's and the LP's fees, never the
- * curve's surplus (not counted: `withoutSurplusRead`), the LP's position from the node's index (`claimFeeInstructions`
- * without a position), and what the wallet is paid is its whole unclaimed part — the same bytes and figures as before.
- */
 export async function buildCreatorClaimBefore(connection: Connection, args: Readonly<{ observation: CreatorFeesObservation; wallet: Address; configs: PresetConfigs }>): Promise<CreatorClaimBuild> {
   const { wallet } = args;
   const observation = withoutSurplusRead(args.observation);
@@ -325,7 +319,7 @@ export async function buildCreatorClaimBefore(connection: Connection, args: Read
   return finish(connection, pack(parts, payer), payer, sources, BigInt(earnings.mine.unclaimedRaw));
 }
 
-/** The observation without the curve's surplus — counted as none, as before SOL-L1d read it. */
+/** The observation without the curve's surplus — counted as none. */
 export function withoutSurplusRead(observation: CreatorFeesObservation): CreatorFeesObservation {
   return { ...observation, read: { ...observation.read, surplus: { full: false, reserveRaw: "0", thresholdRaw: "0", creatorPct: 0, withdrawn: false } } };
 }

@@ -265,7 +265,7 @@ export const INVEST_WORDS = {
   pickFromMarkets: bi("Pick a company on Markets and press «Recurring buy» there.", "Обери компанію на Ринках і натисни там «Регулярна купівля»."),
   /* «Регулярна купівля для всього»: any token with liquidity — the floor and the facts of risk before the button. */
   pickToken: bi("For which token?", "Для якого токена?"),
-  /* SOL-C15 (UX-701): one picker everywhere — what the wallet holds, the popular companies, and a search over the rest. */
+  /* One picker everywhere — what the wallet holds, the popular companies, and a search over the rest. */
   findToken: bi("Find a token or a company", "Знайти токен чи компанію"),
   foundCompanies: bi("Companies", "Компанії"),
   foundTokens: bi("Tokens", "Токени"),

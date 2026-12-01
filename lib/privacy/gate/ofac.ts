@@ -21,7 +21,13 @@
  *   would read that way. A newer list that lost addresses the process holds does not clear them: they stay marked
  *   until a person writes the snapshot in the repository again.
  * - A list not confirmed for more than 14 days — the snapshot and the process's own reads alike — is no answer:
- *   every address reads `unchecked`, never `clear`.
+ *   every address reads `unchecked`, never `clear`, and the gate says the list is past its age (`stale`).
+ * - **One copy for every instance.** A read that lands is written to the shared store (`OfacCache`), and a
+ *   process whose own list is a day old takes that copy before it reads the file itself — a moment, not the file's
+ *   thirty megabytes. So the whole file is read by the daily check (`/api/cron/privacy-ofac`, with a minute to do it)
+ *   and by whichever instance comes first, in the background with the same room (`OFAC_BACKGROUND_TIMEOUT_MS`); no
+ *   question waits for it while a list within its age is held. The copy is held to the same rules as a read: only a
+ *   list with Solana addresses, never an older one, never one that clears an address the process holds.
  * - Every read, refusal and answer of none goes to the server's log as one line of counts, dates and reasons
  *   (`ofacLine`) — never an address.
  *
@@ -62,6 +68,10 @@ export const OFAC_RETRY_MS = 15 * 60_000;
 export const OFAC_READ_TIMEOUT_MS = 15_000;
 /** The daily check reads with more room than the gate, to tell a slow read from a blocked one. */
 export const OFAC_PROBE_TIMEOUT_MS = 45_000;
+/** The feed's own read runs behind an answer, not in front of one: the room the daily check has. */
+export const OFAC_BACKGROUND_TIMEOUT_MS = OFAC_PROBE_TIMEOUT_MS;
+/** The shared copy is asked for at most this often by one process. */
+export const OFAC_CACHE_EVERY_MS = 5 * 60_000;
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -256,14 +266,31 @@ export function ofacLine(event: OfacEvent): string {
   return parts.join(' ');
 }
 
+/** The list as the shared store keeps it — the snapshot's own shape, so it is read by the snapshot's own rules. */
+export type StoredOfacList = Readonly<{ published: string; read: string; addresses: readonly string[] }>;
+
+/** The shared copy of the list (the Guard store on the server): what one instance read, every instance answers from. */
+export type OfacCache = Readonly<{
+  /** The copy as it is kept, or nothing; checked by `listOfSnapshot` before it counts. */
+  read(): Promise<unknown>;
+  write(list: StoredOfacList): Promise<void>;
+}>;
+
+export function storedOf(list: OfacList): StoredOfacList {
+  return { published: list.published, read: new Date(list.read).toISOString(), addresses: [...list.addresses].sort() };
+}
+
 /**
  * The daily check (`/api/cron/privacy-ofac`): one read as the gate makes it, with more room, held against the
- * snapshot — whether the server reaches the list, how long it takes, and what the list holds, in counts.
+ * snapshot — whether the server reaches the list, how long it takes, and what the list holds, in counts. A list it
+ * reads is handed to `onList` — the shared copy every instance answers from; a copy that cannot be written
+ * fails nothing.
  */
-export async function probeOfac(opts: ReadOptions & Readonly<{ snapshot?: unknown }> = {}): Promise<ProbeEvent> {
+export async function probeOfac(opts: ReadOptions & Readonly<{ snapshot?: unknown; onList?: (list: OfacList) => Promise<void> }> = {}): Promise<ProbeEvent> {
   const now = opts.now ?? Date.now;
   const held = listOfSnapshot('snapshot' in opts ? opts.snapshot : SNAPSHOT, now());
   const outcome = await readOfac({ timeoutMs: OFAC_PROBE_TIMEOUT_MS, ...opts });
+  if (outcome.ok) await opts.onList?.(outcome.list).catch(() => undefined);
   const snapshot = { snapshot: held?.published ?? null, snapshot_days: held ? Math.floor((now() - held.read) / DAY) : null };
   if (!outcome.ok) {
     const { reason, status, host, published, records, bytes, ms } = outcome;
@@ -287,8 +314,11 @@ export async function probeOfac(opts: ReadOptions & Readonly<{ snapshot?: unknow
   };
 }
 
-/** The list as the gate sees it: the freshest one confirmed within 14 days, or `null`. */
-export type OfacFeed = Readonly<{ current(signal?: AbortSignal): Promise<OfacList | null> }>;
+/**
+ * The list as the gate sees it: the freshest one confirmed within 14 days, or `null`. `stale` — a list is held, but past
+ * that age: why there is no answer.
+ */
+export type OfacFeed = Readonly<{ current(signal?: AbortSignal): Promise<OfacList | null>; stale(): boolean }>;
 
 export type FeedOptions = ReadOptions &
   Readonly<{
@@ -298,6 +328,8 @@ export type FeedOptions = ReadOptions &
     keepAlive?: (run: Promise<void>) => void;
     /** Where the list's events go (the server's log); a log that throws never fails the gate. */
     log?: (event: OfacEvent) => void;
+    /** The shared copy: taken before the file is read again, written after a read lands. */
+    cache?: OfacCache;
   }>;
 
 /** Waits for a promise until the signal ends the wait; `null` then. */
@@ -335,8 +367,30 @@ export function ofacFeed(opts: FeedOptions = {}): OfacFeed {
   let tried = Number.NEGATIVE_INFINITY;
   let reading: Promise<void> | null = null;
   let staleSaid = Number.NEGATIVE_INFINITY;
+  let cacheAsked = Number.NEGATIVE_INFINITY;
 
   const fresh = (list: OfacList, at: number): boolean => at - list.read <= OFAC_MAX_AGE_MS;
+
+  /** A list comes in — read here or by another instance: never an older one, never one that clears an address held. */
+  const take = (list: OfacList): readonly string[] | null => {
+    if (best && (list.published < best.published || (list.published === best.published && list.read <= best.read))) return null;
+    const left = best ? [...best.addresses].filter((a) => !list.addresses.has(a)) : [];
+    // The later of the two moments: a newer list read earlier than the one held never makes a confirmed list look older.
+    best = { published: list.published, read: Math.max(list.read, best?.read ?? list.read), addresses: left.length ? new Set([...list.addresses, ...left]) : list.addresses };
+    return left;
+  };
+
+  /** The shared copy, asked at most once per `OFAC_CACHE_EVERY_MS`; a copy that is no list, or no newer, changes nothing. */
+  const fromCache = async (at: number): Promise<void> => {
+    if (!opts.cache || at - cacheAsked < OFAC_CACHE_EVERY_MS) return;
+    cacheAsked = at;
+    try {
+      const copy = listOfSnapshot(await opts.cache.read(), at);
+      if (copy) take(copy);
+    } catch {
+      /* the copy did not answer: the process's own list stands */
+    }
+  };
 
   /**
    * A read lands. A file with no Solana address is no list (`no_solana`): it replaces nothing and confirms nothing.
@@ -358,8 +412,26 @@ export function ofacFeed(opts: FeedOptions = {}): OfacFeed {
       log({ event: 'read_rejected', reason: 'older', published: list.published, records: outcome.records, addresses: list.addresses.size, ms: outcome.ms });
       return;
     }
-    const left = best ? [...best.addresses].filter((a) => !list.addresses.has(a)) : [];
-    best = { published: list.published, read: list.read, addresses: left.length ? new Set([...list.addresses, ...left]) : list.addresses };
+    // The same list read again confirms it: its moment moves on, its addresses stay.
+    const left = take(list) ?? [];
+    if (!best) return;
+    // Every instance answers from what this one read; a copy that cannot be written fails nothing.
+    const { cache } = opts;
+    if (cache) {
+      const copy = storedOf(best);
+      const written = Promise.resolve()
+        .then(() => cache.write(copy))
+        .then(
+          () => undefined,
+          () => undefined,
+        );
+      // Kept alive like the read itself: a write left behind an answer would freeze with the function.
+      try {
+        opts.keepAlive?.(written);
+      } catch {
+        /* nothing to keep alive here */
+      }
+    }
     log({
       event: 'read',
       published: list.published,
@@ -381,7 +453,7 @@ export function ofacFeed(opts: FeedOptions = {}): OfacFeed {
   const start = (at: number): void => {
     if (at - tried < OFAC_RETRY_MS) return;
     tried = at;
-    const run: Promise<void> = readOfac({ ...opts, now })
+    const run: Promise<void> = readOfac({ timeoutMs: OFAC_BACKGROUND_TIMEOUT_MS, ...opts, now })
       .then(land, () => undefined)
       .finally(() => {
         if (reading === run) reading = null;
@@ -395,9 +467,31 @@ export function ofacFeed(opts: FeedOptions = {}): OfacFeed {
   };
 
   return {
+    stale() {
+      return best !== null && !fresh(best, now());
+    },
     async current(signal) {
       const at = now();
-      if (!best || at - best.read >= OFAC_REFRESH_MS) start(at);
+      // A day-old list: first the copy another instance or the daily check wrote, and the file only when that is old too.
+      const due = (moment: number): boolean => !best || moment - best.read >= OFAC_REFRESH_MS;
+      if (due(at)) {
+        if (!opts.cache) start(at);
+        else if (best && fresh(best, at)) {
+          // A list within its age answers at once: the copy is asked behind the answer, never in front of a person.
+          const behind = fromCache(at).then(() => {
+            if (due(now())) start(now());
+          });
+          try {
+            opts.keepAlive?.(behind);
+          } catch {
+            /* nothing to keep alive here */
+          }
+        } else {
+          // No list within its age: the question waits for the copy, a moment, before the file is asked for.
+          await fromCache(at);
+          if (due(at)) start(at);
+        }
+      }
       if (best && fresh(best, at)) return best;
       if (reading) {
         await until(reading, signal);
@@ -426,5 +520,6 @@ export function ofacSource(feed: OfacFeed, extra: Iterable<string> = []): ListSo
       if (!list) return null;
       return new Set(asked.filter((a) => list.addresses.has(a) || marked.has(a)));
     },
+    stale: () => feed.stale(),
   });
 }

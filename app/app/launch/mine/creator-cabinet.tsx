@@ -42,8 +42,8 @@ import own from "./cabinet.module.css";
  * way to the DEX, its holders, traders and those who came back, its volume
  * and liquidity, after the DEX its market, the creator's own trades and lock,
  * what can be claimed now with one «Забрати все» — every pocket in one Review
- * before the signature (SOL-L12) — the claim receipts, the notifications and
- * the public profile (SOL-L2). Every figure is the chain's; a figure that
+ * before the signature — the claim receipts, the notifications and
+ * the public profile. Every figure is the chain's; a figure that
  * could not be read is said as not read.
  *
  * The cabinet belongs to the wallet, not to the browser: it reads by the
@@ -253,7 +253,7 @@ function LaunchRow({
   const lang = coreLang(locale);
   const { connection } = useSolanaConnection();
   const [phase, setPhase] = useState<ClaimPhase>("idle");
-  /* «Забрати все» (SOL-L12): every pocket read and shown before a wallet is asked; the claim built after is checked against it. */
+  /* «Забрати все»: every pocket read and shown before a wallet is asked; the claim built after is checked against it. */
   const [review, setReview] = useState<{ state: "reading" } | { state: "shown"; data: LaunchClaimReviewResponse } | { state: "unread" } | null>(null);
   const read = stats && stats !== "unread" ? stats : null;
   /* Where a refusal came from: before anything was sent, or at the send — when the answer may be lost after the claim went out. */
@@ -269,7 +269,7 @@ function LaunchRow({
   const unclaimed = earnings ? BigInt(earnings.mine.unclaimedRaw) : 0n;
   const busy = phase === "prepare" || phase === "sign" || phase === "send";
   const shared = row.feeSharing && row.feeSharing.state !== "FAILED";
-  /* The claim was built a second time: the first signature came back after the bytes had aged (AG-1). */
+  /* The claim was built a second time: the first signature came back after the bytes had aged. */
   const [again, setAgain] = useState(false);
 
   const openReview = async () => {
@@ -433,9 +433,9 @@ function LaunchRow({
         {read ? <LaunchOwnTrades stats={read} pair={row.pair} locale={locale} /> : null}
 
         {row.feeSharing ? <Sharing row={row} wallet={wallet} network={network} locale={locale} /> : null}
-        {/* SOL-L2b: the creator divides their own share — the rule, what it owes, the steps and the rounds. */}
+        {/* The creator divides their own share — the rule, what it owes, the steps and the rounds. */}
         {row.role === "creator" ? <SplitBlock row={row} wallet={wallet} network={network} locale={locale} paused={paused} /> : null}
-        {/* SOL-L10: a «Розширений» launch may take a fee on transfers — its cycle and the creator's two steps; nothing when it takes none. */}
+        {/* A «Розширений» launch may take a fee on transfers — its cycle and the creator's two steps; nothing when it takes none. */}
         {row.role === "creator" && row.preset === "advanced" ? <TransferFeeCabinet token={row.token} symbol={row.symbol} wallet={wallet} locale={locale} network={network} paused={paused} /> : null}
 
         {review?.state === "reading" ? <ClaimAllReading locale={locale} /> : null}

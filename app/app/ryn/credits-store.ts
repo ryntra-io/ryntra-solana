@@ -6,7 +6,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 import type { AssistantCredits, AssistantCreditsResponse } from "@/lib/api/v1/contract";
 
 /**
- * The proven wallet's credits, one copy for every place that shows them (AI-06b): the balance at the top of the
+ * The proven wallet's credits, one copy for every place that shows them: the balance at the top of the
  * assistant's page, the badge on the header's button on every other page, and the line under the composer. Whoever
  * reads fresher figures — a question answered, an order paid, the credits fold — publishes them here, so the three
  * never disagree. The figures are always the server's; nothing here counts.
@@ -42,7 +42,7 @@ export function useCredits(owner: string | null): AssistantCredits | null | unde
   return owner !== null && current?.owner === owner ? current.credits : undefined;
 }
 
-/** One read of the credits for `owner`, unless they are already here (`again`: read anew — AI-08, after a refusal that names them) or on their way. */
+/** One read of the credits for `owner`, unless they are already here (`again`: read anew, after a refusal that names them) or on their way. */
 export function loadCredits(owner: string, again = false): void {
   if ((!again && snapshot && snapshot.owner === owner) || inflight === owner) return;
   inflight = owner;

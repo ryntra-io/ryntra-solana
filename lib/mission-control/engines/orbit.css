@@ -1,5 +1,4 @@
-/* Ryntra Mission Control · Orbit (concept A, ryntra.io's home). Port of
-   docs/research/ryntra-launch-2026-10-25/concepts/orbit.html — every rule is scoped under .mc-orbit. */
+/* Ryntra Mission Control · Orbit (concept A, ryntra.io's home). */
 .mc-orbit{
   --sky:#04070B; --base:#080D13; --surface:#0E1620; --elev:#142030; --border:#1C2A3A; --line:#2B3C51;
   --text:#F5F7FA; --muted:#8A97A8; --up:#22C55E; --down:#EF4444; --info:#4FB8FF; --gold:#F5B544; --brand:#FF681C;
@@ -316,7 +315,6 @@
 .mc-orbit.reduced .feed li,.mc-orbit.reduced .ticker .tk-line{animation:none}
 .mc-orbit.reduced .ev-title.play span{animation:none;opacity:1}
 .mc-orbit .lede-short{display:none;margin:12px 0 0;max-width:340px;font:400 14px/1.45 var(--ui);color:#c3ccd8;text-shadow:0 1px 14px rgba(4,7,11,.8)}
-/* The demo's «crews paid» total is gone: crews are MC-2, and a gold running total read as a profit board. */
 .mc-orbit .stat:has([data-s="paid"]){display:none}
 @media (max-width:759px){
   .mc-orbit .demo-next{display:block;margin-top:5px;opacity:.8}

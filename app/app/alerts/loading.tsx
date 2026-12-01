@@ -8,7 +8,7 @@ import { words } from "@/lib/monitoring/copy";
 import styles from "./monitoring.module.css";
 
 /**
- * The loading state, as reserved geometry: Нагляд's own column in the middle of the canvas (SOL-C19), its heading and
+ * The loading state, as reserved geometry: Нагляд's own column in the middle of the canvas, its heading and
  * the place of its notes.
  *
  * Nothing from an earlier read is shown here. A surface that renders its last

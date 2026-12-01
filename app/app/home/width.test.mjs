@@ -20,7 +20,7 @@ test("Portfolio: the main column and «Автоінвест» on the right from 
   assert.equal(HOLDINGS.split("<FundingActions").length - 1, 1, "one set of actions: the wallet's next step");
   /* Big figures in the interface's face, in the reader's language. */
   assert.match(HOLDINGS_CSS, /\.totalValue \{[^}]*font-family: var\(--ry-font-sans\);/);
-  /* The number is «Вартість портфеля» — the wallet, its pools and its orders, by Home's own rule (B2b). */
+  /* The number is «Вартість портфеля» — the wallet, its pools and its orders, by Home's own rule. */
   assert.match(HOLDINGS, /usdValueIn\(portfolio\.total, locale\)/);
   /* The table never runs past its panel: a narrow one drops the amount and the share. */
   assert.match(HOLDINGS_CSS, /container: holdings \/ inline-size;/);
@@ -33,7 +33,7 @@ test("Markets: one screener over the full width — fifty rows at a time, the co
   /* Since B4 the core's page holds it, the frame giving the edges; the screener's block takes the whole column. */
   assert.match(MARKETS_PLACE, /<Page kind="overview" className=\{styles\.page\}/);
   assert.match(SCREENER_CSS, /\.page \{\s*width: 100%;\s*padding: 0;/);
-  /* The columns are chosen by the width — the table's own since B17 — not hidden by CSS; a phone keeps the asset, its
+  /* The columns are chosen by the width not hidden by CSS; a phone keeps the asset, its
      price and its day, a laptop of 1280–1366 the coin's size. Both are the pure model's and asserted with real widths
      in `lib/markets/screener-columns.test.mjs`; here, that the screener asks it with the width it measured. */
   assert.match(MARKETS, /screenerColumns\(tab, width \?\? SCREENER_DESK_PX\)/);

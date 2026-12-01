@@ -2,7 +2,7 @@ import { facts, list, note, p, section, steps, type DocPage } from "./model.ts";
 
 /**
  * Телефон — Ryntra for Android in the Solana dApp Store (line B, `apps/mobile`). Documented as the published release
- * holds it (1.15.1, approved 20.10; 1.16.0 is signed and not submitted — ST-9): the bar Home · Trading · Money ·
+ * holds it (1.15.1, approved 20.10; 1.16.0 is signed and not submitted): the bar Home · Trading · Money ·
  * Portfolio · Menu, the menu's rows the phone has doors for, the wallet through Mobile Wallet Adapter. No version
  * number is written here, so the page stays true when the next release lands; what the phone does not have is said
  * plainly, without a date.

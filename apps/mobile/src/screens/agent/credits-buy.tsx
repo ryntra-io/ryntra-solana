@@ -42,7 +42,7 @@ import { openLink } from '@/lib/open-link'
 import { DASH, formatAt, formatCount, localizeFigures } from '@/utils/format'
 
 /**
- * Buying credits for USDC in the phone (AI-12): four packages; a chosen one opens an order that is paid with the
+ * Buying credits for USDC in the phone: four packages; a chosen one opens an order that is paid with the
  * wallet's own signature through MWA — the «pay a Ryntra link» flow as it is — never a QR. The order is read every few
  * seconds until the chain says it is paid; the credits are added by the server once and the receipt stays under it.
  */

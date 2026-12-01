@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 /**
- * Whether a wallet may place Phoenix orders now (B6b), the canary's notional ceiling, and whether a builder's fee rides on
+ * Whether a wallet may place Phoenix orders now, the canary's notional ceiling, and whether a builder's fee rides on
  * them, and its rate as the chain holds it. A wallet the gate does not admit reads the same answer as a closed gate. Builds nothing.
  */
 export async function GET(request: Request) {

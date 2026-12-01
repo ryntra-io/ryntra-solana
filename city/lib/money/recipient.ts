@@ -103,14 +103,14 @@ export function parseRecipientCheck(body: unknown): RecipientCheck | null {
 }
 
 export type Guard = Readonly<{
-  /** A known address this one copies the edges of — the poisoning trick (SEC-2). */
+  /** A known address this one copies the edges of — the poisoning trick. */
   lookalike: string | null;
-  /** Nothing was sent to it from this browser yet (SEC-2). */
+  /** Nothing was sent to it from this browser yet. */
   isNew: boolean;
 }>;
 
 /**
- * The two checks the engine's Send keeps on a real address before the wallet opens (SEC-2): a look-alike of a recent
+ * The two checks the engine's Send keeps on a real address before the wallet opens: a look-alike of a recent
  * recipient or of the wallet itself, and an address this browser never paid. Each holds the action until the person
  * says it is the one they meant. `recentsRead` false means the list was not looked at yet — not «new».
  */

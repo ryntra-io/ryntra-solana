@@ -4,10 +4,10 @@ import { addUsd } from '../scouts/view.ts';
 
 /**
  * «Мій район»: the partner's own figures, read from the same `/api/rewards` answer «Scouts» reads, and
- * nothing the engine does not say. A partner earns on one level (decision 93): what the people they brought traded —
+ * nothing the engine does not say. A partner earns on one level: what the people they brought traded —
  * the engine's `REFERRAL_L1` — and nothing else; a person's own cashback and a second level are not a partner's.
  * Where the engine has no figure yet (link clicks by channel, first trades, active people) the field is null and the
- * window draws its empty state, never a guess. Nothing is paid until the revenue ledger runs (PRT-2): claimable reads
+ * window draws its empty state, never a guess. Nothing is paid until the revenue ledger runs: claimable reads
  * $0.00 unless the engine itself says a claim may be made. The engine's rules are read, never written here.
  */
 
@@ -28,9 +28,7 @@ export const FUNNEL: readonly FunnelStep[] = ['clicks', 'wallets', 'firstTrade',
 
 export type DistrictView = Readonly<{
   /**
-   * COUNTED while nothing may be claimed; OPEN once the engine says a claim may be made; WEEKLY once the weekly payout
-   * runs: the figures are then decision 93's, from `/api/partners/earnings`, and «claimable» is what the next
-   * weekly payout owes.
+   * COUNTED while nothing may be claimed; OPEN once the engine says a claim may be made.
    */
   state: 'COUNTED' | 'OPEN' | 'WEEKLY';
   /** The partner's share from the people they brought, counted so far. */
@@ -97,8 +95,7 @@ export function districtOf(body: unknown): DistrictView | null {
 }
 
 /**
- * The weekly payout's own figures over the Rewards answer: counted, owed and paid under decision 93's
- * terms. Anything but a running payout's answer leaves the view as it was.
+ * Anything but a running payout's answer leaves the view as it was.
  */
 export function withEarnings(view: DistrictView, body: unknown): DistrictView {
   const answer = record(body);

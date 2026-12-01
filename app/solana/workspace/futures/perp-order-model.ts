@@ -1,5 +1,5 @@
 /**
- * The perpetual's order as the Perps terminal's ticket sets it (PERP-2): the leverage the person picks, the size in USD
+ * The perpetual's order as the Perps terminal's ticket sets it: the leverage the person picks, the size in USD
  * or in the asset, the share of what the collateral allows, reduce-only, TP/SL — and what the ticket shows before the
  * Review: the order's value, the margin it takes at that leverage, the fees, and an estimate of the liquidation price
  * by Phoenix's own risk figures. Then the order the route builds, in lots and ticks.
@@ -7,7 +7,7 @@
  * Cross margin (Phoenix's subaccount 0, the one Ryntra trades): every position stands on the whole account, and Phoenix
  * holds the initial margin of each by its tier's leverage. The leverage picked here is the size's measure — how much of
  * the free collateral the order puts to work — never more than the market's tier allows. The margin, the most and the
- * liquidation estimate are Phoenix's SDK's (PERP-4, `lib/phoenix/margin.ts`); none is counted here. The Review —
+ * liquidation estimate are Phoenix's SDK's (`lib/phoenix/margin.ts`); none is counted here. The Review —
  * Phoenix's own view of the account after the order — is the figure that counts.
  *
  * Amounts reach the order exactly: what is typed becomes lots and ticks through the decimal helpers, never a float.
@@ -31,7 +31,7 @@ export type PerpDraft = Readonly<{
   /** Long or short — null until the person chooses: no side is imposed on a first order (spec §9). */
   side: PerpSide | null;
   type: PerpOrderType;
-  /** How long the order stands: a market order's `fok` or `ioc`, a limit's `gtc` or `post_only` (Pro, PERP-5). */
+  /** How long the order stands: a market order's `fok` or `ioc`, a limit's `gtc` or `post_only`. */
   tif: PerpTif;
   /** A limit's price in USD, as typed. */
   price: string;
@@ -106,7 +106,7 @@ export function freeCollateralUsd(margin: Readonly<{ portfolioUsd: number | null
 }
 
 /**
- * The most an order may be worth (PERP-4): the SDK's most in lots (`/api/solana/futures/ticket` — the margin
+ * The most an order may be worth: the SDK's most in lots (`/api/solana/futures/ticket` — the margin
  * calculator's largest size at the picked leverage, its fees out) at the price the size is counted at, under the first
  * check's ceiling when there is one. Null without the SDK's answer: the slider then waits rather than guesses.
  */
@@ -120,7 +120,7 @@ export function maxUsdOfLots(maxLots: string | null, units: PerpUnits, priceUsd:
 export const SDK_FRESH_MS = 30_000;
 
 /**
- * Whether the ticket may send new risk to Review on the SDK's check (PERP-4): a cut or a close never waits; an order that
+ * Whether the ticket may send new risk to Review on the SDK's check: a cut or a close never waits; an order that
  * adds risk goes only on a fresh answer for this very size that carries the order's figures. `CHECKING` — the answer has
  * not come; `UNCHECKED` — the read failed, or the SDK answered without figures (a market or a position it cannot count).
  */

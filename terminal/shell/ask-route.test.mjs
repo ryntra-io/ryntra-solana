@@ -161,3 +161,22 @@ test("a token search names a coin only when exactly one verified coin wears that
   assert.equal(foundCoin("ANT", [row(FAKE, "ANT", { ownTicker: false })]), null);
   assert.equal(foundCoin("ZZQX", [row(ANT, "ANT")]), null);
 });
+
+/* A perpetual said to the agent's line opens its market's Futures, the ticket filled there; never a spot buy
+   of the coin, never the model, and only where the Futures shelf is on. */
+test("a perpetual said opens its market's Futures, alone and first; the shelf off, no such row", async () => {
+  const { modelWanted } = await import("./ask-route.ts");
+  const { perpLabel } = await import("./ask-label.ts");
+  const rows = askRows("лонг SOL 5x на 50", BOOK, NONE, ALL, EVERY_GATE);
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].target, { shelf: "futures", mint: null, path: "/futures/SOL" });
+  assert.deepEqual(rows[0].perp, { side: "long", symbol: "SOL", leverage: 5, usd: "50" });
+  assert.equal(rows[0].command.kind, "ask", "the screen reads the sentence itself; the line runs no command of its own");
+  assert.equal(askHref(rows[0].target, "live"), "/futures/SOL");
+  assert.equal(modelWanted("лонг SOL 5x на 50", rows[0]), false, "the line read it: no model is asked");
+  assert.equal(perpLabel(rows[0].perp, "en"), "Long SOL · ×5 · $50");
+  assert.equal(perpLabel({ side: "short", symbol: "BTC", leverage: 3, usd: "100" }, "uk"), "Шорт BTC · ×3 · $100");
+  const off = askRows("лонг SOL 5x на 50", BOOK, NONE, (id) => id !== "futures", EVERY_GATE);
+  assert.ok(off.every((row) => row.target.shelf !== "futures" && !row.perp), "the Futures shelf off: no perpetual's row");
+  assert.ok(askRows("buy JUP for 50", BOOK, NONE, ALL, EVERY_GATE).every((row) => !row.perp), "a spot buy stays a spot buy");
+});

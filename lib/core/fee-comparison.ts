@@ -1,6 +1,6 @@
 /**
  * What a $100 trade costs through Ryntra against the direct route, and against Pump.fun, GMGN, Axiom and Jupiter —
- * every figure with its source and the day it was read (SOL-X1).
+ * every figure with its source and the day it was read.
  *
  * Ryntra's own figures are read from the code that charges them (`FEE_POLICY_V2`, the Rewards rules in force), so a
  * rate cannot drift from this page. Another venue's figure is a quotation: its source, whether that source is the

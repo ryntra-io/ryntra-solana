@@ -132,3 +132,15 @@ test("«Show my agents» speaks both languages with the same keys", () => {
     assert.equal(typeof PORTFOLIO.uk[key], "string", key);
   }
 });
+
+test("another wallet's history reads real on-chain swaps instead of saying coming soon", () => {
+  const screen = readFileSync(new URL("./PortfolioScreen.tsx", import.meta.url), "utf8");
+  assert.match(screen, /\/api\/wallet-watch\/wallet\?q=/);
+  assert.ok(!screen.includes("historyOther"), "the coming-soon history stub is gone");
+  for (const lang of ["en", "uk"]) {
+    assert.doesNotMatch(PORTFOLIO[lang].historyText, /coming soon|is coming|скоро/i, `${lang}.historyText`);
+    assert.equal(typeof PORTFOLIO[lang].historyBought, "function");
+    assert.equal(typeof PORTFOLIO[lang].historySold, "function");
+    assert.equal(typeof PORTFOLIO[lang].historyEmpty, "string");
+  }
+});

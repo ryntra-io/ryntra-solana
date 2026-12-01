@@ -413,7 +413,7 @@ export async function tickMonitoring(store: GuardStore, nowMs: number, locale: "
 const PRODUCTION_TELEGRAM: TelegramDelivery = {
   accountByWallet: (chain, address) => accountByWallet(chain, address),
   send: (chatId, text, keyboard) => sendPlainMessage(chatId, text, keyboard as InlineKeyboard),
-  /* AI-07: «Чому?», «Мій план», «Пауза» under the note's link — the assistant in the bot answers them. */
+  /* «Чому?», «Мій план», «Пауза» under the note's link — the assistant in the bot answers them. */
   buttons: (inbox, link) => assistantNoteButtons(inbox, link),
 };
 

@@ -36,7 +36,7 @@ function failure(status: number, code: string, message: string, rate: RateLimitD
  * when it was built for this request, records the signature as a pending
  * settlement so the page says "sent, waiting for the network", and returns
  * the refreshed public view. Confirmation comes from observing the reference,
- * never from the fact that a submit went out. MC-1: the pending settlement is
+ * never from the fact that a submit went out. The pending settlement is
  * written before the bytes leave, and a lost answer is answered with the
  * signature to follow — never a second transaction.
  */
@@ -80,7 +80,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return failure(status, submitted.code, submitted.reason, rate, submitted.signature);
   }
 
-  /* The settlement is PENDING with the signature since before the bytes left (`submitPaymentTransaction`, MC-1). */
+  /* The settlement is PENDING with the signature since before the bytes left (`submitPaymentTransaction`). */
   const now = new Date();
   /* One immediate look. A just-sent transaction is usually not confirmed yet;
      the page keeps polling `/api/pay/:id`, which observes again. */

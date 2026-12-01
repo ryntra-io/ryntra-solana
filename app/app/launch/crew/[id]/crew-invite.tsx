@@ -22,7 +22,7 @@ import { windowWords } from "../../new/mission-start";
 const HEADERS = { "content-type": "application/json", "X-Ryntra-API": "1" } as const;
 
 /**
- * The invitee's side of a crew (MC-2): the crew as anyone reads it, the words to say yes to, and the answer with the
+ * The invitee's side of a crew: the crew as anyone reads it, the words to say yes to, and the answer with the
  * person's own proven wallet — a mutation, so the wallet's own signature stands behind it.
  */
 export function CrewInvite({ locale, id, initialHandle }: { locale: WorkspaceLocale; id: string; initialHandle: string | null }) {

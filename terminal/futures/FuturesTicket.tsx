@@ -31,6 +31,7 @@ import { heldOf } from './held';
 import { useGuard } from './guard-store';
 import { collateralRoom, openMoney, reviewMoney } from './money';
 import { useOpenAccount } from './open-account';
+import { useDelegate } from './delegate-store';
 import { useUnits } from './useUnits';
 import { FUT } from './words';
 import s from '@/terminal/coin/ticket.module.css';
@@ -247,6 +248,8 @@ function Ticket() {
   const review = useExchange((st) => st.review);
   const onboard = useOpenAccount();
   useEffect(() => void useOpenAccount.getState().read(), []);
+  // A key still named the delegate stays switchable off, whatever the gate says now.
+  const oneTapOn = useDelegate((st) => st.status?.active === true);
   const kind = useKind();
   const w = useWords(EX);
   const fw = useWords(FUT);
@@ -390,7 +393,10 @@ function Ticket() {
     void review(connection, { kind: 'open' }, built);
   };
   const guardKey = `${market.symbol}:${draft.side}:${draft.type}`;
-  const guardNow = guardLine(plan, guardOn, connection !== null, fw, (price) => perpPrice(price, tick, lang));
+  // No size chosen yet (after a trade that took the whole margin, «Max» is nothing): no order, no stop to speak of —
+  // the Guard keeps quiet rather than warn about a liquidation price no order has (the owner's shot 29.11).
+  const sized = view.lots !== null && view.lots > 0n;
+  const guardNow = sized ? guardLine(plan, guardOn, connection !== null, fw, (price) => perpPrice(price, tick, lang)) : '';
   if (plan.kind !== 'wait') lastGuard.current = { key: guardKey, text: guardNow };
   const guardText = plan.kind === 'wait' && lastGuard.current?.key === guardKey ? lastGuard.current.text : guardNow;
 
@@ -470,6 +476,7 @@ function Ticket() {
         <Info label={fw.guardAbout}>{fw.guardInfo}</Info>
         <Switch on={guardOn} onChange={setGuardOn} label={fw.guard} disabled={busy} />
       </div>
+      {connection && opensFrom(kind) && !silent && (orderStates?.delegate || oneTapOn) ? <OneTap connection={connection} busy={busy} solText={solText} /> : null}
       {/* The liquidation and the fee in one line before anything is signed; the rest behind «i». Its height is kept while
           the engine counts, so the button under it never moves. */}
       <div className={s.terms}>
@@ -543,6 +550,65 @@ function Ticket() {
         </Action>
       )}
     </>
+  );
+}
+
+/**
+ * Trades in one tap: one quiet row beside the Guard — the switch, what it takes once or what the key has left
+ * for fees, and «i». Turning it on or off is one wallet signature; while it is on, the ticket's tap sends the trade with
+ * no wallet window. Only where the engine opens it to this wallet and the browser makes keys that cannot be exported.
+ */
+function OneTap({ connection, busy, solText }: { connection: Connection; busy: boolean; solText: (lamports: number | null) => string }) {
+  const fw = useWords(FUT);
+  const w = useWords(EX);
+  const supported = useDelegate((st) => st.supported);
+  const status = useDelegate((st) => st.status);
+  const phase = useDelegate((st) => st.phase);
+  const action = useDelegate((st) => st.action);
+  const code = useDelegate((st) => st.code);
+  const owner = useDelegate((st) => st.owner);
+  // Shown where it may be turned on — or where a key is still the delegate and may only be turned off.
+  if (!supported || !status?.account || (!status.open && !status.active) || owner !== connection.address) return null;
+  const moving = phase === 'building' || phase === 'wallet' || phase === 'sending' || phase === 'sweeping';
+  const on = moving ? action === 'enable' : status.active;
+  const text = moving
+    ? phase === 'wallet'
+      ? w.confirmInWallet
+      : action === 'stop'
+        ? fw.oneTapStopping
+        : phase === 'sweeping'
+          ? fw.oneTapReturning
+          : phase === 'sending'
+          ? w.sending
+          : w.preparing
+    : phase === 'failed'
+      ? code === 'NEEDS_SOL'
+        ? fw.oneTapNeedSol(solText(status.enableLamports))
+        : code === 'NOT_LANDED'
+          ? fw.tryLater
+          : fw.oneTapCant
+      : status.active
+        ? fw.oneTapLeft(solText(status.keyLamports))
+        : status.elsewhere
+          ? fw.oneTapElsewhere
+          : fw.oneTapOnce(solText(status.enableLamports));
+  const warn = !moving && (phase === 'failed' || (status.active && status.low));
+  const toggle = (next: boolean) => void (next ? useDelegate.getState().enable(connection) : useDelegate.getState().stop(connection));
+  return (
+    <div className={cx(f.guard, f.oneTap)}>
+      <span className={f.guardWord}>{fw.oneTap}</span>
+      {status.active && status.low && status.open && !moving && phase !== 'failed' ? (
+        <Quiet size="s" className={f.oneTapGo} title={fw.oneTapLow} onClick={() => void useDelegate.getState().enable(connection)} disabled={busy}>
+          {fw.oneTapTopUp}
+        </Quiet>
+      ) : (
+        <span className={f.guardAt} data-plan={warn ? 'warn' : undefined} role={phase === 'failed' ? 'status' : undefined}>
+          {text}
+        </span>
+      )}
+      <Info label={fw.oneTapAbout}>{fw.oneTapInfo}</Info>
+      <Switch on={on} onChange={toggle} label={fw.oneTap} disabled={busy || moving || (!status.open && !status.active)} />
+    </div>
   );
 }
 
@@ -667,7 +733,9 @@ function ReviewCard({ pending }: { pending: Pending }) {
             : w.shortTitle
         : orderTitle(pending.review, w, lang, unit.places)
       : (pending.review.action === 'deposit' ? w.addAmount : w.withdrawAmount)(dollars(Number(pending.review.amount) / 1e6, lang));
-  const label = phase === 'wallet' ? w.confirmInWallet : phase === 'sending' ? w.sending : phase === 'reviewing' ? w.refreshing : w.signInWallet;
+  // A trade the device's key signs: no wallet window — the button sends it.
+  const delegated = pending.kind === 'order' && Boolean(pending.body.signer);
+  const label = phase === 'wallet' || phase === 'sending' ? (delegated ? w.sending : phase === 'wallet' ? w.confirmInWallet : w.sending) : phase === 'reviewing' ? w.refreshing : delegated ? fw.sendTrade : w.signInWallet;
   const rows: [string, string][] = [];
   const more: [string, string][] = [];
   if (pending.kind === 'order') {
@@ -701,6 +769,15 @@ function ReviewCard({ pending }: { pending: Pending }) {
     more.push([w.networkFee, `${digits((Number(review.networkFeeLamports) / 1e9).toFixed(6), lang)} SOL`]);
   }
   if (pending.review.rentLamports !== '0') more.push([w.rent, `${digits((Number(pending.review.rentLamports) / 1e9).toFixed(6), lang)} SOL`]);
+  // One tap: a delegate's Review goes on by itself — unless it has something to say first (a stop past the liquidation,
+  // a notice), which stays on screen for the person's own tap. Once per Review.
+  const sentFor = useRef<number | null>(null);
+  const goesBySelf = delegated && mine && phase === 'idle' && !stopPast && !notice && sentFor.current !== pending.at;
+  useEffect(() => {
+    if (!goesBySelf || !connection) return;
+    sentFor.current = pending.at;
+    void confirm(connection);
+  }, [goesBySelf, connection, confirm, pending.at]);
   return (
     <div className={f.card}>
       <p className={f.kicker}>{w.reviewOf(pending.kind === 'order' ? w.perp(pending.review.symbol) : 'USDC')}</p>

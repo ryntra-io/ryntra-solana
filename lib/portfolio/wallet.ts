@@ -4,8 +4,7 @@
  * Two readings of the same facts, the first that answers wins:
  *
  * 1. **Helius DAS** `getAssetsByOwner` with fungible tokens and the native balance shown — one call for every coin, its
- *    symbol and, for the coins Helius prices, a price. Only where the deployment's mainnet node is Helius
- *    (`RYNTRA_SOLANA_RPC_MAINNET`, `docs/research/helius-2026-11-10/REPORT.md`: «Вузол проду — Helius»), because the key
+ *    symbol and, for the coins Helius prices, a price. Only where the deployment's mainnet node is Helius, because the key
  *    rides in that URL and nowhere else.
  * 2. **The engine's own reading** — the wallet's token accounts of both token programs (`getTokenAccountsByOwner`,
  *    `jsonParsed`) and its lamports; prices come from the engine's catalogue afterwards.

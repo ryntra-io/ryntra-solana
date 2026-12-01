@@ -28,7 +28,7 @@ const READY_SWAP = Object.fromEntries(Object.entries(SHELVES).map(([id, shelf]) 
 
 test("the groups and their items", () => {
   assert.deepEqual(MENU_GROUP_IDS, ["trade", "launch", "bots", "agents", "earn", "portfolio", "money", "rewards"]);
-  // A section's items are its tabs, by their names and in their order (decision 109) — the
+  // A section's items are its tabs, by their names and in their order — the
   // Launch's «New» and the Bots' «All bots» came in with the tabs they name.
   assert.deepEqual(ids(MENU), [
     ["trade", ["swap", "spot", "futures", "predict", "bridge"]],
@@ -47,7 +47,8 @@ test("an item stands only once its screen is ready: today's menu, and no group w
   assert.deepEqual(ids(menuShown("live", DOORS_OPEN, "stand")), [
     ["trade", SHELVES.predict.ready ? ["swap", "spot", "futures", "predict", "bridge"] : ["swap", "spot", "futures", "bridge"]],
     ["launch", ["launchNew", "launchMine", "launchFresh"]],
-    ["bots", ["allBots", "recurring", "grid", "ladder", "copy", "signals", "autopilot"]],
+    // The pool keeper has its screen — its item stands, in its place between «Signals» and the autopilot.
+    ["bots", ["allBots", "recurring", "grid", "ladder", "copy", "signals", "keeper", "autopilot"]],
     ["agents", ["aiTrader", "scout", "analyst"]],
     ["earn", ["pools", "dlmmPro", "staking", "lending", "earnMine"]],
     ["portfolio", ["overview", "positions", "history", "saved"]],
@@ -55,7 +56,7 @@ test("an item stands only once its screen is ready: today's menu, and no group w
     ["rewards", PARTNERS_OPEN ? ["points", "invite", "partners"] : ["points", "invite"]],
   ]);
   const shown = new Set(menuShown("live", DOORS_OPEN, "stand").flatMap((group) => group.items.map((item) => item.id)));
-  for (const id of ["keeper", "ownAi", "payouts", "private", "contacts", "autopay", ...(SHELVES.predict.ready ? [] : ["predict"]), ...(PARTNERS_OPEN ? [] : ["partners"])]) {
+  for (const id of ["ownAi", "payouts", "private", "contacts", "autopay", ...(SHELVES.predict.ready ? [] : ["predict"]), ...(PARTNERS_OPEN ? [] : ["partners"])]) {
     assert.equal(shown.has(id), false, `${id} has no screen yet`);
   }
   assert.deepEqual(menuShown("live", DOORS_OPEN, "closed"), [], "with the switch closed nothing of the menu stands");
@@ -67,13 +68,18 @@ test("an engine door that is shut takes its item away, and an empty group with i
   const noMoney = menuShown("live", () => false, "stand");
   assert.deepEqual(noMoney.find((group) => group.id === "money")?.items.map((item) => item.id), ["receive", "invoices"], "an address and a payment link move nothing: they stand without the money switch");
   assert.equal(noMoney.find((group) => group.id === "trade")?.items.some((item) => item.id === "bridge"), false, "no bridge where no move between networks runs");
-  // The bots: each by its engine's door — the mandate's, the ladder's network, the money autopilot's switch;
-  // the paper ones stand everywhere, so «Bots» never goes empty.
+  // The bots: each by its engine's door — the mandate's, the ladder's network, the money autopilot's switch,
+  // the pool keeper's (open unless the deployment closes the care); the paper ones stand everywhere, so «Bots»
+  // never goes empty.
   const bots = (door) => menuShown("live", door, "stand").find((group) => group.id === "bots")?.items.map((item) => item.id);
-  assert.deepEqual(bots((gate) => gate !== "trader"), ["allBots", "grid", "ladder", "copy", "signals", "autopilot"], "no mandate's engine here: no «Recurring buys»");
-  assert.deepEqual(bots((gate) => gate !== "ladder"), ["allBots", "recurring", "grid", "copy", "signals", "autopilot"], "no ladder's network here: no «Order ladder»");
-  assert.deepEqual(bots((gate) => gate !== "pilot"), ["allBots", "recurring", "grid", "ladder", "copy", "signals"], "the money autopilot only where its engine is open");
+  assert.deepEqual(bots((gate) => gate !== "trader"), ["allBots", "grid", "ladder", "copy", "signals", "keeper", "autopilot"], "no mandate's engine here: no «Recurring buys»");
+  assert.deepEqual(bots((gate) => gate !== "ladder"), ["allBots", "recurring", "grid", "copy", "signals", "keeper", "autopilot"], "no ladder's network here: no «Order ladder»");
+  assert.deepEqual(bots((gate) => gate !== "pilot"), ["allBots", "recurring", "grid", "ladder", "copy", "signals", "keeper"], "the money autopilot only where its engine is open");
+  assert.deepEqual(bots((gate) => gate !== "keeper"), ["allBots", "recurring", "grid", "ladder", "copy", "signals", "autopilot"], "the care closed on this deployment: no «Pool keeper»");
+  assert.deepEqual(bots((gate) => gate === "keeper"), ["allBots", "grid", "copy", "signals", "keeper"], "the pool keeper waits for no other engine's door");
   assert.deepEqual(bots(() => false), ["allBots", "grid", "copy", "signals"], "on paper everywhere; the catalogue always");
+  const keeper = MENU.find((group) => group.id === "bots").items.find((item) => item.id === "keeper");
+  assert.deepEqual([keeper.ready, keeper.shelf, keeper.href, keeper.gate], [true, "agents", "/bots/keeper", "keeper"]);
 });
 
 test("Futures lead to RXN until their own shelf is open, in a new tab, with no mark RXN does not read", () => {
@@ -139,8 +145,8 @@ test("the item a person is at: the closest address, a coin's page is the Spot, a
   assert.equal(at("/agent"), "analyst");
   assert.equal(at("/agent", "#new"), "analyst");
   assert.equal(at("/bots"), "allBots", "the catalogue lights «All bots», not nothing");
-  for (const bot of ["recurring", "grid", "ladder", "copy", "signals", "autopilot"]) assert.equal(at(`/bots/${bot}`), bot, `the bot's own page lights its item`);
-  assert.equal(at("/bots/keeper"), null, "a bot without a screen lights nothing");
+  for (const bot of ["recurring", "grid", "ladder", "copy", "signals", "keeper", "autopilot"]) assert.equal(at(`/bots/${bot}`), bot, `the bot's own page lights its item`);
+  assert.equal(at("/bots/nothing"), null, "an address that is no bot's lights nothing");
   assert.equal(at("/earn"), "pools");
   assert.equal(at("/earn", "?tab=staking"), "staking");
   assert.equal(at("/earn", "?tab=lending"), "lending");
@@ -263,10 +269,11 @@ test("beside «Bots»: the traders, the autopilot and the pools kept that work n
 });
 
 test("a shelf's other own addresses: the city's old redirect gives way to them too", () => {
-  const shelves = { ...SHELVES, swap: { ...SHELVES.swap, also: ["/bridge"] } };
-  assert.equal(shelfAt("/bridge", shelves), "swap");
-  assert.deepEqual(ownAddresses("swap", shelves), ["/swap", "/bridge"]);
-  assert.equal(shelfAt("/bridge"), null, "where money does not move between networks, the old /bridge leads where it did");
+  const shelvesWithBridge = { ...SHELVES, swap: { ...SHELVES.swap, also: ["/bridge"] } };
+  const shelvesWithoutBridge = { ...SHELVES, swap: { ...SHELVES.swap, also: [] } };
+  assert.equal(shelfAt("/bridge", shelvesWithBridge), "swap");
+  assert.deepEqual(ownAddresses("swap", shelvesWithBridge), ["/swap", "/bridge"]);
+  assert.equal(shelfAt("/bridge", shelvesWithoutBridge), null, "where money does not move between networks, the old /bridge leads where it did");
   assert.equal(BRIDGE_HREF, "/bridge", "«Bridge» opens its own page");
   assert.equal(terminalDestination("/?open=money&tab=bridge", "open", READY_SWAP, true), "/bridge", "the city's old bridge addresses lead to the bridge's page");
   assert.equal(terminalDestination("/?open=money&tab=bridge", "open", READY_SWAP, false), "/swap", "…and to the Swap where the bridge is shut");

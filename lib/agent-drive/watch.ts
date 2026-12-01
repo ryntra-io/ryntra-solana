@@ -3,9 +3,10 @@ import { readBook, type BookEntry, type BookStatus } from "../mandate/book.serve
 import { frozenOn } from "../mandate/freeze.server.ts";
 import type { AgentTrade, PauseReason } from "../mandate/strategy.ts";
 import { positionTrades, type AgentSale, type ExitWhy } from "../mandate/exit.ts";
-import { EXIT_FAILED, PAUSE_WHYS, type DriveEvent, type PauseWhy, type SaleWhy, type StopWhy } from "./events.ts";
+import { EXIT_FAILED, FRESH_MS, PAUSE_WHYS, type DriveEvent, type PauseWhy, type SaleWhy, type StopWhy } from "./events.ts";
+import { botEventsOf, botsUnread, NO_BOT_ROWS, readBotRows, type BotRows } from "./bots/rows.ts";
 import { DRIVE_COLLECTION, driveSettingsOf, type DriveSettings } from "./settings.ts";
-import { DRIVE_HOLD_MS, tellDrive } from "./tell.ts";
+import { DRIVE_HOLD_MS, tellBot, tellDrive, type TellResult } from "./tell.ts";
 
 /**
  * The watch over the agent's book: once a minute it reads every mandate the agent works for — its trades, its state,
@@ -24,11 +25,19 @@ import { DRIVE_HOLD_MS, tellDrive } from "./tell.ts";
  * drive's settings), moved with compare-and-set, so two passes never tell one change twice; a mandate seen for the first
  * time is only noted. A trade or a sale is told by its signature's identity, whoever sees it first.
  *
+ * **her bots, after the mandate's book**: the copy with money and its own stop, «Grid Auto», the keeper of a
+ * pool, the money autopilot — each from its own record (`./bots/rows.ts`), without a cursor: a bot's move carries its
+ * moment, is told while it is fresh and once by its identity (`./bots/event.ts`). Each bot's read fails alone — a store
+ * that does not answer for one bot stops neither the others nor a mandate's note.
+ *
  * Reads the book and writes notes, cursors and cards. Signs, sends and trades nothing.
  */
 
-/** A trade or a sale older than this when first seen is history, not news. */
-export const FRESH_MS = 30 * 60_000;
+/** A trade or a sale older than this when first seen is history, not news (`./events.ts`). */
+export { FRESH_MS };
+
+/** How long the pass waits for her bots' books, ms — past it this minute tells the mandate's notes without them. */
+export const BOTS_READ_MS = 8_000;
 /** The pass starts nothing new after this: the minute's cron has the deliveries to make too. */
 export const WATCH_BUDGET_MS = 40_000;
 
@@ -67,12 +76,15 @@ export type WatchDeps = Readonly<{
   /** The mandates whose «Stop» is on; throws when not read. */
   frozen?: () => Promise<ReadonlySet<string>>;
   book?: () => Promise<readonly BookEntry[]>;
+  /** Her bots' own records on the network, each part `null` where it was not read (`./bots/rows.ts`). */
+  bots?: () => Promise<BotRows>;
   /** Sends the rows this pass queued (production: the engine's delivery narrowed to them). */
   deliver?: (rows: ReadonlySet<string>, atMs: number) => Promise<void>;
   budgetMs?: number;
 }>;
 
-export type WatchPass = Readonly<{ mandates: number; told: number; quiet: number; queued: number; failed: number; ms: number }>;
+/** `bots` — the bots' moves this pass saw fresh, told or told before; a bot's part not read counts in `failed`. */
+export type WatchPass = Readonly<{ mandates: number; bots: number; told: number; quiet: number; queued: number; failed: number; ms: number }>;
 
 export const cursorKey = (cluster: string, policy: string) => `k:${cluster}:${policy}`;
 const cursors = (store: GuardStore) => store.versioned<DriveCursor>(DRIVE_COLLECTION);
@@ -249,26 +261,53 @@ export async function runDrivePass(deps: WatchDeps): Promise<WatchPass> {
     if (event) moves.push({ event });
   }
 
-  const tickers = moves.length ? await deps.symbols([...new Set(moves.map((move) => move.event.coin.mint))]).catch(() => ({}) as Record<string, string | null>) : {};
+  /*
+   * Her bots, after the mandate's book. A pass out of its time reads none of them: a bot's move stays fresh
+   * for the next minute. A part not read is a failure of that bot alone.
+   */
+  const inTime = deps.clock() - started <= budget;
+  /* A store that hangs rather than throws is given `BOTS_READ_MS`: the mandate's own notes below never wait on a bot's book. */
+  const botRows = inTime ? await Promise.race([Promise.resolve().then(deps.bots ?? (() => readBotRows(deps.store, deps.cluster))), new Promise<typeof NO_BOT_ROWS>((resolve) => setTimeout(() => resolve(NO_BOT_ROWS), BOTS_READ_MS).unref?.())]).catch(() => NO_BOT_ROWS) : null;
+  const botMoves = botRows ? botEventsOf(botRows, deps.clock()) : [];
+  if (botRows) failed += botsUnread(botRows);
+
+  const mints = [...new Set([...moves.map((move) => move.event.coin.mint), ...botMoves.flatMap((event) => (event.coin ? [event.coin.mint] : []))])];
+  const tickers = mints.length ? await deps.symbols(mints).catch(() => ({}) as Record<string, string | null>) : {};
+  const named = (mint: string) => {
+    const symbol = tickers[mint] ?? null;
+    return { mint, symbol: symbol && /^[A-Za-z0-9]{1,10}$/u.test(symbol) ? symbol : null };
+  };
   const settings = new Map<string, DriveSettings>();
+  const settingsOf = async (owner: string): Promise<DriveSettings> => {
+    let own = settings.get(owner);
+    if (!own) {
+      own = await driveSettingsOf(deps.store, owner);
+      settings.set(owner, own);
+    }
+    return own;
+  };
   const queued = new Set<string>();
   let told = 0;
   let quiet = 0;
-  for (const { event, mark } of moves) {
-    const symbol = tickers[event.coin.mint] ?? null;
-    const named = { ...event, coin: { mint: event.coin.mint, symbol: symbol && /^[A-Za-z0-9]{1,10}$/u.test(symbol) ? symbol : null } } as DriveEvent;
-    let own = settings.get(event.owner);
-    if (!own) {
-      own = await driveSettingsOf(deps.store, event.owner);
-      settings.set(event.owner, own);
-    }
-    const result = await tellDrive(deps.store, named, { clock: deps.clock, settings: own }, mark).catch(() => null);
+  const count = (result: TellResult | null) => {
     if (!result) failed += 1;
     else if (result.told) {
       told += 1;
       for (const row of result.rows) queued.add(row);
     } else if (result.why !== "told-before") quiet += 1;
+  };
+  for (const { event, mark } of moves) {
+    const own = await settingsOf(event.owner);
+    count(await tellDrive(deps.store, { ...event, coin: named(event.coin.mint) } as DriveEvent, { clock: deps.clock, settings: own }, mark).catch(() => null));
+  }
+  for (const event of botMoves) {
+    /* A bot's note that does not go — her settings not read, the inbox not written — is that note's failure alone. */
+    count(
+      await settingsOf(event.owner)
+        .then((own) => tellBot(deps.store, event.coin ? { ...event, coin: named(event.coin.mint) } : event, { clock: deps.clock, settings: own }))
+        .catch(() => null),
+    );
   }
   if (queued.size > 0 && deps.deliver) await deps.deliver(queued, deps.clock() + DRIVE_HOLD_MS).catch(() => undefined);
-  return { mandates: entries.length, told, quiet, queued: queued.size, failed, ms: deps.clock() - started };
+  return { mandates: entries.length, bots: botMoves.length, told, quiet, queued: queued.size, failed, ms: deps.clock() - started };
 }

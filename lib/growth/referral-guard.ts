@@ -9,8 +9,7 @@ import { needsReview, PROTECT_RULES, type SignalCode } from "./protect.ts";
  * ## The three attacks it answers
  *
  * 1. **A second own wallet as «friend».** The wallet trades, its own other wallet is its inviter: the trader's own
- *    share plus the inviter's — under rules 2.2.0 up to 85 % of every fee back to one person, and the partner's share
- *    of decision 93 (`city/lib/partners/terms.ts`) on top of the brought person's discount. A pair whose two wallets
+ *    share plus the inviter's. A pair whose two wallets
  *    the cluster check finds to be one person (`cluster-check.ts`: a signed link, money between them, a shared
  *    withdrawal address, a shared device, a common funder) is a case for a person, never a payout.
  * 2. **Wash-trading to a rank.** A friend's fee is a point to the inviter, and a rank is a share: the cheapest way to

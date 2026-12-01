@@ -1,5 +1,5 @@
 {
- "note": "getTransaction, encoding json, maxSupportedTransactionVersion 1, solana-rpc.publicnode.com, read 2026-10-25 (MC-1)",
+ "note": "getTransaction, encoding json, maxSupportedTransactionVersion 1, solana-rpc.publicnode.com, read 2026-10-25",
  "signature": "3TvTGCvN8dwzCFaBpUJTBimk1h5ASNMxigT6TW8m9J7wVkLk6DYvyZdjTZHr4bEQZ6U5nHP4sCob6T93PJsYTuUU",
  "result": {
   "blockTime": 1792916822,

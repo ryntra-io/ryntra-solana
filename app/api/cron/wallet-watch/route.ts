@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * «Стеження за гаманцями»'s cron (SOL-R4), every two minutes: every followed wallet read once for all who follow it,
- * its new trades told to each of them as a note through the monitoring engine; a wallet copied on paper (SOL-R3) has
+ * «Стеження за гаманцями»'s cron, every two minutes: every followed wallet read once for all who follow it,
+ * its new trades told to each of them as a note through the monitoring engine; a wallet copied on paper has
  * its new trades filled on paper at the price of the moment. Internal — the cron's bearer only. Signs, sends money and
  * trades nothing.
  */

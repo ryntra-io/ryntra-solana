@@ -127,7 +127,7 @@ export function OpenNoteScreen() {
       : null
   const stockUnknown = stockLink && shelf.shelf !== null && stockMint === null
 
-  /* A followed wallet's push names the wallet, not the note (SOL-R4): its newest note in the inbox is shown. */
+  /* A followed wallet's push names the wallet, not the note: its newest note in the inbox is shown. */
   const linkWallet = first(params.wallet)
   const walletLink = !ref && linkWallet && WALLET.test(linkWallet) ? linkWallet : null
 

@@ -315,7 +315,7 @@ export async function POST(request: Request) {
       sourceRef: `${SOLANA_CCTP_MAINNET_REGISTRY.chains.solana.asset.assetRef}:usdc-nominal`,
       observedAt: plan.builtAt,
       /* As long as the reviewed blockhash lives: ~150 blocks ≈ 30 s on 200 ms
-         slots (AG-1, `lib/solana/blockhash-life.ts`). A valuation that outlasted
+         slots (`lib/solana/blockhash-life.ts`). A valuation that outlasted
          the transaction it values would be a freshness claim about bytes that
          can no longer land. */
       validUntil: new Date(Date.parse(plan.builtAt) + BLOCKHASH_LIFE_MS).toISOString(),

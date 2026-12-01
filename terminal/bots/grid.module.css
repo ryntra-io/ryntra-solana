@@ -7,7 +7,7 @@
 
 .desk {
   /* The chart's row: most of the window's height, and never lower than the form beside it — the row grows with it. */
-  --grid-chart: max(600px, 64dvh);
+  --grid-chart: max(600px, calc(64dvh / var(--scale)));
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -57,7 +57,7 @@
    it — the form keeps a form's measure, never the chart's width. */
 @media (min-width: 768px) and (max-width: 1099px) {
   .desk {
-    --grid-chart: max(480px, 56dvh);
+    --grid-chart: max(480px, calc(56dvh / var(--scale)));
 
     grid-template-columns: 360px minmax(0, 1fr);
     grid-template-rows: minmax(var(--grid-chart), auto) auto;

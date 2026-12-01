@@ -22,7 +22,7 @@ function shortMoment(at: Date, locale: "en" | "uk"): string {
 }
 
 /**
- * «Квитанції» in Portfolio (B5): the newest operations that finished, each
+ * «Квитанції» in Portfolio: the newest operations that finished, each
  * opening its receipt in History.
  *
  * The rows are worded by History's own lines (`describeAction`), so one

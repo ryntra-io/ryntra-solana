@@ -1,7 +1,6 @@
 /**
  * The site's pages that still described Ryntra as the 3D city — every coin a tower, seven districts, «enter the city» —
- * lead to the documentation of the terminal (`/docs`), which says what Ryntra does today (decision 105: the
- * person sees the terminal; the city is a separate view at `/city`, never a description of the product).
+ * lead to the documentation of the terminal (`/docs`), which says what Ryntra does today.
  * Nothing of the old product stays in what people read.
  *
  * - «What we're building» (`/build`), its PDFs and the addresses that led to it (`/investors`, the old

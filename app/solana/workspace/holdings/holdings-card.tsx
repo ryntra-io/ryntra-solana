@@ -131,12 +131,12 @@ export function HoldingsCard() {
   const { text, locale } = useSolanaI18n();
   const { connection } = useSolanaConnection();
   const { holdings, activity, refresh } = useWalletData();
-  /* «Загальна вартість» is Home's «Вартість портфеля»: the wallet, its pools, its open orders and its Phoenix collateral, by one rule (B2b, SOL-C6). */
+  /* «Загальна вартість» is Home's «Вартість портфеля»: the wallet, its pools, its open orders and its Phoenix collateral, by one rule. */
   const { value: portfolio, pools, limits, phoenix } = usePortfolioValue(connection?.address ?? null);
-  /* Whose portfolio it is, by the wallet's `.skr` name when it has one (SKR-4). */
+  /* Whose portfolio it is, by the wallet's `.skr` name when it has one. */
   const skrName = useSkrName(connection?.address ?? null, { self: true });
   const words = portfolioWords(locale);
-  /* «У пулах» (B5): the positions money can be taken back from, on the read the value already made. */
+  /* «У пулах»: the positions money can be taken back from, on the read the value already made. */
   const poolsRead: PoolsRead =
     /* A wallet just switched: the last wallet's positions never decide whether the new one has a pools block. */
     (pools.status === "ready" || pools.status === "failed") && pools.owner !== connection?.address
@@ -336,8 +336,8 @@ export function HoldingsCard() {
                   <dd translate="no">{totals.unpriced}</dd>
                 </div>
               ) : null}
-              {/* Each part beyond the wallet opens the place its money is taken back from (B5): the pools below, the orders in
-                  Spot, the collateral on «Perps» (or its positions below, SOL-C6). Collateral still being read is named
+              {/* Each part beyond the wallet opens the place its money is taken back from: the pools below, the orders in
+                  Spot, the collateral on «Perps» (or its positions below). Collateral still being read is named
                   so: the number never leaves the collateral out unsaid. */}
               {(["pools", "orders", "collateral"] as const).map((part) =>
                 portfolio.reads[part] === "failed" || (part === "collateral" ? portfolio.reads.collateral === "loading" || (portfolio.parts[part] ?? 0n) !== 0n : (portfolio.parts[part] ?? 0n) > 0n) ? (
@@ -411,7 +411,7 @@ export function HoldingsCard() {
         </div>
       </section>
 
-      {/* The main column: the holdings, then the pools and the receipts under them (B5) — one column, so nothing waits
+      {/* The main column: the holdings, then the pools and the receipts under them — one column, so nothing waits
           for the side column's height. */}
       <div className={styles.main}>
         {/* Every asset, and the way into trading it. */}
@@ -567,7 +567,7 @@ export function HoldingsCard() {
           ) : null}
         </section>
 
-        {/* Under the holdings (B5): «У пулах» — each position's value, its fees, whether it still earns, and the way to take
+        {/* Under the holdings: «У пулах» — each position's value, its fees, whether it still earns, and the way to take
             the money back, on the read the value already made — then «Квитанції», the newest finished operations. */}
         <div className={styles.below}>
           {showPools ? (
@@ -584,7 +584,7 @@ export function HoldingsCard() {
       <CoinPositionSale mint={sale && sale.coin ? sale.mint : null} placeholder={sale} locale={locale} onClose={() => setSale(null)} />
       <WarnSheet view={warning} locale={locale} onClose={() => setWarning(null)} />
 
-      {/* The right column from 1280 px, under the value on a narrower desk, after the positions on a phone: «Винагороди» (B5) — one number of points, Rewards' own — then «Автоінвест», the wallet's rules and the month's budget, the block Home draws. */}
+      {/* The right column from 1280 px, under the value on a narrower desk, after the positions on a phone: «Винагороди» — one number of points, Rewards' own — then «Автоінвест», the wallet's rules and the month's budget, the block Home draws. */}
       <div className={styles.side}>
         <RewardsBlock />
         <div className={styles.autoinvest}>

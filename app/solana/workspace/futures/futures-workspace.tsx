@@ -68,7 +68,7 @@ function intentSymbol(intent: OrderIntent): string | null {
 
 /**
  * The markets in the order of the first read — the busiest first — kept while the page is open: the list does not
- * reshuffle itself under the pointer every five seconds when two volumes cross (UX-356).
+ * reshuffle itself under the pointer every five seconds when two volumes cross.
  */
 function useSteadyOrder(list: readonly FuturesMarket[]): readonly FuturesMarket[] {
   const order = useRef(new Map<string, number>());
@@ -125,7 +125,7 @@ function BookPanel({ feed, coin, markUsd, lang, pro, rates, onPick }: { feed: Po
 }
 
 /**
- * The positions or the orders as their panel's width allows (PERP-6, spec §5 and §15): the table where every column —
+ * The positions or the orders as their panel's width allows: the table where every column —
  * TP/SL and the actions included — stands whole, cards where it would not, and always in Simple. Nothing scrolls aside.
  */
 function TableOrCards({ cards, table, mode }: { cards: ReactNode; table: ReactNode; mode: "simple" | "pro" }) {
@@ -140,8 +140,7 @@ function TableOrCards({ cards, table, mode }: { cards: ReactNode; table: ReactNo
 }
 
 /**
- * Perps — Phoenix's perpetuals inside Ryntra on Solana as a trader's terminal
- * (PERP-2): the market's head in one line, then the core's terminal — the chart, the order book, the order ticket with
+ * Perps — Phoenix's perpetuals inside Ryntra on Solana as a trader's terminal: the market's head in one line, then the core's terminal — the chart, the order book, the order ticket with
  * its leverage, the positions, the orders, the account with its collateral, and the markets — panels that are dragged,
  * resized, split, put away and brought back, the arrangement kept in this browser. Every order goes through the
  * server's Review of Phoenix's own view of the account and the wallet's signature; the page builds and signs nothing.
@@ -189,7 +188,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, tick, lot]);
   const [timeframe, setTimeframe] = useTimeframe();
-  /* Simple or Pro, the chart's lines, the reader's own needs (PERP-6), and the window's class of width. */
+  /* Simple or Pro, the chart's lines, the reader's own needs, and the window's class of width. */
   const [settings, setSettings] = usePerpsSettings();
   const width = usePerpsWidth();
   const phone = width === "phone";
@@ -230,11 +229,11 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
   /* A Review being signed or a receipt keeps «Застава» on screen even when another wallet connects meanwhile. */
   const [collateralHeld, setCollateralHeld] = useState(false);
   const showCollateral = opened || collateralHeld;
-  /* The wallet's own history on Phoenix (PERP-5, spec §11.1): the fills, the orders and the funding settlements. */
+  /* The wallet's own history on Phoenix: the fills, the orders and the funding settlements. */
   const trades = useFuturesTrades(opened ? wallet : null, null);
   const orderHistory = useFuturesOrderHistory(opened ? wallet : null, null);
   const fundingHistory = useFuturesFundingHistory(opened ? wallet : null, null);
-  /* Orders (B6b): what the gate lets this wallet do, the panel's action from the tables, and the prices being set. */
+  /* Orders: what the gate lets this wallet do, the panel's action from the tables, and the prices being set. */
   const orderStates = useOrderStates(wallet);
   const [intent, setIntent] = useState<OrderIntent>({ kind: "ticket" });
   const [draftLevels, setDraftLevels] = useState<DraftLevels>({ limit: null, tp: null, sl: null });
@@ -279,14 +278,14 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
   }, [positions, symbol]);
   const positionsValueUsd = useMemo(() => positions.filter((position) => position.subaccount === 0).reduce((sum, position) => sum + Math.abs(position.size ?? 0) * (markOf(position.symbol) ?? 0), 0), [positions, markOf]);
 
-  /* The position the chart's own trading layer draws (PERP-5): subaccount 0 on this market — the one Ryntra trades. */
+  /* The position the chart's own trading layer draws: subaccount 0 on this market — the one Ryntra trades. */
   const ownPosition = useMemo(() => positions.find((row) => row.subaccount === 0 && symbolKey(row.symbol) === symbolKey(symbol ?? "")) ?? null, [positions, symbol]);
 
   /*
-   * The core chart's trading layer (PERP-5, spec §7): the traded position's own lines — entry, liquidation, break-even
+   * The core chart's trading layer: the traded position's own lines — entry, liquidation, break-even
    * and the unrealised result — are the layer's `PositionLines`, so the chart draws them as it draws every product's
-   * and Perps keeps no line of its own. It also says whether new orders may be drafted (PERP-4): never while the data
-   * is stale. The chart drafts nothing here yet — no `new_orders` until PERP-9's plans.
+   * and Perps keeps no line of its own. It also says whether new orders may be drafted: never while the data
+   * is stale. The chart drafts nothing here yet — no `new_orders` until the plans.
    */
   /*
    * The rate the core counts a break-even and a ghost's P/L after (`fee_rate`: «the venue's rate for a taker plus
@@ -296,7 +295,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
   const ryntraRate = orderStates.builder ? (orderStates.builderBps == null ? null : orderStates.builderBps / 10_000) : 0;
   const feeRate = market?.takerRate == null || ryntraRate === null ? null : market.takerRate + ryntraRate;
   /*
-   * What a round trip pays, for Scalp Check (PERP-7): Phoenix's two rates from its catalogue and Ryntra's from the
+   * What a round trip pays, for Scalp Check: Phoenix's two rates from its catalogue and Ryntra's from the
    * gate. A builder whose bps the chain has not given is null, not nothing — the check then shows no total at all.
    */
   const scalpRates = useMemo<ScalpRates>(
@@ -361,7 +360,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
       /* Phoenix liquidates by the mark price; the chart draws the traded one — the line says which it is. */
       const liquidation = own ? null : (position.risk?.liquidationPriceUsd ?? null);
       if (liquidation !== null) out.push({ id: `liquidation-${position.subaccount}`, kind: "level", price: at(liquidation), basis: LAST_BASIS, label: w("liquidationLine") });
-      /* The position's TP/SL as Phoenix holds them (B6b): they fire on the mark price. */
+      /* The position's TP/SL as Phoenix holds them: they fire on the mark price. */
       if (position.tpPrice != null) out.push({ id: `tp-${position.subaccount}`, kind: "level", price: at(position.tpPrice), basis: LAST_BASIS, label: `TP · ${w("mark")}` });
       if (position.slPrice != null) out.push({ id: `sl-${position.subaccount}`, kind: "level", price: at(position.slPrice), basis: LAST_BASIS, label: `SL · ${w("mark")}` });
     }
@@ -381,14 +380,14 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
     [feed, stale, pw, chartPosition, feeRate, market?.markPrice],
   );
 
-  /* The position's actions (B6b): its own market's cut, close and TP/SL — subaccount 0 only, the account Ryntra trades. */
+  /* The position's actions: its own market's cut, close and TP/SL — subaccount 0 only, the account Ryntra trades. */
   const actOn = useCallback((next: OrderIntent, position: { symbol: string }) => {
     if (symbolKey(position.symbol) !== symbolKey(symbol ?? "")) choose(position.symbol);
     setIntent(next);
   }, [symbol, choose]);
 
   /*
-   * The scale's own actions (PERP-7): «Зменшити» and «Закрити» take the position nearest its liquidation — the one a
+   * The scale's own actions: «Зменшити» and «Закрити» take the position nearest its liquidation — the one a
    * critical account is critical because of — and «Скасувати заявки» the market whose orders are resting, since
    * Phoenix cancels per market. Each opens the same Review and the same signature as the table's own action.
    */
@@ -420,7 +419,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
     [orders, riskiest, symbol, choose, actOn],
   );
 
-  /* Each cell once, for the table and for the cards alike: the same data and the same actions in either (PERP-6). */
+  /* Each cell once, for the table and for the cards alike: the same data and the same actions in either. */
   const cells = useMemo(() => {
     const market = (row: { symbol: string }) => (
       <button type="button" className={styles.cellLink} onClick={() => choose(row.symbol)}>
@@ -476,7 +475,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
           </span>
         );
       }
-      /* A conditional order of the position is lifted by its index — the one Phoenix's own trigger names (PERP-5). */
+      /* A conditional order of the position is lifted by its index — the one Phoenix's own trigger names. */
       if (row.conditional != null) {
         return (
           <span className={styles.rowActions}>
@@ -623,7 +622,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
   );
 
   /*
-   * The five numbers of a perpetual account kept apart (PERP-5, spec §11.2): the unrealised result of the open
+   * The five numbers of a perpetual account kept apart: the unrealised result of the open
    * positions, counted here from the marks; the realised result, the fees and the funding — paid and received each on
    * its own — from Phoenix's own history of this wallet. A figure Phoenix has not shown is «—», never a zero.
    */
@@ -666,7 +665,6 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
       </div>
     </dl>
   );
-  /* Which way Phoenix's own sign runs is checked on the chain at PERP-G1: said here rather than assumed silently. */
   const fundingNote = <p className={styles.muted}>{pw("fnd.signNote")}</p>;
 
   /*
@@ -743,7 +741,7 @@ export function FuturesWorkspace({ initialSymbol, ordersState }: { initialSymbol
   );
 
   /*
-   * The same rows as cards wherever the table would not stand whole (PERP-6, spec §15): nothing on a phone scrolls
+   * The same rows as cards wherever the table would not stand whole: nothing on a phone scrolls
    * aside, so the dock's three histories read as cards there and as tables on a desk.
    */
   const historyCards = <T,>(rows: readonly T[], key: (row: T) => string, empty: string, head: (row: T) => ReactNode, facts: (row: T) => readonly Readonly<{ label: string; value: ReactNode }>[], label: string) => (

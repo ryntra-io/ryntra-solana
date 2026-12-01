@@ -1,5 +1,5 @@
 /* Portfolio — the value, the allocation, the holdings as a table, then the
-   pools and the receipts under it (B5). Tokens only. From 1280 px a main
+   pools and the receipts under it. Tokens only. From 1280 px a main
    column (the value on its full width, the table and the blocks under it)
    and «Винагороди» over «Автоінвест» on the right, as on Home; a narrower
    desk keeps the summary column beside the table; one column on a phone. */
@@ -22,7 +22,7 @@
   grid-area: value;
 }
 
-/* The main column: the holdings, then the pools and the receipts (B5), one under the other. */
+/* The main column: the holdings, then the pools and the receipts, one under the other. */
 .main {
   grid-area: holdings;
   display: flex;
@@ -35,7 +35,7 @@
   min-width: 0;
 }
 
-/* The pools and the receipts (B5): the core's blocks, one under the other. */
+/* The pools and the receipts: the core's blocks, one under the other. */
 .below {
   display: flex;
   flex-direction: column;
@@ -136,7 +136,7 @@
   text-transform: uppercase;
 }
 
-/* The wallet's `.skr` name beside «Загальна вартість» (SKR-4): a name keeps its own case. */
+/* The wallet's `.skr` name beside «Загальна вартість»: a name keeps its own case. */
 .owner {
   font-family: var(--ry-font-mono, var(--mono));
   letter-spacing: 0;
@@ -217,7 +217,7 @@
   color: var(--ry-caution);
 }
 
-/* How near liquidation a Phoenix account is, when it is not «safe» (SOL-C6). */
+/* How near liquidation a Phoenix account is, when it is not «safe». */
 .fact[data-tone="risk"] {
   border-color: color-mix(in srgb, var(--ryntra-down-text) 40%, var(--ry-border));
 }
@@ -299,7 +299,7 @@
   color: var(--ry-text);
 }
 
-/* ── «Винагороди», «Квитанції» and the parts beyond the wallet (B5) ────── */
+/* ── «Винагороди», «Квитанції» and the parts beyond the wallet ────── */
 
 /* A part of the value beyond the wallet opens where its money is taken back. */
 .factLink {

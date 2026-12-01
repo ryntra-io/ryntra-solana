@@ -16,7 +16,7 @@ import { formatUsd } from "../format";
 import { FINANCE_WORDS, diffWord, lineWord, sourceWord, unreadWord } from "./finance-words";
 
 /**
- * Ryntra's financial panel (SOL-F1): one number first — the net result —, then the eight sums, each with its check
+ * Ryntra's financial panel: one number first — the net result —, then the eight sums, each with its check
  * against the chain; the differences named one by one; the launch business's figures; the rule behind it all one
  * disclosure down. Read only.
  */

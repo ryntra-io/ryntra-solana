@@ -1,8 +1,7 @@
 import { OFFER, receivedPer1000, type MixId, type Offer } from './facts.ts';
 
 /**
- * The referrer's calculator: what twelve months of brought people could pay, on the operator's terms
- * (decision 93, `lib/decks/partner-terms.ts`). A model, not a promise — the person's own guesses in, the terms and the
+ * The referrer's calculator: what twelve months of brought people could pay, on the operator's terms. A model, not a promise — the person's own guesses in, the terms and the
  * fee policy's rates through it:
  *
  * - the first cohort is the audience × the share who trades; every later month a new cohort of `GROWTH` of that first

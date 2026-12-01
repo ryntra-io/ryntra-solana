@@ -1,6 +1,7 @@
 import { earnOpen } from '@/city/lib/earn/flag';
 import { admitPierAdd, admitPierExit, checkPierAdd, isSolPair } from '@/city/lib/earn/pier-gate';
 import { SOL_MINT } from '@/city/lib/earn/lst';
+import { dlmmCoinHold } from '@/lib/earn-dlmm/stocks.server';
 import { dlmmFirstDepositHold } from '@/lib/earn-pools/first-deposit.server';
 import { readPoolRecord } from '@/lib/liquidity/catalog/service.server';
 import { parseZapInput } from '@/lib/liquidity/studio/actions';
@@ -30,8 +31,10 @@ export async function POST(request: Request) {
   const owner = input.request.owner;
   if (door.mismatch(owner)) return liquidityFailure(403, 'WALLET_MISMATCH', "The session's wallet is not this action's wallet.", door.rate);
 
-  // New money reads the pool's active bin and the market's price beside the pool's record — the door keeps its time.
+  // New ranges (zap_in & reposition) check stale active-bin price and Token-2022 coin doors; exits (zap_rest & zap_out) are never held.
   const stale = input.action === 'zap_in' ? dlmmFirstDepositHold(input.request.pool) : null;
+  const moveStale = input.action === 'reposition' ? dlmmFirstDepositHold(input.request.pool) : null;
+  const coin = input.action === 'zap_in' || input.action === 'reposition' ? dlmmCoinHold(input.request.pool) : null;
   const record = await readPoolRecord('dlmm', input.request.pool, { meteora: { timeoutMs: 4_000 } });
   const pool = record.pool;
   if (input.action === 'zap_in') {
@@ -41,10 +44,18 @@ export async function POST(request: Request) {
     const solOnX = pool?.x.mint === SOL_MINT;
     const check = checkPierAdd({ amountX: solOnX ? input.request.amountIn : '0', amountY: solOnX ? '0' : input.request.amountIn }, pool);
     if (!check.ok) return liquidityFailure(403, check.code, 'This add is outside what the Harbor takes.', door.rate);
-    // Nothing on the active bin and the price far from the market's: the Zap would put the SOL in at the old price, and
-    // arbitrage would take the difference — the ticket's way in and the agent's autopilot alike.
     const held = await stale;
     if (held) return liquidityFailure(409, held.code, held.message, door.rate);
+    const coinHeld = await coin;
+    if (coinHeld) return liquidityFailure(409, coinHeld.code, coinHeld.message, door.rate);
+  } else if (input.action === 'reposition') {
+    const admitted = admitPierAdd(owner, input.venue, process.env);
+    if (!admitted.ok) return liquidityFailure(403, admitted.code, 'The Harbor takes no new money from this wallet now.', door.rate);
+    if (!pool) return liquidityFailure(404, 'POOL_NOT_FOUND', 'Pool not found.', door.rate);
+    const held = await moveStale;
+    if (held) return liquidityFailure(409, held.code, held.message, door.rate);
+    const coinHeld = await coin;
+    if (coinHeld) return liquidityFailure(409, coinHeld.code, coinHeld.message, door.rate);
   } else {
     if (!admitPierExit(owner, process.env)) return liquidityFailure(403, 'PIER_CLOSED', 'The Harbor is closed to this wallet.', door.rate);
     if (!pool || !isSolPair(pool.x.mint, pool.y.mint)) return liquidityFailure(403, 'PIER_PAIR', 'Only SOL piers open from here.', door.rate);

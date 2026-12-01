@@ -79,7 +79,7 @@ test("every figure names where it came from and when", () => {
 });
 
 test("Pools is a row of Заробіток at its address under Markets, and the old Robinhood redirect leaves its path alone", () => {
-  /* Menu 3 (NAV-1): Пули is a row of its own; its page keeps the address it had as a tab of Ринки. */
+  /* Menu 3: Пули is a row of its own; its page keeps the address it had as a tab of Ринки. */
   assert.match(DOMAINS, /pools: row\("pools", "\/app\/markets\/pools", \["\/app\/markets\/pools"\]\)/);
   assert.match(CONFIG, /source: "\/app\/markets\/:path\(\(\?!pools\(\?:\/\|\$\)\)\.\+\)"/);
   assert.doesNotMatch(CONFIG, /source: "\/app\/markets\/:path\+"/);
@@ -109,7 +109,7 @@ test("a busy search still filters: the top pools matched against the words asked
   assert.match(POSITIONS, /response\.status === 429/, "and a 429 is worded as too many reads, not as Solana's silence");
 });
 
-test("SOL-2b: a position's IL and net result stand under it; a rebalance is the person's own two signed steps; the net of a position is no promise", () => {
+test("a position's IL and net result stand under it; a rebalance is the person's own two signed steps; the net of a position is no promise", () => {
   assert.match(POSITIONS, /<WatchLines position=\{position\} entry=\{entry\}/, "every listed position carries its result or the line that the entry is missing");
   assert.match(MANAGE, /<PositionWatch\b/, "a position's page carries its result, its entry and the rebalance");
   /* A rebalance acts only through the page's own withdraw form (its Review, the wallet's signature) and the add page. */

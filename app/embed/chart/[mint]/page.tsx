@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Ryntra", robots: { index: false, fol
 
 /**
  * The core's chart of one Solana market, alone on the page — what the phone opens in its WebView as the professional
- * chart (CH-21). The same chart and the same reads as the spot page (`SpotChart`), without the page's header, menu,
+ * chart. The same chart and the same reads as the spot page (`SpotChart`), without the page's header, menu,
  * wallet or ticket: the app keeps buying and selling on its own screens, behind its own confirmation. The theme and
  * the language are the app's (`?theme=graphite|porcelain`, `?lang=en|uk`).
  */

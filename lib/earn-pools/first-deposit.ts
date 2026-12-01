@@ -68,15 +68,43 @@ export function priceDrift(poolPrice: number, marketPrice: number | null, stepBp
 }
 
 /**
+ * Whether the market's price of a pair was there to be read beside the pool:
+ * - `read` — both coins priced: the gap is counted (`priceDrift`);
+ * - `unread` — the market was asked and priced neither coin: it did not answer in time, or answered with nothing;
+ * - `unpriced` — the market answered and priced one coin of the pair but not the other: nobody prices that coin now;
+ * - `none` — there is no market to ask (devnet's coins: Jupiter prices mainnet's).
+ */
+export type MarketSeen = "read" | "unread" | "unpriced" | "none";
+
+/** What the market said of a pair from each coin's dollar price; `asked` — whether there was a market to ask at all. */
+export function marketSeenOf(xUsd: number | null | undefined, yUsd: number | null | undefined, asked: boolean): MarketSeen {
+  if (!asked) return "none";
+  const priced = (usd: number | null | undefined) => typeof usd === "number" && Number.isFinite(usd) && usd > 0;
+  const x = priced(xUsd);
+  const y = priced(yUsd);
+  return x && y ? "read" : x || y ? "unpriced" : "unread";
+}
+
+/**
  * What a deposit into the pool may be: `open` — nothing to say; `warn` — open, with the line before the signature (the
  * pool holds liquidity, but its price stands far); `held` — no deposit: nothing at its price, and the price stands far.
+ *
+ * A pool that holds nothing at its price, while the market's price was not read, takes no deposit either —
+ * nobody can say its price is the market's: `unread` — the market did not answer now, the person tries again in a
+ * moment; `unpriced` — the market answered and prices one coin but not the other: a deposit would set the price alone.
+ * A pool that holds liquidity at its price stays open without the market (the opening's own swap is held to its jump),
+ * and where there is no market to ask (devnet) nothing changes.
  */
-export type FirstDeposit = "open" | "warn" | "held";
+export type FirstDeposit = "open" | "warn" | "held" | "unread" | "unpriced";
 
-export function firstDeposit(drift: Pick<PriceDrift, "far"> | null, empty: boolean): FirstDeposit {
-  if (!drift?.far) return "open";
-  return empty ? "held" : "warn";
+export function firstDeposit(drift: Pick<PriceDrift, "far"> | null, empty: boolean, seen: MarketSeen = "read"): FirstDeposit {
+  if (drift) return !drift.far ? "open" : empty ? "held" : "warn";
+  if (!empty) return "open";
+  return seen === "unread" || seen === "unpriced" ? seen : "open";
 }
+
+/** Whether a verdict takes no deposit: the price stands far with nothing at it, or the market's price was not there to be read. */
+export const depositHeld = (verdict: FirstDeposit): boolean => verdict === "held" || verdict === "unread" || verdict === "unpriced";
 
 /**
  * How far an opening's own swap moves a pool's price, per cent of the price before it, signed; null where either is not
@@ -90,12 +118,17 @@ export function swapJumpPct(priceBefore: number, priceAfter: number): number | n
 
 /**
  * A pool's first deposit by its bins' answer (`GET /api/v1/earn/pools/bins`): the gap to the market's price, and
- * whether nothing lies on the step the price stands in. Null where the market's price was not read — nothing is said.
+ * whether nothing lies on the step the price stands in. Where the market's price was not read, the answer's own word of
+ * it decides (`market.seen`): a pool empty at its price takes no deposit while the market is `unread` or the
+ * coin `unpriced`. Null where nothing can be said — the market not read and the answer saying nothing of why, or the pool holding liquidity at its price.
  */
-export function binsFirstDeposit(answer: Readonly<{ price: number; stepBps: number; market: Readonly<{ price: number | null }>; bins: readonly Readonly<{ offset: number; x: string; y: string }>[] }>): Readonly<{ drift: PriceDrift; empty: boolean; verdict: FirstDeposit }> | null {
-  const drift = priceDrift(answer.price, answer.market.price, answer.stepBps);
-  if (!drift) return null;
+export function binsFirstDeposit(answer: Readonly<{ price: number; stepBps: number; market: Readonly<{ price: number | null; seen?: MarketSeen }>; bins: readonly Readonly<{ offset: number; x: string; y: string }>[] }>): Readonly<{ drift: PriceDrift | null; empty: boolean; verdict: FirstDeposit }> | null {
   const here = answer.bins.find((bin) => bin.offset === 0);
   const empty = here ? BigInt(here.x) === 0n && BigInt(here.y) === 0n : false;
-  return { drift, empty, verdict: firstDeposit(drift, empty) };
+  const drift = priceDrift(answer.price, answer.market.price, answer.stepBps);
+  if (drift) return { drift, empty, verdict: firstDeposit(drift, empty) };
+  const seen = answer.market.seen;
+  if (!seen) return null;
+  const verdict = firstDeposit(null, empty, seen);
+  return verdict === "open" ? null : { drift: null, empty, verdict };
 }

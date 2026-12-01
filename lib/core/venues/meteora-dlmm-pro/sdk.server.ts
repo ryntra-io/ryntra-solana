@@ -1,6 +1,5 @@
 /**
- * Meteora DLMM Pro's SDK behind one adapter (the review of 14.11 —
- * `docs/research/meteora-dlmm-pro-2026-11-14/REPORT.md`).
+ * Meteora DLMM Pro's SDK behind one adapter.
  *
  * DLMM Pro is a program of its own, not an upgrade of DLMM: `dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n` on mainnet
  * and devnet, release 0.1.0, open since 12.11.2026 as a beta whose interface Meteora may still break. So the SDK is

@@ -17,6 +17,8 @@ export type ListSource = Readonly<{
   empty: boolean;
   /** The flagged addresses among those asked; `null` — no answer. The signal ends the call at the deadline. */
   flagged(addresses: readonly string[], signal: AbortSignal): Promise<ReadonlySet<string> | null>;
+  /** Whether the source holds a list that is past its age — why it has no answer. Absent — it never is. */
+  stale?(): boolean;
 }>;
 
 /** No list connected: nobody is marked. */

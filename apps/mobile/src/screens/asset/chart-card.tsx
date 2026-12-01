@@ -85,7 +85,7 @@ export function ChartCard({
   source?: boolean
   /** The venue's 24 h change the page's head shows — the day range's own line, never a second figure for it. */
   dayChangePct?: number | null
-  /** The door to the professional chart (CH-21) beside the range's line, with the symbol it names; none without it. */
+  /** The door to the professional chart beside the range's line, with the symbol it names; none without it. */
   pro?: Readonly<{ symbol: string; open: () => void }> | null
 }) {
   const words = useCopy(INVEST_COPY)
@@ -116,10 +116,10 @@ export function ChartCard({
   // A day's line through each quarter hour's middle, so a pool trading both sides of its spread does not zigzag it.
   const middles = glance && RANGE_DRAWS_MIDDLES[range]
   const drawn = middles ? barMiddles(bars) : bars
-  /* A range with no prices is that range's, never the asset's (ST-5 r9: SGOVx's day not found, its months drawn): each
+  /* A range with no prices is that range's, never the asset's: each
      range tries on its own, and only when every range is read empty does the line say the asset has no chart. The
      other ranges are read, as their chips would read them, only once the chosen one is empty — one at a time, each
-     only after the one before it is known empty (ST-5 r10: four asks at once met the server's limiter). */
+     only after the one before it is known empty. */
   const limited = chartLimited(candles.error)
   const currentEmpty = glance && (data ? bars.length < 2 : noChart(candles.error))
   const others = CHART_RANGES.filter((value) => value !== range)
@@ -152,7 +152,7 @@ export function ChartCard({
   if (currentEmpty && known !== asked) setAsked(known)
   const everyRangeEmpty = currentEmpty && known === others.length
 
-  /* A limiter's refusal is a quiet wait — the window it names, else five seconds — and then one ask (ST-5 r10): of the
+  /* A limiter's refusal is a quiet wait — the window it names, else five seconds — and then one ask: of the
      chosen range, else of the range being read in turn. Never «не відповідає». */
   const inHand = currentEmpty && known < probes.length ? probes[known] : null
   const inHandLimited = inHand !== null && chartLimited(inHand.error)
@@ -204,7 +204,7 @@ export function ChartCard({
       </Txt>
       {glance || !error ? null : (
         <Txt variant="ui" tone="faint" className="text-center">
-          {/* The app's own words, never the server's raw message (ST-5 r9). */}
+          {/* The app's own words, never the server's raw message. */}
           {isNetworkError(error) ? detailWords.chartNeedsNetwork : detailWords.chartBusyLine}
         </Txt>
       )}
@@ -221,7 +221,7 @@ export function ChartCard({
     </View>
   )
 
-  // A refresh the limiter held back is being asked again after its window: not a failure to say (ST-5 r10).
+  // A refresh the limiter held back is being asked again after its window: not a failure to say.
   const refreshFailed = candles.isError && !limited
   let body
   if (data && (!glance || bars.length >= 2)) {
@@ -235,7 +235,7 @@ export function ChartCard({
       <View className="gap-2">
         {glance ? (
           <View className="flex-row items-center justify-between gap-3">
-            {/* The day's change is the head's own line right above (ST-5 r7: «+1,52% за добу» said twice): on the day's
+            {/* The day's change is the head's own line right above: on the day's
                 range the line keeps its place, unseen and unread, so the chips under the chart never move. */}
             <Txt
               variant="ui"
@@ -254,7 +254,7 @@ export function ChartCard({
               }`}
             </Txt>
             {pro ? (
-              // The core's chart, the web's own, one press deep (CH-21); this line stays the page's simple chart.
+              // The core's chart, the web's own, one press deep; this line stays the page's simple chart.
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={proWords.doorA11y(pro.symbol)}

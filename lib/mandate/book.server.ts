@@ -17,11 +17,12 @@ import type { GuardCollection, GuardStore } from "../guard/store.ts";
 import type { Mandate } from "./human.ts";
 import { tokenAccountOf } from "./human.ts";
 import { BUDGET_PRESETS, type BudgetPresetId } from "./presets.ts";
-import { agentNetworkOf, budgetFund, budgetRefusal, DAYS_MAX, termOf, type AgentBudget } from "./budget.ts";
+import { agentNetworkOf, budgetFund, budgetRefusal, daySpend, DAYS_MAX, termOf, type AgentBudget } from "./budget.ts";
 import type { MandateGate, MandateNetwork, MandateRecord } from "./service.server.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID, readPolicyHead, readSettings, ssaAddress, SSA_PROGRAM_ID } from "./ssa.ts";
 import { planFrom, planText, STEADY, type Mark, type StrategyPlan } from "./plans.ts";
 import { type AgentTrade, type PauseReason, type StrategyId } from "./strategy.ts";
+import { tradeState } from "./mission.ts";
 import { exitText, TRADER_EXIT, type AgentEvent, type AgentSale, type ExitRules } from "./exit.ts";
 import { agentFeeAccount, policyCarriesFee } from "./fee.ts";
 import { heldAccountOf, proceedsAccountOf, type HeldCoin } from "./terms.ts";
@@ -69,6 +70,21 @@ export type BookEntry = Readonly<{
   /** Since when a figure it needs to buy stays unread, ms; absent when all were read last time. */
   unreadSince?: number;
   trades: readonly AgentTrade[];
+  /**
+   * What the done trades the book let go spent (`withTrade` keeps the newest `TRADES_KEPT`), lamports. Written
+   * once the book reaches its length; absent on a book that never reached it (it let none go).
+   */
+  spentGoneRaw?: string;
+  /**
+   * The `at` of the oldest trade the book kept when it last counted `spentGoneRaw`.
+   */
+  keptSinceAt?: number;
+  /**
+   * The count misses trades let go uncounted.
+   * It still counts on from there, so it stays short only by those: a lower bound of what was spent, never believed whole —
+   * a count short of what was spent would read as money gone and pause the budget for good (`mismatch`).
+   */
+  goneShort?: true;
   /** The rules it leaves a trade by (`./exit.ts` `exitText`); absent — it does not sell on its own. */
   exit?: string;
   /** The sales it made on its own, the newest `TRADES_KEPT`. */
@@ -79,6 +95,8 @@ export type BookEntry = Readonly<{
   exitUnreadSince?: number;
   /** Since when the sale its rules call for could not be built (the network, Jupiter's rate, the route), ms. */
   exitStuckSince?: number;
+  /** Since when the exchange of a stock bought in its hours stays closed, ms; absent — it was open last time. */
+  exitClosedSince?: number;
   /**
    * The grid's level whose sale the route last could not make pay its cost and the network's fees, and when —
    * that level is not built again before the next mark (`./tick.server.ts` `MARK_EVERY_MS`), and the buys go on meanwhile.
@@ -186,6 +204,8 @@ export async function chainRefusal(record: MandateRecord, gate: OpenGate, connec
   if (!policyCarriesFee(policyInfo.data, NATIVE_MINT)) return "the mandate was signed before Ryntra's fee";
   const caps = budgetOfRecord(record, 0);
   if (!caps || !policyCarriesCaps(policyInfo.data, caps)) return "the numbers are not the policy's";
+  /* The end the agent works until is the policy's own — its spending limit's and its own expiration. */
+  if (!policyCarriesEnd(policyInfo.data, BigInt(record.expiresAt))) return "the end is not the policy's";
   if (!state.signers.some((signer) => signer.key.equals(owner))) return "not the person's smart account";
   const vault = ssaAddress.vault(settings, 0);
   if (vault.toBase58() !== record.vault || tokenAccountOf(vault, NATIVE_MINT).toBase58() !== record.budget) return "not the account's vault";
@@ -277,12 +297,19 @@ async function saleChainRefusal(
 export async function carryIncome(
   input: Readonly<{ from: string; record: MandateRecord }>,
   gate: OpenGate,
-  deps: Readonly<{ store: GuardStore; connection: Pick<Connection, "getAccountInfo">; now?: () => number }>,
+  deps: Readonly<{ store: GuardStore; connection: Pick<Connection, "getAccountInfo">; now?: () => number; provenOwner?: string | null }>,
 ): Promise<RegisterResult> {
+  if (!deps.provenOwner || deps.provenOwner !== input.record.owner) {
+    return { ok: false, code: "UNAUTHORIZED", reason: "Only the budget's own wallet carries it over." };
+  }
   const now = (deps.now ?? Date.now)();
   const book = bookOf(deps.store);
   const carried = (await book.get(entryKey(gate.network, input.record.policy))) as BookEntry | undefined;
-  if (carried && "record" in carried) return { ok: true, entry: carried };
+  if (carried && "record" in carried) {
+    return carried.record.owner === deps.provenOwner
+      ? { ok: true, entry: carried }
+      : { ok: false, code: "UNAUTHORIZED", reason: "Only the budget's own wallet carries it over." };
+  }
   const old = await readEntry(deps.store, input.from, gate.network);
   if (!old) return { ok: false, code: "NOT_FOUND", reason: "No such budget in the agent's book." };
   const a = old.record;
@@ -315,6 +342,16 @@ export function policyCarriesCaps(policyData: Uint8Array, caps: Readonly<{ perTr
   return data.indexOf(u64Bytes(caps.perDay)) >= 0 && data.indexOf(u64Bytes(caps.perTrade)) >= 0;
 }
 
+/**
+ * Whether the policy's bytes carry the record's end: the buy's policy writes it twice, as its spending limit's
+ * expiration and as its own (`./human.ts` `planEnable`, an i64 each). A record whose end the policy does not hold would
+ * have the agent count days she never signed — or stop before her policy does.
+ */
+export function policyCarriesEnd(policyData: Uint8Array, expiresAt: bigint): boolean {
+  if (expiresAt <= 0n || expiresAt >= 1n << 63n) return false;
+  return Buffer.from(policyData).indexOf(u64Bytes(expiresAt)) >= 0;
+}
+
 /** The budget a record stands for, its term read back from its end. */
 export function budgetOfRecord(record: Pick<MandateRecord, "perTrade" | "perDay" | "expiresAt">, nowMs: number): AgentBudget | null {
   if (![record.perTrade, record.perDay, record.expiresAt].every((value) => typeof value === "string" && /^\d{1,20}$/u.test(value))) return null;
@@ -323,6 +360,42 @@ export function budgetOfRecord(record: Pick<MandateRecord, "perTrade" | "perDay"
 
 /** What the mandate moved into her vault: the entry's own figure, or — an entry of before — its preset's. */
 export const fundOf = (entry: Pick<BookEntry, "preset" | "fundRaw">): bigint => (entry.fundRaw !== undefined ? BigInt(entry.fundRaw) : entry.preset ? (BUDGET_PRESETS[entry.preset]?.budget ?? 0n) : 0n);
+
+/** Whether the entry knows what she moved in for it: its own figure, or its preset's. */
+export const knowsFund = (entry: Pick<BookEntry, "preset" | "fundRaw">): boolean => entry.fundRaw !== undefined || Boolean(entry.preset && BUDGET_PRESETS[entry.preset]);
+
+/**
+ * What the budget's own book counts, lamports: what its done trades spent — those the book let go too
+ * (`spentGoneRaw`) — and what its trades on their way may still spend. `whole` — that is every trade it made: the book
+ * never let one go, or counted those it did.
+ */
+export function bookSpent(entry: Pick<BookEntry, "trades" | "spentGoneRaw" | "keptSinceAt" | "goneShort">): Readonly<{ spent: bigint; pending: bigint; whole: boolean; goneRaw: bigint }> {
+  /* A book shorter than its length never let a trade go; a count that is short still adds only trades gone. */
+  const goneRaw = entry.trades.length >= TRADES_KEPT && goneRead(entry) ? BigInt(entry.spentGoneRaw!) : 0n;
+  const kept = entry.trades.reduce((sum, trade) => sum + (tradeState(trade) === "ok" ? BigInt(trade.spentRaw) : 0n), 0n);
+  const pending = entry.trades.reduce((sum, trade) => sum + (trade.unsettledRaw === undefined ? 0n : BigInt(trade.unsettledRaw)), 0n);
+  return { spent: kept + goneRaw, pending, whole: entry.trades.length < TRADES_KEPT || goneWhole(entry), goneRaw };
+}
+
+const goneRead = (entry: Pick<BookEntry, "spentGoneRaw">): boolean => entry.spentGoneRaw !== undefined && RAW.test(entry.spentGoneRaw);
+
+/** Whether the count of what the trades let go spent is every one: never short, and no build since let one go uncounted. */
+const goneWhole = (entry: Pick<BookEntry, "trades" | "spentGoneRaw" | "keptSinceAt" | "goneShort">): boolean =>
+  goneRead(entry) && entry.goneShort !== true && entry.keptSinceAt !== undefined && entry.trades[0]?.at === entry.keptSinceAt;
+
+/**
+ * What of the budget's account is this budget's own to spend, lamports: what she moved in for it less what its
+ * done trades spent, and never more than the account holds. Every budget of her smart account stands on the same account
+ * of vault 0 (`./shared-vault.server.ts`): what is over its own is another budget's — or a stopped one's, kept until the
+ * last stop — and the agent never spends it, nor shows it as this one's. Null — the account was not read. An entry that
+ * does not know what was moved in for it (one older than any figure) has the account, as ever.
+ */
+export function ownLeftOf(entry: Pick<BookEntry, "preset" | "fundRaw" | "trades" | "spentGoneRaw" | "keptSinceAt" | "goneShort">, accountRaw: bigint | null): bigint | null {
+  if (accountRaw === null || !knowsFund(entry)) return accountRaw;
+  const rest = fundOf(entry) - bookSpent(entry).spent;
+  if (rest <= 0n) return 0n;
+  return rest < accountRaw ? rest : accountRaw;
+}
 
 /** What she gave the agent for its network fees with the mandate, the same way. */
 export const networkOf = (entry: Pick<BookEntry, "preset" | "networkRaw">): bigint => (entry.networkRaw !== undefined ? BigInt(entry.networkRaw) : entry.preset ? (BUDGET_PRESETS[entry.preset]?.agentFee ?? 0n) : 0n);
@@ -362,6 +435,8 @@ export async function registerMandate(
   const key = entryKey(gate.network, input.record.policy);
   const known = (await book.get(key)) as BookEntry | undefined;
   if (known && "record" in known) return { ok: true, entry: known };
+  /* A ticket that does not read is no ticket — her numbers are read back as ever. */
+  const fund = await fundTicketOf(deps.store, gate.network, input.record).catch(() => null);
   let receive: PublicKey;
   try {
     receive = await deps.receiveMint();
@@ -381,8 +456,11 @@ export async function registerMandate(
     v: bot === null ? 1 : 2,
     cluster: gate.network,
     record: input.record,
-    /* What her numbers put in the vault — never the vault total: another mandate of hers may share the vault. */
-    fundRaw: budgetFund(budget).toString(),
+    /*
+     * What her numbers put in the vault — never the vault total: another mandate of hers may share the vault. The
+     * figure the server's review built her signature with (`fundTicketOf`); without it, her numbers read back now.
+     */
+    fundRaw: (fund ?? budgetFund(budget)).toString(),
     networkRaw: agentNetworkOf(budget).toString(),
     strategy: input.strategy,
     plan: planText(plan),
@@ -399,6 +477,8 @@ export async function registerMandate(
     const raced = (await book.get(key)) as BookEntry | undefined;
     return raced && "record" in raced ? { ok: true, entry: raced } : { ok: false, code: "UNAVAILABLE", reason: "The book did not keep it." };
   }
+  /* The book holds the figure now; a ticket not removed is only a row left behind. */
+  if (fund !== null) await forgetFund(deps.store, gate.network, input.record).catch(() => undefined);
   return { ok: true, entry };
 }
 
@@ -440,13 +520,62 @@ export async function rememberHeldDaily(store: GuardStore, cluster: string, tick
   await bookOf(store).set(heldTicketKey(cluster, ticket.policy, ticket.heldDaily), { claimedAt: now });
 }
 
+/**
+ * What her signature moves into the vault for a budget, as the server's review built it (`./service.server.ts`
+ * `reviewEnable`), kept beside the book under the policy and its numbers. The book joins with it whenever she joins: the
+ * window asks again on its next open when a join did not go, and her numbers read back hours later count fewer days than
+ * she moved in — the agent, which spends only its own (`ownLeftOf`), would stop with her money unspent.
+ */
+export const fundTicketKey = (cluster: string, record: Pick<MandateRecord, "policy" | "perTrade" | "perDay" | "expiresAt">) =>
+  `g:${cluster}:${record.policy}:${record.perTrade}:${record.perDay}:${record.expiresAt}`;
+
+const fundTickets = (store: GuardStore): GuardCollection<Readonly<{ fundRaw: string; at: number }>> => store.collection(AGENT_BOOK);
+
+/** Keep the figure the review built her signature with. */
+export async function rememberFund(store: GuardStore, cluster: string, ticket: Pick<MandateRecord, "policy" | "perTrade" | "perDay" | "expiresAt"> & Readonly<{ fundRaw: string }>, now: number = Date.now()): Promise<void> {
+  await fundTickets(store).set(fundTicketKey(cluster, ticket), { fundRaw: ticket.fundRaw, at: now });
+}
+
+/**
+ * The figure the review built this record's signature with; null — none kept, or not a figure her numbers allow: more
+ * than her day's spend for every day from the review to the mandate's end.
+ */
+export async function fundTicketOf(store: GuardStore, cluster: string, record: Pick<MandateRecord, "policy" | "perTrade" | "perDay" | "expiresAt">): Promise<bigint | null> {
+  const row = await fundTickets(store).get(fundTicketKey(cluster, record));
+  if (!row || typeof row.fundRaw !== "string" || !RAW.test(row.fundRaw) || !Number.isFinite(row.at)) return null;
+  if (![record.perTrade, record.perDay, record.expiresAt].every((value) => RAW.test(value))) return null;
+  const fund = BigInt(row.fundRaw);
+  const days = Math.ceil((Number(record.expiresAt) * 1000 - row.at) / 86_400_000);
+  if (!(days >= 1 && days <= DAYS_MAX + 1)) return null;
+  const most = daySpend({ perDay: BigInt(record.perDay), perTrade: BigInt(record.perTrade) }) * BigInt(days);
+  return fund > 0n && fund <= most ? fund : null;
+}
+
+/** The ticket is done with once the book has joined with it. */
+export async function forgetFund(store: GuardStore, cluster: string, record: Pick<MandateRecord, "policy" | "perTrade" | "perDay" | "expiresAt">): Promise<void> {
+  await fundTickets(store).delete(fundTicketKey(cluster, record));
+}
+
 /** Whether the server read this very figure for this policy. */
 export async function heldDailyKnown(store: GuardStore, cluster: string, record: Pick<MandateRecord, "policy" | "heldDaily">): Promise<boolean> {
   if (!record.heldDaily || !RAW.test(record.heldDaily)) return false;
   return Boolean(await bookOf(store).get(heldTicketKey(cluster, record.policy, record.heldDaily)));
 }
 
-/** The entry with one more trade, the oldest past the book's length let go. */
+/**
+ * The entry with one more trade, the oldest past the book's length let go. What a done trade let go spent is
+ * kept in `spentGoneRaw` from the moment the book reaches its length, so a book counted from its first trade knows all it
+ * spent. A book that let trades go uncounted counts on from there and
+ * is marked short (`goneShort`): it misses only those, never more as it goes on.
+ */
 export function withTrade(entry: BookEntry, trade: AgentTrade, now: number): BookEntry {
-  return { ...entry, trades: [...entry.trades, trade].slice(-TRADES_KEPT), updatedAt: now };
+  const all = [...entry.trades, trade];
+  const trades = all.slice(-TRADES_KEPT);
+  if (all.length < TRADES_KEPT) return { ...entry, trades, updatedAt: now };
+  const fresh = entry.trades.length < TRADES_KEPT;
+  const gone = all.slice(0, all.length - trades.length).reduce((sum, row) => sum + (tradeState(row) === "ok" ? BigInt(row.spentRaw) : 0n), 0n);
+  const before = !fresh && goneRead(entry) ? BigInt(entry.spentGoneRaw!) : 0n;
+  const whole = fresh || goneWhole(entry);
+  const { goneShort: _short, ...rest } = entry;
+  return { ...rest, trades, spentGoneRaw: (before + gone).toString(), keptSinceAt: trades[0]!.at, ...(whole ? {} : { goneShort: true as const }), updatedAt: now };
 }

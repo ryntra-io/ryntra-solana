@@ -75,7 +75,7 @@ export function LaunchTowerBody({ token, onBusy }: { token: string; onBusy?: (bu
             <b>{launch.holdersAtLeast ? '≥' : ''}{num(launch.holders)}</b> {w.holders}
           </div>
         )}
-        {/* «Report» on someone else's coin that Ryntra has not taken down (MC-1). */}
+        {/* «Report» on someone else's coin that Ryntra has not taken down. */}
         {!launch.mine && launch.creator !== wallet && !launch.hidden && <ReportFlag on={report} onToggle={() => setReporting(report ? null : launch.token)} />}
       </div>
       {launch.hidden && <div className={s.cardLine}>{w.lineHidden}</div>}

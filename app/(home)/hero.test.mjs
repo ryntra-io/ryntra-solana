@@ -149,7 +149,7 @@ test("nothing in the drawn hero is invented: no user, volume or partner counts, 
     const total = rows.reduce((sum, [, share]) => sum + share, 0);
     assert.equal(Math.round(total * 10) / 10, 100, `the allocation sums to 100 (${locale})`);
     const rewards = HOMEPAGE_COPY[locale].hero.rewards.rows.map(([figure]) => figure);
-    /* UX-751: the third row was «Points · Points program · Levels · Rank» —
+    /* The third row was «Points · Points program · Levels · Rank» —
        the programme no screen draws. It is the rank's own rule now. */
     assert.deepEqual(rewards, ["50%", "10–30%", "$1 = 1"], "the real 50% cashback, the inviter's 10–30% by rank and the rank point, no tier or token");
   }
@@ -215,16 +215,15 @@ test("the drawn hero is written on the projection and moves once", () => {
   assert.match(css, /--u: calc\(100cqw \/ 900\)/, "one canvas pixel");
   assert.doesNotMatch(css, /animation-iteration-count|infinite/, "nothing perpetual");
   assert.doesNotMatch(css, /Onest|Plex|Space Grotesk/);
-  /* The home segment's layout loads no face of its own; the city's faces are its page's (decision 70). */
+  /* The home segment's layout loads no face of its own; the city's faces are its page's. */
   assert.doesNotMatch(read("app/(home)/layout.tsx"), /next\/font/);
   assert.ok(existsSync(new URL("../../public/site/solana-mark.svg", import.meta.url)), "the network's mark is an asset, not a palette value");
 });
 
-test("`/` is Ryntra City in English (decision 70); the Ukrainian landing stays at `/uk` in the code", () => {
+test("`/` is Ryntra City in English; the Ukrainian landing stays at `/uk` in the code", () => {
   /* On 2026-09-26 the old landing's story was retired and `/` led into the
-     app by a temporary 307 until the new site took `/` back. MC-0 (decision
-     68) made `/` Mission Control's Orbit; since decision 70 (2026-10-26) `/`
-     is Ryntra City — the Solana market as a living 3D city — English only. The landing's and Mission
+     app by a temporary 307 until the new site took `/` back.
+     The landing's and Mission
      Control's pages stay in the code. */
   const routing = withoutComments(read("lib/product/customer-routing.ts"));
   assert.doesNotMatch(routing, /\["\/", "\/app\/swap"\]/, "`/` never goes to Swap");

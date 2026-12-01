@@ -73,7 +73,7 @@ const api: TradeApi = {
   cancel: cancelSwapReview,
 }
 
-/** A typed amount settles this long before it is priced (ST-3: 300 ms, from 450 — the gap between a person's keys). */
+/** A typed amount settles this long before it is priced (300 ms, from 450 — the gap between a person's keys). */
 const QUOTE_DEBOUNCE_MS = 300
 /** How many times in a row the ticket may ask for a fresh price on its own after one expired. */
 const AUTO_REFRESH_LIMIT = 3
@@ -94,7 +94,7 @@ export function useTrade(
     mode: TradeMode
     legs: TradeLegs
     amountText: string
-    /** ST-3: an amount put in whole — a share chip — is priced at once, with no typing to wait out. */
+    /** An amount put in whole — a share chip — is priced at once, with no typing to wait out. */
     amountNow?: string | null
     plan?: ExecutionPlanBinding | null
     /** The autoinvest reminder a purchase is made under (1.12.0, `origin.rule`); the server holds the order to the rule's own sum. */
@@ -102,7 +102,7 @@ export function useTrade(
     /** Which saved Review this surface shows as its own when it opens; every one when absent (Trade). */
     restore?: (prepared: Prepared) => boolean
     /**
-     * AG-2b: the Review renews its bytes by itself while it is read — for a surface that shows it (`keepsFresh`,
+     * The Review renews its bytes by itself while it is read — for a surface that shows it (`keepsFresh`,
      * `renewing`, `awaitingFresh`); elsewhere a press on aged bytes still renews them, shown as «preparing».
      */
     renewWhileRead?: boolean
@@ -136,10 +136,10 @@ export function useTrade(
   const [sent, setSent] = useState(false)
   const chased = useRef(0)
   const ticket = useRef(0)
-  /* AG-2: late wallet answers in a row — the first builds the Review again by itself, the second tells the person. */
+  /* Late wallet answers in a row — the first builds the Review again by itself, the second tells the person. */
   const lateInARow = useRef(0)
   /*
-   * AG-2b: an open Review renews its bytes by itself while it is read — released once the chain says the old ones are
+   * An open Review renews its bytes by itself while it is read — released once the chain says the old ones are
    * dead, the same order asked again — so a press finds bytes a wallet can open on. A press made while they are being
    * renewed waits for them and opens the wallet itself: one press, never a second Review to press again.
    */
@@ -197,8 +197,6 @@ export function useTrade(
 
   const quoteKey = pay && receive && amountRaw ? { inputMint: pay.mint, outputMint: receive.mint, amountRaw } : null
   const quoteKeyText = quoteKey ? `${quoteKey.inputMint}:${quoteKey.outputMint}:${quoteKey.amountRaw}` : null
-  /* ST-5 r9: a «too many requests» is asked once more after its window, never inside it (`quoteLimitNext`): while the
-     window runs no ask starts — the newest amount is asked when it ends — and the ticket says «Рахуємо ціну…». */
   const [limit, setLimit] = useState<QuoteLimit>(null)
   const limitWaiting = limit?.phase === 'waiting'
   const quoteEnabled = quoteKey !== null && phase === 'idle' && !limitWaiting
@@ -206,7 +204,6 @@ export function useTrade(
     queryKey: ['trade', 'quote', quoteKey?.inputMint ?? '', quoteKey?.outputMint ?? '', quoteKey?.amountRaw ?? ''],
     queryFn: async ({ signal }) => {
       clockMark('quote:ask')
-      // ST-5 r10: the ask always settles — its own abort, the query's cancel, or the watchdog's «took too long».
       const controller = new AbortController()
       if (signal.aborted) controller.abort()
       else signal.addEventListener('abort', () => controller.abort(), { once: true })
@@ -230,7 +227,7 @@ export function useTrade(
     quote.data.order.inAmountRaw === quoteKey.amountRaw
   const quoteLeft = quote.data ? secondsLeft(quote.data.expiresAt, now) : null
   const quoteFresh = quoteMatches && quoteLeft !== null && quoteLeft > 0
-  // A refresh that failed keeps the old answer in the cache; the ticket does not show it beside the refusal (ST-5).
+  // A refresh that failed keeps the old answer in the cache; the ticket does not show it beside the refusal.
   const estimateState = ticketEstimate({
     matches: quoteMatches,
     failed: quote.error != null,
@@ -259,7 +256,7 @@ export function useTrade(
     )
     return () => clearTimeout(timer)
   }, [limit, quoteKeyText])
-  /* Refused again after the window (ST-5 r10): said, and asked again by itself after the next pause while the ticket is
+  /* Refused again after the window: said, and asked again by itself after the next pause while the ticket is
      open and in front — never «Забагато запитів» until a press. */
   const refetchQuote = useRef(quote.refetch)
   useEffect(() => {
@@ -282,8 +279,6 @@ export function useTrade(
   }, [limit, quoteKeyText, appActive, phase])
   const limitHolds = quoteKeyText !== null && quoteLimitHolds(limit, quote.error, quoteKeyText)
 
-  /* ST-5 r10: a typed amount with no estimate, no ask under way and no refusal — an ask cancelled under it left the
-     query idle — is asked again by itself, a bounded number of times; meanwhile the ticket says «Рахуємо ціну…». */
   const stuck = quoteEnabled && !quoteMatches && !quote.isFetching && quote.error == null
   const [stuckAsks, setStuckAsks] = useState<Readonly<{ key: string | null; asked: number }>>({ key: null, asked: 0 })
   const stuckAsked = stuckAsks.key === quoteKeyText ? stuckAsks.asked : 0
@@ -325,7 +320,7 @@ export function useTrade(
     void quote.refetch()
   }, [quoteMatches, quoteLeft, phase, quote, attempt, limitWaiting])
 
-  // A refusal held back for its window is no line on screen: the ticket is pricing (ST-5 r9).
+  // A refusal held back for its window is no line on screen: the ticket is pricing.
   const quoteFailure = quote.error && !limitHolds ? failureFrom(quote.error) : null
   const currentQuoteId = quoteMatches ? (quote.data?.order.requestId ?? null) : null
   useEffect(() => {
@@ -353,7 +348,7 @@ export function useTrade(
   )
 
   // The Review is asked for the amount on screen now, never the one the estimate trails by its debounce.
-  // `note` is said over the new Review: AG-2's «built again» after bytes aged out under a wallet. `terms`: that rebuild
+  // `note` is said over the new Review. `terms`: that rebuild
   // asks for the aged Review's own pair, amount and kind — never the screen's, which a restored Review does not fill.
   const reviewWith = useCallback(
     async (note: TradeFailure | null, terms: TradeContext | null = null) => {
@@ -532,7 +527,7 @@ export function useTrade(
 
   /**
    * What the server observed for a signature, asked until the network decides (`recoverAttempt`): at once after a send
-   * whose end the phone did not hear (ST-3), and on «Перевірити транзакцію». It only reads; nothing is sent again.
+   * whose end the phone did not hear, and on «Перевірити транзакцію». It only reads; nothing is sent again.
    */
   const checkSent = useCallback(
     async (session: Session, open: TradeAttempt, my: number) => {
@@ -566,7 +561,7 @@ export function useTrade(
   const press = useCallback(
     async (session: Session, shown: Prepared) => {
       let current = shown
-      // AG-2b: bytes too short for a wallet, or being renewed — the press waits for fresh ones and opens the wallet itself.
+      // Bytes too short for a wallet, or being renewed — the press waits for fresh ones and opens the wallet itself.
       const short = !mayOpenWallet({
         receivedAtMs: current.receivedAtMs ?? Number.NaN,
         signableMs: orderSignableMs(current.order),
@@ -637,7 +632,7 @@ export function useTrade(
       )
       if (!outcome.ok && outcome.aged) {
         /*
-         * AG-2: nothing was sent — the bytes were too short-lived for the wallet, or it answered after they could land.
+         * Nothing was sent — the bytes were too short-lived for the wallet, or it answered after they could land.
          * The first time the Review is built again by itself; a second late answer in a row tells the person plainly.
          */
         if (outcome.aged === 'late') lateInARow.current += 1
@@ -666,7 +661,7 @@ export function useTrade(
         return
       }
       if (outcome.ok) lateInARow.current = 0
-      // ST-3: a send whose end the phone did not hear is asked of the server at once — «Готово» needs no press.
+      // A send whose end the phone did not hear is asked of the server at once — «Готово» needs no press.
       const unheard = checkAfterSend(outcome)
       if (!outcome.ok) {
         setFailure(outcome.failure)
@@ -783,7 +778,7 @@ export function useTrade(
     prepared,
     reviewLeft,
     invalidated,
-    /** AG-2b: the Review renews its bytes by itself (it does not go stale while renewals remain). */
+    /** The Review renews its bytes by itself (it does not go stale while renewals remain). */
     keepsFresh: Boolean(account.session) && (renewing || (renewals < REVIEW_RENEWALS && !invalidated)),
     renewing,
     /** A press waits for fresh bytes; the wallet opens by itself when they come. */

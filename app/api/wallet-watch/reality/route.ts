@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * «Реальність послідовника» (SOL-R3): what a wallet's result is made of for someone who copies it — the wallet's
+ * «Реальність послідовника»: what a wallet's result is made of for someone who copies it — the wallet's
  * trades as «Стеження за гаманцями» already read them, the pools' bars around each one and each token's price and
  * liquidity now. The page figures the follower's result from them (`followerReality`) for the size, delay and
  * tolerance a person picks, without asking again. Public, as the wallet itself: ten reads a minute from an address.

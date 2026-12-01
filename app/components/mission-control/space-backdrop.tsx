@@ -15,7 +15,7 @@ const PARALLAX = 0.2;
 type Star = { x: number; y: number; r: number; color: string; phase: number; speed: number };
 
 /**
- * The space under Mission Control's scene (MC-0): one viewport-sized canvas, sticky behind the home page's sections, so
+ * The space under Mission Control's scene: one viewport-sized canvas, sticky behind the home page's sections, so
  * the page reads as one sky from the scene to the end; and the arrival of each `[data-reveal]` block as it comes into
  * view, starting the SMIL animations marked `data-begin-on-reveal` (with `data-delay` seconds). Draws only while the
  * sections are on screen; with reduced motion the stars stand still and every block is simply there.

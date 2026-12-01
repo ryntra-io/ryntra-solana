@@ -61,9 +61,9 @@ const COPY: Copy<PanelCopy> = {
  * in, and the actions between those states. Connect shares an address;
  * sign-in proves it to the server with a signature (Sign In With Solana,
  * contract 1.3.0); sign-out, switch and disconnect end the session first.
- * What connecting means sits behind «?» beside the label, never a line (ST-4).
+ * What connecting means sits behind «?» beside the label, never a line.
  * A signed-in wallet says so once, in its line, with no badge beside the label,
- * and shows one end, the one the profile sheet shows (ST-5): the
+ * and shows one end, the one the profile sheet shows: the
  * time the person chose in «Тримати під’єднаним», or — for «поки не вийду» —
  * no clock, since the phone renews the sign-in itself; how it renews is behind «?».
  * The wallet's `.skr` name stands where its short address was, and a signed-in

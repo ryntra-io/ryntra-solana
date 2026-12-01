@@ -1,5 +1,5 @@
 /**
- * RugCheck — a token's risk report as the assistant reads it (AI-03).
+ * RugCheck — a token's risk report as the assistant reads it.
  *
  * The public `v1/tokens/{mint}/report/summary` answer, keyless: the risks
  * the service lists, each with its level, its normalised score (lower is

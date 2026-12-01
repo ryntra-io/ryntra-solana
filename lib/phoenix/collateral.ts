@@ -71,7 +71,7 @@ export function traderSubaccountOf(owner: string, subaccount: number): string {
 /**
  * Who may move collateral today, set at runtime like the pools' gate: `CLOSED` (the default, and any other value) —
  * no screen offers it and no route builds it; `CANARY` — the one wallet named in the environment: the operator tries it
- * first (decision 92), with no sum of Ryntra's; `OPEN` — everyone. A stranger
+ * first, with no sum of Ryntra's; `OPEN` — everyone. A stranger
  * under `CANARY` is told the same as under `CLOSED`. The gate is asked at the Review and again at the relay: a gate
  * that closed or narrowed in between holds the bytes back.
  */

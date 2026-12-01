@@ -1,7 +1,7 @@
 import { SHARE_WORDS } from './words.ts';
 
 /**
- * The share cards of ryntra.io (decision 105: the terminal is Ryntra's face, the city is not shown in any card): what X,
+ * The share cards of ryntra.io: what X,
  * Telegram, Discord and the rest draw under a link. Each big section has its own — a real frame of that section of the
  * terminal (`public/terminal/share/<frame>.jpg`, cut by `scripts/terminal/share-frames.mjs` from a live shot), the mark,
  * the section's name and its line (`words.ts`) — drawn by `card.server.tsx`; a coin and a pool draw their own from the

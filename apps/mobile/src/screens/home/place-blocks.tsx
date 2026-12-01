@@ -180,7 +180,7 @@ export function MyMarketsBlock({ address, onHold }: { address: string; onHold: (
               className={`flex-row items-center gap-3 py-3 active:bg-hover ${index === launches.length - 1 ? '' : 'border-b border-line'}`}
             >
               <AssetIcon symbol={row.symbol} icon={row.image} />
-              {/* The fees' chip rides the symbol's line (ST-5), so the state below has the row's whole width and wraps
+              {/* The fees' chip rides the symbol's line, so the state below has the row's whole width and wraps
                   rather than cut: «Торгується · заповнено 42 %» keeps its figure. */}
               <View className="flex-1 gap-0.5">
                 <View className="flex-row items-center justify-between gap-2">

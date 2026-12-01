@@ -44,6 +44,9 @@ export function XScreen({ card }: { card: XCard }) {
         <Tile label={w.exit} value={solPlain(card.exitRaw, lang)} unit="SOL" tone={tone} />
         {held ? <Tile label={w.held} value={held} /> : null}
       </div>
+      <Quiet full onClick={() => router.push('/agent?ai=trader')} data-drive-try="">
+        {w.tryOwn}
+      </Quiet>
       <Quiet full onClick={() => shareCard(card.id, lang)} data-drive-share={card.id}>
         {w.share}
       </Quiet>
@@ -55,8 +58,8 @@ export function XScreen({ card }: { card: XCard }) {
       <ActionBody side={facts} sideLabel={w.closedTrade}>
         <Panel tone="hi" pad="l" gap={16} label={w.xTitle}>
           <img className={d.card} src={`/api/v1/agent-drive/card/${card.id}?l=${lang}`} alt={w.cardAlt(coin, x)} width={1200} height={675} />
-          <Action onClick={() => router.push('/')} data-drive-try="">
-            {w.tryOwn}
+          <Action onClick={() => router.push(`/coin/${encodeURIComponent(card.coin.mint)}?trade=buy`)} data-drive-trade="">
+            {w.tradeCoin(coin)}
           </Action>
         </Panel>
       </ActionBody>

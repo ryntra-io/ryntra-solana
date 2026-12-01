@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { bestLst, readFeed, rowFromPool, rowFromSanctum } from "./feed.ts";
-import { epochApyPercent, epochsPerYear, lamportsOf, LSTS, percentText, rateOf, solPerToken, solText } from "./lst.ts";
+import { epochApyPercent, epochsPerYear, lamportsOf, lstCatalogOf, lstOf, LSTS, parseJupiterLstTokens, percentText, rateOf, solPerToken, solText } from "./lst.ts";
 import { base58, decodeStakePool } from "./stake-pool.ts";
 
 test("an LST balance is valued in SOL exactly, rounded down", () => {
@@ -163,4 +163,38 @@ test("the feed read from the route keeps the catalogue's order and drops what it
   assert.equal(feed.lsts[0].apyPct, null);
   assert.equal(bestLst(feed), "jitosol", "the best rate with a worth read");
   assert.equal(readFeed({ lsts: "no" }), null);
+});
+
+test("verified Jupiter LSTs beyond the three core entries are accepted, while unverified or suspicious tokens are dropped", () => {
+  const MSOL = "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So";
+  const BSOL = "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1";
+  const SUS = "Sus1111111111111111111111111111111111111111";
+  const UNVERIFIED = "Unv1111111111111111111111111111111111111111";
+  const parsed = parseJupiterLstTokens([
+    { id: LSTS[0].mint, symbol: "JupSOL", name: "Jupiter Staked SOL", decimals: 9, isVerified: true, liquidity: 9_000_000 },
+    { id: BSOL, symbol: "bSOL", name: "BlazeStake Staked SOL", decimals: 9, isVerified: true, liquidity: 2_000_000, organicScore: 80 },
+    { id: MSOL, symbol: "mSOL", name: "Marinade staked SOL", decimals: 9, isVerified: true, liquidity: 5_000_000, organicScore: 90 },
+    { id: SUS, symbol: "susSOL", name: "Sus", decimals: 9, isVerified: true, audit: { isSus: true }, liquidity: 10_000_000 },
+    { id: UNVERIFIED, symbol: "fakeSOL", name: "Fake", decimals: 9, isVerified: false, liquidity: 10_000_000 },
+    { id: "So11111111111111111111111111111111111111112", symbol: "SOL", name: "SOL", decimals: 9, isVerified: true, liquidity: 99_000_000 },
+  ]);
+  assert.deepEqual(parsed.map((lst) => lst.symbol), ["mSOL", "bSOL"], "ranked by liquidity; core, SOL, suspicious, and unverified excluded");
+  const sanctumRow = rowFromSanctum(MSOL, MSOL, 9, { [MSOL]: 0.0745 }, { [MSOL]: "1245000000" }, { mint: MSOL, symbol: "mSOL", maker: "Marinade staked SOL", verified: true, fallbackKey: "mSOL" });
+  assert.ok(Math.abs(sanctumRow.apyPct - 7.45) < 1e-9);
+  assert.equal(sanctumRow.verified, true);
+  assert.equal(sanctumRow.mint, MSOL);
+
+  const feed = readFeed({
+    at: "2026-11-30T10:00:00.000Z",
+    epochsPerYear: 182.6,
+    lsts: [
+      { id: "jitosol", rate: { lamports: "1260", supply: "1000" }, apyPct: 5.9, source: "chain" },
+      sanctumRow,
+      { id: UNVERIFIED, mint: UNVERIFIED, symbol: "unvSOL", decimals: 9, maker: "Unv", rate: { lamports: "1100", supply: "1000" }, apyPct: 12, source: "sanctum" },
+    ],
+  });
+  assert.deepEqual(feed.lsts.map((row) => row.id), ["jupsol", "inf", "jitosol", MSOL], "core three first, then verified dynamic LST; unverified dropped");
+  assert.equal(bestLst(feed), MSOL, "dynamic verified LST can lead by yield");
+  assert.equal(lstCatalogOf(feed.lsts).length, 4);
+  assert.equal(lstOf(MSOL)?.symbol, "mSOL", "session registry resolves verified dynamic LST by id/mint");
 });

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { bookOf } from "../../city/lib/command/parse.ts";
 import { askLabel } from "./ask-label.ts";
-import { EVERY_GATE, NEW_COINS, askHref, askRows, modelWanted, newCoinsRow, planAnswer } from "./ask-route.ts";
+import { EVERY_GATE, NEW_COINS, SCOUT_AGENT, askHref, askRows, modelWanted, newCoinsRow, planAnswer } from "./ask-route.ts";
 
 /* The line's own rules first and free; the model only where they did not understand — and its plan opens the
    card of a shelf that is on, or asks back «Уточни: …». Never a shelf that is off, never a signature. */
@@ -20,7 +20,8 @@ const draft = (rest, n = {}) => ({ understood: true, ask: "none", action: "none"
 
 test("the model is asked only where the line's own rules did not understand", () => {
   // Not understood, or read without what was said.
-  assert.equal(wanted("знаходь нові монети"), true);
+  // «find new coins» is the Scout's, read by the line itself — no model asked.
+  assert.equal(wanted("знаходь нові монети"), false);
   assert.equal(wanted("can you look for fresh launches and put a little sol in the good ones"), true);
   assert.equal(wanted("торгуй JUP на 2 SOL на тиждень"), true, "a budget typed over a week, not a day's: not read");
   assert.equal(wanted("купуй SOL щодня"), true, "a plain buy said on a schedule");
@@ -66,25 +67,28 @@ test("what the engine does not take is a question back, never a guess", () => {
   assert.equal(made.row.command.ask.perDaySol, null);
 });
 
-/* «Find new coins for me» opened Recurring buys on JUP with «New launches that pass the
-   check» over it — a card for a scout the terminal does not run yet. New launches bought early open the market's new
-   coins instead, whether the model plans it or the line's own rules read it; the home page's ready sentence opens them
-   at once. */
-test("new coins open the market's new coins — never a bot's card the terminal cannot run", () => {
+/* «Find new coins for me» opened Recurring buys on JUP — a card for a scout the terminal did
+   not run then. The Scout stands now (`/agent?ai=scout`), so new launches
+   bought early open the Scout, whether the model plans it or the line's own rules read it; the market's new coins stay
+   the way where the Agents shelf is off. */
+test("new coins open the Scout — the agent that finds them; the market's new coins only without the Agents shelf", () => {
   const scout = planAnswer(draft({ action: "scout" }), "знаходь нові монети", BOOK, ALL, EVERY_GATE);
   assert.equal(scout.kind, "row");
-  assert.deepEqual(scout.row.target, NEW_COINS, "the model's scout: the Launch's «New» tab");
+  assert.deepEqual(scout.row.target, SCOUT_AGENT, "the model's scout: the Scout");
+  assert.deepEqual(SCOUT_AGENT, { shelf: "agents", mint: null, path: "/agent?ai=scout" });
+  assert.equal(askHref(SCOUT_AGENT, "live"), "/agent?ai=scout");
   assert.deepEqual(NEW_COINS, { shelf: "launch", mint: null, path: "/launch?tab=fresh" });
-  assert.equal(askHref(NEW_COINS, "live"), "/launch?tab=fresh");
-  assert.equal(planAnswer(draft({ action: "scout" }), "знаходь нові монети", BOOK, ONLY("agents", "market"), EVERY_GATE), null, "Launch off: the line's own reading");
+  assert.equal(planAnswer(draft({ action: "scout" }), "знаходь нові монети", BOOK, ONLY("launch", "market"), EVERY_GATE), null, "Agents off: the line's own reading");
+  // The line's own reading where the Agents shelf is off: the market's new coins.
+  assert.deepEqual(first("знайди нові монети", ONLY("launch", "market"))?.target, NEW_COINS);
   // The line's own rules: «buy new launches early» is the same plan.
   const early = first("купуй нові запуски рано");
   assert.equal(early?.command.kind, "autopilot");
   assert.equal(early?.command.ask.plan?.id, "early");
-  assert.deepEqual(early?.target, NEW_COINS);
-  // Its row says where it leads — the new coins, not a budget it would drop.
-  assert.equal(askLabel(early.command, "uk"), "Нові на ринку");
-  assert.equal(askLabel(early.command, "en"), "New on the market");
+  assert.deepEqual(early?.target, SCOUT_AGENT);
+  // Its row says where it leads — the Scout, not a budget it would drop.
+  assert.equal(askLabel(early.command, "uk"), "Скаут · знаходить нові монети");
+  assert.equal(askLabel(early.command, "en"), "Scout · finds new coins");
   assert.equal(askLabel(first("торгуй JUP за мене щодня на 2 SOL").command, "en"), "Trade within a daily budget");
   // A budget a day is the AI trader's plan.
   assert.deepEqual(first("торгуй JUP за мене щодня на 2 SOL")?.target, { shelf: "agents", mint: null, path: "/agent?ai=trader" });

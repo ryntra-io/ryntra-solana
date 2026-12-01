@@ -32,9 +32,18 @@ const CLOCK_MS = 30_000;
 export type PassportStatus = 'reading' | 'ready' | 'failed';
 type Read<T> = Readonly<{ url: string | null; status: 'reading' | 'ready' | 'failed' | 'none'; value: T | null }>;
 
+const POLL_TIMEOUT_MS = 10_000;
+
+function withTimeout(parent: AbortSignal, ms: number): AbortSignal {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.any([parent, AbortSignal.timeout(ms)]);
+  }
+  return parent;
+}
+
 async function readJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
   try {
-    const response = await fetch(url, { headers: { accept: 'application/json' }, signal });
+    const response = await fetch(url, { headers: { accept: 'application/json' }, signal: withTimeout(signal, POLL_TIMEOUT_MS) });
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch {
@@ -50,18 +59,26 @@ function usePolled<T, A>(url: string | null, every: number, take: (body: A) => T
   useEffect(() => {
     if (!url) return;
     const stop = new AbortController();
+    let inFlight = false;
+    let seq = 0;
     setState((was) => (was.url === url ? was : { url, status: 'reading', value: null }));
     const read = async () => {
-      if (document.visibilityState !== 'visible') return;
-      const body = await readJson<A>(url, stop.signal);
-      if (stop.signal.aborted) return;
-      const value = body === null ? null : takeRef.current(body);
-      setState((was) => {
-        if (value === 'none') return { url, status: 'none', value: null };
-        /* A read that failed keeps what is on screen. */
-        if (value === null) return was.url === url && was.value !== null ? was : { url, status: 'failed', value: null };
-        return { url, status: 'ready', value };
-      });
+      if (document.visibilityState !== 'visible' || inFlight) return;
+      inFlight = true;
+      const my = ++seq;
+      try {
+        const body = await readJson<A>(url, stop.signal);
+        if (stop.signal.aborted || my !== seq) return;
+        const value = body === null ? null : takeRef.current(body);
+        setState((was) => {
+          if (value === 'none') return { url, status: 'none', value: null };
+          /* A read that failed keeps what is on screen. */
+          if (value === null) return was.url === url && was.value !== null ? was : { url, status: 'failed', value: null };
+          return { url, status: 'ready', value };
+        });
+      } finally {
+        inFlight = false;
+      }
     };
     void read();
     const timer = setInterval(() => void read(), every);
@@ -78,10 +95,11 @@ function usePolled<T, A>(url: string | null, every: number, take: (body: A) => T
 
 type NoneAnswer = Readonly<{ none?: Readonly<{ code: string }> }>;
 
-/** The clock the age is counted on, a tick every half minute. */
+/** The clock the age is counted on, a tick every half minute. Hydrates deterministically at 0 before mount. */
 function useClock(): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), CLOCK_MS);
     return () => clearInterval(timer);
   }, []);

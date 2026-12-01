@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `GET /api/v1/launch/crews` (contract 1.74.0, MC-2) — the crews in flight on this network: each launch whose Dynamic
+ * `GET /api/v1/launch/crews` — the crews in flight on this network: each launch whose Dynamic
  * Fee Sharing vault holds the curve's creator role, with the members whose wallets are the vault's rows. Public.
  */
 export async function GET(request: Request) {
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 }
 
 /**
- * `POST /api/v1/launch/crews` (contract 1.74.0, MC-2) — the creator's proven wallet invites one to four people by X
+ * `POST /api/v1/launch/crews` — the creator's proven wallet invites one to four people by X
  * handle, each with a part of the creator's fees. Fixed once made. CAPABILITY_UNAVAILABLE where crews are not open.
  */
 export async function POST(request: Request) {
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   if (!launchNetwork()) return apiFailure("LAUNCH_UNAVAILABLE", "Launch is not served here.");
   const deps = launchDeps();
   if (!deps) return apiFailure("LAUNCH_PAUSED", "Launching is paused; no crew was made.");
-  if (!crewOpenOn(deps.network.cluster)) return apiFailure("CAPABILITY_UNAVAILABLE", "Crews are not open on mainnet yet.");
+  if (!crewOpenOn(deps.network.cluster)) return apiFailure("CAPABILITY_UNAVAILABLE", "Crews are not offered here.");
   const rate = await consumeSharedLaunchWrite("metadata", request.headers);
   if (!rate.allowed) return apiFailure("RATE_LIMITED", "Too many requests.", { headers: rateLimitHeaders(rate) });
   const read = await readApiBody(request, LaunchCrewCreateRequestSchema);

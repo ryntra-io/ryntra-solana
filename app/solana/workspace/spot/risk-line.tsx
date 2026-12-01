@@ -9,7 +9,7 @@ import { formatAge, formatCount, formatUsdCompact } from "./spot-format.ts";
 import styles from "./spot.module.css";
 
 /**
- * The token's risk in one line by «Купити» (SOL-C12, UX-156): the facts without a verdict — «Випуск увімкнено ·
+ * The token's risk in one line by «Купити»: the facts without a verdict — «Випуск увімкнено ·
  * Ліквідність $4,6 тис. · Топ-10 28,8 % · Холдери 710 · З'явився сьогодні» — over the ticket on a desk and over the pinned «Купити | Продати» on a
  * phone. Every fact here is in the strip or in «Ризик» with its source; this line only brings them to the decision.
  */

@@ -1,5 +1,5 @@
 /**
- * «Реальність послідовника» (SOL-R3) — which pool's bars price the seconds after a leader's trade, how fine they are,
+ * «Реальність послідовника» — which pool's bars price the seconds after a leader's trade, how fine they are,
  * and which of them the page needs. Pure: the read is `paths.server.ts`.
  *
  * The pool is the token's busiest against SOL, USDC or USDT — where the token trades, as the Spot chart's rule says

@@ -1183,7 +1183,7 @@ export type AgentSessionListResponse = Readonly<{ sessions: readonly AgentSessio
 export type AgentGuestRequest = Readonly<{ text: string; locale?: "en" | "uk"; context?: Readonly<{ kind: "asset"; mint: string; symbol?: string }> | Readonly<{ kind: "page"; page: AgentPage }> | null }>;
 export type AgentGuestResponse = Readonly<{ person: AgentTurn; ryn: AgentTurn; guest: Readonly<{ day: Readonly<{ used: number; allowance: number; resetsAt: string }>; model: "configured" | "absent"; needsWallet: boolean }> }>;
 
-/* 1.46.0 — «Ранковий огляд» (AI-10): GET and PUT /api/v1/assistant/brief. */
+/* 1.46.0 — «Ранковий огляд»: GET and PUT /api/v1/assistant/brief. */
 export type AssistantBriefLineKind = "sol" | "btc" | "mover" | "market-news" | "token" | "token-news" | "plan";
 export type AssistantBriefLine = Readonly<{ kind: AssistantBriefLineKind; mark: "fact" | "unverified"; text: string; source: string; observedAt: string | null; href: string | null }>;
 export type AssistantBriefPart = Readonly<{ title: string; words: string[]; lines: AssistantBriefLine[]; note: string | null }>;
@@ -1286,7 +1286,7 @@ export type AssistantProfileUpdate =
     }>
   | Readonly<{ skipped: true }>;
 
-/** 1.59.0 (AI-18): one thing Ryntra keeps about the person, in their own words. */
+/** 1.59.0: one thing Ryntra keeps about the person, in their own words. */
 export type AssistantMemoryNote = Readonly<{ id: string; text: string; source: "said" | "asked" | "typed"; at: string }>;
 /** 1.59.0: what the wallet shows, read now — never kept. */
 export type AssistantWalletPicture = Readonly<{ state: "current" | "unavailable"; tokens: number | null; largest: readonly Readonly<{ symbol: string; mint: string }>[] }>;
@@ -1302,7 +1302,7 @@ export type AssistantMemoryResponse = Readonly<{
 /** 1.59.0: `PUT /api/v1/assistant/memory` — «Про мене», whether to notice, or a note typed by hand. */
 export type AssistantMemoryUpdate = Readonly<{ about?: string | null; noticing?: boolean; note?: string }>;
 
-/** 1.59.0 (AI-19): what a «Доручення» asks. */
+/** 1.59.0: what a «Доручення» asks. */
 export type AssistantTaskAsk =
   | Readonly<{ kind: "question"; text: string }>
   | Readonly<{ kind: "news"; mint: string; symbol: string }>
@@ -2283,7 +2283,7 @@ export type ActivityAction = Readonly<{
   updatedAt: string;
 }>;
 
-/** 1.60.0 (SOL-X1): the cashback one trade earned, by its signature — `usdMicros` null while unvalued, `held` while part waits on «First $10 back»'s check. */
+/** 1.60.0: the cashback one trade earned, by its signature — `usdMicros` null while unvalued, `held` while part waits on «First $10 back»'s check. */
 export type ActivityTradeCashback = Readonly<{ signature: string; usdMicros: string | null; held: boolean }>;
 
 /** `POST /api/solana/activity` — `rewards` and `cashback` null when the request is not the owner's, `[]` when there are none; `complete: false` when a stored row could not be read. */
@@ -5433,7 +5433,7 @@ export type LaunchCreatorCabinetResponse = Readonly<{
 }>;
 
 /**
- * 1.49.0 — the creator's cabinet in figures and the public profile (SOL-L2). `GET /api/v1/launch/{mint}/stats`: what
+ * 1.49.0 — the creator's cabinet in figures and the public profile. `GET /api/v1/launch/{mint}/stats`: what
  * the creator's side earned over the last day and week by source, the volume, the holders, the traders and those who
  * came back, the liquidity, after the DEX the depth ±2 % and the pool's fees, the creator's own trades and lock. A
  * window's figure is exact, a floor (`atLeast`) or not read (`raw: null`) — never a zero on a guess.

@@ -1,5 +1,5 @@
 /**
- * The action ledger's records (EXE-2; spec §3.2–§3.3, §14.1–§14.2, §17.3 PR-2).
+ * The action ledger's records.
  *
  * One action — a trade, a team's spend, an agent's act under a mandate, a payment — is one `actionId` and one
  * canonical record. Every surface reads that record and none keeps its own: a trader sees a deal, a team a spend from
@@ -33,8 +33,7 @@
  * Every amount is an integer of the mint's base units, a decimal string — never a float. SOL is named by its wrapped
  * mint (`So111…112`, 9 decimals), so one rule covers every asset. Arithmetic is `BigInt`.
  *
- * Nothing here moves money. The ledger records, reserves and checks; signing and sending stay with the person's wallet
- * (and, for a bounded signer, with EXE-3 after the operator's D3).
+ * Nothing here moves money. The ledger records, reserves and checks; signing and sending stay with the person's wallet.
  */
 
 import { randomBytes } from "node:crypto";
@@ -237,7 +236,7 @@ export const ActionIntentSchema = z
     origin: z.enum(ACTION_ORIGINS),
     cluster: z.enum(ACTION_CLUSTERS),
     chainId: z.string().min(3).max(64),
-    /** The authority matrix row (EXE-1, `venue.action`) this action acts under. */
+    /** The authority matrix row (`venue.action`) this action acts under. */
     authorityId: z.string().regex(AUTHORITY_ID),
     mode: z.enum(["MANUAL", "ASSISTED", "AUTONOMOUS"]),
     orgId: z.string().min(3).max(128).nullable(),

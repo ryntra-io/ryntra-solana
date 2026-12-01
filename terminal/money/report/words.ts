@@ -1,7 +1,7 @@
 import { pl, words } from '../../../city/lib/i18n/dict.ts';
 
 /**
- * «Report» and «Accountant access» beside «Payouts» and private «Invoices» (decision 110). «Private», never
+ * «Report» and «Accountant access» beside «Payouts» and private «Invoices». «Private», never
  * «anonymous». Nothing here says taxes are handled or that anything meets a rule: the report is the person's own record
  * as a table, and access is that table for a period — what is given cannot be taken back, and the screen says so before
  * the person agrees.

@@ -12,7 +12,7 @@ type Bi = Readonly<{ en: string; uk: string }>;
 const bi = (en: string, uk: string): Bi => ({ en, uk });
 
 export const PLAN_WORDS = {
-  /* SOL-C15 (UX-704, UX-708): a plan's one home is «Боти» — the list's name is the block's, the way back names the menu's row. */
+  /* A plan's one home is «Боти» — the list's name is the block's, the way back names the menu's row. */
   myStrategies: bi("Trade plans", "Плани угод"),
   lead: bi("The plans you have saved, each on the version it stands on.", "Плани, які ти зберіг, кожен на версії, на якій стоїть."),
   newPlan: bi("New plan", "Новий план"),
@@ -114,7 +114,7 @@ export const PLAN_WORDS = {
   saveFailed: bi("The plan could not be saved.", "План не вдалося зберегти."),
   conflict: bi("The plan changed since you opened it. Open it again and decide anew.", "План змінився, відколи ти його відкрив. Відкрий знову й вирішуй наново."),
   signInToSave: bi("Confirm your wallet to save the plan.", "Підтверди гаманець, щоб зберегти план."),
-  /* UX-702: a guest's last step is a button, and what was written waits in this browser — and in the address Phantom opens. */
+  /* A guest's last step is a button, and what was written waits in this browser — and in the address Phantom opens. */
   connectToSave: bi("Connect a wallet to save this plan — what you wrote stays here.", "Підключи гаманець, щоб зберегти план, — написане лишиться тут."),
   draftKept: bi("Your unsaved plan is back as you left it.", "Незбережений план повернувся таким, яким ти його лишив."),
   draftFromLink: bi("A draft of this plan came with the link — check every field before you save.", "Чернетка плану прийшла з посиланням — перевір кожне поле, перш ніж зберегти."),

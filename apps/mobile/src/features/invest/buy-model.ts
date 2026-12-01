@@ -91,7 +91,7 @@ export type ExchangeState = 'open' | 'extended' | 'overnight' | 'closed'
  * Whether the exchange the share lists on is open now. The issuer's own period
  * decides — its «market» is the exchange's regular session; extended and
  * overnight hours are named as such, the word a search row says beside the
- * same stock (ST-5 r4: one stock, one status). Without a period the exchange's
+ * same stock. Without a period the exchange's
  * own flag decides; with neither, nothing is said.
  */
 export function exchangeState(
@@ -180,8 +180,7 @@ export function dollarsRaw(usd: number, decimals: number): string {
 }
 
 /**
- * A sum of dollars as a person types it: «25», «$25», «25,50», «25.50», «1 000». One rule in both languages
- * (ST-5): a single «,» or «.» is the decimal mark — a phone's keypad offers either — and never more than cents
+ * A sum of dollars as a person types it: «25», «$25», «25,50», «25.50», «1 000». One rule in both languages: a single «,» or «.» is the decimal mark — a phone's keypad offers either — and never more than cents
  * follow it, so «2,352» is no amount rather than 2 352 or 2.352. Spaces (a pasted or grouped sum) are dropped. A sum
  * written whole with its thousands grouped the English way — «1,000.50», «1,000,000», every group three digits — is
  * read as such; a lone comma never groups. Anything else is no amount. `locale` is kept for the callers; the rule
@@ -203,13 +202,13 @@ export function parseDollars(text: string, locale?: Locale): number | null {
 export const AMOUNT_FIELD_MAX = 12
 
 /**
- * The amount field as the person types it (ST-5): digits and one decimal mark — «,» or «.», whichever the keypad
+ * The amount field as the person types it: digits and one decimal mark — «,» or «.», whichever the keypad
  * offers, in either language — and no more digits past it than the currency has (cents for dollars). A key that
  * would make it anything else — a second mark, a third digit of cents — is refused: the field keeps what it held, so
  * the text on screen is always the sum that is read (`parseDollars`). Leading zeros go («00» → «0», «05» → «5»), a
  * mark typed first reads «0,»; a «$», spaces and any other character are dropped. Given the person's language, the
  * mark is written as that language writes it, whichever the keypad sent — «2,35» in Ukrainian, «2.35» in English,
- * where «2,35» reads as 235 (ST-5 r7); the sum read is the same either way.
+ * where «2,35» reads as 235; the sum read is the same either way.
  */
 export function amountFieldInput(previous: string, next: string, decimals = 2, locale?: Locale): string {
   const typed = next.replace(/[^\d.,]/g, '')
@@ -706,8 +705,7 @@ export function buyEstimate(
 }
 
 /**
- * Whether a live quote is for the sum on screen (ST-5 r10: SGOVx at $1 000 said «≈ 0,0002 частки» — what $10 buys
- * through the empty pool — beside «за $1 000»): the order spends exactly the typed sum, and the server's count, where it
+ * Whether a live quote is for the sum on screen: the order spends exactly the typed sum, and the server's count, where it
  * states the dollars that leave, says that same sum to the cent. A quote for any other sum — one the field has moved
  * past, or a count that names another — never says what the typed sum buys: the sheet says «Рахуємо ціну…» until the
  * quote for it comes.
@@ -726,7 +724,7 @@ export function quoteForSum(
 
 /**
  * The dollars a quote was made for — the server's count of what leaves, else the order's own input in the paying
- * dollar's units; never the sum on screen standing in for it (ST-5 r10). Null where neither says it.
+ * dollar's units; never the sum on screen standing in for it. Null where neither says it.
  */
 export function quotedSpendUsd(
   quote: Readonly<{ order: Pick<SwapOrderCore, 'inAmountRaw'> }> | null,
@@ -1010,9 +1008,9 @@ export function buyFailureKey(code: string): BuyFailureKey {
   if (code === 'WALLET_TIMEOUT') return 'walletTimeout'
   if (code === 'WALLET_FAILED') return 'walletFailed'
   if (code === 'REVIEW_CLOSED_UNDER_WALLET') return 'closedUnderWallet'
-  // AG-2: the price built again after the bytes aged out under the wallet; twice in a row, the plain «within 20 s».
+  // The price built again after the bytes aged out under the wallet; twice in a row, the plain «within 20 s».
   if (code === 'BYTES_REBUILT') return 'bytesRebuilt'
-  // AG-2b: the bytes were renewed at the press and a figure moved — the fresh Review is looked at again.
+  // The bytes were renewed at the press and a figure moved — the fresh Review is looked at again.
   if (code === 'REVIEW_RENEWED') return 'bytesRebuilt'
   if (code === 'BYTES_AGED') return 'deviceConfirm'
   if (code === 'WALLET_CANNOT_SIGN') return 'walletCannotSign'
@@ -1059,11 +1057,10 @@ export function buyFailureKey(code: string): BuyFailureKey {
 /* ---- a quote the server's limiter held back ---- */
 
 /**
- * The pauses before the sheet asks again by itself for a quote the server held back by its rate limit (ST-5): the
+ * The pauses before the sheet asks again by itself for a quote the server held back by its rate limit: the
  * limiter is a fixed window, so the ask comes after it — never at once — and «Рахуємо ціну…» stands meanwhile in place
  * of «could not be read». The wait the refusal names (`retryAfterSeconds`, from the server's `Retry-After` /
- * `Ratelimit-Reset`) is kept; without one, 1,5 s, then 3 s, then every 10 s while the sheet is open (ST-5 r10: a
- * refusal said after 4,5 s stood for minutes, while the window had long reset). Past about a minute of asking the
+ * `Ratelimit-Reset`) is kept; without one, 1,5 s, then 3 s, then every 10 s while the sheet is open. Past about a minute of asking the
  * refusal is said, with «Спробувати ще».
  */
 export const QUOTE_LIMIT_PAUSES_MS = [1_500, 3_000] as const
@@ -1105,8 +1102,7 @@ export type ComposeAction =
   | Readonly<{ kind: 'release' }>
   | Readonly<{ kind: 'connect' }>
   /**
-   * Not signed in. `short`: the wallet's balance, already read, does not cover the sum — said above the sign-in
-   * (ST-5 r6: the person learns the sum is too much before signing in, as Swap says it); null otherwise.
+   * Not signed in. `short`: the wallet's balance, already read, does not cover the sum — said above the sign-in; null otherwise.
    */
   | Readonly<{ kind: 'sign-in'; short: Readonly<{ alsoSol: boolean }> | null }>
   | Readonly<{ kind: 'minimum' }>
@@ -1117,7 +1113,7 @@ export type ComposeAction =
   | Readonly<{ kind: 'finding-minimum'; usd: number }>
   | Readonly<{ kind: 'preparing' }>
   | Readonly<{ kind: 'need-sol' }>
-  /** The paying dollars are short — and, with `alsoSol`, so is the SOL for the network fee: both said at once (ST-5). */
+  /** The paying dollars are short — and, with `alsoSol`, so is the SOL for the network fee: both said at once. */
   | Readonly<{ kind: 'not-enough'; alsoSol: boolean }>
   | Readonly<{ kind: 'unavailable' }>
   /** The sum on screen is not yet the one an order would be asked for: the button names it and waits. */
@@ -1164,7 +1160,7 @@ export function composeAction(
   if (route.state === 'finding') return { kind: 'finding-minimum', usd: input.amountUsd }
   if (route.state === 'none') return { kind: 'unavailable' }
   if (input.preparing) return { kind: 'preparing' }
-  // The dollars first: a person who only adds SOL would meet a second blocker nobody named (ST-5).
+  // The dollars first: a person who only adds SOL would meet a second blocker nobody named.
   if (input.insufficient) return { kind: 'not-enough', alsoSol: input.needsSol }
   if (input.needsSol) return { kind: 'need-sol' }
   if (input.unavailable) return { kind: 'unavailable' }

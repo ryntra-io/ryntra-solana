@@ -28,22 +28,29 @@
  * It is browser/server shared, decides nothing on its own, and holds no key.
  */
 
-import { getCompiledTransactionMessageDecoder, getTransactionDecoder } from "@solana/kit";
-
+import {
+  decodeSwapWireBase64,
+  SWAP_MAX_COMPUTE_UNITS,
+  SWAP_MAX_LOADED_ACCOUNTS_DATA,
+  type DecodedSwapWire,
+  type SwapWireInstruction,
+} from "./swap-wire.ts";
 import { COMPUTE_BUDGET_PROGRAM, LIGHTHOUSE_PROGRAM } from "./wallet-modification.ts";
 
-const MAX_COMPUTE_UNITS = 1_400_000;
+const MAX_COMPUTE_UNITS = SWAP_MAX_COMPUTE_UNITS;
+const MAX_LOADED_ACCOUNTS_DATA = SWAP_MAX_LOADED_ACCOUNTS_DATA;
 const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000n;
+const MAX_V1_LIGHTHOUSE_GUARDS = 8;
 
 /**
- * The Lighthouse instruction variants a wallet may attach.
- *
- * `AssertAccountInfoMulti` and `AssertTokenAccountMulti`, the two the founder's
- * own wallet was captured using. Both only read state and fail the transaction
- * when an assertion does not hold; neither can move anything. Any other
- * variant is refused rather than assumed harmless.
+ * The Lighthouse instruction variants a wallet may attach on v0:
+ * `AssertAccountInfoMulti` (6) and `AssertTokenAccountMulti` (10), both read-only.
+ * On v1 (SIMD-0385), Phantom may emit any read-only Lighthouse assertion (variants
+ * 2..13; 0 = MemoryWrite and 1 = MemoryClose are always refused).
  */
 const LIGHTHOUSE_ASSERTION_VARIANTS = new Set([6, 10]);
+const LIGHTHOUSE_V1_FIRST_ASSERTION = 2;
+const LIGHTHOUSE_V1_LAST_ASSERTION = 13;
 
 /**
  * The most a wallet may add to the network fee before this refuses.
@@ -74,40 +81,34 @@ export type SwapAdoptionResult =
     }>
   | Readonly<{ ok: false; code: SwapAdoptionRefusalCode; reason: string }>;
 
-type CompiledInstruction = Readonly<{
-  programAddressIndex: number;
-  accountIndices?: readonly number[];
-  data?: Uint8Array;
-}>;
-
-type CompiledMessage = Readonly<{
-  version: unknown;
-  header: Readonly<{ numSignerAccounts: number }>;
-  staticAccounts: readonly string[];
-  lifetimeToken: string;
-  instructions: readonly CompiledInstruction[];
-  addressTableLookups?: readonly Readonly<{ lookupTableAddress: string }>[];
-}>;
+type CompiledInstruction = SwapWireInstruction;
+type CompiledMessage = DecodedSwapWire;
 
 function refuse(code: SwapAdoptionRefusalCode, reason: string): SwapAdoptionResult {
   return { ok: false, code, reason };
 }
 
-function decode(wireBase64: string): Readonly<{ message: CompiledMessage; bytes: Uint8Array }> | null {
-  try {
-    const binary =
-      typeof Buffer !== "undefined"
-        ? new Uint8Array(Buffer.from(wireBase64, "base64"))
-        : Uint8Array.from(atob(wireBase64), (character) => character.charCodeAt(0));
-    const transaction = getTransactionDecoder().decode(binary);
-    const bytes = transaction.messageBytes as unknown as Uint8Array;
-    return {
-      message: getCompiledTransactionMessageDecoder().decode(bytes) as unknown as CompiledMessage,
-      bytes,
-    };
-  } catch {
-    return null;
+function decode(
+  wireBase64: string,
+): Readonly<{ message: CompiledMessage; bytes: Uint8Array; signatures: Readonly<Record<string, Uint8Array | null>> }> | null {
+  const decoded = decodeSwapWireBase64(wireBase64);
+  if (!decoded.ok) return null;
+  return {
+    message: decoded.wire,
+    bytes: decoded.wire.messageBytes,
+    signatures: decoded.wire.signatures,
+  };
+}
+
+function hasPresignedCoSigner(
+  decoded: Readonly<{ message: CompiledMessage; signatures: Readonly<Record<string, Uint8Array | null>> }>,
+): boolean {
+  const feePayer = String(decoded.message.staticAccounts[0] ?? "");
+  for (const [signer, sig] of Object.entries(decoded.signatures)) {
+    if (signer === feePayer || !sig) continue;
+    if (sig.some((byte) => byte !== 0)) return true;
   }
+  return false;
 }
 
 function programOf(message: CompiledMessage, instruction: CompiledInstruction): string {
@@ -126,6 +127,7 @@ function computeBudget(
 ): Readonly<{ unitLimit: number; microLamportsPerUnit: bigint; maximumPriorityFeeLamports: bigint }> | null {
   let unitLimit: number | null = null;
   let price: bigint | null = null;
+  let loadedLimit: number | null = null;
   try {
     for (const instruction of instructions) {
       const data = instruction.data;
@@ -138,6 +140,11 @@ function computeBudget(
       }
       if (data[0] === 3 && data.length === 9 && price === null) {
         price = view.getBigUint64(1, true);
+        continue;
+      }
+      if (data[0] === 4 && data.length === 5 && loadedLimit === null) {
+        loadedLimit = view.getUint32(1, true);
+        if (loadedLimit <= 0 || loadedLimit > MAX_LOADED_ACCOUNTS_DATA) return null;
         continue;
       }
       /* A ComputeBudget instruction this version does not recognise — or a
@@ -154,6 +161,15 @@ function computeBudget(
     microLamportsPerUnit: perUnit,
     maximumPriorityFeeLamports: (limit * perUnit + MICRO_LAMPORTS_PER_LAMPORT - 1n) / MICRO_LAMPORTS_PER_LAMPORT,
   };
+}
+
+function staticRole(message: CompiledMessage, index: number): string {
+  const { numSignerAccounts, numReadonlySignerAccounts, numReadonlyNonSignerAccounts } = message.header;
+  const signer = index < numSignerAccounts;
+  const writable = signer
+    ? index < numSignerAccounts - numReadonlySignerAccounts
+    : index < message.staticAccounts.length - numReadonlyNonSignerAccounts;
+  return `${signer ? "S" : "N"}:${writable ? "W" : "R"}`;
 }
 
 function grouped(value: bigint | number): string {
@@ -209,6 +225,15 @@ export function assessSwapWalletAdoption(args: {
     return refuse("WALLET_MODIFIED_BYTES", "The wallet changed who has to sign this transaction.");
   }
 
+  /* Modifying message bytes on a co-signed transaction (such as a market-maker RFQ) cryptographically
+     invalidates the co-signer's signature and cannot be broadcast via the adopted RPC lane. */
+  if (beforeSigners.length > 1 || hasPresignedCoSigner(reviewed)) {
+    return refuse(
+      "WALLET_MODIFIED_BYTES",
+      "The wallet modified a co-signed transaction, which invalidates the co-signer's signature.",
+    );
+  }
+
   /* The tables themselves must be the same tables. Their index lists may be
      rewritten — attaching a guard shifts every index in the message, and the
      wallet has to keep the same accounts resolving to the same places. */
@@ -221,7 +246,7 @@ export function assessSwapWalletAdoption(args: {
     return refuse("WALLET_MODIFIED_BYTES", "The wallet introduced or removed an address lookup table.");
   }
 
-  /* Nothing new may be invoked except a compute budget and a guard. */
+  /* Nothing new may be invoked except a compute budget (v0) and a guard. */
   const addedPrograms = [
     ...new Set(
       after.instructions
@@ -229,25 +254,29 @@ export function assessSwapWalletAdoption(args: {
         .filter((program) => !before.instructions.some((entry) => programOf(before, entry) === program)),
     ),
   ];
-  const unexpected = addedPrograms.filter((program) => !isGuard(program));
+  const unexpected = addedPrograms.filter((program) =>
+    after.version === 1 ? program !== LIGHTHOUSE_PROGRAM : !isGuard(program),
+  );
   if (unexpected.length > 0) {
     return refuse(
       "WALLET_MODIFIED_BYTES",
       `The wallet added a program this path does not accept: ${unexpected.join(", ")}.`,
     );
   }
+  if (
+    after.version === 1 &&
+    after.instructions.some((instruction) => programOf(after, instruction) === COMPUTE_BUDGET_PROGRAM)
+  ) {
+    return refuse("WALLET_MODIFIED_BYTES", "A v1 transaction carries its budget in message config, not ComputeBudget instructions.");
+  }
 
   /*
    * The trade itself must be the same instructions, byte for byte.
    *
-   * Programs and their DATA are compared; account indices deliberately are
-   * not, because attaching a guard renumbers every one of them and that is the
-   * whole reason this path exists. The data is where the route's own
-   * minimum-out lives, so pinning it is what keeps the chain enforcing the
-   * figure that was reviewed — a wallet free to rewrite it could pass a
-   * simulation today and take a worse fill in the block. What the instructions
-   * then DO to the signer is proved by re-simulating these exact bytes and
-   * reducing them to the signer's own asset deltas.
+   * On v0, programs and DATA are compared (account indices renumber behind ALTs
+   * when a guard is attached, and re-simulation proves every asset delta). On v1,
+   * every account is static so every business instruction's resolved account
+   * addresses and signer/writable roles are pinned in exact order too.
    */
   const business = (message: CompiledMessage) =>
     message.instructions
@@ -255,6 +284,12 @@ export function assessSwapWalletAdoption(args: {
       .map((instruction) => ({
         program: programOf(message, instruction),
         data: Array.from(instruction.data ?? []).join(","),
+        accounts:
+          message.version === 1
+            ? instruction.accountIndices.map(
+                (index) => `${message.staticAccounts[index] ?? `missing:${index}`}|${staticRole(message, index)}`,
+              )
+            : null,
       }));
   const businessBefore = business(before);
   const businessAfter = business(after);
@@ -262,7 +297,12 @@ export function assessSwapWalletAdoption(args: {
     businessBefore.length !== businessAfter.length ||
     businessBefore.some(
       (instruction, index) =>
-        instruction.program !== businessAfter[index].program || instruction.data !== businessAfter[index].data,
+        instruction.program !== businessAfter[index].program ||
+        instruction.data !== businessAfter[index].data ||
+        (instruction.accounts !== null &&
+          (businessAfter[index].accounts === null ||
+            instruction.accounts.length !== businessAfter[index].accounts.length ||
+            instruction.accounts.some((entry, at) => entry !== businessAfter[index].accounts![at]))),
     )
   ) {
     return refuse("WALLET_MODIFIED_BYTES", "The wallet changed what the trade itself does.");
@@ -270,10 +310,28 @@ export function assessSwapWalletAdoption(args: {
 
   /* A guard may only assert. Lighthouse variants that do anything else, or a
      variant this version does not recognise, are refused. */
+  const feePayer = String(after.staticAccounts[0] ?? "");
+  let guardCount = 0;
   for (const instruction of after.instructions) {
     if (programOf(after, instruction) !== LIGHTHOUSE_PROGRAM) continue;
+    guardCount += 1;
     const variant = instruction.data?.[0];
-    if (variant === undefined || !LIGHTHOUSE_ASSERTION_VARIANTS.has(variant)) {
+    if (after.version === 1) {
+      if (
+        guardCount > MAX_V1_LIGHTHOUSE_GUARDS ||
+        variant === undefined ||
+        variant < LIGHTHOUSE_V1_FIRST_ASSERTION ||
+        variant > LIGHTHOUSE_V1_LAST_ASSERTION ||
+        instruction.accountIndices.some(
+          (index) => index < after.header.numSignerAccounts && after.staticAccounts[index] !== feePayer,
+        )
+      ) {
+        return refuse(
+          "WALLET_MODIFIED_BYTES",
+          `The wallet attached a guard instruction this path does not recognise (variant ${variant ?? "none"}).`,
+        );
+      }
+    } else if (variant === undefined || !LIGHTHOUSE_ASSERTION_VARIANTS.has(variant)) {
       return refuse(
         "WALLET_MODIFIED_BYTES",
         `The wallet attached a guard instruction this path does not recognise (variant ${variant ?? "none"}).`,
@@ -281,30 +339,46 @@ export function assessSwapWalletAdoption(args: {
     }
   }
 
-  const budget = computeBudget(
-    after.instructions.filter((instruction) => programOf(after, instruction) === COMPUTE_BUDGET_PROGRAM),
-  );
-  if (!budget) {
-    return refuse(
-      "WALLET_BUDGET_UNREADABLE",
-      "The wallet's compute budget could not be priced, so its cost to you is unknown.",
+  let maxPriorityFeeLamports: bigint;
+  if (after.version === 1) {
+    const config = after.v1Config;
+    if (
+      !config ||
+      config.heapSize !== null ||
+      (config.computeUnitLimit !== null && (config.computeUnitLimit <= 0 || config.computeUnitLimit > MAX_COMPUTE_UNITS)) ||
+      (config.loadedAccountsDataSizeLimit !== null &&
+        (config.loadedAccountsDataSizeLimit <= 0 || config.loadedAccountsDataSizeLimit > MAX_LOADED_ACCOUNTS_DATA))
+    ) {
+      return refuse(
+        "WALLET_BUDGET_UNREADABLE",
+        "The wallet's v1 message configuration could not be priced or exceeds Solana's ceilings.",
+      );
+    }
+    maxPriorityFeeLamports = config.priorityFeeLamports ?? 0n;
+  } else {
+    const budget = computeBudget(
+      after.instructions.filter((instruction) => programOf(after, instruction) === COMPUTE_BUDGET_PROGRAM),
     );
+    if (!budget) {
+      return refuse(
+        "WALLET_BUDGET_UNREADABLE",
+        "The wallet's compute budget could not be priced, so its cost to you is unknown.",
+      );
+    }
+    maxPriorityFeeLamports = budget.maximumPriorityFeeLamports;
   }
-  if (budget.maximumPriorityFeeLamports > MAX_SWAP_WALLET_PRIORITY_FEE_LAMPORTS) {
+  if (maxPriorityFeeLamports > MAX_SWAP_WALLET_PRIORITY_FEE_LAMPORTS) {
     return refuse(
       "WALLET_PRIORITY_FEE_TOO_HIGH",
-      `Your wallet asks for up to ${grouped(budget.maximumPriorityFeeLamports)} lamports of priority fee, above the ${grouped(MAX_SWAP_WALLET_PRIORITY_FEE_LAMPORTS)} this path accepts. Lower the priority setting in the wallet and sign again.`,
+      `Your wallet asks for up to ${grouped(maxPriorityFeeLamports)} lamports of priority fee, above the ${grouped(MAX_SWAP_WALLET_PRIORITY_FEE_LAMPORTS)} this path accepts. Lower the priority setting in the wallet and sign again.`,
     );
   }
 
-  const guards = after.instructions.filter(
-    (instruction) => programOf(after, instruction) === LIGHTHOUSE_PROGRAM,
-  ).length;
   return {
     ok: true,
     lane: "WALLET_GUARDS",
-    priorityFeeLamports: budget.maximumPriorityFeeLamports.toString(),
+    priorityFeeLamports: maxPriorityFeeLamports.toString(),
     addedPrograms,
-    detail: `Your wallet kept the same trade, the same blockhash and the same signer, and set its own priority fee of at most ${grouped(budget.maximumPriorityFeeLamports)} lamports${guards > 0 ? ` plus ${guards} of its own safety checks` : ""}.`,
+    detail: `Your wallet kept the same trade, the same blockhash and the same signer, and set its own priority fee of at most ${grouped(maxPriorityFeeLamports)} lamports${guardCount > 0 ? ` plus ${guardCount} of its own safety checks` : ""}.`,
   };
 }

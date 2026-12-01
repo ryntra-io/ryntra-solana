@@ -1,5 +1,5 @@
 /**
- * The spending limits' routes (SOL-7): what the page asks for and what it is answered. Amounts travel as raw base units
+ * The spending limits' routes: what the page asks for and what it is answered. Amounts travel as raw base units
  * in decimal strings, never as numbers; addresses as base58; times as unix seconds in decimal strings. The server checks
  * every request again against the rules of `model.ts` — the page's own checks are for the person, these are for the
  * bytes.

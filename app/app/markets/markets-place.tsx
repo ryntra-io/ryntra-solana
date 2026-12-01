@@ -20,7 +20,7 @@ const COINS_CARRIED = { crypto: 150, meme: 150 } as const;
  * and memes — in one table with tabs, sorted the way the person chooses. The
  * head is sent at once; the table streams in behind a skeleton of its shape.
  * The heading is for a screen reader (the menu names the page); the first
- * thing seen is the one row of choices and then the rows (B17).
+ * thing seen is the one row of choices and then the rows.
  */
 export function MarketsPlace({ locale, tab }: { locale: WorkspaceLocale; tab: ScreenerTab }) {
   const word = marketsWords(locale);

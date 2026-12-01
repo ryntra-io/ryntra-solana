@@ -11,7 +11,7 @@ import { useSolanaConnection } from "./connection.tsx";
 const REGISTRY_SETTLE_MS = 800;
 
 /**
- * How every page reaches a wallet (B14: one button everywhere). Where the browser has a wallet — one or several — the
+ * How every page reaches a wallet (one button everywhere). Where the browser has a wallet — one or several — the
  * header's own panel connects it, so the choice, the failure and the way out are the same panel on every screen. A phone
  * whose browser has none is offered the one path that works there: this very page, opened inside Phantom.
  */
@@ -42,7 +42,7 @@ export function useWalletReach(): Readonly<{ openInWallet: boolean; reach: () =>
 /**
  * A press inside a sheet that sits above the header (the phone's ticket on Spot): the sheet closes first, and the
  * header's panel opens two frames later, once the sheet is gone — otherwise the panel opens under it and the press
- * looks dead (B14, critic round 1).
+ * looks dead (critic round 1).
  */
 export function reachAfter(before: (() => void) | undefined, reach: () => void): void {
   if (!before) {

@@ -1,5 +1,5 @@
 /**
- * The financial panel's reads against their deadline (SOL-F1). Pure; the reads themselves are `finance.server.ts`.
+ * The financial panel's reads against their deadline. Pure; the reads themselves are `finance.server.ts`.
  *
  * - `settleBy` — a read that runs out of time answers with what it reached — its accumulator, marked incomplete — rather
  *   than with nothing: a partial history of claims or fees is a floor the panel can draw, an empty answer only «not read».

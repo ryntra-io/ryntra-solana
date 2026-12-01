@@ -1,5 +1,5 @@
 /**
- * The market-data tools (AI-03) — read-only, from the market's public sources.
+ * The market-data tools — read-only, from the market's public sources.
  *
  * Six reads a person's «why is it moving?», «is it a scam?» and «what is
  * moving today?» need and the catalogue alone does not answer: DexScreener's
@@ -66,7 +66,7 @@ async function subject(tool: string, query: string, ctx: ToolContext): Promise<R
   return { mint: resolved.mint, symbol: label(resolved.symbol, "token", 32) };
 }
 
-/** A source that did not answer, said as a gap — never the transport's words or code (AI-21: «HTTP 429» is the server's to read, not the person's). */
+/** A source that did not answer, said as a gap — never the transport's words or code («HTTP 429» is the server's to read, not the person's). */
 function missing(tool: string, source: string, symbol: string, ctx: ToolContext): ToolRun {
   const locale = ctx.locale;
   const cite = ctx.citations.add({ tool, source, observedAt: null, state: "unavailable", ref: null, href: null });
@@ -265,7 +265,7 @@ export const candlesRead: AgentTool<typeof CandlesInput> = {
     const frame = input.timeframe === "1h" ? w(locale, "hourly", "годинних") : w(locale, "4-hour", "4-годинних");
     const moves = clauses([change24h === null ? null : w(locale, `moved ${pct(change24h, locale)}`, `рух ${pct(change24h, locale)}`), change7d === null ? null : w(locale, `over 7 days ${pct(change7d, locale)}`, `за 7 днів ${pct(change7d, locale)}`)], "; ");
     const said = (moved: string) => w(locale, `On GeckoTerminal's ${frame} candles (${read.pool.name}, ${read.pool.dex}) ${found.symbol} last closed at ${figures.close.value}; over ${spanEn} it ranged ${figures.low.value}–${figures.high.value}${range === null ? "" : ` (${bare(range, locale)})`}${moved ? ` and ${moved}` : ""}.`, `На ${frame} свічках GeckoTerminal (${read.pool.name}, ${read.pool.dex}) ${found.symbol} востаннє закрився на ${figures.close.value}; за ${spanUk} діапазон ${figures.low.value}–${figures.high.value}${range === null ? "" : ` (${bare(range, locale)})`}${moved ? `, ${moved}` : ""}.`);
-    /* Beside «what moved the price?» the day's move is the move's own line (AI-21): the candles keep the range and the week. */
+    /* Beside «what moved the price?» the day's move is the move's own line: the candles keep the range and the week. */
     const week = change7d === null ? "" : w(locale, `over 7 days ${pct(change7d, locale)}`, `за 7 днів ${pct(change7d, locale)}`);
     const notes: ToolNote[] = [{ ...note("observation", said(moves), [cite.id]), withoutMove: said(week).slice(0, 400) }];
     if (high > low) {

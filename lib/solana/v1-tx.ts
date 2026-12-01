@@ -1,6 +1,6 @@
 /**
  * Solana transaction v1 (SIMD-0385, on mainnet since 15.09.2026) for the bytes a person's wallet signs — Phoenix's
- * collateral (B6) and the treasury (SOL-4): the format Phantom asks a dApp to use, with the compute unit limit, the
+ * collateral and the treasury: the format Phantom asks a dApp to use, with the compute unit limit, the
  * loaded accounts data limit and the priority fee in the message's own config instead of Compute Budget instructions
  * («Use Solana v1 transactions… set compute unit and loaded account data limits explicitly in the message
  * configuration», docs.phantom.com, domain and transaction warnings). Built with Kit 8 (`@solana/kit-v8`, an alias: the

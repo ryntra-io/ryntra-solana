@@ -13,7 +13,7 @@
  * In front of it, this door:
  *
  * - the switch `RYNTRA_EARN_DLMM_STOCKS` — `open` (exactly): everyone the engine admits; `canary` (exactly): only the
- *   wallet named in `RYNTRA_EARN_DLMM_STOCKS_CANARY_WALLET` (the operator tries it first, decision 92); anything else:
+ *   wallet named in `RYNTRA_EARN_DLMM_STOCKS_CANARY_WALLET`; anything else:
  *   closed. The Harbor's own stop (`RYNTRA_CITY_HARBOR_STOP`) stops new money here too, at once;
  * - the pool is DLMM's, one side a stock of the stocks engine's shelf by the rule of DLMM Pro's stock piers
  *   (`lib/earn-pro/stocks.ts`: a listed company's token its issuer still sells, never a pre-IPO token), the other side
@@ -29,10 +29,12 @@
  * Pure: the chain, the shelf and the engine come in through `deps`.
  */
 
-import { getPausableConfig, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID, unpackMint } from "@solana/spl-token";
+import { getEpochFee, getPausableConfig, getPermanentDelegate, getTransferFeeConfig, getTransferHook, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID, unpackMint } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 
+import { coinFactsOf, coinHold, type CoinHold } from "../earn-pools/coin-door.ts";
 import type { StockSeat, StockSeats } from "../earn-pro/stocks.ts";
+import type { StockStep } from "../../city/lib/earn/stock-pier-hours.ts";
 import { parseReviewInput, type ActionFailure, type LiquidityReview } from "../liquidity/studio/actions.ts";
 import { liquidityActionStates } from "../liquidity/studio/gate.ts";
 import { SOLANA_MAINNET_USDC_MINT } from "../solana/send-kinds.ts";
@@ -88,7 +90,30 @@ export const LB_PAIR = { activeId: 76, binStep: 80, status: 82, mintX: 88, mintY
 /** An account as a node answers it: its owner program and its bytes. */
 export type ChainAccount = Readonly<{ owner: string; data: Uint8Array }>;
 
-export type PairSide = Readonly<{ mint: string; decimals: number; program: string; paused: boolean }>;
+/**
+ * A coin of the pair: its token program and decimals, and what its own mint says (`lib/earn-pools/coin-door.ts`)
+ * — its issuer's pause, a program of its issuer's on every transfer (`hook`), a scheduled step of its units (`step`).
+ */
+export type PairSide = Readonly<{
+  mint: string;
+  decimals: number;
+  program: string;
+  paused: boolean;
+  hook: boolean;
+  step: StockStep | null;
+  /**
+   * The fee the coin's own mint takes from every transfer of it, basis points — the rate in force in the epoch
+   * the chain is in (read with the pair); where the epoch was not read, the latest its issuer set. 0 — none. A page says
+   * it before a Review counts it exactly.
+   */
+  feeBps: number;
+  /**
+   * The coin's issuer keeps a right over it that its mint names — to move or burn it from any account (a
+   * permanent delegate), to freeze an account of it, to pause it, to set a program on its transfers, or to change its
+   * fee on transfer. Nothing is held by it; a page says it behind «i», so a person knows whose coin it is.
+   */
+  issuer: boolean;
+}>;
 export type DlmmPair = Readonly<{ pool: string; x: PairSide; y: PairSide; activeId: number; binStep: number; enabled: boolean }>;
 
 /** The pair's mints, active bin, step and status; null where the account is no DLMM pair. */
@@ -112,27 +137,42 @@ const TOKEN_PROGRAMS = new Set([TOKEN_PROGRAM_ID.toBase58(), TOKEN_2022_PROGRAM_
  * A coin of the pair from its mint account: its token program, its decimals (byte 44 of every mint) and whether its
  * issuer paused it now (a Token-2022 pausable config). Null where the account is no mint of either token program.
  */
-export function sideOf(mint: string, info: ChainAccount | null): PairSide | null {
+export function sideOf(mint: string, info: ChainAccount | null, epoch: number | null = null): PairSide | null {
   if (!info || !TOKEN_PROGRAMS.has(info.owner) || info.data.length < 82) return null;
   const decimals = info.data[44]!;
   let paused = false;
+  let feeBps = 0;
+  let issuer = false;
+  const set = (key: PublicKey | null | undefined): boolean => Boolean(key) && !key!.equals(PublicKey.default);
   if (info.owner === TOKEN_2022_PROGRAM_ID.toBase58()) {
     try {
       const unpacked = unpackMint(new PublicKey(mint), { data: Buffer.from(info.data), owner: TOKEN_2022_PROGRAM_ID, lamports: 0, executable: false }, TOKEN_2022_PROGRAM_ID);
-      paused = getPausableConfig(unpacked)?.paused === true;
+      const pause = getPausableConfig(unpacked);
+      paused = pause?.paused === true;
+      const fee = getTransferFeeConfig(unpacked);
+      feeBps = fee ? (epoch === null ? fee.newerTransferFee : getEpochFee(fee, BigInt(epoch))).transferFeeBasisPoints : 0;
+      const hook = getTransferHook(unpacked);
+      issuer = set(getPermanentDelegate(unpacked)?.delegate) || set(unpacked.freezeAuthority) || set(pause?.authority) || set(hook?.authority) || set(hook?.programId) || set(fee?.transferFeeConfigAuthority);
     } catch {
       return null;
     }
   }
-  return { mint, decimals, program: info.owner, paused };
+  const facts = coinFactsOf(mint, info);
+  return { mint, decimals, program: info.owner, paused, hook: facts.hook, step: facts.step, feeBps, issuer };
 }
 
+/**
+ * What holds new money back by the pair's own coins — a hook, a pause, the window of a step of their units (a
+ * dividend, a split), by the Stock Pier's rule; null — nothing.
+ */
+export const pairHold = (pair: DlmmPair, nowMs: number): CoinHold | null => coinHold([pair.x, pair.y], nowMs);
+
 /** The pair as the chain holds it: the pool's account and its two mints' accounts. */
-export function pairOf(pool: string, poolInfo: ChainAccount | null, mintInfo: (mint: string) => ChainAccount | null): DlmmPair | null {
+export function pairOf(pool: string, poolInfo: ChainAccount | null, mintInfo: (mint: string) => ChainAccount | null, epoch: number | null = null): DlmmPair | null {
   const pair = lbPairOf(poolInfo);
   if (!pair) return null;
-  const x = sideOf(pair.x, mintInfo(pair.x));
-  const y = sideOf(pair.y, mintInfo(pair.y));
+  const x = sideOf(pair.x, mintInfo(pair.x), epoch);
+  const y = sideOf(pair.y, mintInfo(pair.y), epoch);
   if (!x || !y) return null;
   return { pool, x, y, activeId: pair.activeId, binStep: pair.binStep, enabled: pair.enabled };
 }
@@ -149,7 +189,13 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 type AccountsReader = Readonly<{ getMultipleAccountsInfo: (keys: PublicKey[], commitment: "confirmed") => Promise<readonly ({ owner: PublicKey; data: Uint8Array } | null)[]> }>;
 
-/** The pair from one node: the pool's account, then its two mints'. Throws where the node did not answer. */
+/** The chain's clock: the epoch it is in stands at byte 16 of the sysvar's account. */
+const CLOCK = new PublicKey("SysvarC1ock11111111111111111111111111111111");
+
+/**
+ * The pair from one node: the pool's account, then its two mints' — and the clock beside them, for the epoch a coin's fee
+ * on transfer is read by. Throws where the node did not answer.
+ */
 export async function readPairOn(connection: AccountsReader, pool: string): Promise<DlmmPair | null> {
   let poolKey: PublicKey;
   try {
@@ -163,9 +209,11 @@ export async function readPairOn(connection: AccountsReader, pool: string): Prom
   const head = lbPairOf(first);
   if (!head) return null;
   const mints = [new PublicKey(head.x), new PublicKey(head.y)];
-  const infos = await within(connection.getMultipleAccountsInfo(mints, "confirmed"), CALL_MS);
+  const infos = await within(connection.getMultipleAccountsInfo([...mints, CLOCK], "confirmed"), CALL_MS);
   const byMint = new Map(mints.map((mint, index) => [mint.toBase58(), asChain(infos[index])]));
-  return pairOf(pool, first, (mint) => byMint.get(mint) ?? null);
+  const clock = infos[2]?.data;
+  const epoch = clock && clock.length >= 24 ? Number(Buffer.from(clock).readBigUInt64LE(16)) : null;
+  return pairOf(pool, first, (mint) => byMint.get(mint) ?? null, epoch);
 }
 
 /** Y per one X at a bin, in whole coins: DLMM's own price, (1 + step)^bin moved by the coins' decimals. */
@@ -190,6 +238,9 @@ export type DlmmStockPool = Readonly<{
   activeId: number;
   /** The stock's issuer paused it: no deposit while it holds. */
   paused: boolean;
+  /** The stock's own mint — a program of its issuer's on every transfer, a scheduled step of its units. */
+  hook: boolean;
+  step: StockStep | null;
   enabled: boolean;
 }>;
 
@@ -215,6 +266,8 @@ export function stockPoolOf(pair: DlmmPair, seats: ReadonlyMap<string, StockSeat
     binStep: pair.binStep,
     activeId: pair.activeId,
     paused: stockSide.paused,
+    hook: stockSide.hook,
+    step: stockSide.step,
     enabled: pair.enabled,
   };
 }
@@ -261,6 +314,8 @@ export type DlmmStockDeps = Readonly<{
   seats: StockSeats;
   /** The engine's own Review of a pool action (`lib/liquidity/studio/actions.server.ts`). */
   review: (body: unknown) => Promise<Readonly<{ ok: true; value: LiquidityReview }> | ActionFailure>;
+  /** The clock a step's window is judged at; the process's own when not said. */
+  now?: () => number;
 }>;
 
 export type DlmmStockReview = LiquidityReview & Readonly<{ stock: DlmmStockRead["stock"]; quote: DlmmStockRead["quote"] }>;
@@ -301,6 +356,9 @@ export async function reviewDlmmStockAdd(body: unknown, deps: DlmmStockDeps): Pr
   const stock = read.value;
   if (stock.paused) return fail(409, "DLMM_STOCK_PAUSED", "The issuer paused this token: nothing goes into the pool while the pause holds.");
   if (!stock.enabled) return fail(409, "POOL_DISABLED", "The pool does not take liquidity now.");
+  /* The screen says «new deposits wait» around a step of the stock's units — the door holds to it, as the city's does. */
+  const held = coinHold([{ mint: stock.stock.mint, paused: stock.paused, hook: stock.hook, step: stock.step }], (deps.now ?? Date.now)());
+  if (held) return fail(409, held.code, held.message);
 
   const reviewed = await deps.review(body);
   if (!reviewed.ok) return reviewed;

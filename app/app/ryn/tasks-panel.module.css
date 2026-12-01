@@ -1,8 +1,8 @@
 /*
- * «Доручення» (AI-19; its own tab since AI-20): each task one row with its rhythm, its next run,
+ * «Доручення» (its own tab): each task one row with its rhythm, its next run,
  * its last answer and two quiet presses; the form one card; the brand only on «Увімкнути» and the chosen answer.
  */
-/* AI-20: a tab of its own — no rule above it, as there was under the watches. */
+/* A tab of its own — no rule above it, as there was under the watches. */
 .panel {
   position: relative;
   display: grid;
@@ -26,12 +26,12 @@
   justify-content: flex-end;
 }
 
-/* AI-20: «Нове доручення» under the lead, at the start of the row. */
+/* «Нове доручення» under the lead, at the start of the row. */
 .head {
   justify-content: flex-start;
 }
 
-/* AI-20: the tab above already says «Доручення» — the heading stays for a screen reader, not printed twice. */
+/* The tab above already says «Доручення» — the heading stays for a screen reader, not printed twice. */
 .title {
   position: absolute;
   width: 1px;

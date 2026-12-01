@@ -32,10 +32,6 @@ import {
   wantsDeposit,
 } from './perp-order-model.ts'
 
-/*
- * The phone's ticket model (C4c) is the web's PERP-2 `perp-order-model.ts` ported: these are the web's own cases
- * (`app/solana/workspace/futures/perp-order-model.test.mjs` on line A), then the phone's helpers around them.
- */
 /* SOL on Phoenix: a lot is a thousandth of SOL, a tick a hundredth of a dollar (tickSize 10 × 10^3 / 10^6). */
 const SOL = { tickSize: 10, baseLotsDecimals: 3 }
 const draft = (over) => ({ ...newPerpDraft(50), ...over })

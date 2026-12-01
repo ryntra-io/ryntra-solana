@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const read = await readApiBody(request, LaunchQuoteRequestSchema);
   if (!read.ok) return read.response;
   const { preset, pairMint, advancedConfig } = read.body;
-  /* «Спільнота» names its community; «Розширений» its own config, which the creator made here (SOL-L5). */
+  /* «Спільнота» names its community; «Розширений» its own config, which the creator made here. */
   if (pairMint !== undefined && preset !== "community") return apiFailure("VALIDATION_ERROR", "pairMint: «Спільнота» only");
   if ((advancedConfig !== undefined) !== (preset === "advanced")) return apiFailure("VALIDATION_ERROR", "advancedConfig: «Розширений» only, and always");
   let configs = deps.network.configs;

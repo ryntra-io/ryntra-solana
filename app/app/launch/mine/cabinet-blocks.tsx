@@ -20,7 +20,7 @@ import { countText, exact, launchPeriod, money, periodTotals, PERIODS, SOURCES, 
 import own from "./cabinet.module.css";
 
 /**
- * The creator's cabinet in figures (SOL-L2): what the launches earned by source over the day, the week and all time;
+ * The creator's cabinet in figures: what the launches earned by source over the day, the week and all time;
  * the launches side by side; on each launch its market, its market after the DEX, the creator's own trades and lock;
  * the notifications and the public profile. Every figure is the chain's, and one not read is said so — never a zero.
  */

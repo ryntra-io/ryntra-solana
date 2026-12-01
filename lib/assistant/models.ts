@@ -1,12 +1,12 @@
 /**
  * The assistant's models — one provider, models by class of task, one
- * interface (PLAN §8, decision 54).
+ * interface.
  *
  * L0 is no model at all: a price, a balance, a crossed level, a notification
  * is read and compared by the server. L1 is the everyday model — the intent
  * of a question the parser could not place, the words of an answer, the
- * Brief, the labels of a batch of news (AI-09). L2 is the strong model — the Critic, the trade plan and its
- * critic (AI-11), and later the deep analysis. The deployment may name another model per class
+ * Brief, the labels of a batch of news. L2 is the strong model — the Critic, the trade plan and its
+ * critic, and later the deep analysis. The deployment may name another model per class
  * (`OPENAI_ASSISTANT_MODEL_L1`, `OPENAI_ASSISTANT_MODEL_L2`); the legacy
  * `OPENAI_AGENT_MODEL` is not read for any class, so a deployment that named
  * the old single model moves to the classes without a change of its
@@ -16,8 +16,7 @@
  * input, cached input, output (reasoning tokens are billed as output and are
  * inside `output_tokens`) — in micro-dollars, an integer, so a sum of
  * receipts is exact. A model with no price is priced `null`, never zero.
- * Prices are OpenAI's list read on 17.10.2026 (Standard tier); the same
- * table AI-01 measured with (`scripts/assistant/quality/pricing.mjs`).
+ * Prices are OpenAI's list read on 17.10.2026 (Standard tier).
  *
  * Pure: no store, no clock, no network.
  */
@@ -34,19 +33,19 @@ export const TASK_CLASS: Readonly<Record<ModelTask, Exclude<ModelClass, "L0">>> 
   answer: "L1",
   brief: "L1",
   critic: "L2",
-  /* AI-09: news labelled in batches — the tokens an item is about and its topic, enums only. */
+  /* News labelled in batches — the tokens an item is about and its topic, enums only. */
   news_tag: "L1",
-  /* AI-10: the words of «Ранковий огляд» — the market's summary once for everyone, a person's changes for each; on Flex. */
+  /* The words of «Ранковий огляд» — the market's summary once for everyone, a person's changes for each; on Flex. */
   morning_brief: "L1",
-  /* AI-06c: a greeting, a thanks, «who are you» or a general question — a short reply in Ryntra's voice over no reads. */
+  /* A greeting, a thanks, «who are you» or a general question — a short reply in Ryntra's voice over no reads. */
   talk: "L1",
-  /* AI-06c: the everyday model's yes/no on each sentence of a talk against a fixed rubric — advice, a forecast, custody, a secret, a deed. */
+  /* The everyday model's yes/no on each sentence of a talk against a fixed rubric — advice, a forecast, custody, a secret, a deed. */
   talk_check: "L1",
-  /* AI-11: the trade plan's structure from the person's idea and figures over the reads — the strong model. */
+  /* The trade plan's structure from the person's idea and figures over the reads — the strong model. */
   plan: "L2",
-  /* AI-11: the critic of that plan — the same strong model under its own instruction, looking for the holes. */
+  /* The critic of that plan — the same strong model under its own instruction, looking for the holes. */
   plan_critic: "L2",
-  /* AI-11: the everyday model's verdict on each sentence the plan's two calls wrote — advice, a forecast, a valuation, a deed. */
+  /* The everyday model's verdict on each sentence the plan's two calls wrote — advice, a forecast, a valuation, a deed. */
   plan_check: "L1",
   /* One sentence of context beside a market signal a deterministic engine already raised — over the engine's own figures, never a figure or a verdict of its own. */
   watch_explain: "L1",
@@ -161,7 +160,7 @@ export const TEXT_PRICES: Readonly<Record<string, Readonly<{ input: number; cach
 };
 
 /**
- * AI-10: USD per 1M tokens on OpenAI's Flex tier (`service_tier: "flex"`) —
+ * USD per 1M tokens on OpenAI's Flex tier (`service_tier: "flex"`) —
  * the Batch rates, half the Standard ones, read on the pricing page on
  * 18.10.2026. A call is priced by the tier the provider says it served,
  * never by the one asked for.

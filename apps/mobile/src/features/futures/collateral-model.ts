@@ -1,6 +1,5 @@
 /**
- * Phoenix collateral on the phone as values — pure (C4c, the web's B6: `lib/phoenix/collateral-model.ts`,
- * `collateral-actions.ts` and `collateral-panel.tsx` on line A). The phone builds nothing: the server's routes
+ * Phoenix collateral on the phone as values — pure. The phone builds nothing: the server's routes
  * (`/api/solana/futures/collateral*`) decide whether a wallet may move collateral, build the deposit or the withdrawal
  * with Phoenix's own SDK, simulate it and seal the bytes in a ticket. What the phone holds here is the amount as the
  * route takes it — micro-dollars as a string of digits, never a float — and the server's answers read again rather
@@ -241,7 +240,7 @@ export function parseCollateralReview(raw: unknown): CollateralReview | null {
 }
 
 /**
- * AG-2b, one press: is a move built again — its bytes aged before the wallet opened — the one the person pressed on,
+ * One press: is a move built again — its bytes aged before the wallet opened — the one the person pressed on,
  * and no worse? The same action and amount, no less arriving, no more kept by Phoenix and no more SOL for the network.
  * Then the wallet opens on the fresh bytes by itself; otherwise the fresh «Перевірка» is shown to be read again.
  */

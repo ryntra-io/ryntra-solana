@@ -41,7 +41,7 @@ export function contractAtLeast(named: string | null | undefined, least: string)
   return true
 }
 
-/** 1.71.0 (MC-1): the build takes `format: "v1"`; before it a build refuses the field (its schema is strict). */
+/** 1.71.0: the build takes `format: "v1"`; before it a build refuses the field (its schema is strict). */
 export const LAUNCH_V1_CONTRACT = '1.71.0'
 
 /** Launch's operator stop: a build or a send waits — said as a pause, never as a person's failure. */

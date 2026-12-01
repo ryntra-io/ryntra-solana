@@ -10,15 +10,35 @@ import { SHELVES } from './shelves';
  * Agents screen its card (`terminal/agents/NewAgent.tsx`). Nothing here reads an address or an amount. Returns the undo.
  */
 export function startFunnel(): () => void {
-  funnelSay('agent_home');
-  const frame = requestAnimationFrame(() => funnelSay('agent_drawn'));
+  let frame1: number | null = null;
+  let frame2: number | null = null;
+  let started = false;
+  const startVisible = () => {
+    if (started) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    started = true;
+    funnelSay('agent_home');
+    // Double-rAF confirms the browser actually painted a visible frame.
+    frame1 = requestAnimationFrame(() => {
+      frame1 = null;
+      frame2 = requestAnimationFrame(() => {
+        frame2 = null;
+        funnelSay('agent_drawn');
+      });
+    });
+  };
+  const onVisible = () => startVisible();
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+  startVisible();
   const stop = watchFunnel();
   // A wallet connected on the Agents screen is the wallet the agent's card waits for.
   const wallet = useWallet.subscribe((st, before) => {
     if (st.connection && !before.connection && location.pathname.startsWith(SHELVES.agents.path)) funnelSay('agent_wallet');
   });
   return () => {
-    cancelAnimationFrame(frame);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+    if (frame1 !== null) cancelAnimationFrame(frame1);
+    if (frame2 !== null) cancelAnimationFrame(frame2);
     stop();
     wallet();
   };

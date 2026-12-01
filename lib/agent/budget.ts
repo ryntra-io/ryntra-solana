@@ -14,7 +14,7 @@
  * after it with the model, the tokens where the provider stated them, the
  * latency and the outcome — never the words.
  *
- * AI-02: every receipt also prices its call (schema 1.1.0) — the task and
+ * Every receipt also prices its call (schema 1.1.0) — the task and
  * its class, cached input and reasoning beside the tokens, and the cost in
  * micro-dollars from the provider's own usage (`lib/assistant/models.ts`),
  * `null` for a model with no price, never zero. A guest — a person asking
@@ -23,7 +23,7 @@
  * guest per day, a guests' ceiling that is at most half the deployment's,
  * and the deployment's own ceilings over both.
  *
- * AI-04: a question that reaches the model is paid in credits — the day's
+ * A question that reaches the model is paid in credits — the day's
  * free ones first, then the welcome and bought ones, only at the price the
  * person was shown (`lib/assistant/credits`). The credits are held under the
  * same lease as the call, captured when the provider was reached and given
@@ -63,11 +63,11 @@ export type AgentBudgetConfig = Readonly<{
   leaseMs: number;
   /** Whether a model is configured to be called at all — an explicit switch plus the key. */
   modelEnabled: boolean;
-  /** AI-02: questions of one guest (no wallet; a digest of the request's address) that reach the model, per UTC day. */
+  /** Questions of one guest (no wallet; a digest of the request's address) that reach the model, per UTC day. */
   guestDailyCalls: number;
-  /** AI-02: every guest together, per UTC day — never above half the deployment's daily ceiling. */
+  /** Every guest together, per UTC day — never above half the deployment's daily ceiling. */
   guestGlobalDailyCalls: number;
-  /** AI-19: all «Доручення» of every wallet together a day — never more than half the deployment's day, so people's own questions keep the rest. */
+  /** All «Доручення» of every wallet together a day — never more than half the deployment's day, so people's own questions keep the rest. */
   tasksGlobalDailyCalls: number;
 }>;
 
@@ -92,7 +92,7 @@ const positive = (raw: string | undefined, fallback: number): number => {
 export function resolveAgentBudgetConfig(env: Readonly<Record<string, string | undefined>> = process.env): AgentBudgetConfig {
   const globalDailyCalls = positive(env[AGENT_BUDGET_ENV.globalDaily], 300);
   return {
-    /* AI-04: credits are the meter; the call counters are a safety cap well above a day of credits. */
+    /* Credits are the meter; the call counters are a safety cap well above a day of credits. */
     dailyCalls: positive(env[AGENT_BUDGET_ENV.daily], 200),
     monthlyCalls: positive(env[AGENT_BUDGET_ENV.monthly], 3000),
     inFlight: positive(env[AGENT_BUDGET_ENV.inFlight], 1),
@@ -118,7 +118,7 @@ type Leases = z.output<typeof LeasesSchema>;
 
 /** A guest is metered by a digest of the request's address, never the address (`lib/assistant/guest.ts`). */
 export const GUEST_KEY = /^guest_[0-9a-f]{32}$/;
-/** AI-09: the platform's own calls — the news labelled for everyone — are paid by `system_<job>`, no wallet and no guest. */
+/** The platform's own calls — the news labelled for everyone — are paid by `system_<job>`, no wallet and no guest. */
 export const SYSTEM_PAYER = /^system_[a-z]{2,16}$/;
 const Payer = z.union([z.string().regex(BASE58), z.string().regex(GUEST_KEY), z.string().regex(SYSTEM_PAYER)]);
 const Outcome = z.enum(["ok", "refused", "invalid-output", "timeout", "rate-limited", "quota", "unavailable"]);
@@ -143,7 +143,7 @@ const ReceiptV1 = z
   })
   .strict();
 
-/** AI-02: the call priced — its task and class, cached input and reasoning, micro-dollars from the provider's usage. */
+/** The call priced — its task and class, cached input and reasoning, micro-dollars from the provider's usage. */
 const ReceiptV11 = z
   .object({
     schema: z.literal("ryntra.agent-receipt"),
@@ -160,7 +160,7 @@ const ReceiptV11 = z
     tokens: z.object({ input: z.number().int().min(0), cached: z.number().int().min(0), output: z.number().int().min(0), reasoning: z.number().int().min(0), total: z.number().int().min(0) }).strict(),
     /** Micro-dollars (1e-6 USD), rounded up; null when the model has no price in the table — unpriced, never free. */
     costMicroUsd: z.number().int().min(0).nullable(),
-    /** AI-10: the tier the provider said it served — `flex` is priced at its own (half) rates; absent on a Standard call written before it. */
+    /** The tier the provider said it served — `flex` is priced at its own (half) rates; absent on a Standard call written before it. */
     serviceTier: z.enum(["default", "flex"]).optional(),
     latencyMs: z.number().int().min(0),
     outcome: Outcome,
@@ -214,7 +214,7 @@ async function advance(store: GuardStore, key: string, delta: number, nowMs: num
 
 /* ------------------------------------------------------------ the state */
 
-/** AI-04: whose credits a wallet spends and on what terms — the holder resolved for this request (`lib/assistant/credits/holder.ts`). */
+/** Whose credits a wallet spends and on what terms — the holder resolved for this request (`lib/assistant/credits/holder.ts`). */
 export type CreditsContext = Readonly<{ holder: string; config: CreditsConfig }>;
 
 /** One model call's price: the action, what the person was shown (`null` — nothing; only free credits may go) and the call's own key. */
@@ -293,7 +293,7 @@ export type BudgetReservation =
  * Take the in-flight lease and count one call on every counter. Refused with
  * the reason when an allowance or a ceiling is spent, or when a lease is live;
  * `release` gives the lease back, `refund` gives the call back too (the
- * provider was never reached). With `credit` (AI-04) the price is held under
+ * provider was never reached). With `credit` the price is held under
  * the lease: `charge` keeps it once the provider was reached, `refund` gives
  * it back with the call.
  */
@@ -339,7 +339,7 @@ export async function reserveCall(store: GuardStore, owner: string, config: Agen
     await release();
     return { ok: false, code: "AGENT_BUDGET_EXHAUSTED", reason };
   }
-  /* AI-04: the price held before anything is counted — refused, the lease goes back and nothing was taken. */
+  /* The price held before anything is counted — refused, the lease goes back and nothing was taken. */
   let hold: Readonly<{ holdId: string; amount: number }> | null = null;
   if (credit) {
     const amount = priceOf(credit.context.config, credit.action);
@@ -370,7 +370,7 @@ export async function reserveCall(store: GuardStore, owner: string, config: Agen
       /* A refund that failed leaves a conservative count. */
     }
   };
-  /* AI-11: `amount` keeps less than the hold — a plan whose critic did not come back keeps only its own part; never more than was held. */
+  /* `amount` keeps less than the hold — a plan whose critic did not come back keeps only its own part; never more than was held. */
   const charge = async (amount?: number) => settle(Math.max(0, Math.min(hold?.amount ?? 0, amount ?? hold?.amount ?? 0)), "capture");
   /* The provider was reached but its words were not used (a failure, a timeout, an answer that did not verify): the call stays counted, the credits go back. */
   const forgive = async () => settle(0, "release");
@@ -378,7 +378,7 @@ export async function reserveCall(store: GuardStore, owner: string, config: Agen
 }
 
 /**
- * AI-10: one call the platform makes on its own schedule — «Ранковий огляд»,
+ * One call the platform makes on its own schedule — «Ранковий огляд»,
  * the market's summary for everyone or a person's changes — counted on the
  * deployment's daily and monthly ceilings only: it is no question of the
  * person's, so it never spends their allowance or takes their lease. Refused
@@ -426,7 +426,7 @@ export type ReceiptInput = Readonly<{
   outcome: z.output<typeof Outcome>;
   at: string;
   id?: string;
-  /** AI-10: the tier the response stated; a Flex call is priced at Flex rates. */
+  /** The tier the response stated; a Flex call is priced at Flex rates. */
   serviceTier?: ServiceTier;
 }>;
 
@@ -503,7 +503,7 @@ export async function readAgentUsage(store: GuardStore, config: AgentBudgetConfi
     const entry = byDayMap.get(day) ?? { calls: 0, tokens: 0, wallets: new Set<string>(), guests: new Set<string>(), micro: 0, unpriced: 0, outcomes: {} };
     entry.calls += 1;
     entry.tokens += row.tokens.total;
-    /* The platform's own calls (AI-09) are neither a wallet nor a guest: counted in calls and dollars, not in people. */
+    /* The platform's own calls are neither a wallet nor a guest: counted in calls and dollars, not in people. */
     if (!SYSTEM_PAYER.test(row.owner)) (GUEST_KEY.test(row.owner) ? entry.guests : entry.wallets).add(row.owner);
     if (micro === null) entry.unpriced += 1;
     else entry.micro += micro;
@@ -533,7 +533,7 @@ export async function readAgentUsage(store: GuardStore, config: AgentBudgetConfi
   };
 }
 
-/* ------------------------------------------------------------ the guest's allowance (AI-02) */
+/* ------------------------------------------------------------ the guest's allowance */
 
 export const guestDayKey = (guest: string, nowMs: number): string => `guest:${guest}:day:${dayOf(nowMs)}`;
 export const guestsDayKey = (nowMs: number): string => `guests:day:${dayOf(nowMs)}`;
@@ -590,7 +590,7 @@ export async function reserveGuestCall(store: GuardStore, guest: string, config:
   };
 }
 
-/* ------------------------------------------------------------ AI-19: the tasks' share of the deployment's day */
+/* ------------------------------------------------------------ The tasks' share of the deployment's day */
 
 export const tasksDayKey = (nowMs: number): string => `tasks:day:${dayOf(nowMs)}`;
 

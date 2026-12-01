@@ -230,17 +230,17 @@ export type AutopilotChain = Readonly<{
   executor: string;
   curve(record: LaunchRecord): Promise<CurveRead | null>;
   /**
-   * Many curves at once — a request of the node per hundred (SOL-L6): by token, null where a curve is not there, absent
+   * Many curves at once — a request of the node per hundred: by token, null where a curve is not there, absent
    * where it was not read (the pass then reads that one alone). Optional: a chain without it is read one curve at a time.
    */
   curves?(records: readonly LaunchRecord[]): Promise<ReadonlyMap<string, CurveRead | null>>;
   /**
-   * Many graduated pools' prices at once (SOL-L6): `prices` from the main node, `pricesSecond` from the second — by pool;
+   * Many graduated pools' prices at once: `prices` from the main node, `pricesSecond` from the second — by pool;
    * a pool left out was not read. Optional: without them each ladder reads its own.
    */
   prices?(pools: ReadonlyArray<Readonly<{ dammPool: string; token: string }>>): Promise<ReadonlyMap<string, Readonly<{ price: number; pairMint: string; tokenDecimals: number; pairDecimals: number }>>>;
   pricesSecond?(pools: ReadonlyArray<Readonly<{ dammPool: string; token: string }>>): Promise<ReadonlyMap<string, number>>;
-  /** How the nodes answered this chain's reads (SOL-L6, SOL-C9): reads, the main node down for some, neither answering. Optional. */
+  /** How the nodes answered this chain's reads: reads, the main node down for some, neither answering. Optional. */
   nodes?(): EngineNodes;
   /** The migration built — signed later, by the executor and its positions' new keys (`signers`), and sent once. */
   buildMigration(record: LaunchRecord): Promise<Readonly<{ transaction: Transaction; signers: readonly Keypair[] }>>;
@@ -286,7 +286,7 @@ export type AutopilotDeps = Readonly<{
   /** Tells the operator — Ryntra's revenue on the executor's wallet above 100 USDC; true when the word was delivered. */
   alert?: (text: string) => Promise<boolean>;
   /**
-   * The operator's switch of people's Micro markets (SOL-L6, `./engine.server.ts`): while it is open the executor claims
+   * The operator's switch of people's Micro markets (`./engine.server.ts`): while it is open the executor claims
    * the budget and keeps the ladder on a Micro market a person launched, by the same policies as on Ryntra's own. Asked
    * once a pass and again before each signature on such a market; absent or not answering — closed.
    */
@@ -388,7 +388,7 @@ export async function runAutopilot(given: AutopilotDeps, options: Readonly<{ onl
     return answer;
   };
   /*
-   * People's Micro markets (SOL-L6): the operator's switch asked once for the pass. A market of a person's the executor
+   * People's Micro markets: the operator's switch asked once for the pass. A market of a person's the executor
    * serves is kept here, so the switch is asked again before each signature on it (`prepareChecked`).
    */
   const peopleOpen = deps.peopleOpen ? await deps.peopleOpen().catch(() => false) : false;
@@ -403,7 +403,7 @@ export async function runAutopilot(given: AutopilotDeps, options: Readonly<{ onl
     ]).then(([floors, budgets]) => ({ floors: new Map(floors.filter((row) => row.cluster === cluster).map((row) => [row.token, row])), budgets: new Map(budgets.map((row) => [row.token, row])) })));
   /**
    * Whether the executor serves this budget market's budget and ladder: Ryntra's own; or a person's, while the switch is
-   * open, whose creator was watched from its launch — a sale in an unwatched first week cannot be known (SOL-L6).
+   * open, whose creator was watched from its launch — a sale in an unwatched first week cannot be known.
    */
   const served = async (record: LaunchRecord) => {
     if (await ryntraLaunched(record)) return true;
@@ -425,7 +425,7 @@ export async function runAutopilot(given: AutopilotDeps, options: Readonly<{ onl
    * fit in a pass. A curve the bulk read could not reach (its node refusing) is not read: the market waits a pass, and
    * never turns into hundreds of reads one by one against a node already refusing.
    *
-   * The phases share the pass's time (SOL-L6, measured on devnet 20.10): the curves until 45 % of it, the budgets until
+   * The phases share the pass's time (measured on devnet 20.10): the curves until 45 % of it, the budgets until
    * 70 %, the ladders until the end — one phase slow on a node never leaves the others nothing.
    */
   const budgetMs = end - started;
@@ -655,7 +655,7 @@ export async function runAutopilot(given: AutopilotDeps, options: Readonly<{ onl
 /* ------------------------------------------------------------------ the queue and the pass's own reading of the wallet */
 
 /**
- * The executor's SOL is one wallet for every market (SOL-L6): acts run a few at once, so each sets aside what it may
+ * The executor's SOL is one wallet for every market: acts run a few at once, so each sets aside what it may
  * spend — rent and fees — before it signs, and an act starting meanwhile reads the wallet less what the acts still
  * running set aside. An act that ends gives its part back: the wallet then shows what it spent.
  */
@@ -1788,7 +1788,7 @@ type WalletShares = Readonly<{ held: bigint; reserves: ReadonlyMap<string, bigin
  */
 async function walletShares(deps: AutopilotDeps, pairMint: string): Promise<WalletShares> {
   const cluster = deps.network.cluster;
-  /* Every market's ledger, ladder and receipts in one reading each — not three readings per market (SOL-L6). */
+  /* Every market's ledger, ladder and receipts in one reading each — not three readings per market. */
   const [budgets, floors, receipts] = await Promise.all([
     readBudgetRecords(deps.store, cluster),
     deps.store.versioned<FloorRecord>(FLOORS).valuesWithPrefix(`solana:${cluster}:`),

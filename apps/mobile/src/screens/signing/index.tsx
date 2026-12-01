@@ -14,7 +14,7 @@ const ICONS: readonly IconName[] = ['key-outline', 'hardware-chip-outline', 'swa
 /**
  * «Підпис і Ledger» (NEW-LOOK §4, M45): four items — the wallet signs, a Ledger confirms on the device and Ryntra
  * waits up to 90 s, a swap reads as a hash on a Ledger so every sum is in «Перевірка», an outdated price means a new
- * «Перевірка». Each is one short line; its detail sits behind «?» (ST-5). Nothing to switch: the Ledger is reached
+ * «Перевірка». Each is one short line; its detail sits behind «?». Nothing to switch: the Ledger is reached
  * through the wallet.
  */
 export function SigningScreen() {

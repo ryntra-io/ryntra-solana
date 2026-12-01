@@ -14,14 +14,20 @@
  * It is browser/server shared and contains no key or signing operation.
  */
 
-import {
-  getCompiledTransactionMessageDecoder,
-  getTransactionDecoder,
-} from "@solana/kit";
-
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "./send-kinds.ts";
+import {
+  decodeCanonicalWireBase64,
+  decodeSwapWire,
+  SWAP_MAX_COMPUTE_UNITS,
+  SWAP_MAX_LOADED_ACCOUNTS_DATA,
+  type DecodedSwapWire,
+  type SwapWireInstruction,
+} from "./swap-wire.ts";
+import { COMPUTE_BUDGET_PROGRAM } from "./wallet-modification.ts";
 
 const MAX_WIRE_BYTES = 4_096;
+/** Pre-sign ceiling for a v1 message's priority fee (matches wallet adoption's cap; DFlow & /build cap tighter at 300 000). */
+const MAX_V1_SWAP_PRIORITY_FEE_LAMPORTS = 1_000_000n;
 /* The same two ids the kernel uses; the Token-2022 one used to be mistyped
    here too, which would have refused a correctly built Token-2022 swap after
    the wallet signed it. */
@@ -39,28 +45,8 @@ const ASSOCIATED_TOKEN_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
  */
 const ATA_CREATE_DISCRIMINANTS = new Set([0, 1]);
 
-type CompiledInstruction = Readonly<{
-  programAddressIndex: number;
-  accountIndices?: readonly number[];
-  data?: Uint8Array;
-}>;
-
-type CompiledMessage = Readonly<{
-  version: unknown;
-  header: Readonly<{
-    numSignerAccounts: number;
-    numReadonlySignerAccounts: number;
-    numReadonlyNonSignerAccounts: number;
-  }>;
-  staticAccounts: readonly string[];
-  lifetimeToken: string;
-  instructions: readonly CompiledInstruction[];
-  addressTableLookups?: readonly Readonly<{
-    lookupTableAddress: string;
-    readonlyIndexes: readonly number[];
-    writableIndexes: readonly number[];
-  }>[];
-}>;
+type CompiledInstruction = SwapWireInstruction;
+type CompiledMessage = DecodedSwapWire;
 
 export type SwapTransactionRefusal = Readonly<{
   ok: false;
@@ -81,7 +67,7 @@ export type SwapTransactionInspection = Readonly<{
   ok: true;
   /** sha256 over the exact message bytes — the review binds to this. */
   messageHashHex: string;
-  version: 0;
+  version: 0 | 1;
   feePayer: string;
   /** Static signer addresses in message order; the taker is among them. */
   signerAddresses: readonly string[];
@@ -123,29 +109,13 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
     .join("");
 }
 
-function decodeBase64(value: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
-  try {
-    if (typeof Buffer !== "undefined") {
-      const bytes = Buffer.from(value, "base64");
-      /* Node silently tolerates malformed tails; re-encode to prove fidelity. */
-      if (bytes.toString("base64").replace(/=+$/, "") !== value.replace(/=+$/, "")) return null;
-      return new Uint8Array(bytes);
-    }
-    const binary = atob(value);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return bytes;
-  } catch {
-    return null;
-  }
-}
-
 export async function inspectJupiterSwapTransaction(args: {
   wireBase64: string;
   expectedTaker: string;
+  /** When false, Solana v1 transactions are refused so v0-only wallets (Ledger, older clients) never receive unsignable bytes. */
+  allowV1?: boolean;
 }): Promise<SwapTransactionCheck> {
-  const wire = decodeBase64(args.wireBase64);
+  const wire = decodeCanonicalWireBase64(args.wireBase64);
   if (!wire) {
     return { ok: false, code: "UNREADABLE", reason: "The provider transaction is not canonical base64." };
   }
@@ -157,28 +127,46 @@ export async function inspectJupiterSwapTransaction(args: {
     };
   }
 
-  let messageBytes: Uint8Array;
-  let signatures: Readonly<Record<string, Uint8Array | null>>;
-  let message: CompiledMessage;
-  try {
-    const decoded = getTransactionDecoder().decode(wire);
-    messageBytes = decoded.messageBytes as unknown as Uint8Array;
-    signatures = decoded.signatures as unknown as Readonly<Record<string, Uint8Array | null>>;
-    message = getCompiledTransactionMessageDecoder().decode(messageBytes) as unknown as CompiledMessage;
-  } catch {
+  const decoded = decodeSwapWire(wire);
+  if (!decoded.ok) {
     return {
       ok: false,
-      code: "UNREADABLE",
-      reason: "The provider transaction does not decode as a Solana wire transaction.",
+      code:
+        decoded.kind === "VERSION_UNSUPPORTED"
+          ? "VERSION_UNSUPPORTED"
+          : decoded.kind === "TOO_LARGE"
+            ? "TOO_LARGE"
+            : "UNREADABLE",
+      reason: decoded.reason,
     };
   }
-
-  if (message.version !== 0) {
+  const message: CompiledMessage = decoded.wire;
+  if (message.version === 1 && args.allowV1 === false) {
     return {
       ok: false,
       code: "VERSION_UNSUPPORTED",
-      reason: `The swap path reviews v0 messages only; the provider sent version ${String(message.version)}.`,
+      reason: "This request asked for v0 bytes only; the provider sent Solana v1.",
     };
+  }
+  const messageBytes = message.messageBytes;
+  const signatures = message.signatures;
+
+  if (message.version === 1) {
+    const config = message.v1Config;
+    if (
+      !config ||
+      config.heapSize !== null ||
+      (config.computeUnitLimit !== null && (config.computeUnitLimit <= 0 || config.computeUnitLimit > SWAP_MAX_COMPUTE_UNITS)) ||
+      (config.loadedAccountsDataSizeLimit !== null &&
+        (config.loadedAccountsDataSizeLimit <= 0 || config.loadedAccountsDataSizeLimit > SWAP_MAX_LOADED_ACCOUNTS_DATA)) ||
+      (config.priorityFeeLamports !== null && config.priorityFeeLamports > MAX_V1_SWAP_PRIORITY_FEE_LAMPORTS)
+    ) {
+      return {
+        ok: false,
+        code: "UNREADABLE",
+        reason: "The v1 transaction message configuration is outside Solana's reviewed bounds.",
+      };
+    }
   }
   if (message.instructions.length === 0) {
     return { ok: false, code: "NO_INSTRUCTIONS", reason: "The provider transaction carries no instructions." };
@@ -395,6 +383,13 @@ export async function inspectJupiterSwapTransaction(args: {
         };
       }
     }
+    if (message.version === 1 && program === COMPUTE_BUDGET_PROGRAM) {
+      return {
+        ok: false,
+        code: "DANGEROUS_ACCOUNT_INSTRUCTION",
+        reason: "A v1 transaction carries its budget in message configuration and must not invoke ComputeBudget.",
+      };
+    }
     programs.add(program);
   }
 
@@ -416,7 +411,7 @@ export async function inspectJupiterSwapTransaction(args: {
   return {
     ok: true,
     messageHashHex: await sha256Hex(messageBytes),
-    version: 0,
+    version: message.version,
     feePayer,
     signerAddresses,
     providerPresignedCount,

@@ -1,7 +1,7 @@
 /**
  * What Mayan may put in a Solana wallet's transaction — checked, not trusted.
  *
- * FIX-XSWAP-1 (SEC-1, P1). The Swift order a person signs from Solana is
+ * FIX-XSWAP-1. The Swift order a person signs from Solana is
  * assembled by Mayan's SDK, and on any pair whose input is not the token Swift
  * locks (SOL into Base USDC locks USDC) the SDK asks Mayan's HTTP API for the
  * swap leg and places its instructions in the bytes. Until this module the

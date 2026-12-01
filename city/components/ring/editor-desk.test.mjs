@@ -6,8 +6,7 @@ import { test } from "node:test";
 /* The list of brains on a desk. In the Arena's window on a screen 900 px tall (the window is 615 px there)
    the list showed two rows and half of a third: its room was 120 px, less the 5 px the pane ran over, and three rows
    take 132. The list is now a box inside its room, cut to whole rows — so no edge halves a row before the first scroll
-   at any height of the window — and a short desk gives the room its third row. Layout only; measured on the stand
-   (docs/research/city-240-polish). */
+   at any height of the window — and a short desk gives the room its third row. Layout only; measured on the stand. */
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const css = read("./ring.module.css").replace(/\/\*[\s\S]*?\*\//g, "");

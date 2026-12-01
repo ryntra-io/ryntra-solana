@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * The news collector's cron (AI-09), every ten minutes: read the allow-listed
+ * The news collector's cron, every ten minutes: read the allow-listed
  * feeds, keep the new items, label them, rebuild the digests they touch.
  * Internal — the cron's bearer only, not part of the public contract. Signs,
  * sends and trades nothing.

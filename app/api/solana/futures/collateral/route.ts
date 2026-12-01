@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 /**
- * What a wallet may do with its Phoenix collateral now — deposit, withdraw — and the USDC it holds for a deposit (B6).
+ * What a wallet may do with its Phoenix collateral now — deposit, withdraw — and the USDC it holds for a deposit.
  * A wallet the gate does not admit reads the same answer as a closed gate. Builds nothing.
  */
 export async function GET(request: Request) {

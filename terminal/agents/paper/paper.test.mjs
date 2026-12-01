@@ -209,7 +209,7 @@ test("the card: one amber action, «Start with money» through the mandate's own
   assert.match(card, /<Chip dot>\{w\.mark\}<\/Chip>/, "the paper mark on the head");
   /* The signature is the mandate's (`signTrade`), with the paper's own plan, coin and budget; the paper hears of it after. */
   assert.match(store, /import \{ planShown, signTrade, useAutopilot \} from '@\/city\/lib\/autopilot\/store'/);
-  assert.match(store, /const record = await signTrade\(who, \{ exit: options\.exit === true \}\);\s*if \(record\) await close\('live', fetcher\);/);
+  assert.match(store, /const record = await signTrade\(who, \{ exit: options\.exit === true, stock: options\.stock === true \}\);\s*if \(record\) await close\('live', fetcher\);/);
   assert.match(store, /setBudget\(budgetOfView\(view\)\)/);
   assert.match(store, /useAutopilot\.setState\(\{ plan \}\)/);
   assert.match(store, /setCoin\(\{ mint: view\.coin/);
@@ -233,14 +233,17 @@ test("the exit's line stands above «Start with money», and the sale is signed 
   const card = read("./PaperWeek.tsx");
   const store = read("./store.ts");
   /* One figure decides both: the line on the card and the signature's exit. */
-  assert.match(card, /import \{ ExitLine, sellsOnItsOwn \} from '\.\.\/Exit';/);
-  assert.match(card, /const sells = liveOpen\(view\) && sellsOnItsOwn\(view\.coin\);/);
+  assert.match(card, /import \{ ExitLine, sellsOnItsOwn, stockTicket \} from '\.\.\/Exit';/);
+  /* Whatever the coin — a stock's week goes live with the sale too. */
+  assert.match(card, /const sells = liveOpen\(view\) && sellsOnItsOwn\(\);/);
   /* The rules of the very plan the paper traded — a grid's stop alone, or the Trader's. */
-  assert.match(card, /\{sells \? <ExitLine rules=\{exitRulesOf\(planOfText\(view\.plan\)\)\} \/> : null\}/);
-  assert.match(card, /goLiveFromPaper\(\{ wallet: connection\.wallet, owner: connection\.address \}, \{ exit: sells \}\)/);
+  /* Or a stock's — the stop alone, in the exchange's hours where its plan has them. */
+  assert.match(card, /const traded = planOfText\(view\.plan\);\n\s*const stock = stockTicket\(view\.coin\) \|\| traded\?\.hours === true;/);
+  assert.match(card, /\{sells \? <ExitLine rules=\{exitRulesOf\(traded, stock\)\} stock=\{stock \? \{ hours: traded\?\.hours === true \} : null\} \/> : null\}/);
+  assert.match(card, /goLiveFromPaper\(\{ wallet: connection\.wallet, owner: connection\.address \}, \{ exit: sells, stock \}\)/);
   /* The line comes before the action that signs. */
   assert.ok(card.indexOf("<ExitLine ") < card.indexOf("data-paper-live"), "the exit is read before the signature");
-  /* The store passes on exactly what the card said — never a sale by default. */
-  assert.match(store, /options: Readonly<\{ exit\?: boolean \}> = \{\}/);
-  assert.doesNotMatch(store, /exit: true/);
+  /* The store passes on exactly what the card said — never a sale by default, never a stock's rules for a coin. */
+  assert.match(store, /options: Readonly<\{ exit\?: boolean; stock\?: boolean \}> = \{\}/);
+  assert.doesNotMatch(store, /exit: true|stock: true/);
 });

@@ -3,7 +3,7 @@
 
 
 /** The contract this build of the package was generated from. */
-export const CONTRACT_VERSION = "1.112.0";
+export const CONTRACT_VERSION = "1.117.0";
 export const CONTRACT_MAJOR = 1;
 
 /** The header a client names its contract major in; a major the server does not serve is refused UNSUPPORTED_API. */
@@ -489,7 +489,11 @@ export const OPERATIONS = {
     tag: "Launch",
     response: "LaunchMarketsResponse",
     paged: false,
-    parameters: [],
+    parameters: [
+      { name: "offset", in: "query", required: false },
+      { name: "limit", in: "query", required: false },
+      { name: "creator", in: "query", required: false },
+    ],
   },
   getLaunchPool: {
     operationId: "getLaunchPool",
@@ -723,7 +727,9 @@ export const OPERATIONS = {
     tag: "Earn",
     response: "EarnProPiersResponse",
     paged: false,
-    parameters: [],
+    parameters: [
+      { name: "pool", in: "query", required: false },
+    ],
   },
   listEarnProPositions: {
     operationId: "listEarnProPositions",
@@ -733,6 +739,16 @@ export const OPERATIONS = {
     paged: false,
     parameters: [
       { name: "owner", in: "query", required: true },
+    ],
+  },
+  listLaunchEarlyAccess: {
+    operationId: "listLaunchEarlyAccess",
+    path: "/api/v1/launch/early-access",
+    tag: "Launch",
+    response: "LaunchEarlyAccessListResponse",
+    paged: false,
+    parameters: [
+      { name: "creator", in: "query", required: true },
     ],
   },
   listLaunchPools: {

@@ -8,7 +8,7 @@ import { walletSignsV1 } from '../../../lib/solana/wallet.client.ts';
 import { citySigner } from '../app-bridge/route.ts';
 import { wordsNow } from '../i18n/dict.ts';
 import type { AccountRead } from './account.ts';
-import { closingOnlyNow, walletMarginNow } from './flag.ts';
+import { closingOnlyNow, orderDelegateFor, walletMarginNow } from './flag.ts';
 import {
   createExchangeEngine,
   type CollateralBody,
@@ -517,7 +517,7 @@ export const useExchange = create<Store>((set, get) => ({
   review: async (connection, intent, given) => {
     const st = get();
     if (BUSY.has(st.phase)) return;
-    // Closing out (decision 86): nothing new opens from the city, whatever asks.
+    // Closing out: nothing new opens from the city, whatever asks.
     if (closingOnlyNow() && intent.kind === 'open') return;
     let body: OrderBody | null = given ?? null;
     if (!body && intent.kind === 'open') {
@@ -525,10 +525,21 @@ export const useExchange = create<Store>((set, get) => ({
       body = view.market ? openBody(connection.address, view.market, st.draft, view.lots, exchangeEnv().v1(connection)) : null;
     }
     if (!body) return;
+    // The trader's delegate signs it — never an order that brings margin from the wallet: that one is the wallet's.
+    const delegate = orderDelegateFor(connection.address);
+    if (delegate && !(body.kind === 'open' && body.deposit)) body = { ...body, signer: delegate.signer, format: 'v1' };
     const ticket = ++reviewTicket;
     set({ phase: 'reviewing', asking: intent, notice: null, result: null, pending: null });
-    const answer = await exchangeEnv().engine.reviewOrder(body);
+    let answer = await exchangeEnv().engine.reviewOrder(body);
     if (ticket !== reviewTicket) return;
+    // The chain no longer names the key (another app, a «Stop» elsewhere, its SOL spent): built again for the wallet.
+    if (!answer.ok && body.signer && answer.failure.code.startsWith('DELEGATE_')) {
+      delegate?.refused(answer.failure.code);
+      const { signer: _signer, ...walletBody } = body;
+      body = (exchangeEnv().v1(connection) ? walletBody : (({ format: _format, ...rest }) => rest)(walletBody)) as OrderBody;
+      answer = await exchangeEnv().engine.reviewOrder(body);
+      if (ticket !== reviewTicket) return;
+    }
     // A refused open is said under the ticket it came from; any other on the card of its own action.
     if (!answer.ok) return set({ phase: 'idle', asking: intent.kind === 'open' ? null : intent, notice: refusal(answer.failure.code) });
     set({ phase: 'idle', asking: null, pending: { kind: 'order', intent, owner: connection.address, body, review: answer.value, at: exchangeEnv().now() } });
@@ -568,12 +579,16 @@ export const useExchange = create<Store>((set, get) => ({
     const refused = (code: string) => set({ phase: 'idle', ...(code === 'WALLET_REFUSED' ? {} : { pending: null, asking: pending.intent }), notice: refusal(code) });
     // A Review too old to sign never opens the wallet: it is built again and shown first.
     if (!reviewFresh(pending.review, pending.at, run.now())) return rebuild(OLD());
+    // A delegate's Review is signed by the device's key, not the wallet; gone meanwhile — built again.
+    const signer = pending.kind === 'order' ? (pending.body.signer ?? null) : null;
+    const delegate = signer ? orderDelegateFor(connection.address) : null;
+    if (signer && delegate?.signer !== signer) return set({ pending: null, asking: pending.intent, notice: refusal('DELEGATE_MISMATCH') });
     const ticket = ++reviewTicket;
     set({ phase: 'wallet', notice: null });
     let signed = false;
     const deps = {
       engine: run.engine,
-      sign: run.sign(connection),
+      sign: delegate ? delegate.sign : run.sign(connection),
       now: run.now,
       sleep: run.sleep,
       followMs: run.followMs,
@@ -586,7 +601,7 @@ export const useExchange = create<Store>((set, get) => ({
     let result: Result;
     try {
       if (pending.kind === 'order') {
-        const sent = await sendOrder(pending.review, pending.at, connection.address, deps);
+        const sent = await sendOrder(pending.review, pending.at, connection.address, deps, signer ?? connection.address);
         if (ticket !== reviewTicket) return;
         // Another wallet took over while this one signed: nothing of this Review or its receipt is shown to it.
         if (get().owner !== pending.owner) return set({ phase: 'idle', asking: null, pending: null, result: null, notice: null });

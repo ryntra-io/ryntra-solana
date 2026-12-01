@@ -22,8 +22,8 @@ const COUNTING_MS = 6_000;
 const AT_ONCE = 4;
 /** The pause before a day the engine refused for being busy is asked once more. */
 const RETRY_MS = 1_500;
-/** The most pools a list shows the day of — as many as the engine counts. */
-export const DAY_ROWS = 64;
+/** The most pools a list shows the day of — indexed top 64 plus tail volume reads. */
+export const DAY_ROWS = 250;
 
 type Kept = Readonly<{ at: number; answer: ProStatsAnswer | null }>;
 const kept = new Map<string, Kept>();

@@ -67,7 +67,7 @@ export type BuyCompany = Readonly<{
   /** The fee the mint withholds on the transfer that delivers the token — PreStocks' 1 %; null when none. */
   issuerFee: IssuerFee | null
   /**
-   * The share's reference and the pool as the page read them (ST-5 r8): the sheet says the page's pool warning over its
+   * The share's reference and the pool as the page read them: the sheet says the page's pool warning over its
    * own action, judged again on its own live estimate, and what the shares are worth at the reference where the price
    * stands far from it. Absent or null where no issuer states a reference.
    */
@@ -82,7 +82,7 @@ export type BuyPool = Readonly<{
   liquidityUsd: number | null
   /**
    * The live quotes the page saw for the share, each with its sum and time (the sheet's own estimates, its quote for an
-   * amount): the warning is judged only by the one for the sum on screen (ST-5 r9), never by another sum's.
+   * amount): the warning is judged only by the one for the sum on screen, never by another sum's.
    */
   seen: readonly LiveShareQuote[]
 }>
@@ -176,7 +176,7 @@ export function useBuy(company: BuyCompany, rule: RuleBuy | null = null) {
   })
 
   /* ---- a quote the server's limiter held back: asked again by itself after the window, «Рахуємо ціну…» meanwhile ---- */
-  // Typing at a person's pace asks once per settled sum; two asks inside the limiter's window are refused (ST-5).
+  // Typing at a person's pace asks once per settled sum; two asks inside the limiter's window are refused.
   const limitedKey =
     trade.phase === 'idle' && trade.amountRaw !== null && isRateLimited(trade.quoteFailure?.code)
       ? `${payAsset.mint}:${trade.amountRaw}`
@@ -240,18 +240,18 @@ export function useBuy(company: BuyCompany, rule: RuleBuy | null = null) {
   const quoteHeld = limitedKey !== null && (limitSpent !== limitedKey || limitWaiting === limitedKey || quoting)
 
   /* ---- what the sum buys and costs, from the live quote — the server's count (contract 1.20.0) ---- */
-  // Only a quote for the sum on screen says what it buys (ST-5 r10); until it comes the sheet is pricing.
+  // Only a quote for the sum on screen says what it buys; until it comes the sheet is pricing.
   const payDecimals = payAsset.decimals ?? 6
   const forSum = quoteForSum(trade.quote, trade.typedRaw, payDecimals)
   const estimate = forSum ? buyEstimate(trade.quote, company) : null
-  /* What the estimate paid for one share (ST-5 r8): the dollars the quote was made for — the server's count, else the
-     order's own input; never the sum on screen standing in (ST-5 r10) — over the shares that arrive. A figure for
+  /* What the estimate paid for one share: the dollars the quote was made for — the server's count, else the
+     order's own input; never the sum on screen standing in — over the shares that arrive. A figure for
      display alone: the page's pool warning and the sheet's worth at the reference read it; nothing here prices or
      changes the order. */
   const paidUsd = forSum ? quotedSpendUsd(trade.quote, estimate, payDecimals) : null
   const paidPerShare =
     (estimate?.unit ?? company.unit) === 'share' ? perSharePaid(paidUsd, estimate?.units ?? null) : null
-  // The estimate's own time — when the phone received it (ST-5 r9): a figure with no time is not told on.
+  // The estimate's own time — when the phone received it: a figure with no time is not told on.
   const quotedMs = trade.quotedAt ? Date.parse(trade.quotedAt) : Number.NaN
   // Priced by the engine the purchase buys through: the page's warning over «Купити» is judged by these alone (r10).
   const paid: LiveShareQuote | null =
@@ -322,7 +322,7 @@ export function useBuy(company: BuyCompany, rule: RuleBuy | null = null) {
     trade,
     locale,
     amountText,
-    // One decimal mark and cents at most; a key past them is refused, so the field shows the sum that is read (ST-5).
+    // One decimal mark and cents at most; a key past them is refused, so the field shows the sum that is read.
     setAmountText: (text: string) => setAmountText((held) => amountFieldInput(held, text, 2, locale)),
     pickSum: (usd: number) => setAmountText(amountFieldText(usd, locale)),
     amountUsd,

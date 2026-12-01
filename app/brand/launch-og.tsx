@@ -18,7 +18,7 @@ function utcStamp(at: string): string {
 }
 
 /**
- * A launched token's card for a link preview in X and Telegram (SOL-L1e): its picture and name, the price the chain
+ * A launched token's card for a link preview in X and Telegram: its picture and name, the price the chain
  * gave with the minute it was read, the curve's way to the DEX, and the «Чесний лаунч» marks the chain proved now.
  * A part the chain did not give is left off, never guessed; no word of it promises a price. `icon` is the token's
  * picture as a PNG data address (`lib/launch/share-picture.server.ts`), or nothing for the ticker's letter.

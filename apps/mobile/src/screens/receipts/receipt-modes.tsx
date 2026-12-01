@@ -62,7 +62,7 @@ export function ReceiptModes({ doc, detailed }: { doc: ReceiptDoc; detailed: Rea
       </View>
       {mode === 'glance' ? (
         <View className="items-center gap-2 py-3">
-          {/* The sheet's head already names the operation: the title is not said twice (ST-5). */}
+          {/* The sheet's head already names the operation: the title is not said twice. */}
           {main ? (
             <>
               <Txt variant="ui" tone="muted" className="text-center">

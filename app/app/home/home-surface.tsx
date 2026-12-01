@@ -64,13 +64,13 @@ import { MarketEvents } from "../markets/events/market-events";
 import { Pulse } from "./pulse";
 
 /**
- * Home 2 (B2b, огляд B13 п. 2): a working overview, never a sentence and a door.
+ * Home 2: a working overview, never a sentence and a door.
  *
  * A guest meets the market — «Ринки зараз» (Акції · Крипта · Меми, eight rows
  * by the day's volume, and the day's movers) and Pulse open under it in the
- * main column: one list of markets and Pulse (SOL-C5); beside them «Почни за
+ * main column: one list of markets and Pulse; beside them «Почни за
  * три кроки», and «Лаунчі на Ryntra» once people have launched — an empty block
- * is not drawn (аудит UX 21.10: UX-103, UX-104). The page's one orange action is
+ * is not drawn. The page's one orange action is
  * «Підключити гаманець», pinned to the foot of a phone. A browser that
  * remembers a wallet sees the wallet's shape instead of the steps for the
  * moment the wallet takes to come back (the boot script marks it before paint).
@@ -189,7 +189,7 @@ function GuestHome({ locale }: { locale: WorkspaceLocale }) {
       </div>
       <MarketsNow locale={locale} />
       <Pulse locale={locale} rows={wide ? PULSE_ROWS : PULSE_ROWS_PHONE} />
-      {/* «Події ринку» (DSC-1) where Pulse is: the newest few, and the way to the whole feed in «Ринки». */}
+      {/* «Події ринку» where Pulse is: the newest few, and the way to the whole feed in «Ринки». */}
       <MarketEvents locale={locale} place="home" rows={wide ? EVENTS_ROWS : EVENTS_ROWS_PHONE} />
       <LaunchesBlock locale={locale} className={home.narrowOnly} />
     </Page>
@@ -383,7 +383,7 @@ function readLaunches(): Promise<readonly LaunchLine[] | null> {
 
 /**
  * «Лаунчі на Ryntra»: people's launches — the token, its way to the DEX as a bar, its holders. Drawn only once there is
- * one to show (аудит UX 21.10: UX-104): an empty or unread list is no block on Home — «Запустити токен» stays in the
+ * one to show: an empty or unread list is no block on Home — «Запустити токен» stays in the
  * menu and on Launch's own page.
  */
 function LaunchesBlock({ locale, className }: { locale: WorkspaceLocale; className: string }) {
@@ -549,7 +549,7 @@ function WalletHome({ locale, owner }: { locale: WorkspaceLocale; owner: string 
       <AssetsBlock locale={locale} positions={positions} total={value.phase === "ready" ? value.parts.wallet : null} status={holdings.status} />
       <RecentBlock locale={locale} actions={activity.status === "ready" ? activity.data : []} status={activity.status} onRetry={refresh} />
       {ordersBlock(home.narrowOnly)}
-      {/* One list of markets and Pulse, as a guest's Home (SOL-C5): the day's movers are a list of «Ринки зараз». */}
+      {/* One list of markets and Pulse, as a guest's Home: the day's movers are a list of «Ринки зараз». */}
       <MarketsNow locale={locale} />
       <Pulse locale={locale} rows={wide ? PULSE_ROWS : PULSE_ROWS_PHONE} />
       <MarketEvents locale={locale} place="home" rows={wide ? EVENTS_ROWS : EVENTS_ROWS_PHONE} />

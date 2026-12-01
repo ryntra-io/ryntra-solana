@@ -2,7 +2,7 @@ import { pl, words } from '../../city/lib/i18n/dict.ts';
 
 /**
  * The words of the budget's bots and of the Agents screen, in English and Ukrainian: the name, the figure, the action.
- * Recurring buys and the money autopilot are rules a person sets — bots (decision 109), on «Bots»; the Agents screen is
+ * Recurring buys and the money autopilot are rules a person sets — bots, on «Bots»; the Agents screen is
  * the AI that decides by itself. What a bot may do, how it is paid and how it is stopped stand behind the «i». Nothing
  * here promises a result: a figure is what the bot's own trades did.
  */
@@ -29,7 +29,7 @@ export const AGENTS = words(
     askRisk: (coin: string) => `Risks of ${coin}?`,
     askMarket: 'What is moving the market today?',
     // A regular purchase of a stock, said to the agent: it opens Recurring buys on «A week» — no ticker and no
-    // sum in the example (decision 108: an example advertises no coin and names no sum; the stock is the person's pick).
+    // sum in the example.
     sayStockWeekly: 'Buy a stock every week',
     // The coin the analyst is about, under it (QA 19.11, вада 21): its figures as the market reads them.
     focus: 'The coin in focus',
@@ -80,7 +80,8 @@ export const AGENTS = words(
     noAgents: 'None of these running yet',
     connectToSee: 'Connect a wallet to see your bots',
     statePaused: 'Paused',
-    stateFrozen: 'Frozen',
+    // Her freeze holds the buys — its stop still sells.
+    stateFrozen: 'Buying paused',
     stateConfirming: 'Confirming a trade',
     stateDone: 'Done',
     stateStopped: 'Stopped',
@@ -136,6 +137,10 @@ export const AGENTS = words(
     exitHowTime: (hours: string) => `Time: ${hours} hours after its first buy, it sells all of it.`,
     exitHowBlind: 'No price, no sale: if it can’t see the price, it pauses and tells you.',
     exitHowWallet: 'The money from every sale lands only in your wallet. Until then the coins wait in your own account — a stop brings them back.',
+    /* A stock's stop — sold in the exchange's hours where she buys only in them; the issuer's pause holds a sale. */
+    exitHours: 'in exchange hours',
+    exitHowHours: 'Exchange hours: while the exchange is closed the agent waits — the price can stand still, then jump at the open. «Stop» works at any hour.',
+    exitHowIssuer: 'If the issuer pauses the stock or freezes the account, the sale waits: the agent tries again and tells you.',
     give: 'Give the budget',
     giveSum: (total: string) => `Give ${total} SOL`,
     needTrade: 'Write the size of a trade',
@@ -164,7 +169,10 @@ export const AGENTS = words(
     keptLine: (sol: string) => `${sol} SOL of this bot stays in your vault, with your other bots`,
     keptLineAll: (sol: string) => `${sol} SOL stays in your vault, with your other bots`,
     keptHow: 'Why it stays',
-    keptWhy: 'Your bots share one vault. While your other bots work there, they buy from it; what is left comes back with the last Stop.',
+    keptWhy: 'Your bots share one vault, and each spends only its own part — this one’s waits there untouched and comes back with your last Stop.',
+    // A budget signed before its stop sold the whole position at once.
+    stopParts: 'Its stop sells in parts, up to two days of buys a day · Stop takes it all now',
+    stopPartsShort: 'stop in parts',
     noteWalletNo: 'Nothing was signed',
     noteRefused: 'Stopped before your wallet — nothing was sent',
     noteUnreachable: 'The network didn’t answer — try again',
@@ -285,7 +293,7 @@ export const AGENTS = words(
     noAgents: 'Таких ботів ще не запущено',
     connectToSee: 'Підключи гаманець — тут з’являться твої боти',
     statePaused: 'Пауза',
-    stateFrozen: 'Заморожено',
+    stateFrozen: 'Купівлі на паузі',
     stateConfirming: 'Підтверджує угоду',
     stateDone: 'Готово',
     stateStopped: 'Зупинено',
@@ -336,6 +344,9 @@ export const AGENTS = words(
     exitHowTime: (hours: string) => `Час: через ${hours} год після першої покупки агент продає все.`,
     exitHowBlind: 'Немає ціни — немає продажу: якщо агент не бачить ціни, він стає на паузу й каже тобі.',
     exitHowWallet: 'Гроші з кожного продажу — лише на твій гаманець. Доти монети чекають на твоєму ж рахунку — стоп повертає їх.',
+    exitHours: 'у години біржі',
+    exitHowHours: 'Години біржі: поки біржа закрита, агент чекає — ціна може стояти, а на відкритті стрибнути. «Зупинити» працює будь-коли.',
+    exitHowIssuer: 'Якщо емітент зупинить акцію чи заморозить рахунок, продаж чекає: агент пробує знову й каже тобі.',
     give: 'Дати бюджет',
     giveSum: (total: string) => `Дати ${total} SOL`,
     needTrade: 'Впиши суму угоди',
@@ -362,7 +373,9 @@ export const AGENTS = words(
     keptLine: (sol: string) => `${sol} SOL цього бота лишилось у сховищі, з іншими ботами`,
     keptLineAll: (sol: string) => `${sol} SOL лишилось у сховищі, з іншими ботами`,
     keptHow: 'Чому лишилось',
-    keptWhy: 'Твої боти мають одне сховище. Поки там працюють інші боти, вони купують із нього; що лишиться, повернеться з останнім «Стопом».',
+    keptWhy: 'Твої боти мають одне сховище, і кожен витрачає лише свою частку — ця чекає там недоторканою й повернеться з останнім «Стопом».',
+    stopParts: 'Його стоп продає частинами — до двох днів купівель на добу · «Зупинити» забере все одразу',
+    stopPartsShort: 'стоп частинами',
     noteWalletNo: 'Нічого не підписано',
     noteRefused: 'Зупинено до гаманця — нічого не надіслано',
     noteUnreachable: 'Мережа не відповіла — спробуй ще',

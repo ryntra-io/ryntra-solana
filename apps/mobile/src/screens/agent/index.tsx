@@ -121,7 +121,7 @@ function openingTab(
 /**
  * The name of what the conversation is about, from what the phone already read — never a new request for a label, and
  * never an address. An asset is named as its page names it (the shelf's company, the issuer's company, the coin's own
- * name), else by its ticker; with none of them read, nothing is said (ST-5 r4: «About XsDo» was a mint's first letters).
+ * name), else by its ticker; with none of them read, nothing is said.
  */
 function useSubject(
   context: AgentContext | null,
@@ -167,7 +167,7 @@ function contextLabel(context: AgentContext | null, subject: string | null, copy
     case 'note':
       return copy.contextNote(subject)
     default:
-      // A list's own door («Зі сторінки») names no place: the header says nothing more than the title (ST-5 r4).
+      // A list's own door («Зі сторінки») names no place: the header says nothing more than the title.
       return undefined
   }
 }

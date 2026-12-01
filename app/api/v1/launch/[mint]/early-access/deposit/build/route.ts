@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/{mint}/early-access/deposit/build` (SOL-L5) — a deposit of USDC into the launch's alpha vault
+ * `POST /api/v1/launch/{mint}/early-access/deposit/build` — a deposit of USDC into the launch's alpha vault
  * while deposits are open, for the wallet to sign as the fee payer and only signer; its escrow opened first when it has
  * none (no fee). Refused above what the wallet may still deposit on a first-come vault. The server keeps the bytes to
  * compare the signed ones with, and signs nothing.

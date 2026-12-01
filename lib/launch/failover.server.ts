@@ -1,5 +1,5 @@
 /**
- * The executor's reads with a second node behind them (SOL-L6): a read the main node does not answer — refused, rate
+ * The executor's reads with a second node behind them: a read the main node does not answer — refused, rate
  * limited, timed out — is asked of the second node at once; after two failures in a row the main node rests a minute
  * and the reads go to the second first, then the main node is tried again. Only reads: a send goes where its caller
  * sends it, and a read's *answer* (an account not found) is an answer, not a failure.
@@ -8,7 +8,7 @@
  * as they are. Every read is counted for the pass — the operator hears of a main node that stopped answering most reads,
  * or of a read neither node answered (`lib/core/launch/engine.ts`). A node's standing refusal of a kind of read (the
  * public operator's «Indexed requests require a personal token») is counted apart: that node is not down, it never
- * answers that read, and the second answers it every pass (SOL-C9).
+ * answers that read, and the second answers it every pass.
  */
 
 import { Connection } from "@solana/web3.js";

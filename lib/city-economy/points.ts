@@ -17,7 +17,7 @@ import type { CityTrade, ClusterVerdict, TradeJudgement } from "./honest-count.t
  *   the first {@link COINS_PER_MONTH} coins its creator launched in that UTC month, so a hundred launches pay what three
  *   do.
  * - **Never for a paid entry.** A vault pays only when entering it was free (`FREE_VAULTS`); a paid vault, a stake or
- *   an entry fee pays no points, whatever happens inside (decision 72).
+ *   an entry fee pays no points, whatever happens inside.
  * - **Never for a trade inside one wallet cluster.** Every rule that rests on a trade reads the city's honest count
  *   (`honest-count.ts`): only a trade judged `outside`, between two people, at least a dollar, counts; `inside` and
  *   «not known» count for nothing. Visits and shared builds ask the same question about two residents' wallets.
@@ -512,7 +512,7 @@ export type RequestStep = VaultCrack;
 /**
  * A crack pays when the vault was free: a practice level once ever, the daily vault once on the world's day. The
  * points and the key come from here — never from the report. A paid vault, or a report that says it was paid,
- * pays nothing (decision 72).
+ * pays nothing.
  */
 export function judgeVaultCrack(step: unknown, day: string): StepVerdict {
   if (!step || typeof step !== "object" || !isDay(day)) return refused("malformed");

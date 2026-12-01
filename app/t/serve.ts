@@ -16,7 +16,7 @@ import { readLaunchView } from "@/lib/launch/view.server";
 import { normalizeReferralCode } from "@/lib/rewards/referral";
 
 /**
- * The short address of a launched token (SOL-L1e): `/t/<8>[/<code>]`, `/uk/t/…` in Ukrainian.
+ * The short address of a launched token: `/t/<8>[/<code>]`, `/uk/t/…` in Ukrainian.
  *
  * A person is sent on at once — through `/r/<code>`, which remembers the code, to the token's page — and nothing is
  * read for them on the way. A link preview (X, Telegram, any fetcher that names itself, or none) gets a small page
@@ -52,7 +52,7 @@ async function cardFacts(launch: LaunchShort, network: LaunchNetwork): Promise<L
 }
 
 /* The preview page carries the city's logo on the night ground (the mark is never set on a light one), never a
-   lettered tile (SOL-C3). A path on the host the page answers from: the page's CSP lets an image come from itself only. */
+   lettered tile. A path on the host the page answers from: the page's CSP lets an image come from itself only. */
 const BRAND_LOCKUP = "/brand/city/logo-transparent.png";
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

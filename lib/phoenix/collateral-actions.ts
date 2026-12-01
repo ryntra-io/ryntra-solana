@@ -1,5 +1,5 @@
 /**
- * The collateral actions of «Ф'ючерси» (B6): a Review that checks the wallet may act, builds the deposit or the
+ * The collateral actions of «Ф'ючерси»: a Review that checks the wallet may act, builds the deposit or the
  * withdrawal with Phoenix's own SDK, checks every instruction against the action, simulates it on the chain as it
  * stands and seals the bytes in a ticket; and a relay that sends the wallet's signed bytes — those and no others — once,
  * and reads the chain's answer. The pools' flow (`lib/liquidity/studio/actions.ts`), for one transaction.
@@ -299,7 +299,7 @@ export async function reviewCollateral(body: unknown, deps: CollateralDeps): Pro
 
   const trader = await deps.readTrader(request.owner).catch(() => null);
   if (trader === null) return failure(503, "PHOENIX_UNAVAILABLE", "Phoenix did not answer. Nothing was built.");
-  /* Phoenix opens a trader account by an invite, a referral or a builder's onboarding (B7a §6): without one there is nowhere to deposit. */
+  /* Phoenix opens a trader account by an invite, a referral or a builder's onboarding: without one there is nowhere to deposit. */
   if (!trader.found) return failure(409, "ACCOUNT_NEEDED", "This wallet has no Phoenix account yet.");
   if (request.action === "deposit" && !trader.margin.canDeposit) return failure(409, "DEPOSIT_CLOSED", "Phoenix does not take a deposit on this account now.");
   if (request.action === "withdraw") {

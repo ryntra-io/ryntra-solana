@@ -5,7 +5,7 @@
  * `GET https://api.backpack.exchange/api/v1/assets` (no key) answers one array of assets, each with its `symbol`
  * (`ANT.US` for a share: the exchange ticker and the listing country), its `displayName` («Anthropic») and its `tokens`
  * — one per chain, each with `blockchain`, `contractAddress` (on Solana the mint), whether deposits and withdrawals are
- * open, and the withdrawal fee. Read on 2026-11-19 (`docs/research/terminal-bench-2026-11-19/ANT-LIVE.md`): `ANT.US` ·
+ * open, and the withdrawal fee. Read on 2026-11-19: `ANT.US` ·
  * «Anthropic» · Solana · `ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe`, deposits and withdrawals open. The answer
  * carries no observation time: Ryntra records when it fetched, nothing more.
  *

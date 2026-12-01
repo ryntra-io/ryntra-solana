@@ -7,7 +7,8 @@ import { lookalikeOf } from '../../lib/world/text-safety/lookalike.ts';
 import { searchCatalog } from '../../city/lib/search/sources.ts';
 import { readShelf, shelfNow, useDepth } from '../market/depth.ts';
 import { SOL } from '../../city/lib/trade/tiles.ts';
-import { EVERY_GATE, askHref, askRows, conditionUnsure, foundCoin, modelWanted, planAnswer, pricedRow, stayOn, withShelf, type AskRow, type PriceOf } from './ask-route.ts';
+import { usePrivateMode } from '../ui/PrivacyToggle.tsx';
+import { EVERY_GATE, answered, askHref, askRows, conditionUnsure, foundCoin, modelWanted, planAnswer, pricedRow, stayOn, withShelf, type AskRow, type PriceOf } from './ask-route.ts';
 import { handOff, useAsk } from './ask.ts';
 import { engineGates } from './engine.ts';
 import { useWhere } from './frame.ts';
@@ -68,6 +69,8 @@ export function useSay(): (sentence: string, row?: AskRow) => boolean {
   const lang = useLang();
   const towers = useMarket().towers;
   const subject = useAsk((st) => st.subject);
+  // «send 5 USDC privately» turns the terminal's one private mode on (the header's switch).
+  const [, setMode] = usePrivateMode();
   return useCallback(
     (sentence: string, row?: AskRow) => {
       const said = sentence.trim();
@@ -84,14 +87,21 @@ export function useSay(): (sentence: string, row?: AskRow) => boolean {
         return shelfCoin?.price && shelfCoin.price > 0 ? shelfCoin.price : null;
       };
       const go = (picked: AskRow) => {
+        // «what can you do», «earn on SOL» — the line's own answer under the field, no screen opened.
+        if (answered(picked)) {
+          useAsk.setState({ answer: { said, kind: picked.intent?.kind === 'help' ? 'help' : 'earn' }, clarify: null });
+          return;
+        }
+        useAsk.setState({ answer: null });
+        if (picked.intent?.kind === 'private') setMode('private');
         const target = pricedRow(picked, priceOf, SOL.mint);
         const href = askHref(target.target, view);
-        handOff(target.target.shelf, href, target.command, said);
+        handOff(target.target.shelf, href, target.command, said, target.intent);
         router.push(href);
       };
       const picked = row !== undefined && row.key !== first?.key;
       // A buy or a sale on a condition the terminal cannot rest: which action, asked back — never a screen that does another.
-      if (!picked && (!first || first.command.kind === 'ask') && conditionUnsure(said, book, { subject })) {
+      if (!picked && (!first || (first.command.kind === 'ask' && !first.perp && !first.intent)) && conditionUnsure(said, book, { subject })) {
         useAsk.setState({ clarify: { said, need: 'action' } });
         return true;
       }
@@ -146,6 +156,6 @@ export function useSay(): (sentence: string, row?: AskRow) => boolean {
       go(chosen);
       return true;
     },
-    [router, view, shelf, lang, towers, subject],
+    [router, view, shelf, lang, towers, subject, setMode],
   );
 }

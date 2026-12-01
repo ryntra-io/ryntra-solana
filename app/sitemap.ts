@@ -9,7 +9,7 @@ import { CITY_PATH, SHELF_IDS, SHELVES, shelfOn } from "../terminal/shell/shelve
  *
  * On 2026-10-31 it still named 103 addresses, and 102 of them were pages of the old site — the documentation at both of
  * its addresses, About, Contact, Security, Stats, the legal texts, the partner Terms — drawn in the old interface nobody
- * is to see (decision 75). They stay reachable for whoever holds a link, out of the index (`X-Robots-Tag: noindex`,
+ * is to see. They stay reachable for whoever holds a link, out of the index (`X-Robots-Tag: noindex`,
  * `next.config.ts`), until the city takes each over at its own address, when it comes back here.
  *
  * What is deliberately absent: the old interface (`/app/*`, the Solana workspace, Mission Control), which only leads

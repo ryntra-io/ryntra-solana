@@ -258,7 +258,7 @@ export function InvestorHome() {
               {`${hidden ? '' : `${formatUsdSigned(change.usd, locale)} · `}${formatPercent(change.pct, locale)} ${portfolioWords.overDay}`}
             </Txt>
           ) : null}
-          {/* Balances without a price are a status: said short beside the read's time, explained behind «?» (ST-4). */}
+          {/* Balances without a price are a status: said short beside the read's time, explained behind «?». */}
           <View className="flex-row flex-wrap items-center gap-x-1">
             <Txt variant="labelSm" tone={holdings.query.isError ? 'warning' : 'faint'}>
               {[

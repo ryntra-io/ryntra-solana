@@ -101,6 +101,9 @@ export type StoppedEvent = z.infer<typeof StoppedEventSchema>;
 export type ExitFailedEvent = z.infer<typeof ExitFailedEventSchema>;
 export type DriveEvent = z.infer<typeof DriveEventSchema>;
 
+/** A trade, a sale or a bot's move older than this when first seen is history, not news. */
+export const FRESH_MS = 30 * 60_000;
+
 /** Every drive note carries this in the engine's inbox, so the delivery says it in its own words and buttons. */
 export const DRIVE_TRIGGER = "agent-drive:" as const;
 

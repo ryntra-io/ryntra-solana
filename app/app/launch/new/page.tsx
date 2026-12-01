@@ -31,7 +31,7 @@ export default async function LaunchNewPage({ searchParams }: { searchParams: Pr
   const paused = launchAccepting(network) ? null : launchTrading() ? "launching" : "all";
   /* The demo market is never offered: Ryntra's own wallet opens it by its address, and the build refuses every other wallet. */
   const internal = (await searchParams).preset === "demo";
-  /* Whether Ryntra's executor claims the budget on people's Micro markets here now — the form says what is (SOL-L6). */
+  /* Whether Ryntra's executor claims the budget on people's Micro markets here now — the form says what is. */
   const peopleServed = await launchPeopleServed(network, getGuardRuntime().store).catch(() => false);
   return <LaunchFlow locale={locale} presets={launchPresetsView(network, { internal })} paused={paused} initialPreset={internal ? "demo" : null} peopleServed={peopleServed} />;
 }

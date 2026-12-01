@@ -16,8 +16,17 @@ function device() {
   return funnelDevice(typeof navigator !== 'undefined' && isRyntraApp(navigator.userAgent), coarse);
 }
 
-/** A browser robot drives this page (our own walks and shots): its moments say `bot`. */
-const robot = () => typeof navigator !== 'undefined' && navigator.webdriver === true;
+const BOT_UA = /bot\b|crawler|spider|headlesschrome|lighthouse|pagespeed|linkpreview|slack-imgproxy|twitterbot|telegrambot|discordbot|slackbot|whatsapp\/|facebookexternalhit|embedly|curl\/|wget\//i;
+
+/** A browser robot, headless runner, link previewer, or prerendered tab: its moments say `bot`. */
+const robot = () => {
+  if (typeof navigator !== 'undefined') {
+    if (navigator.webdriver === true) return true;
+    if (typeof navigator.userAgent === 'string' && BOT_UA.test(navigator.userAgent)) return true;
+  }
+  if (typeof document !== 'undefined' && (document as Document & { prerendering?: boolean }).prerendering === true) return true;
+  return false;
+};
 
 /** One moment of the path, the first time this visit reaches it. Never throws, never waits. */
 export function funnelSay(name: FunnelName, word: FunnelWord | null = null): void {

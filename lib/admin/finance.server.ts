@@ -1,5 +1,5 @@
 /**
- * Ryntra's financial panel (SOL-F1) — the reads. Server only; read only: nothing here signs, sends or writes.
+ * Ryntra's financial panel — the reads. Server only; read only: nothing here signs, sends or writes.
  *
  * - **launches** — every Ryntra launch on this network: its market's trades as the swap events show them (the read its
  *   page makes), the creator role's counters (the curve's total trading fee among them), the partner's counters, the
@@ -417,7 +417,7 @@ async function readLaunches(
   const sorted = [...records].sort((a, b) => Date.parse(b.launchedAt) - Date.parse(a.launchedAt));
   const reached = sorted.slice(0, MAX_LAUNCHES);
 
-  /* The vault's revenue journal (SOL-L1d): the claims proposed and run through Ryntra; not read — no record to hold. */
+  /* The vault's revenue journal: the claims proposed and run through Ryntra; not read — no record to hold. */
   const journal = await within(readPartnerJournal(store, network.cluster), deadline);
 
   /* Each fee claimer's claims, once for every launch. */
@@ -549,7 +549,7 @@ async function readLaunch(
     ledgerClaims:
       budget !== undefined
         ? (budget?.claims ?? []).map((claim) => ({ signature: claim.signature, source: claim.source, pairRaw: claim.pairRaw }))
-        : /* The vault's claims: the journal of its proposals made and run through Ryntra (SOL-L1d). */
+        : /* The vault's claims: the journal of its proposals made and run through Ryntra. */
           partner && journal
           ? [...partnerLedgerOf(journal, record.token, partner.feeClaimer)]
           : null,

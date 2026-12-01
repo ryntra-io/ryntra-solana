@@ -6,10 +6,12 @@
  *
  * The same care as every buy (`./tick.server.ts`): a sale is written down with its signature before it is sent, its fate
  * read back by that signature, never sent twice for one minute (one claim per minute in the book), never sent while she
- * froze the agent, and never on a figure it could not read — a price not read is a wait, then a pause she hears of. A full
+ * froze the agent but by her stop, and never on a figure it could not read — a price not read is a wait, then a
+ * pause she hears of. A full
  * exit (the stop, the fade, the clock) pauses the agent: it sold everything by her rules and buys no more until she says.
  * A sale is never more than the day's limit of the sale's policy still lets out (`./exit.ts` `saleRoom`): what does not
- * fit is sold as the limit comes back. Three refused or failed sales in a row pause its buys and tell her, and it tries
+ * fit is sold as the limit comes back — only a budget signed before; one signed now has no day's ceiling, and
+ * her stop sells the whole position at once. Three refused or failed sales in a row pause its buys and tell her, and it tries
  * again after `EXIT_RETRY_MS` — her stop after `EXIT_STOP_RETRY_MS` — it does not keep paying the network to
  * hear «no», and it never gives up on her stop. A sale that could not be built at all — the network, Jupiter's rate, the
  * route — counts for nothing: it tries again next minute, and tells her once if that lasts. Her stop removed the buy's
@@ -28,6 +30,11 @@
  *   and her stop would fail;
  * - a grid's level is sold only when the route's minimum covers its cost and the network's fees of its round trip
  *   (`../bots/money/rules.ts` `gridNetworkRaw`); short of it, the level waits for the next mark and the buys go on.
+ *
+ * A tokenized stock's regular buys carry the sale too (the stop alone, `./exit.ts` `STOCK_EXIT`): the agent
+ * sells the stock on her stop by itself. One bought only in its exchange's hours is judged and sold only in them
+ * (`exitFor`); a stock its issuer paused, or an account it froze, is a sale that cannot be built or that the chain
+ * refuses — tried again and told to her as any other (`notBuilt`, `exit_failed`), never dropped in silence.
  */
 
 import { ASSOCIATED_TOKEN_PROGRAM_ID } from "@solana/spl-token";
@@ -35,7 +42,8 @@ import { PublicKey, type Connection, type TransactionInstruction } from "@solana
 
 import type { GuardStore } from "../guard/store.ts";
 
-import { bookOf, heldOfRecord, mandateOf, readEntry, TRADES_KEPT, writeEntry, type BookEntry } from "./book.server.ts";
+import { bookOf, heldOfRecord, mandateOf, planOfEntry, readEntry, TRADES_KEPT, writeEntry, type BookEntry } from "./book.server.ts";
+import type { ExchangeSession } from "./plans.ts";
 import type { MandateNetwork, StopSale } from "./service.server.ts";
 import { agentHolding } from "./sale.ts";
 import type { SalesView } from "./sale.server.ts";
@@ -246,6 +254,19 @@ export function failingSales(sales: readonly AgentSale[]): number {
 }
 
 /**
+ * The exchange's session the exit is judged in: «open» for every plan with no hours of its own (a coin, a
+ * stock she lets the agent buy at any hour) — nothing is asked and nothing changes for it; for a plan bought only in the
+ * exchange's hours, the stock's session now (`TickDeps.session`), «unknown» when no one answers.
+ */
+/** How long an exchange may be said closed before that is taken as a session not read, ms: five days. */
+export const EXIT_CLOSED_MAX_MS = 5 * 24 * 3_600_000;
+
+async function sessionFor(entry: BookEntry, deps: TickDeps, at: number): Promise<ExchangeSession> {
+  if (!planOfEntry(entry).hours) return "open";
+  return (await deps.session?.(entry.receiveMint, at).catch(() => null)) ?? "unknown";
+}
+
+/**
  * The exit's turn on this pass: what the agent holds, what it is worth, the person's rules, and the sale they call for.
  * Returns the line and the entry as the book now holds it — the buys' turn reads that one, never an older copy.
  */
@@ -257,7 +278,7 @@ export async function exitFor(given: BookEntry, deps: TickDeps, now: () => numbe
   const held = mandate.terms.heldCoin;
   if (!held || !mandate.salePolicy) return { line: null, entry: given };
   const proceeds = proceedsAccountOf(mandate.terms);
-  const entry = await withSettledSales(given, deps.connection, (signature) => deps.venue.received(signature, proceeds), at);
+  let entry = await withSettledSales(given, deps.connection, (signature) => deps.venue.received(signature, proceeds), at);
   if (entry !== given) await writeEntry(deps.store, entry);
   /* The book alone says nothing is held: no read at all. */
   const booked = positionOf({ buys: entry.trades, sales: entry.sales ?? [], vaultRaw: null });
@@ -273,13 +294,40 @@ export async function exitFor(given: BookEntry, deps: TickDeps, now: () => numbe
     return { line: "stopped", entry: next };
   }
   if (!(await deps.connection.getAccountInfo(mandate.salePolicy, "confirmed"))) return { line: null, entry };
+  /*
+   * A stock bought only in its exchange's hours is judged, and sold, only in them — her stop too. Outside the
+   * session its token trades in thin pools: the price stands still, then jumps at the open, and a stop read off it would
+   * sell her stock at a price that is not the market's. Closed, the agent waits for the open and reads nothing — so the
+   * clock of a price not read does not run either; her own «Stop» is hers at any hour (`./service.server.ts`
+   * `reviewStop`, which asks no session). A session not read is a price not read: the same wait, then the pause she hears
+   * of — never a sale, and never a silence without end.
+   */
+  const said = await sessionFor(entry, deps, at);
+  /*
+   * An exchange is never closed longer than a long weekend. A source that says «closed» past `EXIT_CLOSED_MAX_MS` is taken
+   * as one that says nothing: the agent then reads no price, pauses and tells her — never a stop that waits without end.
+   */
+  const closedLong = said !== "open" && said !== "unknown" && entry.exitClosedSince !== undefined && at - entry.exitClosedSince > EXIT_CLOSED_MAX_MS;
+  const session = closedLong ? "unknown" : said;
+  if (session !== "open" && session !== "unknown") {
+    if (entry.exitUnreadSince === undefined && entry.exitClosedSince !== undefined) return { line: "waited", entry };
+    const { exitUnreadSince: _seen, ...rest } = entry;
+    const next: BookEntry = { ...rest, exitClosedSince: entry.exitClosedSince ?? at, updatedAt: at };
+    await writeEntry(deps.store, next);
+    return { line: "waited", entry: next };
+  }
+  if (said === "open" && entry.exitClosedSince !== undefined) {
+    const { exitClosedSince: _closed, ...rest } = entry;
+    entry = { ...rest, updatedAt: at };
+    await writeEntry(deps.store, entry);
+  }
   const vaultRaw = await deps.connection.getTokenAccountBalance(heldAccountOf(mandate.vault, held), "confirmed").then(
     (balance) => BigInt(balance.value.amount),
     () => null,
   );
   const position = positionOf({ buys: entry.trades, sales: entry.sales ?? [], vaultRaw });
   if (position.heldRaw === 0n && !position.unread) return { line: null, entry };
-  const worthRaw = position.unread ? null : await deps.venue.worth(mandate, position.heldRaw, held.mint).catch(() => null);
+  const worthRaw = position.unread || session === "unknown" ? null : await deps.venue.worth(mandate, position.heldRaw, held.mint).catch(() => null);
   const age = position.openedAt === null ? null : at - position.openedAt;
   /* The day's trading is read only when the fade could speak: the rule is on and the position is old enough. */
   const market = rules.fadeBps !== null && age !== null && age >= EXIT_FADE_AFTER_MS && deps.market ? await deps.market(held.mint.toBase58()).catch(() => NO_MARKET) : NO_MARKET;
@@ -334,7 +382,7 @@ export async function sellNow(
 ): Promise<ExitAnswer> {
   const held = mandate.terms.heldCoin!;
   const proceeds = proceedsAccountOf(mandate.terms);
-  /* Refused again and again: the next try waits after the last — her stop five minutes, any other sale half an hour — and never stops for good. */
+  /* Refused again and again: the next try waits after the last — her stop a minute, any other sale half an hour — and never stops for good. */
   const tries = failingSales(entry.sales ?? []);
   const last = entry.sales?.at(-1);
   const retryMs = exitRetryMs(decision.why);
@@ -344,8 +392,12 @@ export async function sellNow(
   if (room <= 0n) return { line: "waited", entry };
   const amount = decision.amountRaw < room ? decision.amountRaw : room;
   const partial = amount < decision.amountRaw;
-  /* Her switch, read just before the sale: a frozen agent starts nothing. */
-  if (await isFrozen(deps.store, entry.cluster, entry.record.policy).catch(() => true)) return { line: "frozen", entry };
+  /*
+   * Her switch, read just before the sale. «Freeze» stops the agent's buys and every sale of its own choosing —
+   * half at 2x, the fade, the clock, a bot's level — but never her stop: a stop she set before is what keeps her money
+   * while the agent stands still. A switch not read is taken as on, so only her stop goes.
+   */
+  if (decision.why !== "stop" && (await isFrozen(deps.store, entry.cluster, entry.record.policy).catch(() => true))) return { line: "frozen", entry };
   /* Her stop's transaction was just built — no sale of the agent's may land before it but a stop of her rules. */
   if (decision.why !== "stop" && (await stopAsked(deps.store, entry.cluster, entry.record.policy, at))) return { line: "waited", entry };
   /* One sale a minute, and one for the state of the book it was decided on — atomically (`saleClaimKeys`). */

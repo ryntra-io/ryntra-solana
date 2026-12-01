@@ -15,8 +15,8 @@ const ACTION_ICON: Readonly<Partial<Record<NavItemId, typeof PlusCircle>>> = { d
  * The phone's bottom bar of Menu 3: Головна · Торгівля · Гроші ·
  * Портфель · Меню — the core's `PHONE_BAR`. «Гроші» opens its four large actions — Поповнити · Надіслати · Отримати ·
  * Між мережами (the core's `MONEY_ACTIONS`) — and History under them, so sending or receiving is two presses from any
- * page; «Меню» opens the core's own sheet, the same Menu 3 as on a desk (`menu`). The core's `bottomBar` (A14; SOL-C11):
- * the core pins it below 1024 px, where it has no rail, and keeps a page's pinned action above it (UX-900).
+ * page; «Меню» opens the core's own sheet, the same Menu 3 as on a desk (`menu`). The core's `bottomBar`:
+ * the core pins it below 1024 px, where it has no rail, and keeps a page's pinned action above it.
  */
 export function PhoneBar({ locale, row, onNavigate, menu }: { locale: "en" | "uk"; row: MenuSectionId | null; onNavigate: (href: string) => void; menu: BottomBarMenu }) {
   const words = NAV_WORDS[locale];

@@ -11,8 +11,7 @@ import {
 } from '../invest/pool-warning.ts'
 
 /**
- * A stock token's pool in Trade's own ticket (ST-5 r9: SGOVx — «Ринок $2 090,70» a token against a $100,59 share, the
- * limit pre-filled at «2069,79 USDC, −1 % від ринку» and no word of it). The facts are the stock's own read — the
+ * A stock token's pool in Trade's own ticket. The facts are the stock's own read — the
  * issuer's reference for the share, the pool's deviation and liquidity, the shares a token stands for — the same the
  * asset page reads; nothing is guessed, a missing fact is no claim. Display only: what is signed is never touched.
  */
@@ -97,8 +96,7 @@ export function otherLegUsd(
 }
 
 /**
- * What an estimate paid (or got) for one share — the ticket's Market and the swap's stock leg alike (ST-5 r10: SGOVx,
- * $10 — the line said «≈ 0,00020509 SGOVx» while the warning still read the pool's listed +1 978 %): the other leg's
+ * What an estimate paid (or got) for one share — the ticket's Market and the swap's stock leg alike: the other leg's
  * dollars over the shares the stock leg stands for, with the estimate's time. Null without any of them.
  */
 export function quoteLiveShare(
@@ -120,8 +118,7 @@ export function quoteLiveShare(
 
 /**
  * A stock token's dollars at the share's reference — the tokens × the shares each stands for × the reference — for a
- * pool far from the share (ST-5 r10: 1,5 SOL → 0,00020892 SGOVx read «≈ $0,44» at the pool's $2 090 a token; at the
- * share ≈ $0,02). Null without the reference or the multiplier: the figure is then a dash, never the pool's.
+ * pool far from the share. Null without the reference or the multiplier: the figure is then a dash, never the pool's.
  */
 export function stockLegUsd(
   raw: string | null,

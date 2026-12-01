@@ -8,7 +8,7 @@ export const maxDuration = 15;
 
 /**
  * Where an order's signature stands on the chain — landed, failed or not seen yet — and, once landed, Phoenix's record of
- * what it filled (B6b). A receipt asks it when the relay's own answer was lost, or Phoenix's record came later than the
+ * what it filled. A receipt asks it when the relay's own answer was lost, or Phoenix's record came later than the
  * landing. Without the gate on purpose: it reads one public signature and one wallet's public history, as an explorer
  * would. Its own rate limit bounds it.
  */

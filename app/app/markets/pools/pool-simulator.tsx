@@ -23,7 +23,7 @@ const DEFAULT_SIDE_BINS = 10;
  * kept in the wallet, before fees, and the fees it would take to break even.
  * Values are in USD at Y's price now (held still), else in Y. Below it, the
  * same deposit and range under the person's assumptions: the net of a position
- * after fees, divergence, the network and Ryntra's entry share (SOL-2b).
+ * after fees, divergence, the network and Ryntra's entry share.
  */
 export function PoolSimulator({
   locale,
@@ -49,7 +49,7 @@ export function PoolSimulator({
   xSymbol: string;
   ySymbol: string;
   yPriceUsd: number | null;
-  /** For the net (SOL-2b): the pool's TVL and a day's volume (USD), a trade's fee and the protocol's share of it (percent). */
+  /** For the net: the pool's TVL and a day's volume (USD), a trade's fee and the protocol's share of it (percent). */
   tvlUsd?: number | null;
   volume24hUsd?: number | null;
   feePct?: number | null;

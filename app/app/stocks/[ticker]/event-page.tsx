@@ -16,7 +16,7 @@ import { eventFacts } from "./company-view";
 
 /**
  * The page of a token whose issuer opened a swap window when no catalogue
- * lists the token any more (UX-503): `/app/stocks/SPACEX`, its `?convert=1`
+ * lists the token any more: `/app/stocks/SPACEX`, its `?convert=1`
  * and `?sell=1`, and the token's address all land here rather than on «not
  * found». The company and the token by name, then one card — the deadline in
  * red, the swap into the listed token as the one action, the sale for USDC

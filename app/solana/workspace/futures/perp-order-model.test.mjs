@@ -24,7 +24,7 @@ import {
 
 /* SOL on Phoenix: a lot is a thousandth of SOL, a tick a hundredth of a dollar (tickSize 10 × 10^3 / 10^6). */
 const SOL = { tickSize: 10, baseLotsDecimals: 3 };
-/* A draft starts with no side (PERP-5, spec §9): the tests that build an order say which one they mean. */
+/* A draft starts with no side: the tests that build an order say which one they mean. */
 const draft = (over) => ({ ...newPerpDraft(50), side: "long", ...over });
 
 test("a decimal as typed: a comma or a point, spaces between thousands", () => {
@@ -58,7 +58,7 @@ test("the most an order may be worth: the SDK's most in lots at the counted pric
   assert.equal(freeCollateralUsd({ portfolioUsd: 1_270.55, initialMarginUsd: 120.55 }), 1_150);
   assert.equal(freeCollateralUsd({ portfolioUsd: 10, initialMarginUsd: 30 }), 0, "never below nothing");
   assert.equal(freeCollateralUsd({ portfolioUsd: null, initialMarginUsd: 0 }), null);
-  /* 3 839 lots of SOL (a thousandth each) at 180 USD: the SDK's most (PERP-4) as dollars. */
+  /* 3 839 lots of SOL (a thousandth each) at 180 USD: the SDK's most as dollars. */
   assert.ok(Math.abs(maxUsdOfLots("3839", SOL, 180, null, 50) - 3.839 * 180) < 1e-9);
   assert.ok(Math.abs(maxUsdOfLots("3839", SOL, 180, 20, 50) - 20 / 1.005) < 1e-9, "the ceiling at the worst price the tolerance allows");
   assert.equal(maxUsdOfLots(null, SOL, 180, null, 50), null, "without the SDK's answer the slider waits");
@@ -152,14 +152,14 @@ test("the slider's share as the size, down to the lot", () => {
   assert.ok("order" in made);
 });
 
-test("no side is imposed: a draft with neither long nor short builds nothing and says so (PERP-5)", () => {
+test("no side is imposed: a draft with neither long nor short builds nothing and says so", () => {
   const empty = { ...newPerpDraft(50) };
   assert.equal(empty.side, null, "a new ticket greets nobody with «Long»");
   assert.equal(perpOrderOf({ draft: empty, units: SOL, markUsd: 186.42, maxUsd: 1_000, heldUnits: 0 }), null, "nothing typed — nothing to say");
   assert.deepEqual(perpOrderOf({ draft: { ...empty, size: "100" }, units: SOL, markUsd: 186.42, maxUsd: 1_000, heldUnits: 0 }), { block: "SIDE" });
 });
 
-test("the time in force within the SDK: a market order's FOK or IOC, a limit's resting or post-only (PERP-5)", () => {
+test("the time in force within the SDK: a market order's FOK or IOC, a limit's resting or post-only", () => {
   const made = (over, extra = {}) => perpOrderOf({ draft: draft(over), units: SOL, markUsd: 186.42, maxUsd: 10_000, heldUnits: 0, ...extra });
   assert.equal(made({ size: "100" }).order.tif, "fok", "a market order is all at once or nothing, as it has always been");
   assert.equal(made({ size: "100", tif: "ioc" }).order.tif, "ioc");
@@ -177,7 +177,7 @@ test("the time in force within the SDK: a market order's FOK or IOC, a limit's r
   assert.ok("order" in made({ type: "limit", price: "186.6", size: "100", tif: "post_only" }));
 });
 
-test("a TP/SL in the three units: a price, a share of the margin, or dollars — each becoming one price (PERP-5)", () => {
+test("a TP/SL in the three units: a price, a share of the margin, or dollars — each becoming one price", () => {
   /* 2 SOL long entered at 100 at 5×: the margin is 40 USD, so 50 % of it is 20 USD — 10 USD a coin. */
   assert.equal(legPriceOf({ leg: "tp", side: "long", unit: "usd", value: 20, entryUsd: 100, sizeUnits: 2, leverage: 5 }), 110);
   assert.equal(legPriceOf({ leg: "sl", side: "long", unit: "usd", value: 20, entryUsd: 100, sizeUnits: 2, leverage: 5 }), 90);
@@ -205,7 +205,7 @@ test("a TP/SL in the three units: a price, a share of the margin, or dollars —
   assert.equal(atFill.order.tp, "21200", "202 + 10 USDC on one coin");
 });
 
-test("new risk goes to Review only on the SDK's fresh check of this size; a cut never waits (PERP-4)", () => {
+test("new risk goes to Review only on the SDK's fresh check of this size; a cut never waits", () => {
   const risk = (over) => sdkCheck({ addsRisk: true, failed: false, answered: true, hasOrder: true, ageMs: 1_000, ...over });
   assert.equal(risk({}), "ok");
   assert.equal(risk({ answered: false, ageMs: null }), "CHECKING", "not come yet");

@@ -396,7 +396,7 @@
   color: var(--ry-text);
 }
 
-/* ── From another network (SOL-W1) ───────────────────────────────────── */
+/* ── From another network ───────────────────────────────────── */
 
 .deposit {
   display: grid;

@@ -17,7 +17,7 @@ export async function generateMetadata() {
 }
 
 /**
- * A crew's invitation (MC-2): what the creator invites to — the ticker, the part, where it waits — and the invitee's
+ * A crew's invitation: what the creator invites to — the ticker, the part, where it waits — and the invitee's
  * own yes or no with their wallet. Nobody joins a crew without it; the creator never answers for them.
  */
 export default async function CrewInvitePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

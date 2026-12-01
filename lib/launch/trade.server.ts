@@ -91,7 +91,7 @@ type TradeBuildRecord = Readonly<{
 
 const buildKey = (cluster: string, id: string) => `${cluster}:${id}`;
 
-/** How long `run` took, pushed onto `timings` under `name` when they are kept (SOL-P1, `Server-Timing`). */
+/** How long `run` took, pushed onto `timings` under `name` when they are kept (`Server-Timing`). */
 async function timed<T>(timings: StepTiming[] | undefined, name: string, run: () => Promise<T>): Promise<T> {
   const started = performance.now();
   try {
@@ -101,7 +101,7 @@ async function timed<T>(timings: StepTiming[] | undefined, name: string, run: ()
   }
 }
 
-/** `shared`: a quote takes a read of the curve a second old at most (SOL-P1); a build reads it fresh. */
+/** `shared`: a quote takes a read of the curve a second old at most; a build reads it fresh. */
 async function launchState(deps: TradeDeps, token: string, timings?: StepTiming[], shared = false): Promise<Readonly<{ record: LaunchRecord; state: MarketState }> | TradeFailure> {
   const record = await timed(timings, "record", () => readLaunchRecord(deps, deps.network.cluster, token));
   if (!record || record.state === "PENDING") return fail("LAUNCH_NOT_FOUND", "No Ryntra launch of this token here.");
@@ -204,7 +204,7 @@ export async function readLaunchWallet(deps: TradeDeps, token: string, wallet: s
   }
 }
 
-/** `timings`, when given, receives how long each step took — the route's `Server-Timing` (SOL-P1). */
+/** `timings`, when given, receives how long each step took — the route's `Server-Timing`. */
 export async function quoteLaunchTrade(deps: TradeDeps, token: string, input: LaunchTradeQuoteRequest, timings?: StepTiming[]): Promise<Readonly<{ ok: true; quote: LaunchTradeQuoteResponse }> | TradeFailure> {
   try {
     const read = await launchState(deps, token, timings, true);
@@ -233,7 +233,7 @@ async function sweep(deps: TradeDeps): Promise<void> {
 /** A build that was sent: kept as long as its build, so a second press finds it used. */
 type TradeSend = Readonly<{ cluster: string; id: string; at: string }>;
 
-/** `timings`, when given, receives how long each read of the build took — the route's `Server-Timing` (SOL-P1). */
+/** `timings`, when given, receives how long each read of the build took — the route's `Server-Timing`. */
 export async function buildLaunchTrade(deps: TradeDeps, token: string, input: LaunchTradeBuildRequest, timings?: StepTiming[]): Promise<Readonly<{ ok: true; build: LaunchTradeBuildResponse }> | TradeFailure> {
   try {
     const read = await launchState(deps, token, timings);
@@ -284,7 +284,7 @@ export async function buildLaunchTrade(deps: TradeDeps, token: string, input: La
   }
 }
 
-/** `timings`, when given, receives how long the send and the confirmation took — the route's `Server-Timing` (SOL-P1). */
+/** `timings`, when given, receives how long the send and the confirmation took — the route's `Server-Timing`. */
 export async function submitLaunchTrade(deps: TradeDeps, token: string, input: LaunchTradeSubmitRequest, timings?: StepTiming[]): Promise<Readonly<{ ok: true; submit: LaunchTradeSubmitResponse }> | TradeFailure> {
   /* The send and the fill's read inside the route's 60 s: a fill not read in time is said as the quote's «≈». */
   const deadline = deps.now().getTime() + TRADE_ROUTE_MS;

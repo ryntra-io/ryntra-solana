@@ -26,7 +26,7 @@ import styles from "./rewards.module.css";
  * What is real. The three rates are the programme's own
  * (rewards-facts.ts, held equal to `lib/rewards/model.ts` by test); the rank
  * figure is the rule itself — a dollar of the fee Ryntra received is a rank
- * point — and nothing on the panel is an example any more (UX-751: the
+ * point — and nothing on the panel is an example any more (the
  * example balance of «Ryntra Points» previewed a programme no screen draws,
  * so it is gone, not relabelled); the panel's chip is the Rewards page's readiness from the
  * route registry; the trust line says only what the product is — Solana
@@ -231,8 +231,7 @@ export function Rewards({ locale }: { locale: PublicLocale }) {
             <p className={styles.segmentBody}>{r.segments.fees.body.replace("{rate}", `${REWARDS.feeSharePercent}%`)}</p>
           </article>
 
-          {/* 02 — the rank points a person can actually find in the app
-              (UX-751). No example balance and no level: this segment used to
+          {/* 02 — the rank points a person can actually find in the app. No example balance and no level: this segment used to
               preview the Points V1 programme, which no screen draws. */}
           <article className={styles.segment} data-kind="points">
             <span className={styles.index}>02</span>

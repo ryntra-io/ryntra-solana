@@ -1,7 +1,7 @@
 import { honestPnl, type HonestPnl, type PnlClose, type PnlUnmarked } from "../core/pnl/honest.ts";
 
 /**
- * The Journal by the honest standard (DSC-2, `lib/core/pnl/honest.ts`), in dollars — the paper book and the real fills
+ * The Journal by the honest standard (`lib/core/pnl/honest.ts`), in dollars — the paper book and the real fills
  * as two results, never one: a simulated result summed with a real one would read as real performance.
  *
  * - **Paper.** A closed trade's `pnl` is already after its fees (`paper_close`: the move less the entry's and the

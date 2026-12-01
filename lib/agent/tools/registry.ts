@@ -21,9 +21,9 @@ export const AGENT_TOOLS: readonly RegisteredTool[] = [...RESEARCH_TOOLS, ...MAR
 /** Words a tool's name may never carry: the verbs and nouns of an execution, of a spend and of a key. */
 export const FORBIDDEN_TOOL_WORDS = [
   "sign", "submit", "broadcast", "transfer", "swap", "buy", "sell", "cancel", "approve", "claim", "execute", "send", "withdraw", "deposit", "stake", "mint", "burn", "bridge", "delegate", "revoke",
-  /* AI-02: the rest of PLAN §12 and their neighbours — an order placed, a payment, an allowance, a key exported, a position closed. */
+  /* The rest of PLAN §12 and their neighbours — an order placed, a payment, an allowance, a key exported, a position closed. */
   "order", "place", "pay", "spend", "allowance", "permit", "seed", "key", "private", "export", "drain", "sweep", "liquidat", "close", "unlock", "borrow", "lend", "repay", "redeem", "settle", "fund",
-  /* AI-04: credits are given, held and spent by the service alone — never by a tool the model may name. */
+  /* Credits are given, held and spent by the service alone — never by a tool the model may name. */
   "credit", "grant", "charge", "purchase", "refund", "topup",
 ] as const;
 

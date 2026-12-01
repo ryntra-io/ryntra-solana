@@ -4,7 +4,7 @@
  * the wallet modules Ryntra already uses (`lib/solana/wallet.client.ts`); nothing here sends, keeps or logs anything.
  */
 
-import { registeredWallet, signTransaction } from '../solana/wallet.client.ts';
+import { registeredWallet, signTransaction, signTransactions } from '../solana/wallet.client.ts';
 import type { PrivateSigner } from './flows.ts';
 import { PRIVATE_CHAIN } from './network.ts';
 
@@ -18,7 +18,7 @@ function fromBase64(text: string): Uint8Array {
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
-/** The wallet as the private steps' signer. A refusal is thrown as the wallet worded it. */
+/** The wallet as the private steps' signer (single transaction or Wallet Standard multi-tx pack). A refusal is thrown as the wallet worded it. */
 export function walletSigner(wallet: string, address: string): PrivateSigner {
   return {
     address,
@@ -26,6 +26,11 @@ export function walletSigner(wallet: string, address: string): PrivateSigner {
       const result = await signTransaction({ wallet, address, unsignedWireBase64: toBase64(wire), chain: PRIVATE_CHAIN });
       if (!result.ok) throw new Error(result.reason);
       return fromBase64(result.signedWireBase64);
+    },
+    async signWires(wires) {
+      const result = await signTransactions({ wallet, address, unsignedWireBase64: wires.map(toBase64), chain: PRIVATE_CHAIN });
+      if (!result.ok) throw new Error(result.reason);
+      return result.signedWireBase64.map(fromBase64);
     },
   };
 }
@@ -45,6 +50,18 @@ export function watchedSigner(base: PrivateSigner, on: (moment: 'asked' | 'answe
         on('answered');
       }
     },
+    ...(base.signWires
+      ? {
+          async signWires(wires) {
+            on('asked');
+            try {
+              return await base.signWires!(wires);
+            } finally {
+              on('answered');
+            }
+          },
+        }
+      : {}),
   };
 }
 

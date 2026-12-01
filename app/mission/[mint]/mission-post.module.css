@@ -111,7 +111,7 @@
   font: 400 13px/1.45 var(--font-geist-sans, Geist), system-ui, sans-serif;
 }
 
-/* MC-2: the post's own part, live only — the window clock above it shows in DEMO too. */
+/* The post's own part, live only — the window clock above it shows in DEMO too. */
 .liveOnly {
   display: flex;
   flex-direction: column;

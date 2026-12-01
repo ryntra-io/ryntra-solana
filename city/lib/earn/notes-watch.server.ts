@@ -16,10 +16,7 @@ import { MAX_STOCK_MINTS } from './stocks';
 import { readScaledConfigs } from './stocks.server';
 
 /**
- * The production side of Earn's server watch: the wallet's pool positions through SOL-2b's own chain read
- * (`readWalletPositions`, its short cache), the Token-2022 coins it holds and the Scaled UI configuration of each through
- * the stocks engine's mint read (`stocks.server.ts`), the tickers from the stocks universe, and the monitoring delivery
- * for the notes it writes (Telegram, the phone's push, the browser's push, quiet hours, retries). Loans join once Earn
+ * Loans join once Earn
  * reads one (`EARN_LOANS`, E10). Reading only; the watch's own record and the notes are the only writes.
  */
 

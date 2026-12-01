@@ -10,7 +10,7 @@ type TriggerDocument = Readonly<{
 
 /**
  * The wallet panel's own trigger in the app's frame (`app/app/product-shell.tsx`): out of sight and out of the Tab
- * order, it opens the panel for the header's wallet button. Since the app moved into the core's frame (B1) the header
+ * order, it opens the panel for the header's wallet button. Since the app moved into the core's frame the header
  * is the core's `ryntra-header` and carries no `solana-connection-` control, so a page's «Під'єднати гаманець» that
  * looked only for the old one found nothing and did nothing (the operator's report of 2026-10-19, Home's guest door).
  */

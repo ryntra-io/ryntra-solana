@@ -3,6 +3,7 @@ import type { LaunchPoolBuildRequest, LaunchPoolBuildResponse, LaunchPoolListRes
 import { DLMM_PRO_LAUNCH_TERMS } from '../../../lib/core/launch/dlmm-pro.ts';
 import { num } from '../i18n/dict.ts';
 import { engineCall, type Answer, type Network } from './engine.ts';
+import { openUnlessClosed } from './gate.ts';
 import { poolAskOf } from './pool-ask.ts';
 
 /**
@@ -10,8 +11,8 @@ import { poolAskOf } from './pool-ask.ts';
  * (`lib/launch-pool/engine.server.ts`). No curve and no move: the coin trades in its own pool from a time the creator
  * names, the whole supply is liquidity locked for ever, and snipers pay a fee that falls with the market cap.
  *
- * A door behind two locks, both shut by default:
- * - the city's switch, `NEXT_PUBLIC_RYNTRA_CITY_POOL_LAUNCH=open` — closed unless a deployment opens it;
+ * A door behind two locks:
+ * - the city's switch — open, and `NEXT_PUBLIC_RYNTRA_CITY_POOL_LAUNCH=closed` shuts it;
  * - the city's own word on mainnet (`CITY_POOL_MAINNET`, false). The engine holds its own
  *   word beside it (`DLMM_PRO_LAUNCH_OWNER_WORD`): a deployment that opened the switch on mainnet would still find
  *   both shut.
@@ -19,8 +20,8 @@ import { poolAskOf } from './pool-ask.ts';
  * Client-safe: the engine's terms as plain numbers, no SDK and no key.
  */
 
-/** The city's switch for people: closed unless the deployment opens it. */
-export const CITY_POOL_SWITCH = process.env.NEXT_PUBLIC_RYNTRA_CITY_POOL_LAUNCH === 'open';
+/** The city's switch for people: open; `NEXT_PUBLIC_RYNTRA_CITY_POOL_LAUNCH=closed` is its emergency stop. */
+export const CITY_POOL_SWITCH = openUnlessClosed(process.env.NEXT_PUBLIC_RYNTRA_CITY_POOL_LAUNCH);
 
 /** The city's own word on mainnet: none. */
 export const CITY_POOL_MAINNET = true;

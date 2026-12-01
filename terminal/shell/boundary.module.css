@@ -1,0 +1,50 @@
+/* Loading and error boundaries for the terminal route group: strictly DESIGN.md tokens & spacing scale. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bar {
+  height: 28px;
+  width: 200px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.bone {
+  height: 180px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.boneTall {
+  height: 320px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.errorBox {
+  max-width: 520px;
+}
+
+.errorLine {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

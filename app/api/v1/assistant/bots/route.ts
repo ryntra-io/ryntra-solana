@@ -20,7 +20,7 @@ const limiter = new FixedWindowLimiter({ limit: 30, windowMs: 60_000, maxKeys: 5
  *
  * Drafts only: nothing here signs, sends, holds a key or reaches a wallet;
  * a draft is a bot's settings the city opens in its own review. No model is
- * called and no credit is taken (AI-04 is open, `lib/assistant/bots/credits.ts`).
+ * called and no credit is taken.
  */
 export async function POST(request: Request) {
   const refused = apiMajorRefusal(request.headers);

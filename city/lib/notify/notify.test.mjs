@@ -10,7 +10,7 @@ import { liveLink, resetChannels, setChannelsEnv, useChannels } from "./channels
 import { hydrateFeed, resetFeed, useFeed } from "../feed/store.ts";
 
 /* The notification centre — every kind to the city, the computer, Telegram or nowhere, kept on this device;
-   the liquidation risk is never off (decision 88). */
+   the liquidation risk is never off. */
 
 const memoryStorage = (initial = {}) => {
   const data = new Map(Object.entries(initial));

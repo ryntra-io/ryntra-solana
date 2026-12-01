@@ -35,7 +35,7 @@ export function briefMomentInZone(
   }
 }
 
-/* ── The language spoken, and the paid fallback: a recording heard on Ryntra's server (AI-08, 1.64.0) ── */
+/* ── The language spoken, and the paid fallback: a recording heard on Ryntra's server ── */
 
 /**
  * The language the microphone listens in — the person's, not the app's (the operator, 21.10: «привіт, як діла» heard by

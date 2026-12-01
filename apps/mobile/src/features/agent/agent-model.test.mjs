@@ -345,7 +345,7 @@ test('an answered exchange joins the kept turns once; a send lost on the network
 })
 
 test('a model’s source markers never reach the screen: the private-use area is dropped from the assistant’s words', () => {
-  // Production, 2026-10-22 (ST-14): «… over 24h. \uE200c1\uE202c2\uE201» drawn as «□c1□c2□».
+  // Production, 2026-10-22: «… over 24h. \uE200c1\uE202c2\uE201» drawn as «□c1□c2□».
   assert.equal(
     spokenText('SOL is down −3.63 % over 24h. \uE200c1\uE202c2\uE201'),
     'SOL is down −3.63 % over 24h.',

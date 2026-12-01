@@ -12,7 +12,7 @@ import { programmeCopy } from "./programme-copy.ts";
 import styles from "./rewards.module.css";
 
 /**
- * Ріст 19: what Rewards pays, for somebody who has not signed in (UX-750, UX-752).
+ * Ріст 19: what Rewards pays, for somebody who has not signed in.
  *
  * One card in the page's column: each programme as a figure — the share, from the rules in force — a few words of
  * what it is a share of, and the mark of how it is paid: in USDC, counted until partner payouts open, or status with

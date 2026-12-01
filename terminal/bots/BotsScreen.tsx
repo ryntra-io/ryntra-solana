@@ -9,6 +9,7 @@ import { useBots } from '@/city/lib/bots/store';
 import { BotsCatalog } from './Catalog';
 import { BotTabs, useOpenBots, useWorking } from './head';
 import { isPaperBot, type DeskBotId } from './kinds';
+import { KeeperBot } from './Keeper';
 import { LadderBot } from './Ladder';
 import { CopyBot } from './Copy';
 import { PaperBot, type BotParts } from './Paper';
@@ -22,8 +23,9 @@ import g from './grid.module.css';
  * as a bot's catalogue stands at Pionex, OKX and Bybit). Every bot is a terminal with a chart: Recurring buys, the Order ladder, Signals
  * and the Money autopilot stand as the Grid does (`GridScreen.tsx`) — the coin's chart, the terminal's own, the most of
  * the width and of the window's height on the left, the form on the right the chart's whole height, the person's bots
- * of that kind under both. Every bot is a rule the person sets; the money moves only by her signature, the paper ones
- * not at all.
+ * of that kind under both. The Pool keeper works on a pool, not on a coin: its page is the pools it looks
+ * after and the way to a pool, on the same desk and under the same head; the chart is each pool's own page's. Every bot is
+ * a rule the person sets; the money moves only by her signature, the paper ones not at all.
  */
 /**
  * The Grid's desk: the chart and the form one height; under the form what helps it (the ladder's prices), under the
@@ -62,6 +64,8 @@ export function BotsScreen({ bot }: { bot: DeskBotId | null }) {
         <ActionBody className={b.wideBody}>
           <BotsCatalog open={open} working={working} />
         </ActionBody>
+      ) : bot === 'keeper' ? (
+        <KeeperBot />
       ) : bot === 'copy' ? (
         <CopyBot lay={lay} />
       ) : bot === 'recurring' ? (

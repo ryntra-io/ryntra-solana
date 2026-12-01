@@ -1,5 +1,5 @@
 /**
- * AI-08 — the web's paid voice (PLAN §7, §9): a recording the browser made,
+ * The web's paid voice (PLAN §7, §9): a recording the browser made,
  * heard on Ryntra's server where the browser's own recognition is missing or
  * failed. Voice is input only (AI-Р9): what is heard comes back as words for
  * the question field, where the person reads and corrects the ticker and the
@@ -90,10 +90,10 @@ export type WebVoiceResult = WebVoiceHeard | Readonly<{ ok: false; code: WebVoic
 type HeardRow = Readonly<{ id: string; text: string; seconds: number; spent: number; free: number; at: string }>;
 /** A recording sent again after its hold was given back (the provider failed, the server stopped) is held under its next attempt. */
 type TryRow = Readonly<{ id: string; n: number }>;
-/** `silent` — the day's recordings the provider billed and heard no words in (AI-21). */
+/** `silent` — the day's recordings the provider billed and heard no words in. */
 type VoiceRecord = Readonly<{ version: number; heard: readonly HeardRow[]; tries?: readonly TryRow[]; pausedDay?: string; silent?: Readonly<{ day: string; count: number }> }>;
 
-/** Recordings with no words a wallet may send in a UTC day: they cost the person nothing, so they never spend the deployment's day for everyone (AI-21). */
+/** Recordings with no words a wallet may send in a UTC day: they cost the person nothing, so they never spend the deployment's day for everyone. */
 export const WEB_VOICE_SILENT_PER_DAY = 10;
 
 const rows = (store: GuardStore) => store.versioned<VoiceRecord>(VOICE_COLLECTION);

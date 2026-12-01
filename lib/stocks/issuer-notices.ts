@@ -26,6 +26,8 @@ export type IssuerNotice = Readonly<{
   text: string;
   /** The cut-off the notice states, ISO; null when its wording could not be read as a moment. */
   deadline: string | null;
+  /** True when the page only displays a Post-IPO status badge without a deadline banner. */
+  statusOnly?: true;
 }>;
 
 const MONTHS: Readonly<Record<string, number>> = {
@@ -68,14 +70,25 @@ export function cutOffOf(sentence: string): string | null {
 export function noticeOnPage(html: string): IssuerNotice | null {
   const text = pageText(html);
   const swap = /must be swapped[\s\S]{0,320}?worthless/i.exec(text);
-  if (!swap) return null;
-  /* The notice begins with its cause, a short way before the ask: «SpaceX has gone public!» · «xAI was acquired by SpaceX.» */
-  const before = text.slice(Math.max(0, swap.index - 220), swap.index);
-  const causeAt = before.search(/\S+\s+(has gone public|was acquired)/i);
-  const start = causeAt >= 0 ? swap.index - before.length + causeAt : Math.max(0, swap.index - 120);
-  const sentence = text.slice(start, swap.index + swap[0].length).replace(/^[^A-Za-z0-9$]+/, "").trim();
-  const cause = /has gone public/i.test(sentence) ? "ipo" : /was acquired/i.test(sentence) ? "acquisition" : "unstated";
-  return { cause, text: sentence, deadline: cutOffOf(sentence) };
+  if (swap) {
+    /* The notice begins with its cause, a short way before the ask: «SpaceX has gone public!» · «xAI was acquired by SpaceX.» */
+    const before = text.slice(Math.max(0, swap.index - 220), swap.index);
+    const causeAt = before.search(/\S+\s+(has gone public|was acquired)/i);
+    const start = causeAt >= 0 ? swap.index - before.length + causeAt : Math.max(0, swap.index - 120);
+    const sentence = text.slice(start, swap.index + swap[0].length).replace(/^[^A-Za-z0-9$]+/, "").trim();
+    const cause = /has gone public/i.test(sentence) ? "ipo" : /was acquired/i.test(sentence) ? "acquisition" : "unstated";
+    return { cause, text: sentence, deadline: cutOffOf(sentence) };
+  }
+  /* PreStocks redesigned post-IPO pages: a «Post-IPO» status badge beside the 1:1 public-stock conversion FAQ. */
+  if (/\bPost-IPO\b/i.test(text) && /convert\s+1:1\s+into\s+the\s+public\s+stock\s+token/i.test(text)) {
+    return {
+      cause: "ipo",
+      text: "Post-IPO (issuer page shows Post-IPO status without a deadline banner).",
+      deadline: null,
+      statusOnly: true,
+    };
+  }
+  return null;
 }
 
 export type NoticeFinding =
@@ -91,9 +104,18 @@ export type NoticeFinding =
   | "unreadable";
 
 /** One page's notice held against the registry's event for the same mint. */
-export function noticeFinding(notice: IssuerNotice | null | "unreadable", event: LifecycleEvent | null): NoticeFinding {
+export function noticeFinding(
+  notice: IssuerNotice | null | "unreadable",
+  event: LifecycleEvent | null,
+  options: Readonly<{ alreadyListed?: boolean }> = {},
+): NoticeFinding {
   if (notice === "unreadable") return "unreadable";
   if (notice === null) return event ? "notice-gone" : "agrees";
+  if (notice.statusOnly) {
+    /* A Post-IPO badge without a deadline banner agrees with an already-recorded post-IPO event or listed company,
+       and alerts «new-notice» the moment a still-private company switches to Post-IPO. */
+    return event || options.alreadyListed ? "agrees" : "new-notice";
+  }
   if (!event) return "new-notice";
   if (notice.deadline === null || event.deadline === null) return notice.deadline === event.deadline ? "agrees" : "deadline-differs";
   return Date.parse(notice.deadline) === Date.parse(event.deadline) ? "agrees" : "deadline-differs";

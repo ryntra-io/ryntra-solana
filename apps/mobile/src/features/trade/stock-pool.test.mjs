@@ -26,7 +26,7 @@ const code = (path) =>
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/^\s*\/\/.*$/gm, ' ')
 
-// SGOVx as the critics read it (ST-5 r9): the pool at $2 090,70 a token, the share's reference $100,59, $0,2 in the pool.
+// SGOVx as the critics read it: the pool at $2 090,70 a token, the share's reference $100,59, $0,2 in the pool.
 const SGOVX = { referencePerShare: 100.59, deviationPct: 1978, liquidityUsd: 0.2, sharesPerToken: 1 }
 
 test('ST-5 r9: the ticket says the pool that cannot stand for the share — the Limit on the pool, the Market on its own estimate', () => {
@@ -198,7 +198,7 @@ test('ST-5 r10: «Обмін» values a stock leg of a far pool at the share —
   assert.ok((ticketPoolWarning(SGOVX_R10, live)?.farPct ?? 0) > 10_000)
 })
 
-test('ST-5 r10: one quote for the line and the warning; the estimate carries its time; «Обмін» says the pool', () => {
+test('the estimate carries its time; «Обмін» says the pool', () => {
   const trade = code('screens/trade/index.tsx')
   // The figure under the sum and the warning read the same quote, the one for the amount on screen.
   assert.match(trade, /const shownQuote = trade\.quote && trade\.quote\.order\.inAmountRaw === trade\.typedRaw/)

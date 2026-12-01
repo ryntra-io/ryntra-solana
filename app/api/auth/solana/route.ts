@@ -30,8 +30,7 @@ export const dynamic = "force-dynamic";
  *        `prove` opens a wallet-proof session (the `rw` cookie: private server
  *        history for that address, nothing more), `link` binds the proven
  *        address to the account signed in right now. A linked wallet is the
- *        proof for that account's session for as long as both last (decision
- *        62, SOL-W3: `readWalletProof`), so `link` opens no `rw` of its own —
+ *        proof for that account's session for as long as both last, so `link` opens no `rw` of its own —
  *        a separate 24-hour proof beside it would outlive an unlink.
  *
  * `signin` is a separate, purpose-bound SIWS action that resolves an account
@@ -40,7 +39,7 @@ export const dynamic = "force-dynamic";
  * (`readWalletProof`), so a person signs once per visit, not once per page;
  * it lives as long as an email sign-in and is renewed while in use.
  * `prove` still creates no account: the web no longer asks for it — a person
- * signed in by another door links the wallet once instead (SOL-W3), and a
+ * signed in by another door links the wallet once instead, and a
  * person with no account signs in. A connected wallet in the browser proves
  * nothing until it signs; a signature over anything but this server's message
  * for this nonce is refused. Nothing here touches a transaction.
@@ -162,7 +161,7 @@ export async function POST(req: NextRequest) {
      Telegram OpenID — `linkProvesFor`) proves the wallet from here on. Any
      other session that links — a bot link, a wallet sign-in linking a second
      wallet, a legacy stateless token — reads no proof from the link, so it
-     keeps the short `rw` proof beside it, as before (SOL-W3). */
+     keeps the short `rw` proof beside it, as before. */
   const linkProves = body.action === "link" && Boolean(session?.sessionId) && Boolean(session?.method && linkProvesFor(session.method));
   if (body.action === "link") {
     if (!session?.accountId) return fail("unauthorized", 401);

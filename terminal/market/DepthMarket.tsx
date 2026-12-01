@@ -9,7 +9,7 @@ import type { DepthCoin, DepthKind, DepthWindow } from '@/lib/market-depth/model
 import { coinHref } from '@/terminal/shell/shelves';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { SHELL } from '@/terminal/shell/words';
-import { CoinLogo, Columns, Icon, Info, Quiet, Segment, Tabs, changeText, changeTone, priceText, usdText, useColumnSet } from '@/terminal/ui';
+import { CoinLogo, Columns, Icon, Info, Quiet, Search, Segment, Tabs, changeText, changeTone, priceText, usdText, useColumnSet } from '@/terminal/ui';
 import {
   DEFAULT_FILTERS,
   DEFAULT_SORT,
@@ -56,7 +56,7 @@ import { FiltersPanel } from './FiltersPanel';
 import { Shield, Sliders, Warn } from './glyphs';
 import { usePulse } from './pulse-store';
 import { cardName, padWord } from './pulse-view';
-import { ZapButton, type QuickCoin } from './QuickBuy';
+import { ZapButton, type QuickCoin } from './QuickTrigger';
 import { startSaved, toggleSaved, useSaved } from './saved';
 import d from './depth.module.css';
 
@@ -98,8 +98,8 @@ function TabParam() {
     // The address lost its tab (the menu's «Market»): the table goes back to «All».
     if (!raw && had.current) setTab('all');
     had.current = raw;
-    // «Saved» from the menu (QA 19.11: the tab stood below the fold): the list itself is brought into view.
-    if (said?.tab === 'saved' && !fromTable) return bringIntoView();
+    // Explicit `?tab=` arrival (e.g. «Portfolio → Saved» or a direct link to Stocks/Memes): bring the list into view.
+    if (said?.tab && said.tab !== 'all' && !fromTable) return bringIntoView();
   }, [raw]);
   return null;
 }
@@ -172,7 +172,8 @@ export function DepthMarket() {
   const all = columnSet === 'all' && !narrow;
   const savedMints = useSaved((st) => st.mints);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
-  const [now, setNow] = useState(() => Date.now());
+  const [query, setQuery] = useState('');
+  const [now, setNow] = useState(0);
   const [limit, setLimit] = useState(ROWS_FIRST);
   const [filtering, setFiltering] = useState(false);
 
@@ -181,13 +182,14 @@ export function DepthMarket() {
     return startSaved();
   }, []);
   useEffect(() => {
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
   const first = narrow ? ROWS_PHONE : ROWS_FIRST;
-  useEffect(() => setLimit(first), [tab, list, window, filters, first]);
+  useEffect(() => setLimit(first), [tab, list, window, filters, query, first]);
 
-  const savedList = useMemo(() => [...savedMints].reverse().slice(0, 50), [savedMints]);
+  const savedList = useMemo(() => [...savedMints].reverse(), [savedMints]);
   const target = targetOf(tab, list);
   const read = useDepthRead(target, window, tab === 'saved' ? savedList : []);
   // Every kind's view on screen is read ahead: its tab shows its count, and a kind with nothing stands hidden.
@@ -217,11 +219,12 @@ export function DepthMarket() {
 
   const shownFilters = tab === 'saved' ? SAVED_FILTERS : filtersFor(filters, tab);
   const rows = useMemo(
-    () => (tab === 'all' ? mixedRows(everyCoin, { filters, window, sort, query: '', now, ryntra }) : depthRows(read.coins, { filters: shownFilters, window, sort, query: '', now, ryntra })),
-    [tab, everyCoin, filters, read.coins, shownFilters, window, sort, now, ryntra],
+    () => (tab === 'all' ? mixedRows(everyCoin, { filters, window, sort, query, now, ryntra }) : depthRows(read.coins, { filters: shownFilters, window, sort, query, now, ryntra })),
+    [tab, everyCoin, filters, read.coins, shownFilters, window, sort, query, now, ryntra],
   );
   const visible = rows.slice(0, limit);
   const on = filtersOn(filters);
+  const searching = query.trim().length > 0;
 
   const change = (next: KindTab) => {
     setTab(next);
@@ -237,6 +240,7 @@ export function DepthMarket() {
   // A list that did not answer says so, with «Try again» — never a bare head over nothing.
   const down = read.status === 'failed' && !rows.length;
   const again = () => readDepthAgain(tab === 'all' ? (['all', 'meme', 'crypto'] as const).map((id) => targetOf(id, list)) : [target], window, tab === 'saved' ? savedList : []);
+  const hasCoins = tab === 'all' ? everyCoin.length > 0 : read.coins.length > 0;
   const none =
     read.status === 'reading' && !read.coins.length
       ? w.reading
@@ -246,9 +250,11 @@ export function DepthMarket() {
           ? tab === 'saved' && !savedList.length
             ? w.noSaved
             : // A list with nothing in it is a quiet market, not the person's filters (flaw 10: the two never look alike).
-              tab !== 'saved' && !(tab === 'all' ? everyCoin.length : read.coins.length)
+              tab !== 'saved' && !hasCoins
               ? w.noCoins
-              : w.none
+              : searching
+                ? w.noMatch
+                : w.none
           : null;
 
   const tabs = [
@@ -277,6 +283,7 @@ export function DepthMarket() {
         ) : null}
         <span className={d.grow} />
         <div className={d.controls}>
+          <Search value={query} onChange={setQuery} placeholder={w.search} />
           <Segment className={d.winSeg} label={w.windows} value={window} onChange={setWindow} items={WINDOWS.map((id) => ({ id, label: w[WINDOW_WORD[id]] }))} />
           {tab === 'saved' ? null : (
           <div className={d.pop}>
@@ -318,8 +325,14 @@ export function DepthMarket() {
               <Quiet size="s" onClick={again}>
                 {w.again}
               </Quiet>
-            ) : tab !== 'saved' && on && read.coins.length ? (
-              <Quiet size="s" onClick={() => setFilters(DEFAULT_FILTERS)}>
+            ) : (searching || (tab !== 'saved' && on)) && hasCoins ? (
+              <Quiet
+                size="s"
+                onClick={() => {
+                  setQuery('');
+                  if (tab !== 'saved' && on) setFilters(DEFAULT_FILTERS);
+                }}
+              >
                 {w.reset}
               </Quiet>
             ) : null}
@@ -338,6 +351,7 @@ export function DepthMarket() {
 /** A quiet mark beside a stock's tab: whether the exchange is open now, by its hours. */
 function ExchangeMark({ now }: { now: number }) {
   const w = useWords(DEPTH);
+  if (now <= 0) return null;
   const open = exchangeOpen(now);
   return (
     <span className={d.exchange} data-open={open ? '' : undefined}>
@@ -370,11 +384,15 @@ const FACT_WORD = (fact: RiskFact, coin: DepthCoin, w: W, lang: Lang): string =>
   }
 };
 
-/** The one sign of a coin's risk: a quiet shield with no fact against it, «⚠ N» with N; the facts open behind it. */
-function RiskSign({ coin }: { coin: DepthCoin }) {
+/** The one sign of a coin's risk: a quiet shield with no fact against it, a calm neutral shield for verified issuer rights or brand-new unverified coins, «⚠ N» with N; the facts open behind it. */
+function RiskSign({ coin, now }: { coin: DepthCoin; now: number }) {
   const w = useWords(DEPTH);
   const lang = useLang();
   const facts = riskFacts(coin);
+  const issuerOnly = coin.verified && facts.length > 0 && facts.every((f) => f === 'mint' || f === 'freeze');
+  const age = ageMs(coin, now);
+  const freshUnverified = !coin.verified && facts.length === 0 && age !== null && age < 86_400_000;
+  const level = facts.length === 0 ? (freshUnverified ? 'info' : 'clear') : issuerOnly ? 'info' : 'warn';
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -396,7 +414,7 @@ function RiskSign({ coin }: { coin: DepthCoin }) {
       <button
         type="button"
         className={d.risk}
-        data-level={facts.length ? 'warn' : 'clear'}
+        data-level={level}
         aria-label={label}
         aria-expanded={open}
         onClick={(event) => {
@@ -404,7 +422,7 @@ function RiskSign({ coin }: { coin: DepthCoin }) {
           setOpen((was) => !was);
         }}
       >
-        {facts.length ? (
+        {level === 'warn' ? (
           <>
             <Warn />
             {digits(String(facts.length), lang)}
@@ -575,7 +593,7 @@ function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort }
     ...(kind === 'meme' ? [{ id: 'top', key: null, head: w.top10, min: 64, grow: 0.6, rank: 6.5, end: true, cell: (coin: DepthCoin) => (coin.topHolders === null ? '—' : digits(`${Math.round(coin.topHolders)}%`, lang)) }] : []),
     { id: 'bs', key: 'trades', head: w.buysSells, min: 124, grow: 1.2, rank: 8, end: true, cell: (coin) => <BuysSells coin={coin} window={window} /> },
     ...(every ? [{ id: 'traders', key: 'traders' as SortKey, head: w.traders, min: 76, grow: 0.7, rank: 14, end: true, cell: (coin: DepthCoin) => countText(statsOf(coin, window)?.traders ?? null, lang) }] : []),
-    { id: 'risk', key: null, head: w.risk, min: 60, grow: 0, rank: 1.5, mid: true, cell: (coin) => <RiskSign coin={coin} /> },
+    { id: 'risk', key: null, head: w.risk, min: 60, grow: 0, rank: 1.5, mid: true, cell: (coin) => <RiskSign coin={coin} now={now} /> },
     { id: 'quick', key: null, head: '', min: 72, grow: 0, rank: 0.5, end: true, cell: (coin) => (oneTapOk(coin) ? <ZapButton coin={quickOf(coin)} /> : null) },
     { id: 'star', key: null, head: '', min: 28, grow: 0, rank: 1.2, cell: (coin) => <Star coin={coin} /> },
   ];
@@ -657,7 +675,9 @@ function PhoneRows({ rows, window, now, kind }: { rows: readonly DepthCoin[]; wi
         // A company's token is told by its company: no age, and its issuer's rights are no fact against it here.
         const company = kind === 'stock' || kind === 'preipo';
         const age = company ? null : ageMs(coin, now);
-        const facts = company ? 0 : riskFacts(coin).length;
+        const allFacts = company ? [] : riskFacts(coin);
+        const issuerOnly = coin.verified && allFacts.length > 0 && allFacts.every((f) => f === 'mint' || f === 'freeze');
+        const facts = issuerOnly ? 0 : allFacts.length;
         return (
           <div key={coin.id} role="listitem" className={d.phoneRow} onClick={() => router.push(coinHref(coin.id, 'live'))}>
             <Link className={d.rowLink} href={coinHref(coin.id, 'live')} onClick={(event) => event.stopPropagation()}>

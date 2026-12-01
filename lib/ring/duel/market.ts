@@ -26,7 +26,7 @@ import { checkThought, faultEnding, readRound, SEATS, type Ending, type Fault, t
 
 export const MARKET = { id: "market-replay", version: "1" } as const;
 
-/** One standard Market Replay: 20 steps (decision 72) on 12 bars of context, 1 000 on paper, 0.1 % a trade. */
+/** One standard Market Replay: 20 steps on 12 bars of context, 1 000 on paper, 0.1 % a trade. */
 export const MARKET_DEFAULTS = { steps: 20, lookback: 12, cash: 1_000, feeBps: 10 } as const;
 
 export type Bar = [o: number, h: number, l: number, c: number];

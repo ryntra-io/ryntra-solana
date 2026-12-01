@@ -8,10 +8,13 @@ import { agentFeeFigures } from '@/city/lib/bots/agent-fee';
 import type { Lang } from '@/city/lib/i18n/langs';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { COPY_BOUND_DEFAULT, COPY_BOUNDS, COPY_DAY_DEFAULT, COPY_SHARE_DEFAULT, COPY_SHARES, COPY_TERM_DEFAULT, COPY_TERMS, copyMoneyOpen } from '@/lib/wallet-watch/copy-agent';
+import { COPY_STOP_DEFAULT, COPY_STOPS, copyStopTyped } from '@/lib/wallet-watch/copy-stop';
 import { openPanel } from '@/terminal/shell/frame';
+import { useAskHere } from '@/terminal/shell/useAskHere';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
-import { Action, AmountField, Cell, Chip, Figure, Kick, Panel, Quiet, QuietLink, Search, Shares, Table, TableHead, TableRow, Title, amountOf } from '@/terminal/ui';
+import { Action, AmountField, Cell, Chip, Figure, Info, Kick, Panel, Quiet, QuietLink, Search, Shares, Table, TableHead, TableRow, Title, amountOf } from '@/terminal/ui';
+import { solPlain } from '@/terminal/agents/figures';
 import { RowBones, Trades } from '@/terminal/watch/parts';
 import { rereadWallet, useWalletRead } from '@/terminal/watch/wallet-reads';
 import { addressIn, resultShown, shareText, shortAddress, walletHref, type WalletRead } from '@/terminal/watch/watch-view';
@@ -82,16 +85,23 @@ export function CopyBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {
   useEffect(() => void useCopies.getState().follow(owner), [owner]);
 
   const [typed, setTyped] = useState('');
+  // «copy wallet 7xKX…» — the address said, in the field as if typed; the person reads the wallet and starts there.
+  useAskHere((ask) => {
+    if (ask.intent?.kind === 'copy') setTyped(ask.intent.wallet);
+  });
   const address = addressIn(typed);
   const entry = useWalletRead(address);
   const answer = entry?.answer ?? null;
   const read: WalletRead | null = answer?.kind === 'wallet' ? answer.read : null;
-  const [form, setForm] = useState<CopyForm>({ day: String(COPY_DAY_DEFAULT), share: COPY_SHARE_DEFAULT, days: COPY_TERM_DEFAULT, bound: COPY_BOUND_DEFAULT });
+  const [form, setForm] = useState<CopyForm>({ day: String(COPY_DAY_DEFAULT), share: COPY_SHARE_DEFAULT, days: COPY_TERM_DEFAULT, bound: COPY_BOUND_DEFAULT, stop: COPY_STOP_DEFAULT });
   const change = (next: Partial<CopyForm>) => {
     setForm((was) => ({ ...was, ...next }));
     useCopies.getState().clearNote();
   };
   useEffect(() => useCopies.getState().clearNote(), [address]);
+  // Her stop is her own figure — the field takes any whole percent of the rule's bounds, the chips only fill it.
+  const [stopText, setStopText] = useState(String(COPY_STOP_DEFAULT));
+  const stopTyped = copyStopTyped(stopText);
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -123,7 +133,7 @@ export function CopyBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {
                 : { text: null, warn: false };
 
   const issueWord = issue === null ? null : { zero: c.zero, tradeMin: c.tradeMin, tooLarge: c.tooLarge }[issue];
-  const noteWord = note === null ? (status === 'proving' ? c.proving : null) : { started: c.started, declined: c.declined, failed: c.failed, full: c.full, money: c.money, noCoins: c.noCoins, already: c.already, partial: c.partial }[note];
+  const noteWord = note === null ? (status === 'proving' ? c.proving : null) : { started: c.started, declined: c.declined, failed: c.failed, full: c.full, money: c.money, noCoins: c.noCoins, already: c.already, partial: c.partial, stopping: c.stopping }[note];
 
   const go = () => {
     if (!connection) {
@@ -140,7 +150,7 @@ export function CopyBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {
       connect();
       return;
     }
-    if (!ready || !address) return;
+    if (!ready || !address || stopTyped === null) return;
     void useCopies.getState().startMoney(connection, address, form);
   };
 
@@ -150,7 +160,7 @@ export function CopyBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {
 
   const formPanel = (
     <Panel tone="hi" pad="l" gap={16} label={w.copy}>
-      <BotHead id="copy" kick={MONEY_OPEN ? w.copyMoneyKick : w.paperKick} info={<HowInfo lines={[c.howCopy, c.howExit, c.howBound, c.howSlip, c.howCoins, c.howFees(fee.major, fee.stock, fee.trending, fee.meme), c.howPaper, MONEY_OPEN ? c.howMoneyOpen : c.howMoney, c.howWorst]} />} />
+      <BotHead id="copy" kick={MONEY_OPEN ? w.copyMoneyKick : w.paperKick} info={<HowInfo lines={[c.howCopy, c.howExit, c.howBound, ...(MONEY_OPEN ? [c.howStop] : []), c.howSlip, c.howCoins, c.howFees(fee.major, fee.stock, fee.trending, fee.meme), c.howPaper, MONEY_OPEN ? c.howMoneyOpen : c.howMoney, c.howWorst]} />} />
       <div className={`${b.group} ${x.address}`} data-copy-address="">
         <Kick>{c.addressLabel}</Kick>
         <Search value={typed} onChange={setTyped} placeholder={c.pasteAddress} />
@@ -178,18 +188,47 @@ export function CopyBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {
           {c.slipLine}
         </span>
       </div>
+      {/* Her own stop — the copy with money sells a falling coin by itself; shown where money is open. */}
+      {MONEY_OPEN ? (
+        <div className={b.group} data-copy-stop-rule="">
+          <AmountField
+            label={c.stopLabel}
+            size="s"
+            unit="%"
+            placeholder={c.stopOff}
+            value={stopText}
+            onChange={(text) => {
+              setStopText(text);
+              const pct = copyStopTyped(text);
+              if (pct !== null) change({ stop: pct });
+            }}
+          />
+          <div className={b.fill}>
+            <Shares
+              label={c.stopLabel}
+              value={stopTyped === null ? '' : String(stopTyped)}
+              onPick={(id) => {
+                setStopText(id === '0' ? '' : id);
+                change({ stop: Number(id) });
+              }}
+              options={COPY_STOPS.map((one) => ({ id: String(one), label: one === 0 ? c.stopOff : `−${digits(String(one), lang)}%` }))}
+            />
+          </div>
+          {stopTyped === null ? <Note warn>{c.stopBounds}</Note> : <span className={b.line}>{c.stopLine}</span>}
+        </div>
+      ) : null}
       <span className={`${b.line} ${x.costs}`} data-copy-fees="">
         {numbers ? <span className={b.part}>{numbers}</span> : null}
         {numbers ? ' · ' : null}
         <span className={b.part}>{feeLine}</span>
       </span>
-      <Note warn={Boolean(issueWord) || note === 'failed' || note === 'full' || note === 'declined' || note === 'noCoins' || note === 'already' || note === 'partial'}>{issueWord ?? noteWord}</Note>
+      <Note warn={Boolean(issueWord) || note === 'failed' || note === 'full' || note === 'declined' || note === 'noCoins' || note === 'already' || note === 'partial' || note === 'stopping'}>{issueWord ?? noteWord}</Note>
       <Action disabled={Boolean(connection) && (!ready || busy || moneyBusy === 'start')} busy={busy} onClick={go} data-copy-start="">
         {connection ? c.startPaper : c.connect}
       </Action>
       <div className={x.money} data-copy-money={MONEY_OPEN ? 'open' : 'closed'}>
         {MONEY_OPEN ? (
-          <Quiet size="s" disabled={Boolean(connection) && (!ready || busy || moneyBusy !== null)} aria-busy={moneyBusy === 'start'} onClick={goMoney} data-copy-start-money="">
+          <Quiet size="s" disabled={Boolean(connection) && (!ready || busy || moneyBusy !== null || stopTyped === null)} aria-busy={moneyBusy === 'start'} onClick={goMoney} data-copy-start-money="">
             {c.startMoney}
           </Quiet>
         ) : (
@@ -443,6 +482,8 @@ function useMoneyWords(row: MoneyRow) {
     c,
     who: shortAddress(row.leader),
     sub: `${c.withMoney} · ${c.since(dateText(Date.parse(row.since), WHEN, lang))}`,
+    // Her own stop, under the day's figure — a line of its own, never cut off behind the wallet's name.
+    stop: row.stopPct ? c.stopSub(digits(String(row.stopPct), lang)) : null,
     state: pending ? c.unfinished : stopped ? c.stopped : row.frozen ? c.frozen : row.ended ? c.ended : c.working,
     live: !stopped && !pending && !row.frozen && !row.ended,
     copied: digits(String(copied), lang),
@@ -475,7 +516,14 @@ function MoneyTableRow({ row }: { row: MoneyRow }) {
         <span>{m.copied}</span>
         {m.skipped ? <span className={b.cap}>{m.skipped}</span> : null}
       </Cell>
-      <Cell end>{m.today}</Cell>
+      <Cell end className={b.resultCell}>
+        <span>{m.today}</span>
+        {m.stop ? (
+          <span className={b.cap} data-copy-stop-of="">
+            {m.stop}
+          </span>
+        ) : null}
+      </Cell>
       <Cell end>—</Cell>
       <Cell className={b.rowEnd}>
         {m.acts.map((act) => (
@@ -512,6 +560,11 @@ function MoneyCard({ row }: { row: MoneyRow }) {
         <span className={b.figureCol}>
           <Kick>{m.c.today}</Kick>
           <Figure size="s" value={m.today} />
+          {m.stop ? (
+            <span className={b.cap} data-copy-stop-of="">
+              {m.stop}
+            </span>
+          ) : null}
         </span>
       </div>
       {m.acts.length ? (
@@ -534,10 +587,20 @@ function StopNoteLines({ note, busy, onRest }: { note: StopNote; busy: boolean; 
   /* «your coins are back» only when no coin is named as staying, none waits for her next stop and none failed. */
   /* Something still in her vault to take (`rest`) is no «everything is back» either (the lead's review of #1989). */
   const some = note.stuck.length > 0 || note.left > 0 || note.failed > 0 || note.rest === true;
-  const head = { stopped: some ? c.stopDoneSome : c.stopDone, nothing: note.stuck.length ? c.stopNothingStuck : c.stopNothing, declined: c.stopDeclined, failed: c.stopFailed }[note.kind];
+  /* How much of her budget came home, in the line itself; nothing home and its money kept — said so; all spent — said so. */
+  const back = note.back ? solPlain(note.back, lang) : null;
+  const stopped = note.held ? c.stopDoneHeld : back ? (some ? c.stopDoneSomeBack : c.stopDoneBack)(back) : note.spent ? (some ? c.stopDoneSpentSome : c.stopDoneSpent) : some ? c.stopDoneSome : c.stopDone;
+  const head = { stopped, nothing: note.stuck.length ? c.stopNothingStuck : c.stopNothing, declined: c.stopDeclined, failed: c.stopFailed }[note.kind];
   return (
     <div className={x.stuck} data-copy-stop-note={note.kind}>
       <Note warn={note.kind === 'declined' || note.kind === 'failed'}>{head}</Note>
+      {note.kind === 'stopped' && note.kept ? (
+        /* What of this copy stays in her vault where her other bots work — one quiet line, why behind the «i». */
+        <span className={b.kept} data-kept="">
+          <span>{(note.mixed ? c.keptLineAll : c.keptLine)(solPlain(note.kept, lang))}</span>
+          <Info label={c.keptHow}>{c.keptWhy}</Info>
+        </span>
+      ) : null}
       {note.stuck.length ? (
         <>
           <Kick>{c.stuckTitle}</Kick>
@@ -552,7 +615,8 @@ function StopNoteLines({ note, busy, onRest }: { note: StopNote; busy: boolean; 
       ) : null}
       {note.left > 0 || note.failed > 0 || (note.kind === 'stopped' && note.rest) ? (
         <div className={x.proof}>
-          <span className={b.cap}>{note.left > 0 ? c.leftLine(digits(String(note.left), lang)) : note.failed > 0 ? c.partLine : c.restLine}</span>
+          {/* What stays is said once — the line above names it; here only the step to take it. */}
+          {note.left > 0 || note.failed > 0 || !note.kept ? <span className={b.cap}>{note.left > 0 ? c.leftLine(digits(String(note.left), lang)) : note.failed > 0 ? c.partLine : c.restLine}</span> : null}
           {onRest ? (
             <Quiet size="s" disabled={busy} onClick={onRest} data-copy-take-rest="">
               {c.takeRest}

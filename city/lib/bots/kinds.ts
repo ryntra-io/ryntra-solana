@@ -1,5 +1,5 @@
 /**
- * The bots of the hub (B4, the bots hub of 29.10): what each bot is, which goal it answers, where its money sits and
+ * The bots of the hub (the bots hub of 29.10): what each bot is, which goal it answers, where its money sits and
  * whether it keeps working when Ryntra is away. Words live in `words.ts`; this file is the facts only.
  *
  * In this task every bot runs on paper: nothing signs, nothing moves money. «Where the money sits» is what the live bot

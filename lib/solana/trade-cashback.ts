@@ -1,6 +1,6 @@
 /**
  * The cashback each trade of a wallet earned, keyed by the trade's signature — what a receipt's execution truth
- * (SOL-X1) reads beside its own facts.
+ * reads beside its own facts.
  *
  * Read-only over the Rewards ledger (the Growth line's): the rows are the wallet's own CASHBACK accruals, valued the way
  * the ledger values them (`effectiveRewardEntries`), summed per operation. A «First $10 back» rest that a cancelled

@@ -1,5 +1,5 @@
 /**
- * What the browser and the server share about Phoenix orders (B6b, decision 64; spec §4.2–§4.3): a position opened,
+ * What the browser and the server share about Phoenix orders: a position opened,
  * changed and closed from the person's own wallet — the request as it travels, the units it travels in, and the Review
  * and the receipt as the page reads them. No Node module here — the page imports it. The actions are `orders.ts` and
  * `orders-actions.ts`.
@@ -20,7 +20,7 @@ export type PerpSide = "long" | "short";
 export type PerpOrderType = "market" | "limit";
 
 /**
- * How long an order stands, within what Phoenix's SDK has (PERP-5, spec §9): a limit rests until it fills or is
+ * How long an order stands, within what Phoenix's SDK has: a limit rests until it fills or is
  * cancelled (`gtc`, the SDK's `Limit` packet) or only ever rests and never takes liquidity (`post_only`, the SDK's
  * `PostOnly` packet); a market order fills what the book gives now and cancels the rest (`ioc`) or fills all of its
  * size at once or nothing (`fok` — an `ImmediateOrCancel` packet whose least fill is its whole size).
@@ -217,7 +217,7 @@ export function leverageOf(positionValueUsd: number | null, accountValueUsd: num
 
 /**
  * Funding in one hour as a share of a position's value, from Hawkeye's micro-bps (a millionth of a basis point), and
- * who pays: a positive rate is paid by longs to shorts — Phoenix's accumulator runs on mark minus index (B7a §4), so
+ * who pays: a positive rate is paid by longs to shorts — Phoenix's accumulator runs on mark minus index, so
  * the side is stated only where the mark agrees; otherwise the rate stands without a side.
  */
 export function fundingOf(microBps: bigint | null, markUsd: number | null, indexUsd: number | null): Readonly<{ ratePercent: number; payer: PerpSide | null }> | null {
@@ -283,7 +283,7 @@ export type PerpFunding = Readonly<{ ratePercent: number; payer: PerpSide | null
 export type OrderReview = Readonly<{
   kind: PerpOrderKind;
   symbol: string;
-  /** How long the order stands (PERP-5); null for an action that places no order. */
+  /** How long the order stands; null for an action that places no order. */
   tif: PerpTif | null;
   /** The position's side the order acts on: an open's own, a cut's or a close's position side. */
   side: PerpSide;
@@ -363,7 +363,7 @@ export function fillsSummary(fills: readonly PerpFill[]): Readonly<{ sizeUnits: 
 }
 
 /**
- * The fees of a landed order told apart (PERP-5, spec §17): Phoenix's own, at its maker or taker rate on each fill as
+ * The fees of a landed order told apart: Phoenix's own, at its maker or taker rate on each fill as
  * Phoenix's record names it, and Ryntra's, the builder's bps on the fills that took liquidity — maker fills bring the
  * builder nothing. `recordedUsd` is the one figure Phoenix writes on the fills; `agrees` says whether the two sides
  * add up to it, so a receipt never prints a split the chain's own number contradicts.
@@ -426,7 +426,7 @@ export const ORDERS_REFUSED_BEFORE_SENDING: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Where a signed order stands, from the chain and Phoenix's own record of the fills (PERP-5, spec §10 and §16):
+ * Where a signed order stands, from the chain and Phoenix's own record of the fills:
  * `pending` — the chain has not said, or an order that had to fill landed and Phoenix has not shown the fills;
  * `failed` — the transaction did not land; `accepted` — it landed and the whole order rests in the book; `partial` —
  * part of it filled and the rest either rests or was cancelled; `filled` — all of it filled; `cancelled` — a cancel,
@@ -462,5 +462,6 @@ export function orderRelayAfterSigning(relayed: Readonly<{ ok: true; value: Orde
 /**
  * What a wallet may do with orders now: the gate, the first check's ceiling, and the builder's fee in bps as the chain
  * holds it (null — no builder, or the chain was not read; the Review reads it again and is the figure that counts).
+ * `delegate` — trades in one tap through the trader's delegate are open to this wallet; absent — not.
  */
-export type OrderStates = Readonly<{ open: boolean; maxNotionalUsd: number | null; builder: boolean; builderBps?: number | null }>;
+export type OrderStates = Readonly<{ open: boolean; maxNotionalUsd: number | null; builder: boolean; builderBps?: number | null; delegate?: boolean }>;

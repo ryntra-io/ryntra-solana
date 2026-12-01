@@ -111,7 +111,7 @@ export function useSend() {
   /** The person is done with the recipient: left the field, pressed the keyboard's «Далі», pasted, scanned or picked it. */
   const [recipientFinished, setRecipientFinished] = useState(false)
   const [typedAmount, setTypedAmount] = useState('')
-  /* The typed sum is always in the language's shape (ST-5 r8): «0,5» typed in Ukrainian reads «0.5» once the language
+  /* The typed sum is always in the language's shape: «0,5» typed in Ukrainian reads «0.5» once the language
      is English — the same amount, and the keypad's «.» is its mark again (state adjusted during render). */
   const fieldMark: ',' | '.' = locale === 'uk' ? ',' : '.'
   const [markSeen, setMarkSeen] = useState(fieldMark)

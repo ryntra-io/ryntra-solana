@@ -8,7 +8,7 @@ import { LAUNCH_SHORT_CHARS, LAUNCH_SHORT_SLUG } from "./share-link.ts";
 export type LaunchShort = Readonly<{ token: string; name: string; symbol: string }>;
 
 /**
- * The launch a short address names (SOL-L1e): the whole mint, or its first eight letters matched against the launches
+ * The launch a short address names: the whole mint, or its first eight letters matched against the launches
  * Ryntra made on this network. Null when none matches — or more than one: a short address never lands on the wrong token.
  */
 export async function resolveLaunchShort(store: GuardStore, cluster: string, slug: string): Promise<LaunchShort | null> {

@@ -1,5 +1,5 @@
 /**
- * A small read cache for the assistant's public sources (AI-03).
+ * A small read cache for the assistant's public sources.
  *
  * One answer per key, kept `ttlMs` as fresh; after that a failed read falls
  * back to the last good answer for `staleMs`, marked stale, so a source that

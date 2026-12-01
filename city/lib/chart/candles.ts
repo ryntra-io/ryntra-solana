@@ -6,7 +6,7 @@ import { CHART_READ } from './words.ts';
 
 /**
  * The tower chart's candles: the engine's own read of a market, `/api/spot/candles` — the deepest pool's
- * OHLCV from GeckoTerminal, the same read the core chart draws on the Solana spot page (CH-17). The city adds nothing
+ * OHLCV from GeckoTerminal, the same read the core chart draws on the Solana spot page. The city adds nothing
  * to the numbers: this file checks what came back, says why a market has no chart, and keeps the last good read on
  * screen when the source blinks. Pure; the fetch is passed in.
  */

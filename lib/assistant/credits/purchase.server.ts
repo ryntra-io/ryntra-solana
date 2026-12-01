@@ -1,5 +1,5 @@
 /**
- * The chain read behind buying credits (AI-12): `lib/pay`'s own observation of
+ * The chain read behind buying credits: `lib/pay`'s own observation of
  * a reference — every successful transaction carrying it, reduced to what
  * reached the treasury in which mint — on the payment page's RPC handle.
  *

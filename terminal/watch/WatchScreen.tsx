@@ -178,7 +178,7 @@ export function WatchScreen() {
   );
 
   return (
-    <Page data-watch-screen={tab} data-state={tab === 'wallets' ? (empty ? 'empty' : feed.length > 0 ? 'live' : 'reading') : alertsStatus}>
+    <Page kind="cabinet" data-watch-screen={tab} data-state={tab === 'wallets' ? (empty ? 'empty' : feed.length > 0 ? 'live' : 'reading') : alertsStatus}>
       <PageHead title={w.title} tabs={tabs} />
       {tab === 'wallets' ? (
         empty ? (

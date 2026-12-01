@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { earnProGate } from "@/lib/earn-pro/gate";
 import { purgeEntriesDue } from "@/lib/earn/entries-node.server";
 import { decideBearerAuth, LEGACY_KEY_ERROR } from "@/lib/security";
-import { runProPoolsStep } from "@/lib/pro-pools/store.server";
+import { proPoolsIndexerOpen, runProPoolsStep } from "@/lib/pro-pools/store.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
   const passAt = Date.now();
   const gate = earnProGate(process.env);
   if (!gate.open) return NextResponse.json({ ok: true, skipped: "closed", ...(await sweepEntries(passAt)) });
+  if (!proPoolsIndexerOpen(process.env)) return NextResponse.json({ ok: true, skipped: "indexer_paused", ...(await sweepEntries(passAt)) });
   /*
    * The step never throws: what went wrong is in its report, and the next pass goes on from what was written. The broom
    * runs beside it, not after: a long step never leaves it short of the pass's time.

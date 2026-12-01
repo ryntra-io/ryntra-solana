@@ -41,6 +41,9 @@ export function swapFailureCopy(
 
   /* The issuer no longer offers this token for purchase — redemption open, the window closed. Nothing a person does changes it. */
   if (/^ASSET_NOT_OFFERED$/.test(code)) return stop(text("The issuer no longer offers this token for purchase."));
+  if (/^ASSET_PAUSED$/.test(code)) return stop(text("Transfers of this token are paused by its issuer right now."));
+  if (/^ASSET_HALTED$/.test(code)) return stop(text("Trading of this stock token is halted by its issuer right now."));
+  if (/^ASSET_ACTIVATION_WINDOW$/.test(code)) return stop(text("A corporate adjustment is taking effect on this token; buying resumes in about 15 minutes."));
 
   /* This deployment is missing something it needs in order to sign at all. A
      person cannot fix any of these and should not be asked to try. */

@@ -1,6 +1,6 @@
 /**
  * A team's roles and rights (TEAM-1; spec §9.1–§9.2): who in a team may do what, and how a high-risk action is
- * allowed at all. One system of rights with the capability and authority matrix (EXE-1, `../authority-matrix.ts`):
+ * allowed at all. One system of rights with the capability and authority matrix (`../authority-matrix.ts`):
  * the matrix says whether an action is live on this deployment and what binds it; this file says which member of a
  * team may ask for it. A team adds a *who* to the matrix's *whether* — it never makes a row live, never widens a row's
  * eligibility and never signs.
@@ -10,7 +10,7 @@
  * - **Rights** — the nine of spec §9.2 (view, draft, submit, sign, deploy, payouts, withdraw, change rules, read
  *   receipts) and one more a team needs to exist at all: keeping its list of members (`members`).
  * - **A grant** is `ALLOW`, `MULTISIG` or `DENY`. `MULTISIG` is the only grant a high-risk right ever has: the member
- *   may *propose* it, and it happens only as a proposal on the team's Squads treasury (SOL-4), approved by the
+ *   may *propose* it, and it happens only as a proposal on the team's Squads treasury, approved by the
  *   treasury's own members up to the threshold the program holds. No role — Owner included — moves money, deploys,
  *   signs for the team or changes its treasury's rules on one person's word.
  *
@@ -100,7 +100,7 @@ export function effectiveGrants(member: Readonly<{ role: TeamRole; status: TeamM
 }
 
 /**
- * The EXE-1 rows a high-risk right runs through: each one's signer is the multisig (`MULTISIG`), so the program holds
+ * The rows a high-risk right runs through: each one's signer is the multisig (`MULTISIG`), so the program holds
  * the threshold. Since MOS-2 `deploy` has its row — `ryntra.team-launch`, a team's launch through its treasury; the
  * row is closed on every deployment until its switch is open, so the right reads `AUTHORITY_CLOSED` until then.
  */
@@ -216,7 +216,7 @@ export type TeamDecision = Readonly<{
   /** `MULTISIG` — the action happens only as a proposal on `multisig`, approved by its members on chain. */
   requires: "NOTHING" | "MULTISIG";
   refusal: TeamRefusal | null;
-  /** The EXE-1 row a high-risk right runs through, resolved on this deployment; null for a lower right. */
+  /** The row a high-risk right runs through, resolved on this deployment; null for a lower right. */
   authority: TeamAuthorityView | null;
   multisig: string | null;
   /** The Squads permission the wallet must hold on `multisig`; null for a lower right. */
@@ -228,7 +228,7 @@ export type TeamDecisionInput = Readonly<{
   permission: TeamPermission;
   /** The team's linked Squads multisig, or null. */
   treasury: string | null;
-  /** The EXE-1 row the action runs through; for a high-risk right, the first of its rows when not named. */
+  /** The row the action runs through; for a high-risk right, the first of its rows when not named. */
   authority?: string | null;
   env?: Readonly<Record<string, string | undefined>>;
   /** The matrix rows to resolve against: the matrix itself, unless a test names others. */
@@ -236,7 +236,7 @@ export type TeamDecisionInput = Readonly<{
 }>;
 
 /**
- * The decision before the chain: role, membership, treasury, and the EXE-1 row's state. A high-risk right that passes
+ * The decision before the chain: role, membership, treasury, and the row's state. A high-risk right that passes
  * here still needs the wallet's Squads permission on the treasury, which the server reads on chain
  * (`authorizeTeamAction`) — `NOT_A_SIGNER` and `SIGNERS_UNREAD` are said there.
  */

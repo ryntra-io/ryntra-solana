@@ -8,8 +8,8 @@
  * the strongest answer, but it cannot be the only honest answer. This module
  * names one narrow compatible case — recognised ComputeBudget instructions —
  * and proves that every business instruction, account role, signer and the
- * blockhash stayed the same. Recognised: a unit limit, a unit price and (since
- * SOL-4, 21.10) one loaded-accounts data limit up to 64 MiB, which only limits
+ * blockhash stayed the same. Recognised: a unit limit, a unit price and
+ * one loaded-accounts data limit up to 64 MiB, which only limits
  * — a build may carry it itself (the treasury's legacy bytes do), and it then
  * counts as the budget a wallet-guarded reply keeps.
  *

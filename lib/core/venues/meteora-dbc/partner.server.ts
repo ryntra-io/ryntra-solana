@@ -61,7 +61,7 @@ export type PartnerFeesRead = Readonly<{
 export async function readPartnerFees(
   connection: Connection,
   args: Readonly<{ token: string; pool: string }>,
-  /* `lpFromIndex: false` — the caller reads the locked position from the move to the DEX itself (SOL-L1d): no index lookup. */
+  /* `lpFromIndex: false` — the caller reads the locked position from the move to the DEX itself: no index lookup. */
   options: Readonly<{ indexed?: Connection | null; lpFromIndex?: boolean }> = {},
 ): Promise<PartnerFeesRead> {
   const client = dbcClientOf(connection);

@@ -9,7 +9,7 @@ import { openCustomize } from "../customize-open";
 import { AccountSettings } from "./account-settings";
 
 /**
- * «Акаунт» — one column in the middle of the canvas, the core's action page (SOL-C19; UX-015): the wallet, then the
+ * «Акаунт» — one column in the middle of the canvas, the core's action page: the wallet, then the
  * account and its notifications, then the look. A guest meets one orange action — «Підключити гаманець», the same
  * words at every width — and the sign-in, secondary, under a line that says what it keeps.
  */
@@ -33,7 +33,7 @@ export function ProductSettings({signedIn,name}:{signedIn:boolean;name:string|nu
         <Link className="ry-action-link" href="/app/alerts">{uk ? "Де нотатки й тихі години" : "Notes and quiet hours"}</Link>
       </div>
     </section>
-    {/* The theme and the language live in one place, the menu's «Налаштування» (UX-013): here, one row that opens it. */}
+    {/* The theme and the language live in one place, the menu's «Налаштування»: here, one row that opens it. */}
     <section className="ry-settings-section" aria-labelledby="appearance-title">
       <div className="ry-settings-row"><span id="appearance-title">{uk?"Тема й мова":"Theme and language"}</span>
         <button type="button" className="ry-settings-option" aria-haspopup="dialog" onClick={()=>openCustomize()}>{uk?"Налаштування":"Settings"}</button>

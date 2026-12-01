@@ -1,5 +1,5 @@
 /**
- * `.skr` names in the words both sides use (SKR-4) — pure, no RPC, safe in a browser and on the server.
+ * `.skr` names in the words both sides use — pure, no RPC, safe in a browser and on the server.
  *
  * A Seeker owner's `.skr` name (AllDomains, Solana Mobile's `@solana-mobile/skr-domain`) stands where a shortened
  * address used to: in the wallet, in «Надіслати», in the Portfolio and on a receipt. The reads themselves live on the
@@ -28,7 +28,7 @@ export function shownSkrName(value: unknown): string | null {
   return typeof value === "string" ? skrNameOf(value) : null;
 }
 
-/** The edges an address-poisoning look-alike copies (SEC-2, the phone's `recipients.ts`). */
+/** The edges an address-poisoning look-alike copies (the phone's `recipients.ts`). */
 const EDGE = 4;
 
 /**

@@ -89,12 +89,12 @@ export function BuyPickSheet({ visible, onClose }: { visible: boolean; onClose: 
   const settled = useDebounced(query, 250)
   const needle = query.trim()
   const coins = useMarkets('crypto', visible && needle.length === 0)
-  // While the sheet is open its lists are read again every minute, quietly (ST-7).
+  // While the sheet is open its lists are read again every minute, quietly.
   const popular = usePopularCompanies(visible ? 60_000 : 120_000)
   const universe = useStockUniverse(visible && needle.length > 0)
   const search = useMarketSearch(visible ? settled : '')
   // The sheet opened, or the app came back to it: the lists on it are read again, quietly, if their answer is past its
-  // fresh time (ST-7); the minute's own reads follow from `refetchInterval`. A query typed asks its own.
+  // fresh time; the minute's own reads follow from `refetchInterval`. A query typed asks its own.
   useRefreshWhenShown(visible && needle.length === 0, [coins, popular])
   // A company as Markets names it («NVIDIA»), never the token's own «NVIDIA xStock».
   const nameOf = useShelfNames()
@@ -105,7 +105,7 @@ export function BuyPickSheet({ visible, onClose }: { visible: boolean; onClose: 
         ? []
         : mergeHits(
             matchStocks(universe.data?.rows ?? [], needle),
-            // An answer kept from the last query shows only its rows that match what is typed now (ST-5 r6).
+            // An answer kept from the last query shows only its rows that match what is typed now.
             (search.data?.rows ?? []).filter(
               (row) => (!search.isPlaceholderData && settled === query) || catalogueMatches(row, needle),
             ),
@@ -136,7 +136,7 @@ export function BuyPickSheet({ visible, onClose }: { visible: boolean; onClose: 
   if (needle.length > 0) {
     const searching = search.isPending || search.isPlaceholderData || settled !== query
     // The rows drawn carry the time of the oldest read they come from — as Markets does, and as the lists at rest
-    // below (ST-5 r7); their prices stand and are read again quietly, with no «Ціни не оновлюються» line (ST-7).
+    // below; their prices stand and are read again quietly, with no «Ціни не оновлюються» line.
     const line = pricesLine(markets, hitsObservedAt(hits, search.data?.observedAt, universe.data?.fetchedAt), (iso) =>
       formatAt(iso, now, locale),
     )

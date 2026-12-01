@@ -44,7 +44,7 @@ import { useAutoinvestRules } from "./use-rules";
  * so a wallet with neither reads one line and «Додати правило». «Додати
  * правило» asks for which token — what the wallet holds (a company, a coin, a
  * meme; 1.31.0), the popular companies and a search over the rest, the one
- * picker «Боти» and «Каталог» open too (SOL-C15) — and opens the same rule
+ * picker «Боти» and «Каталог» open too — and opens the same rule
  * sheet the company's page and Spot's «Регулярно» have; a token's card opens
  * its market in Spot. Nothing here is orange: the page's one orange action is «Купити»
  * or the step before it.

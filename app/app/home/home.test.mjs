@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/app/home/home.test.mjs
 //
-// Home 2 (B2b, огляд B13 п. 2) as the screen draws it. A guest: «Ринки зараз» and Pulse open in the main column,
+// Home 2 as the screen draws it. A guest: «Ринки зараз» and Pulse open in the main column,
 // «Почни за три кроки» and «Лаунчі на Ryntra» beside them, «Підключити гаманець» the one orange action. A wallet:
 // «Вартість портфеля» — wallet, pools and orders by the one rule Portfolio draws — with four quick actions, «Мої
 // активи», «Останні операції» from the server's history; beside them «Потребує уваги», «Відкриті ордери», «Рухи дня»;
@@ -90,7 +90,7 @@ test("the one orange action is the step that works next: dollars, then the netwo
 });
 
 test("«Ринки зараз»: Акції · Крипта · Меми · Рухи дня, eight rows of each list in its own order; a company opens its page, a coin its market", () => {
-  assert.deepEqual([...MARKET_TABS], ["stocks", "crypto", "memes", "movers"], "Home's one list of markets: the movers are its tab (SOL-C5)");
+  assert.deepEqual([...MARKET_TABS], ["stocks", "crypto", "memes", "movers"], "Home's one list of markets: the movers are its tab");
   const stocks = marketRows(INDEX, "stocks");
   assert.equal(stocks.length, MARKET_ROWS);
   assert.equal(MARKET_ROWS, 8);
@@ -216,10 +216,10 @@ test("the guest's page: one list of markets and Pulse in the main column, the st
   const guest = SURFACE.slice(SURFACE.indexOf("function GuestHome"), SURFACE.indexOf("function StartSteps"));
   assert.match(guest, /<Page\s+kind="overview"/);
   assert.match(guest, /aside=\{\s*<>\s*<StartSteps [^>]*className=\{home\.deskOnly\} \/>\s*<LaunchesBlock locale=\{locale\} className=\{home\.deskOnly\} \/>\s*<\/>/, "the side column: the steps and the launches");
-  /* DSC-1: «Події ринку» stands where Pulse is, right after it; the launches still come after both below 1280 px. */
+  /* «Події ринку» stands where Pulse is, right after it; the launches still come after both below 1280 px. */
   assert.match(guest, /<MarketsNow locale=\{locale\} \/>\s*<Pulse locale=\{locale\} rows=\{wide \? PULSE_ROWS : PULSE_ROWS_PHONE\} \/>\s*(?:\{\s*\}\s*)?<MarketEvents locale=\{locale\} place="home" rows=\{wide \? EVENTS_ROWS : EVENTS_ROWS_PHONE\} \/>\s*<LaunchesBlock locale=\{locale\} className=\{home\.narrowOnly\} \/>/, "Pulse is a block of the page, not behind «Деталі»; below 1280 px the launches come after it");
-  assert.doesNotMatch(SURFACE, /MoversBlock/, "«Рухи дня» is a list of «Ринки зараз», not a third table (SOL-C5, UX-103)");
-  assert.match(SURFACE, /if \(rows\.length === 0\) return null;/, "an empty or unread «Лаунчі на Ryntra» is no block on Home (UX-104)");
+  assert.doesNotMatch(SURFACE, /MoversBlock/, "«Рухи дня» is a list of «Ринки зараз», not a third table");
+  assert.match(SURFACE, /if \(rows\.length === 0\) return null;/, "an empty or unread «Лаунчі на Ryntra» is no block on Home");
   assert.doesNotMatch(guest, /<Details\b|EmptyState/, "no sentence-and-door page any more");
   assert.match(guest, /<StartStrip [^>]*className=\{home\.narrowOnly\} \/>/, "below 1280 px the steps come first, as a strip");
   assert.match(guest, /action=\{\s*<Button variant="primary" icon="wallet" onClick=\{reach\} lang=\{lang\} className=\{home\.guest\}/, "the page's one orange action, pinned on a phone by the core");
@@ -273,14 +273,14 @@ test("Pulse is a section of Home: its heading is the second level, it starts wit
   assert.match(PULSE, /icon=\{plainMark \|\| row\.ryntra !== null \? null : row\.icon\}/);
   assert.match(SURFACE, /<MarketIcon mint=\{row\.key\} icon=\{null\} symbol=\{row\.symbol\} size=\{28\} \/>/, "launches on Home: letters until a launch's image is checked");
   assert.match(PULSE, /\.filter\(\(row\) => !row\.ryntra\?\.technicalValidation && !isOffensiveName\(row\.name, row\.symbol\)\)/, "the team's technical validations are not on Home's feed");
-  /* SOL-C5: four feeds — the movers are a list of «Ринки зараз»; the risk count is the row's flags, the card's risks with them. */
+  /* Four feeds — the movers are a list of «Ринки зараз»; the risk count is the row's flags, the card's risks with them. */
   assert.match(PULSE, /const HOME_FEEDS: readonly HomeFeed\[\] = \["new", "soon", "dex", "trending"\];/);
   assert.match(PULSE, /const flags = pulseFlagsOf\(row, now\);/);
   assert.match(PULSE, /\{level === "unread" \? "\?" : level === 0 \? "0" : \(/, "a figure nobody stated and no flag: «?», never «0»");
   assert.match(PULSE, /\{unstated\.length > 0 \? <span className=\{s\.riskUnread\}>\?<\/span> : null\}/, "flags with a figure nobody stated: the count and «?» apart from it");
   assert.match(PULSE, /\{borrowed \? \(\s*<span className=\{s\.borrowed\}/, "a borrowed name is marked in the row");
   assert.match(PULSE, /\{twins > 0 \? \(\s*<span className=\{s\.twin\}/, "copies of one name show their own address");
-  assert.match(PULSE, /const quick = row\.ryntra === null \? row\.price !== null && row\.liquidityUsd !== null : row\.ryntra\.dollarPair;/, "no quick sum where there is no price or no stated pool (UX-165); a launch on Ryntra keeps its own");
+  assert.match(PULSE, /const quick = row\.ryntra === null \? row\.price !== null && row\.liquidityUsd !== null : row\.ryntra\.dollarPair;/, "no quick sum where there is no price or no stated pool; a launch on Ryntra keeps its own");
 });
 
 test("both languages say everything, and the door is «Підключити гаманець»", () => {

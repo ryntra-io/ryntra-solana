@@ -1,5 +1,5 @@
 /**
- * «Стежити за токеном» in the Guard store (AI-05) — one collection,
+ * «Стежити за токеном» in the Guard store — one collection,
  * `assistantWatches`, no DDL.
  *
  * - `watch:solana:mainnet:<wallet>:<id>` — a person's watch: the token, the

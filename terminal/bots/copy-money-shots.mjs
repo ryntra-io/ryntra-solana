@@ -165,7 +165,8 @@ async function engine(context, state) {
       if (MONEY !== "open" && !["stop", "stop/send", "freeze"].includes(verb)) return json(route, { error: { code: "MONEY_CLOSED", message: "Copying with money is closed." } }, 403);
       const body = JSON.parse(request.postData() ?? "{}");
       state.calls.push(verb);
-      if (verb === "review") return json(route, { network: "mainnet", review: "a".repeat(32), policy: POLICY, transactions: [wireOf(), wireOf(), wireOf()], perDay: String(Math.round(body.perDaySol * 1e9)), perTrade: String((BigInt(Math.round(body.perDaySol * 1e9)) * BigInt(body.sharePct)) / 100n), fundLamports: String(BigInt(Math.round(body.perDaySol * 1e9)) * BigInt(body.days)), worstLamports: String(BigInt(Math.round(body.perDaySol * 1e9)) * 3n), coins: [JUP.id, MET.id], skipped: [] });
+      /* The review says her stop back as the server keeps it — the screen holds it against her ticket. */
+      if (verb === "review") return json(route, { stopPct: body.stopPct ?? null, network: "mainnet", review: "a".repeat(32), policy: POLICY, transactions: [wireOf(), wireOf(), wireOf()], perDay: String(Math.round(body.perDaySol * 1e9)), perTrade: String((BigInt(Math.round(body.perDaySol * 1e9)) * BigInt(body.sharePct)) / 100n), fundLamports: String(BigInt(Math.round(body.perDaySol * 1e9)) * BigInt(body.days)), worstLamports: String(BigInt(Math.round(body.perDaySol * 1e9)) * 3n), coins: [JUP.id, MET.id], skipped: [] });
       if (verb === "start") {
         state.money = [moneyRow({ policy: fresh(), leader: LEADER, since: new Date(NOW).toISOString(), perDaySol: 1, perTradeSol: 0.25, todaySol: 0, coins: 2, bought: 0, sold: 0, missed: 0 }), ...state.money];
         return json(route, { network: "mainnet", copy: state.money[0] });
@@ -195,7 +196,8 @@ for (const size of SIZES) {
       money: [
         /* A start that landed in part — listed as unfinished. */
         moneyRow({ policy: PENDING_POLICY, leader: fresh(), status: "pending", review: "b".repeat(32), since: new Date(NOW - 20 * 60_000).toISOString(), todaySol: 0, bought: 0, sold: 0, missed: 0, coins: 2, perDaySol: 1, perTradeSol: 0.25 }),
-        moneyRow({}),
+        /* A copy with her own stop — the percent in its line. */
+        moneyRow({ stopPct: 25, stopSold: 1 }),
         moneyRow({ policy: FROZEN_POLICY, leader: fresh(), frozen: true, todaySol: 0, bought: 2, sold: 2, missed: 0, coins: 2, perDaySol: 0.5, perTradeSol: 0.125 }),
       ],
     };
@@ -253,7 +255,7 @@ for (const size of SIZES) {
     await shot("stopped", "[data-copy-stop-note]:visible");
     report.push(`${MONEY} ${size.name}/${lang}: the routes asked — ${JSON.stringify(state.calls)}; the wallet — ${JSON.stringify(await page.evaluate(() => window.__standAsked ?? []))}`);
     /* A reload: the note is gone — her row still offers «Take the rest». */
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 180_000 }).catch(() => {});
     await page.waitForSelector("[data-copy-money-act='rest']:visible", { timeout: 60_000 }).catch(() => {});
     await page.waitForTimeout(1200);
     report.push(`${MONEY} ${size.name}/${lang} after a reload: ${JSON.stringify(await page.locator("[data-copy-money-act='rest']").evaluateAll((els) => els.filter((el) => el.offsetParent !== null).map((el) => el.textContent.trim())))}`);

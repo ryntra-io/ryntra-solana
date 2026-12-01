@@ -200,7 +200,7 @@ export const useAutopilot = create<AutopilotState>((set, get) => ({
   paperRun: null,
   show: (ask) => {
     if (ask.kind === 'trade') {
-      // The day as said, never cut; nothing said — the card asks, with no sum of Ryntra's proposed (decision 108).
+      // The day as said, never cut; nothing said — the card asks, with no sum of Ryntra's proposed.
       const budget = budgetFor(ask.perDaySol, spendableNow(), { perTradeSol: ask.perTradeSol ?? null, days: ask.days ?? null });
       const plan = ask.plan ?? null;
       set({ open: true, ask, face: 'ask', budget, proposal: null, picture: null, plan, tested: null, launch: plan?.id === 'early' && MANDATE_NET === 'mainnet' ? { state: 'picking' } : null });
@@ -311,15 +311,17 @@ export function askOpen(ask: AgentAsk, launchReady: boolean = launchOpenHere(use
 /**
  * «Sign once»: the mandate with the picked budget, the person's words with it into the agent's book. `exit` —
  * the ticket showed the agent's own exit (`terminal/agents/Exit.tsx`); without it the agent buys and holds.
+ * `stock` — the ticket's coin is a tokenized stock, and the exit it showed is the stock's (the stop alone); `scout` — the
+ * card was opened from the Scout on a coin it found, and the exit it showed is the Scout's.
  */
-export async function signTrade(who: Readonly<{ wallet: string; owner: string }>, options: Readonly<{ exit?: boolean }> = {}): Promise<MandateRecord | null> {
+export async function signTrade(who: Readonly<{ wallet: string; owner: string }>, options: Readonly<{ exit?: boolean; stock?: boolean; scout?: boolean }> = {}): Promise<MandateRecord | null> {
   const st = useAutopilot.getState();
   if (!st.budget || st.ask?.kind !== 'trade') return null;
   useMandate.getState().setBudget(st.budget);
   const { tapEnable } = await import('../bots/mandate-sign.ts');
   // The plan said — or the practice's, when the person goes live from paper — travels with the mandate.
   const plan = planNow();
-  const record = await tapEnable(who, { strategy: plan.id, plan: planText(plan), said: st.ask.said, exit: options.exit === true });
+  const record = await tapEnable(who, { strategy: plan.id, plan: planText(plan), said: st.ask.said, exit: options.exit === true, ...(options.stock === true ? { stock: true } : {}), ...(options.scout === true ? { scout: true } : {}) });
   if (record) useAutopilot.getState().setPaper(null);
   return record;
 }

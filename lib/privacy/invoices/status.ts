@@ -1,14 +1,19 @@
 /**
- * How the recipient learns an invoice is paid: by reading their own private balance, never the public chain. A private transfer shows only the payer on chain — not the recipient, not the sum — so nothing public
- * could say which invoice it paid. The recipient's own private history (the SDK's `getPrivateTransactions` after a
- * sync) lists every payment that came in, with its coin, its exact sum, its slot and its signature.
+ * How the recipient learns an invoice is paid: by the payer's mark, held against their own private balance — never by
+ * the sum alone (before it, the first incoming payment of the invoice's exact sum «paid» it).
  *
- * An invoice is paid by the first incoming payment, after the invoice was made, of exactly its coin and exactly its sum
- * that no other invoice took; invoices are matched oldest first, and a payment pays one invoice only. Once matched, the
- * recipient's browser keeps the match (`store.client.ts`), so a later read never moves it.
+ * A private transfer shows its two addresses on chain and neither its coin nor its sum — so nothing public could say
+ * which invoice it paid. The recipient's own private history (the SDK's `getPrivateTransactions` after a sync) lists every
+ * payment that came in, with its coin, its exact sum, its slot and its signature — but not what it was for: two clients
+ * asked for the same sum look alike there, and so does the recipient's own «Hide» of that sum. So:
  *
- * The edge it cannot see: the recipient's own «Hide» of exactly a waiting invoice's sum also comes in as a payment —
- * the private history does not say who deposited. «Paid» leads to the transaction, where the payer stands.
+ * - **paid** — only by the invoice's mark (`mark.ts`): the payer's signed word that one transaction paid this invoice,
+ *   checked against this history and the chain, then sealed in the recipient's browser (`store.client.ts`), so a later
+ *   read never moves it. An invoice sealed as paid before the mark existed stays paid, as it was.
+ * - **came** — a payment of exactly the invoice's coin and sum came in after the invoice was made, and no mark names it.
+ *   The screen says so and shows the transaction; it is not «paid». Invoices are matched oldest first and one payment
+ *   stands under one invoice only, so two invoices of one sum never both show the same payment.
+ * - **waiting** / **expired** — nothing of the kind came; the clock says which.
  *
  * Pure: the private history and the clock are handed in.
  */
@@ -18,15 +23,21 @@ import type { PrivateInvoice } from './model.ts';
 /** One payment that came into the private balance, as the SDK's history records it. */
 export type Inbound = Readonly<{ key: string; signature: string; slot: bigint; mint: string; amount: bigint }>;
 
-/** The settling payment of an invoice: which transaction, at what slot. */
-export type Paid = Readonly<{ signature: string; slot: bigint; key: string }>;
+/**
+ * The settling payment of an invoice: which transaction, at what slot. `by: 'mark'` and `payer` — it was sealed by the
+ * payer's mark (`mark.ts`), signed by that wallet; a record without them was sealed before the mark existed.
+ */
+export type Paid = Readonly<{ signature: string; slot: bigint; key: string; by?: 'mark'; payer?: string }>;
+
+/** A payment of the invoice's coin and sum that came in with no mark: shown, never taken as «paid». */
+export type Came = Readonly<{ signature: string; slot: bigint; key: string }>;
 
 /** An invoice as its recipient keeps it: the invoice, the slot it was made at, and its payment once matched. */
 export type Kept = Readonly<{ invoice: PrivateInvoice; sinceSlot: bigint; paid: Paid | null }>;
 
-export type InvoiceState = 'waiting' | 'paid' | 'expired';
+export type InvoiceState = 'waiting' | 'came' | 'paid' | 'expired';
 
-export type Settled = Readonly<{ state: InvoiceState; paid: Paid | null }>;
+export type Settled = Readonly<{ state: InvoiceState; paid: Paid | null; came: Came | null }>;
 
 const KINDS = new Set(['deposit', 'privateTransfer']);
 
@@ -62,50 +73,54 @@ export function inboundOf(records: readonly unknown[]): readonly Inbound[] {
   return out;
 }
 
-/** Every kept invoice's state now: paid, waiting, or expired with nothing come. */
+/**
+ * Every kept invoice's state now: paid (sealed by its mark, or before the mark existed), came (the same sum, no mark),
+ * waiting, or expired with nothing come. Nothing here makes an invoice «paid»: that is the mark's alone (`decideMark`).
+ */
 export function settle(kept: readonly Kept[], inbound: readonly Inbound[], now: number): ReadonlyMap<string, Settled> {
   const out = new Map<string, Settled>();
   const used = new Set<string>();
   for (const one of kept) if (one.paid) used.add(one.paid.key);
   const payments = [...inbound].sort((a, b) => (a.slot < b.slot ? -1 : a.slot > b.slot ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const sealed = new Set<string>();
   const oldestFirst = [...kept].sort((a, b) => a.invoice.createdAt - b.invoice.createdAt || (a.invoice.id < b.invoice.id ? -1 : 1));
   for (const one of oldestFirst) {
     const { invoice } = one;
-    if (one.paid) {
-      out.set(invoice.id, { state: 'paid', paid: one.paid });
+    // One payment pays one invoice: a second record sealed with the same payment does not read as paid.
+    if (one.paid && !sealed.has(one.paid.key)) {
+      sealed.add(one.paid.key);
+      out.set(invoice.id, { state: 'paid', paid: one.paid, came: null });
       continue;
     }
     const match = payments.find((p) => !used.has(p.key) && p.mint === invoice.mint && p.amount === invoice.amount && p.slot >= one.sinceSlot);
     if (match) {
+      // One payment stands under one invoice — the oldest it fits — and only as «came».
       used.add(match.key);
-      out.set(invoice.id, { state: 'paid', paid: { signature: match.signature, slot: match.slot, key: match.key } });
+      out.set(invoice.id, { state: 'came', paid: null, came: { signature: match.signature, slot: match.slot, key: match.key } });
       continue;
     }
-    out.set(invoice.id, { state: now >= invoice.expiresAt ? 'expired' : 'waiting', paid: null });
+    out.set(invoice.id, { state: now >= invoice.expiresAt ? 'expired' : 'waiting', paid: null, came: null });
   }
   return out;
 }
 
-/** The kept invoices whose payment this read found for the first time — the ones the store seals as paid. */
-export function newlyPaid(kept: readonly Kept[], settled: ReadonlyMap<string, Settled>): readonly (Readonly<{ id: string; paid: Paid }>)[] {
-  return kept.flatMap((one) => {
-    const now = settled.get(one.invoice.id);
-    return !one.paid && now?.paid ? [{ id: one.invoice.id, paid: now.paid }] : [];
-  });
+/** Whether an invoice still asks for its money: waiting, or a sum came that no mark names. */
+export function isOpen(state: InvoiceState | undefined): boolean {
+  return state === 'waiting' || state === 'came';
 }
 
-/** «Waiting for …»: the sums still to come, by coin, in the order the coins first appear. */
+/** «Waiting for …»: the sums not yet paid — waiting, or come without a mark — by coin, in the order the coins first appear. */
 export function waitingTotals(kept: readonly Kept[], settled: ReadonlyMap<string, Settled>): readonly (Readonly<{ mint: string; amount: bigint }>)[] {
   const totals = new Map<string, bigint>();
   for (const { invoice } of kept) {
-    if (settled.get(invoice.id)?.state !== 'waiting') continue;
+    if (!isOpen(settled.get(invoice.id)?.state)) continue;
     totals.set(invoice.mint, (totals.get(invoice.mint) ?? 0n) + invoice.amount);
   }
   return [...totals].map(([mint, amount]) => ({ mint, amount }));
 }
 
-/** The list as the screen shows it: waiting first (soonest to expire on top), then paid and expired, newest first. */
+/** The list as the screen shows it: the unpaid first (soonest to expire on top), then paid and expired, newest first. */
 export function listOrder<T extends Kept>(kept: readonly T[], settled: ReadonlyMap<string, Settled>): readonly T[] {
-  const rank = (one: T) => (settled.get(one.invoice.id)?.state === 'waiting' ? 0 : 1);
+  const rank = (one: T) => (isOpen(settled.get(one.invoice.id)?.state) ? 0 : 1);
   return [...kept].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? a.invoice.expiresAt - b.invoice.expiresAt : b.invoice.createdAt - a.invoice.createdAt));
 }

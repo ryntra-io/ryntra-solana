@@ -1,5 +1,5 @@
 /**
- * The facts under Mission Control's scene on the home page (MC-0): how a mission flies, who earns from it, what Meteora
+ * The facts under Mission Control's scene on the home page: how a mission flies, who earns from it, what Meteora
  * gives it. Every figure is read from the Classic preset's terms (`lib/core/launch/preset-terms.ts`) — the same module
  * the launch form, its review and the creator's cabinet read — so the page can never say a share the chain does not
  * keep. English only; data, never a promise of price or profit.
@@ -17,7 +17,7 @@ const pct = (bps: number) => `${Math.round(bps) / 100}%`;
 const usd = (value: number) => `$${value.toLocaleString("en-US")}`;
 const minutes = (seconds: number) => (seconds % 60 === 0 ? `${seconds / 60} minutes` : `${seconds} seconds`);
 
-/** Who is paid on a launch and for what; `live` — on mainnet now, otherwise the next step of the flight plan (decision 68). */
+/** Who is paid on a launch and for what; `live` — on mainnet now, otherwise the next step of the flight plan. */
 export type EarnerCard = Readonly<{ who: string; forWhat: string; text: string; live: boolean }>;
 
 export type EarningsRow = Readonly<{
@@ -146,7 +146,7 @@ export const HOME_FACTS = {
       {
         who: "Crew",
         forWhat: "Bring their audience and keep the market alive",
-        /* MC-3: the bonus's rate is named only once it is truly accrued (`ORBIT_BONUS_LIVE`); until then, no number. */
+        /* The bonus's rate is named only once it is truly accrued (`ORBIT_BONUS_LIVE`); until then, no number. */
         text: `Two to five people share the creator's fees on chain, each by their own consent, with a bonus at the checks of days 7, 30 and 90${ORBIT_BONUS_LIVE ? ` — ${pct(ORBIT_BONUS_BPS)} of what Ryntra has received from the mission` : ""}.`,
         live: false,
       },

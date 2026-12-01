@@ -202,7 +202,6 @@ test('«поки не вийду»: a visit every day keeps the sign-in past the
     assert.equal(await visit(device, srv, clock), 'refreshed')
   }
   assert.equal(device.session.sessionId, 'sess-5')
-  // Under the rule before ST-2 the second visit (30 h after sign-in, 20 h after a look that did not refresh) found it gone.
   const before = sessionAt(T0)
   assert.equal(sessionCheckPlan(before, T0 + 10 * HOUR, null), 'refresh')
   assert.ok(T0 + 10 * HOUR < Date.parse(before.expiresAt) - REFRESH_WHEN_LEFT_MS, 'the old rule would only have looked')

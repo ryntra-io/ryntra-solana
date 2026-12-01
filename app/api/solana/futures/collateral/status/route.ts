@@ -7,7 +7,7 @@ export const maxDuration = 15;
 
 /**
  * Where a collateral relay's signature stands on the chain — landed, failed or not seen yet — and, once landed, the
- * USDC it moved (B6). A receipt asks it when the relay's own answer was lost on the way back, so a person is never told
+ * USDC it moved. A receipt asks it when the relay's own answer was lost on the way back, so a person is never told
  * that nothing moved when it did.
  *
  * Without the gate on purpose: it builds, signs and sends nothing — it reads one public signature from the chain, as an

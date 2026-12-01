@@ -11,7 +11,7 @@ import { coinHref } from '@/terminal/shell/shelves';
 import { useDismiss } from '@/terminal/shell/useDismiss';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { STOCK_COPY } from '@/terminal/stocks/words';
-import { CoinLogo, Quiet, Segment, SwitchRow, Tabs, changeText, changeTone, usdText } from '@/terminal/ui';
+import { CoinLogo, Quiet, Segment, SwitchRow, Tabs, changeText, changeTone, scaleOf, usdText } from '@/terminal/ui';
 import { ageParts, countText, sumField } from './depth-view';
 import { DEPTH, UNIT_WORD } from './depth-words';
 import { Bars, People, Sliders, Warn } from './glyphs';
@@ -43,7 +43,7 @@ import {
   type PulseColumn,
 } from './pulse-view';
 import { readPulseAgain, setColumnFilter, startPulseFilters, usePulse, usePulseRead, type PulseFeed } from './pulse-store';
-import { QuickSum, ZapButton, type QuickCoin } from './QuickBuy';
+import { QuickSum, ZapButton, type QuickCoin } from './QuickTrigger';
 import { ScoutLine } from '@/terminal/agents/scout/ScoutLine';
 import d from './depth.module.css';
 
@@ -398,7 +398,7 @@ function RiskRow({ row }: { row: PulseRow }) {
       // The facts open where there is room: upward near the column's lower edge.
       const frame = button.closest('[data-pulse-body]')?.getBoundingClientRect();
       const at = button.getBoundingClientRect();
-      setUp(Boolean(frame && frame.bottom - at.bottom < 170 && at.top - frame.top > frame.bottom - at.bottom));
+      setUp(Boolean(frame && (frame.bottom - at.bottom) / scaleOf(button) < 170 && at.top - frame.top > frame.bottom - at.bottom));
     }
     setOpen((was) => !was);
   };

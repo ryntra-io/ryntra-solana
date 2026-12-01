@@ -13,7 +13,7 @@ import styles from "./assistant-panel.module.css";
 const BUTTON = ".ryntra-header__assistant";
 
 /**
- * The credits on the header's button (AI-06b): a small figure beside «Ryntra» on every page that has the button, so
+ * The credits on the header's button: a small figure beside «Ryntra» on every page that has the button, so
  * the balance is one glance away without opening the assistant. The core's header has no slot for it, so the figure
  * is drawn into its button (`.ryntra-header__assistant`) — the request for a slot of its own is in line A's handoff.
  * Only for a proven wallet with a balance: zero says nothing new, and a guest has no credits.

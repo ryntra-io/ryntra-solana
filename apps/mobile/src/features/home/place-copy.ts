@@ -42,13 +42,13 @@ export type PlaceHomeCopy = Readonly<{
   signIn: string
   disconnect: string
   connect: string
-  /** «Тримати під’єднаним» (ST-2): the row, its four choices, what it means behind «?», the end said once. */
+  /** «Тримати під’єднаним»: the row, its four choices, what it means behind «?», the end said once. */
   keepConnected: string
   keepChoices: Readonly<Record<KeepFor, string>>
   keepWhat: string
   keepHelp: string
   /**
-   * How the sign-in lives, in plain words — the one text behind «?» in the profile sheet and in Settings (ST-5): the
+   * How the sign-in lives, in plain words — the one text behind «?» in the profile sheet and in Settings: the
    * server's day is never shown as a second end; the phone renews it while Ryntra is opened online.
    */
   renewHelp: string

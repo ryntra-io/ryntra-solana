@@ -12,7 +12,7 @@ import { launchWords } from "./launch-words";
 import styles from "./launch.module.css";
 
 /*
- * «Лаунч» while the server reads the chain (B15): a launched token's page reads its record and the chain before it can
+ * «Лаунч» while the server reads the chain: a launched token's page reads its record and the chain before it can
  * name the token, so until then the page stands in its own shape — the way back, the heading's place, the market and
  * the trade's places — rather than a bare «Завантаження…».
  */
@@ -22,7 +22,7 @@ export function LaunchTokenLoading() {
   const { locale } = useSolanaI18n();
   const word = launchWords(locale);
   const lang = locale === "uk" ? ("uk" as const) : ("en" as const);
-  /* The heading's place at the heading's height — the token's picture is 40 px — and the market in its own shape (SOL-P1). */
+  /* The heading's place at the heading's height — the token's picture is 40 px — and the market in its own shape. */
   return (
     <div className={styles.page} aria-busy="true" data-surface-state="LOADING">
       <Link className={styles.backLink} href="/app/launch/markets" prefetch={false}>

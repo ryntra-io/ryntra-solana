@@ -9,7 +9,7 @@ import { CAPS, KINDS, kindOf, PLACES, type Cap, type NoteKind, type Place } from
  * a market kind shows at all, and whether the city flashes at all — the feed's switches (`../feed/settings.ts`). Here
  * a market kind keeps only «in the city» or «on the computer», and the flash only its size.
  *
- * The liquidation risk is never off (decision 88): a kept «off» for it reads as its start, `setRoute` refuses it, and
+ * The liquidation risk is never off: a kept «off» for it reads as its start, `setRoute` refuses it, and
  * neither «Mute all» nor the quiet hours nor a cap hold it (`./gate.ts`).
  */
 

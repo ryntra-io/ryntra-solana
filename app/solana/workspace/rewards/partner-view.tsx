@@ -802,7 +802,7 @@ function ProgrammeLinks() {
   );
 }
 
-/** The line under the title: the share and how it is paid now (Ріст 19, UX-752); nothing when it could not be read. */
+/** The line under the title: the share and how it is paid now; nothing when it could not be read. */
 function PartnerFact({ fact, founding = false }: { fact: PartnerFactInput; founding?: boolean }) {
   const { locale } = useSolanaI18n();
   if (!fact) return null;

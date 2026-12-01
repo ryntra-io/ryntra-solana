@@ -136,7 +136,7 @@ function sendFacts(receipt: ReceiptRecord): SendFacts | null {
 }
 
 /**
- * Who a mainnet send receipt paid, from its own signed facts (SKR-4) — the address the transaction credited, never a name: a
+ * Who a mainnet send receipt paid, from its own signed facts — the address the transaction credited, never a name: a
  * name is read beside it at the moment it is shown, and only the primary one. `null` for any other receipt.
  */
 export function sendRecipientOf(receipt: ReceiptRecord): string | null {

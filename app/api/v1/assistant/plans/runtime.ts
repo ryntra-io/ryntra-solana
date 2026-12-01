@@ -11,7 +11,7 @@ import { listInbox, listMonitors } from "@/lib/monitoring/store";
 import { createPlan, getPlan, getPlanResults, setPlanStatus } from "@/lib/plans/service";
 
 /**
- * The trade plan's dependencies for one request (AI-11): the agent's own
+ * The trade plan's dependencies for one request: the agent's own
  * readers, budget and credits for the proven wallet; the strong model where
  * the agent's model is on (the fixture on the stand, where nothing is
  * spent); the person's Trading Plans through the plan engine's own service;

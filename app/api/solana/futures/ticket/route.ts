@@ -12,7 +12,7 @@ export const maxDuration = 20;
 const DIGITS = /^\d{1,20}$/;
 
 /**
- * The Perps ticket's margin by Phoenix's SDK (PERP-4): `?wallet&symbol&side=long|short&type=market|limit&leverage` and,
+ * The Perps ticket's margin by Phoenix's SDK: `?wallet&symbol&side=long|short&type=market|limit&leverage` and,
  * when typed, `size` (base lots), a limit's `price` (ticks), `reduceOnly=1`, `slippageBps`, `feeBps` (Phoenix's taker
  * rate and Ryntra's, the estimate's fees) and `fill` (ticks: where the page's book fills a market order). The account's
  * health, the most the order may be, its margin, fees and the estimated liquidation price after it — read only, never

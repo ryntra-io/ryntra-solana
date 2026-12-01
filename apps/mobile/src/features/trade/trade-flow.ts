@@ -126,7 +126,7 @@ export function failureFrom(error: unknown): TradeFailure {
 }
 
 /**
- * ST-3: a quote refused for a moment — the venue's «too many requests», a gateway that took too long, the
+ * A quote refused for a moment — the venue's «too many requests», a gateway that took too long, the
  * venue down, the network dropped — is asked once more after `QUOTE_ASK_AGAIN_MS` by itself, so the figure comes and
  * no red line asks the person to press «Спробувати ще». A refusal that stands (no route, an amount, a blocked asset)
  * is said at once.
@@ -144,12 +144,10 @@ export function quoteAskAgain(error: unknown, failures: number): boolean {
 }
 
 /**
- * ST-5 r9–r10: a «too many requests» the quote is not asked again for at once is asked AFTER the window, never inside
- * it: the pause the refusal names (`retryAfterSeconds` — Ryntra's 60-second window says up to 60 s — with a small
- * margin), else `QUOTE_LIMIT_WAIT_MS`. Meanwhile the ticket says «Рахуємо ціну…» and starts no new ask — the newest
+ * Meanwhile the ticket says «Рахуємо ціну…» and starts no new ask — the newest
  * amount is asked when the wait ends. The refusal is said only if that ask fails too; even then the ticket asks again
  * by itself — after the pause named, else every `QUOTE_LIMIT_AGAIN_MS` — while it is open, so it never stands on
- * «Забагато запитів» until a press (ST-5 r10: > 70 s).
+ * «Забагато запитів» until a press.
  */
 export const QUOTE_LIMIT_WAIT_MS = 2_000
 export const QUOTE_LIMIT_AGAIN_MS = 10_000
@@ -220,7 +218,7 @@ export function quoteLimitHolds(held: QuoteLimit, error: unknown, key: string | 
 }
 
 /**
- * ST-5 r10: an estimate is never asked longer than this (the request's own 12 s and a margin). An ask that has not
+ * An ask that has not
  * answered by then — a socket that never settles, an abort that never lands — is a «took too long» refusal: asked
  * once more by itself (`quoteAskAgain`), then said with «Спробувати ще». Never a ticket pending for minutes.
  */
@@ -244,7 +242,7 @@ export const QUOTE_STUCK_MS = 1_500
 export const QUOTE_STUCK_ASKS = 2
 
 /**
- * What the ticket shows for its estimate (ST-5): the quote for the amount on screen — unless the latest ask for it
+ * What the ticket shows for its estimate: the quote for the amount on screen — unless the latest ask for it
  * failed. A failed refresh keeps the last answer in the cache, but its figure is no longer the ticket's: the price
  * and «could not get the price» are never on screen together; the figure is «—» beside the one status line. While it
  * is asked again the ticket says it is pricing.
@@ -260,14 +258,14 @@ export type Prepared = Readonly<{
   order: SwapOrderResponse
   context: TradeContext
   /**
-   * When the order arrived on this phone (AG-2): the bytes' signable window — the server's `signableMs`, ~30 s of life
-   * less a margin — counts from here. Absent on a Review kept from before AG-2: that one is built again.
+   * When the order arrived on this phone: the bytes' signable window — the server's `signableMs`, ~30 s of life
+   * less a margin — counts from here.
    */
   receivedAtMs?: number
 }>
 
 /**
- * AG-2b: how many times an open Review renews its bytes by itself while it is read (~30 s each, about two minutes in
+ * How many times an open Review renews its bytes by itself while it is read (~30 s each, about two minutes in
  * all). Each renewal is one to four releases and an order, spread over its ~30 s — a few of the twelve actions a minute,
  * leaving room for the press's execute; past the last the Review goes stale and «Оновити «Перевірку»» asks again.
  */
@@ -291,7 +289,7 @@ function rawOf(value: string | null | undefined): bigint | null {
 }
 
 /**
- * AG-2b (the web's `freshOrderNoWorse`, AG-1): may fresh bytes go to the wallet on a press made over the old Review?
+ * May fresh bytes go to the wallet on a press made over the old Review?
  * The same pair and amount, at least the same minimum received and no fee higher — otherwise the person looks again.
  */
 export function freshOrderNoWorse(reviewed: OrderTerms, fresh: OrderTerms): boolean {
@@ -319,7 +317,7 @@ export function freshOrderNoWorse(reviewed: OrderTerms, fresh: OrderTerms): bool
   )
 }
 
-/** The server's `signableMs` on an order (AG-1, contract-additive; the pinned copy of the types predates it). */
+/** The server's `signableMs` on an order (contract-additive; the pinned copy of the types predates it). */
 export function orderSignableMs(order: SwapOrderResponse): number {
   return signableMsOf((order as SwapOrderResponse & Readonly<{ signableMs?: unknown }>).signableMs)
 }
@@ -495,7 +493,7 @@ export type SignOutcome =
       /** The Review must not be signed again as it is. */
       invalidated?: boolean
       /**
-       * AG-2: the bytes were too short-lived to open the wallet on (`short`), or the wallet answered after they could
+       * The bytes were too short-lived to open the wallet on (`short`), or the wallet answered after they could
        * still land (`late`). Nothing was sent; the screen builds the Review again (`afterLateAnswer`).
        */
       aged?: 'short' | 'late'
@@ -548,7 +546,7 @@ export async function signAndSend(
       invalidated: true,
     }
   }
-  // AG-2: the bytes live ~30 s. Too little of that left for a wallet (and a Ledger) to confirm: no wallet — a fresh Review.
+  // The bytes live ~30 s. Too little of that left for a wallet (and a Ledger) to confirm: no wallet — a fresh Review.
   const signableMs = orderSignableMs(prepared.order)
   const receivedAtMs = prepared.receivedAtMs ?? Number.NaN
   if (!mayOpenWallet({ receivedAtMs, signableMs, nowMs: pressedAt })) {
@@ -594,7 +592,7 @@ export async function signAndSend(
       phase: 'review',
     }
   }
-  // AG-2: the wallet answered after the bytes could still land — the network would refuse them. Never sent.
+  // The wallet answered after the bytes could still land — the network would refuse them. Never sent.
   if (signableWindowClosed({ receivedAtMs, signableMs, nowMs: now() })) {
     return {
       ok: false,
@@ -676,12 +674,12 @@ export type RecoverOutcome =
 /** How long a check keeps asking while the network has not decided, and how often. */
 export const RECOVERY_DEADLINE_MS = 150_000
 export const RECOVERY_INTERVAL_MS = 3_000
-/** ST-3: a swap lands in a second or two — the first asks of a check come sooner, the rest at the usual pace. */
+/** A swap lands in a second or two — the first asks of a check come sooner, the rest at the usual pace. */
 export const RECOVERY_QUICK_ASKS = 4
 export const RECOVERY_QUICK_INTERVAL_MS = 1_500
 
 /**
- * ST-3: the signature that went out and whose end the phone did not hear — the execute's «still pending» or an answer
+ * The signature that went out and whose end the phone did not hear — the execute's «still pending» or an answer
  * that never came — is checked at once by itself, so «Готово» follows without a press of «Перевірити транзакцію». The
  * check only reads what the server observed by signature; nothing is sent again. Null when there is nothing to check.
  */
@@ -762,10 +760,10 @@ export async function recoverAttempt(
 }
 
 /**
- * AG-2: release a Review whose bytes aged out, so a fresh one can be asked for. The old bytes may still land until
+ * Release a Review whose bytes aged out, so a fresh one can be asked for. The old bytes may still land until
  * their blockhash dies — about when their signable window plus its margin is over — and the server releases the owner
  * lock only once the chain says so (`cancel-review` asks `isBlockhashValid` of an independent RPC). So the phone waits
- * for that moment first and then asks at most four times, three seconds apart (ST-3: the first ask half a second past
+ * for that moment first and then asks at most four times, three seconds apart (the first ask half a second past
  * the death, not one and a half — a fresh Review a second sooner; the last still about ten seconds past it, for an
  * independent RPC that lags): the action budget is twelve a minute and the new order and the execute need it too.
  * "Dead" stays the chain's word, never this clock.
@@ -786,7 +784,6 @@ export async function releaseAgedReview(
 ): Promise<Readonly<{ ok: true }> | Readonly<{ ok: false; failure: TradeFailure }>> {
   const now = input.now ?? Date.now
   const sleep = input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
-  // A Review kept from before AG-2 has no arrival: taken as one window ago, so the chain is asked about now.
   const receivedAtMs = input.prepared.receivedAtMs ?? now() - MAX_SIGNABLE_MS
   await sleep(
     msUntilBytesDie({ receivedAtMs, signableMs: orderSignableMs(input.prepared.order), nowMs: now() }) +

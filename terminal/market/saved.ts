@@ -9,7 +9,7 @@ import { isMint } from '../../city/lib/search/mint.ts';
 /** Where this browser keeps the list. */
 export const SAVED_KEY = 'ryntra.terminal.saved.v1';
 /** The most coins the list keeps: the newest stars push the oldest out. */
-export const SAVED_MAX = 200;
+export const SAVED_MAX = 500;
 
 /** A kept list as it is read back: mints only, each once, the newest `SAVED_MAX`. */
 export function parseSaved(raw: string | null | undefined): string[] {

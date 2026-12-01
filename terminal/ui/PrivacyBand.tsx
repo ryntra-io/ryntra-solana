@@ -91,7 +91,15 @@ export function PrivacyCount({ given, proof }: { given?: CountState; proof?: 'de
         <span>{w.countTest}</span>
       </span>
       {now.state === 'reading' ? <span className={p.countBone} aria-hidden="true" /> : <span className={p.countFig}>{sol ? w.countSol(sol) : w.countNone}</span>}
-      <span className={p.countSub}>{count?.balances != null ? w.countPeople(count.balances) : null}</span>
+      <span className={p.countSub}>
+        {count?.balances != null
+          ? count.coinCount != null && count.coinCount > 0
+            ? `${w.countPeople(count.balances)} · ${w.countCoins(count.coinCount)}`
+            : w.countPeople(count.balances)
+          : count?.coinCount != null && count.coinCount > 0
+            ? w.countCoins(count.coinCount)
+            : null}
+      </span>
       <span className={p.countLine}>{w.countHonest}</span>
       <span className={p.countLine}>{w.countEdge}</span>
       <span className={p.countLine} data-on-device={onDevice ? 'yes' : 'no'}>

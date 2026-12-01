@@ -15,12 +15,16 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+import { getBase58Decoder } from "@solana/kit";
 import { Connection, PublicKey } from "@solana/web3.js";
 
 import { ATTRIBUTION_REGISTRY } from "../attribution/registry.ts";
 import { createDlmmProVenue, type DlmmProVenue } from "../core/venues/meteora-dlmm-pro/venue.server.ts";
 import { onNetwork } from "../bots/ladder/connection.server.ts";
+import { getGuardRuntime } from "../guard/runtime.ts";
 import { agentKeyFor } from "../mandate/agent-service.server.ts";
+import { ed25519Valid } from "../solana/limits/trigger-tx.ts";
 import { resolveEndpoints } from "../solana/rpc.ts";
 
 import { PRO_LIMITS_DEVNET_AGENT_ENV, PRO_LIMITS_DEVNET_REFERRAL_ENV, addressOf, proLimitsGate, type ProLimitsNetwork } from "./gate.ts";
@@ -80,7 +84,36 @@ export async function proCollectMinute() {
   if (address) {
     const agent = new PublicKey(address);
     const key = agentKeyFor(process.env, gate.network === "mainnet" ? { open: true, network: "mainnet", pool: null, agent } : { open: true, network: "devnet", pool: agent, agent });
-    signer = key ? { address, sign: (message) => key.sign(message) } : null;
+    const journal = getGuardRuntime().store.collection<object>("agentSignatures");
+    const base58 = getBase58Decoder();
+    signer = key
+      ? {
+          address,
+          sign: async (message) => {
+            const sig = await key.sign(message);
+            if (sig.length !== 64 || !ed25519Valid(message, sig, agent)) {
+              throw new Error("pro.collect agent signature failed verification");
+            }
+            const messageSha256 = createHash("sha256").update(message).digest("hex");
+            /* No journal row, no broadcast: a transient store error aborts this order cleanly before submission. */
+            await journal.set(`pro:${gate.network}:${messageSha256}:SIGNED`, {
+              v: 1,
+              cluster: gate.network,
+              role: "agent",
+              mode: key.mode,
+              signer: address,
+              keyRef: key.keyRef,
+              action: "pro.collect",
+              messageSha256,
+              signature: base58.decode(sig),
+              outcome: "SIGNED",
+              reason: null,
+              at: new Date().toISOString(),
+            });
+            return sig;
+          },
+        }
+      : null;
   }
   return proCollectPass(deps(), signer);
 }

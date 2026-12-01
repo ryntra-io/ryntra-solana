@@ -548,9 +548,9 @@ export function hallView(
  * The switch, and the answer as the browser reads it
  * --------------------------------------------------------------------------------------------- */
 
-/** The deployment's switch for people: the Hall opens only where `NEXT_PUBLIC_RYNTRA_CITY_HALL=open`. */
+/** The deployment's switch for people: the Hall is open; `NEXT_PUBLIC_RYNTRA_CITY_HALL=closed` is its emergency stop. */
 export function hallOpen(value: string | undefined): boolean {
-  return value === 'open';
+  return (value ?? '').trim().toLowerCase() !== 'closed';
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

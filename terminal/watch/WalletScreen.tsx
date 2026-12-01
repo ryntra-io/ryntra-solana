@@ -307,7 +307,7 @@ export function WalletScreen({ address }: { address: string }) {
   const trades = read ? read.trades.slice(0, phone && !allTrades ? PHONE_TRADES : TRADES_SHOWN) : [];
   const moreTrades = phone && !allTrades && read !== null && Math.min(read.trades.length, TRADES_SHOWN) > PHONE_TRADES;
   return (
-    <Page data-wallet-screen="" data-state={state === 'bad' ? 'bad' : coin ? 'coin' : read ? 'live' : state}>
+    <Page kind="cabinet" data-wallet-screen="" data-state={state === 'bad' ? 'bad' : coin ? 'coin' : read ? 'live' : state}>
       <PageHead title={state === 'bad' || coin ? ww.wallet : title} />
       {state === 'bad' ? (
         <ActionBody>

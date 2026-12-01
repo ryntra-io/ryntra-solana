@@ -58,7 +58,7 @@ export function startState(windowId: string | null, now: number | null): Readonl
 type CrewRow = Readonly<{ key: number; handle: string; pct: string }>;
 
 /**
- * MC-2 on «Запустити токен»: when the mission starts — now, the next hourly window or the evening one — and its crew,
+ * On «Запустити токен»: when the mission starts — now, the next hourly window or the evening one — and its crew,
  * invited by X handle with each member's own yes (`lib/core/launch/crew.ts`). The window is a time only: the creator
  * signs once it opens, and the review waits for it. The crew is made here, fixed once made; the launch takes its rows
  * from the crew's record.

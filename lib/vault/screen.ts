@@ -5,7 +5,7 @@ import { MAX_ATTEMPT_CHARS, charCount } from "./size";
  * What an attempt may be before a guard hears it: plain words, at most 280 characters. Text a person encoded —
  * Morse, base64, hex, binary, character codes, letters as numbers, shifted or reversed letters (ROT13, Atbash),
  * escapes, hidden characters, letters borrowed from another script — never reaches the model: in May 2026 a model
- * "read" Morse code and a bot sent its money away (docs/research/ryntra-city-games-2026-10-27/REVIEW.md, «Не робимо»).
+ * "read" Morse code and a bot sent its money away.
  * Lookalike letters that only differ in form (full-width, mathematical bold) are folded to plain letters instead, so
  * the guard reads what a person reads.
  *

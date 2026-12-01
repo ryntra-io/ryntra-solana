@@ -1,5 +1,5 @@
 /**
- * The assistant's words in Telegram (AI-07), Ukrainian and English. Every
+ * The assistant's words in Telegram, Ukrainian and English. Every
  * paragraph is at most two lines on a phone; the assistant is «Ryntra»; no
  * line sells anything, names a price in money or points to a payment — the
  * credits are only read here (Telegram's rules for digital goods, PLAN §10).

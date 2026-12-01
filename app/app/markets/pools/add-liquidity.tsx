@@ -57,7 +57,7 @@ export type AddLiquidityProps = Readonly<{
   /** DAMM v2: the pool's own range, as the page reads it; null bounds — the whole curve. */
   range: Readonly<{ min: number | null; max: number | null }> | null;
   enabled: boolean;
-  /** DLMM: the width to start from — a rebalance opens the width the person's old position had (SOL-2b). */
+  /** DLMM: the width to start from — a rebalance opens the width the person's old position had. */
   startWidth?: RangeWidth;
   /** Set when the page was opened as a rebalance: the form says so. */
   rebalance?: boolean;
@@ -104,7 +104,7 @@ export function AddLiquidity(props: AddLiquidityProps) {
   const [shape, setShape] = useState<(typeof SHAPES)[number]>("spot");
   const [slippage, setSlippage] = useState<number>(DEFAULT_SLIPPAGE_BPS);
   const [phase, setPhase] = useState<Phase>({ kind: "edit" });
-  /* Once a deposit landed, the receipt reads the new position: its own amounts settle the entry the Review only capped (SOL-2b). */
+  /* Once a deposit landed, the receipt reads the new position: its own amounts settle the entry the Review only capped. */
   const landed = usePositions(phase.kind === "done" && phase.relay.settled ? owner : null);
   usePositionEntries(owner, landed.status === "ready" && landed.owner === owner ? landed.answer.positions : null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -204,7 +204,7 @@ export function AddLiquidity(props: AddLiquidityProps) {
       return;
     }
     forgetPositions(connection.address);
-    /* What went in, for the position's divergence loss and net result (SOL-2b) — only once every transaction landed. */
+    /* What went in, for the position's divergence loss and net result — only once every transaction landed. */
     if (relayed.value.settled) {
       const added = (reviewed.preview as AddLiquidityPreview).deposit;
       recordAdd(

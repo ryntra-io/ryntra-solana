@@ -33,7 +33,7 @@ export function screenContext(pathname: string, params: Pick<URLSearchParams, "g
 }
 
 /**
- * The USDC the connected wallet holds, for the core's header (B1): the balance is shown there and on Home, nowhere
+ * The USDC the connected wallet holds, for the core's header: the balance is shown there and on Home, nowhere
  * else. Unknown is not zero: a read that failed, or a partial read with no USDC in it, shows no figure; a complete
  * read with no USDC is «0.00». While the wallet is being read the header draws a skeleton of the same size.
  */

@@ -1,6 +1,6 @@
 /**
  * A Phoenix order's Review, its one signature and its one relay — with the wallet and the routes handed in, so it runs
- * the same under the app and under a test with doubles (C4b; the web's `orders-api.ts` of B6b).
+ * the same under the app and under a test with doubles.
  *
  * The one submitter: the server builds the exact bytes and seals them in a ticket; the wallet signs those
  * bytes and nothing else (MWA `signTransactions`, never sign-and-send); the server holds the signed bytes to the ticket

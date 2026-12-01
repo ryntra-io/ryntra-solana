@@ -4,14 +4,19 @@ import { words } from '../../../city/lib/i18n/dict.ts';
  * The words of «Earn» from the private balance, in English and Ukrainian with the same keys. «Private», never
  * more: the pool and the position are public on Meteora, the way out of the private balance and the way back in are
  * seen — the band says it, the line under it says it once, the steps are behind «i».
+ *
+ * The line under the band follows the person's own state (`lib/privacy/seen-state.ts`): `addSeen` and
+ * `backSeen` promise nothing hidden — a balance that only went in and came out is counted by anyone; `addSeenRest` and
+ * `backSeenRest` add «the rest isn't seen» only once a private transfer has blurred it.
  */
 export const PRIVATE_EARN = words(
   {
     // Add
-    addSeen: 'The pool and your position are seen, as always. The rest of your private balance isn’t.',
+    addSeen: 'The pool, your position and the amount going out are seen, as always.',
+    addSeenRest: 'The pool and your position are seen. The rest no longer adds up from money in and out.',
     addLabel: 'How it goes',
     addHow1: 'The amount leaves your private balance for your own wallet and goes straight into the pool.',
-    addHow2: 'Seen: the amount on its way out and your position, as in the open mode. Hidden: what else your private balance holds.',
+    addHow2: 'Seen: the amount on its way out and your position, as in the open mode. What else your private balance holds is hidden only after private transfers.',
     addHow3: 'Your wallet pays the network fee. If it lacks SOL for the pool’s costs, that comes out of your private balance too.',
     balance: (amount: string) => `Private ${amount} SOL`,
     fromPrivate: (amount: string) => `From your private balance: ${amount} SOL`,
@@ -24,7 +29,8 @@ export const PRIVATE_EARN = words(
     addDone: 'Added from your private balance.',
     addSigns: 'Your wallet asks for a signature for each step: the way out, the pool.',
     // Fees and leave
-    backSeen: 'The pool and your position are seen, as always. What your private balance holds after isn’t.',
+    backSeen: 'The pool, your position and the amount going in are seen, as always.',
+    backSeenRest: 'The pool and your position are seen. What is left no longer adds up from money in and out.',
     backLabel: 'Where it goes',
     backHow1: 'What the pool pays comes to your wallet and goes straight into your private balance — SOL and every coin it takes.',
     backHow2: 'Seen: the pool paying you and the amount going in. A coin your private balance doesn’t take stays in your wallet.',
@@ -47,10 +53,11 @@ export const PRIVATE_EARN = words(
     readFirst: 'Your wallet could not be read — nothing was signed. Try again.',
   },
   {
-    addSeen: 'Пул і позицію видно, як завжди. Решту приватного балансу — ні.',
+    addSeen: 'Пул, позицію й суму на виході видно, як завжди.',
+    addSeenRest: 'Пул і позицію видно. Решту із самого входу й виходу вже не скласти.',
     addLabel: 'Як це йде',
     addHow1: 'Сума виходить із приватного балансу на твій гаманець і одразу йде в пул.',
-    addHow2: 'Видно: суму на виході й твою позицію, як у відкритому режимі. Сховано: що ще є в приватному балансі.',
+    addHow2: 'Видно: суму на виході й твою позицію, як у відкритому режимі. Що ще є в приватному балансі, сховано лише після приватних переказів.',
     addHow3: 'Комісію мережі платить гаманець. Якщо на ньому замало SOL на витрати пулу, бракує — теж виходить із приватного балансу.',
     balance: (amount: string) => `Приватно ${amount} SOL`,
     fromPrivate: (amount: string) => `З приватного балансу: ${amount} SOL`,
@@ -62,7 +69,8 @@ export const PRIVATE_EARN = words(
     adding: 'Додаємо в пул…',
     addDone: 'Додано з приватного балансу.',
     addSigns: 'Гаманець просить підпис на кожен крок: вихід і пул.',
-    backSeen: 'Пул і позицію видно, як завжди. Що в приватному балансі потім — ні.',
+    backSeen: 'Пул, позицію й суму на вході видно, як завжди.',
+    backSeenRest: 'Пул і позицію видно. Що лишилось, із самого входу й виходу вже не скласти.',
     backLabel: 'Куди це йде',
     backHow1: 'Що платить пул, приходить на твій гаманець і одразу йде в приватний баланс — SOL і кожна монета, яку він бере.',
     backHow2: 'Видно: виплату пулу й суму, що йде всередину. Монета, якої приватний баланс не бере, лишається на гаманці.',

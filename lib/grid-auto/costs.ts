@@ -3,7 +3,7 @@
  * review count it the same way. Plain numbers, no imports: the window loads it.
  *
  * - the vault's SOL for its orders' rent — back to the person as orders close and at the stop;
- * - SOL for the agent's network fees — spent, the person pays the agent's way (decision 95);
+ * - SOL for the agent's network fees — spent, the person pays the agent's way;
  * - the rent of the two policies — back when they are removed (revoke or stop);
  * - the rent of the token accounts the approval opens: the vault's two (back at the stop) and the person's own where
  *   they had none (they stay the person's);

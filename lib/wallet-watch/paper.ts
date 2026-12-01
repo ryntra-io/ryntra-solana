@@ -1,5 +1,5 @@
 /**
- * «Копіювання на папері» (SOL-R3) — a wallet copied without money: from the moment a person starts it, each trade of
+ * «Копіювання на папері» — a wallet copied without money: from the moment a person starts it, each trade of
  * the wallet that Ryntra reads is filled on paper at the price of the moment Ryntra saw it — the real delay — moved by
  * the person's own size in the token's pool, less Ryntra's fee and the network's, as `reality.ts` figures them; a
  * token-for-token leg, which has no price, is not copied. A buy
@@ -10,12 +10,12 @@
  * and a person's start or stop never lose each other.
  *
  * Paper only. Nothing here builds, signs or sends a transaction; live copying waits for the legal opinion (D12) and
- * the owner's canary within the spending limits of SOL-7 (decisions 58, 64) and is not built.
+ * the owner's canary within the spending limits and is not built.
  *
  * «Повторюй за гаманцем»: a copy may carry the agent's terms (`agent`, `./copy-agent.ts`) — a trade the
  * share of her day's budget, the day's cap and the term — and then keeps three more rules: the leader's exit never
  * becomes its entry, its price stays within the bound of the leader's, and its buys stay within the day and the term.
- * A copy without terms (SOL-R3's) fills exactly as before.
+ * A copy without terms fills exactly as before.
  */
 
 import { z } from "zod";
@@ -75,7 +75,6 @@ const CopySchema = z
   .object({
     leader: z.string().regex(BASE58),
     name: z.string().min(1).max(32).nullable(),
-    /** SOL a buy: one of SOL-R3's sizes, or — with the agent's terms — her trade, any sum the budget took. */
     sizeSol: z.number().positive().finite(),
     slippagePct: z.number().refine((value) => (COPY_SLIPPAGES as readonly number[]).includes(value)),
     /** ISO time it was started: no trade from before is copied. */
@@ -91,7 +90,7 @@ const CopySchema = z
     missedCount: z.number().int().nonnegative().optional(),
     /** The leader's trades already handled, by key — filled, missed or nothing to sell. */
     seen: z.array(z.string().max(200)).max(300),
-    /** The agent's terms; absent — a copy of SOL-R3's fixed size. */
+    /** The agent's terms; absent — a copy of the fixed size. */
     agent: TermsSchema.optional(),
   })
   .strict()
@@ -145,7 +144,7 @@ export async function changePaper(store: GuardStore, owner: string, change: (cop
 export function startCopy(copies: PaperCopy[], leader: string, settings: Readonly<{ sizeSol: number; slippagePct: number; name: string | null }>, nowIso: string): PaperCopy[] | "LIMIT" {
   const at = copies.findIndex((copy) => copy.leader === leader);
   if (at >= 0) {
-    /* SOL-R3's fixed size again: the agent's terms, if it had them, go with it. */
+    /* The fixed size again: the agent's terms, if it had them, go with it. */
     const { agent: _terms, ...was } = copies[at]!;
     copies[at] = { ...was, sizeSol: settings.sizeSol, slippagePct: settings.slippagePct, name: settings.name ?? was.name };
     return copies;

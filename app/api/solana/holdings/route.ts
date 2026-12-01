@@ -211,7 +211,7 @@ async function readHoldings(request: Request, rate: RateLimitDecision, signal: A
    * seconds stale is not caution, it is the card telling somebody their own
    * transfer did not happen. Since Alpenglow
    * (2026-10-21) `confirmed` and `finalized` trail the tip by the same slot or
-   * two (AG-3, docs/perf/solana-speed.md); this stays on `confirmed` until the
+   * two (docs/perf/solana-speed.md); this stays on `confirmed` until the
    * reads move together (`commitmentForNewReads`, lib/solana/alpenglow.ts).
    *
    * `confirmed` is what the rest of this lane already treats as settled — the

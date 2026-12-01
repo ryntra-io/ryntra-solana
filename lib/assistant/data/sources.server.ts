@@ -1,5 +1,5 @@
 /**
- * The assistant's keyless public sources, read on the server (AI-03).
+ * The assistant's keyless public sources, read on the server.
  *
  * DexScreener (a token's pairs) and RugCheck (a token's risk report): one GET
  * each, bounded in time, cached per mint (`cache.ts`) so a question answers

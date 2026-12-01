@@ -107,7 +107,7 @@ export function useAsk(session: Session | null, context: AgentContext | null, lo
       // A paid answer moved the balance: the credits read anywhere are read again.
       void queryClient.invalidateQueries({ queryKey: [PRIVATE_QUERY_KEY, 'assistant-credits', address] })
       // Into the conversation the question was asked in — found by its id among the wallet's kept conversations, never
-      // whichever one the screen shows now (ST-8 critic: «Нова розмова» pressed while Ryntra read).
+      // whichever one the screen shows now.
       queryClient.setQueriesData<AgentSessionResponse>(
         {
           queryKey: [PRIVATE_QUERY_KEY, 'agent', address],

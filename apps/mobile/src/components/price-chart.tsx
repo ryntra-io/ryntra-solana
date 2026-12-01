@@ -18,7 +18,7 @@ export type PriceChartProps = {
   locale?: Locale
   /**
    * The line is drawn through each bar's middle, not its close (a day's line, M27). Its marks on the screen read as
-   * every range's do — one style (ST-5 r4) — and the screen reader says its figures as «≈», an estimate between the
+   * every range's do — one style — and the screen reader says its figures as «≈», an estimate between the
    * two sides of the pool's trades rather than one trade.
    */
   approx?: boolean
@@ -45,7 +45,7 @@ const LABEL_WIDTH = 96
  * line; a finger on the chart reads any bar's close and time. A line drawn
  * through bars' middles (`approx`) draws its marks as any other range does and
  * says each figure as «≈» to a screen reader; every spoken figure is written
- * out in full, never in a subscript (ST-5 r4).
+ * out in full, never in a subscript.
  */
 export function PriceChart({
   candles,

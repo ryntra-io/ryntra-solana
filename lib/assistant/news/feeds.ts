@@ -1,5 +1,5 @@
 /**
- * The news sources Ryntra reads (AI-09, PLAN §5) — an allow-list, nothing else.
+ * The news sources Ryntra reads — an allow-list, nothing else.
  *
  * Each feed is a publisher's own RSS or Atom, free and keyless, read on the
  * server every ten minutes. A feed names the hosts its links may point to: an

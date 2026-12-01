@@ -31,7 +31,7 @@ export type PositionView = Readonly<{
   /** The position's price bounds, Y per X; null bounds — the plain curve. */
   lower: number | null;
   upper: number | null;
-  /** The pool's price now, Y per X, as the venue states it; null when the venue did not price the pool (SOL-2b: how far from the edge). */
+  /** The pool's price now, Y per X, as the venue states it; null when the venue did not price the pool (how far from the edge). */
   price: number | null;
   /** What the position holds, USD, at the venue's token prices; null when a price is missing. */
   valueUsd: number | null;

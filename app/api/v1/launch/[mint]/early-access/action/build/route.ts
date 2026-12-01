@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/{mint}/early-access/action/build` (SOL-L5) — after the deposits: CLAIM the tokens vested so far,
+ * `POST /api/v1/launch/{mint}/early-access/action/build` — after the deposits: CLAIM the tokens vested so far,
  * WITHDRAW_REMAINING the USDC the vault did not spend (once trading opens), WITHDRAW a Pro Rata deposit (while deposits
  * are open), or FILL — the vault's purchase, a permissionless crank any wallet may send and pay for, in the hour before
  * trading opens. For the wallet to sign as the fee payer and only signer; the server keeps the bytes and signs nothing.

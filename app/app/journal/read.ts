@@ -31,7 +31,7 @@ export type JournalRead = Readonly<{
   /** `true` when the paper book answered. `false` means no figure is a fact. */
   statsAvailable: boolean;
   /**
-   * The honest standard (DSC-2) over each book apart — paper and real are never summed. Null when that book was not
+   * The honest standard over each book apart — paper and real are never summed. Null when that book was not
    * read (or there is none to read): the page says «not read», never a zero.
    */
   honest: Readonly<{ paper: HonestPnl | null; live: HonestPnl | null }>;

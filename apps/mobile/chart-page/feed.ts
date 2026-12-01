@@ -1,6 +1,6 @@
 /**
- * The candles the app reads, as the core chart's source (contract `ryntra.chart/2.3`, CH-21) — the same reads and the
- * same rules as the web's Solana chart (`app/solana/workspace/spot/core-chart-source.ts` on `master`, CH-17): the
+ * The candles the app reads, as the core chart's source (contract `ryntra.chart/2.3`) — the same reads and the
+ * same rules as the web's Solana chart (`app/solana/workspace/spot/core-chart-source.ts` on `master`): the
  * deepest pool's OHLCV from the Ryntra API (`/api/spot/candles`), its last bar closed at the asset page's one live
  * price. The app puts each read in (`put`) and the live price (`live`); the chart asks history and listens through
  * `source`. An interval the app has not read yet is waited for: the chart's interval switch is the app's, so the read

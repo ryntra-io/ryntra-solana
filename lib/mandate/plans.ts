@@ -19,7 +19,8 @@
  *   more than it paid; `stopBps`: it stops once it is worth that much less. Where the engine can sell, the stop or the take
  *   is offered as a sale; on mainnet the agent does not sell yet — it stops buying and holds.
  * - `hours` on any of them — a tokenized stock bought only while its exchange is in its regular session: a buy
- *   the rhythm allows waits while the session is not on, or not known. A hold, never a buy.
+ *   the rhythm allows waits while the session is not on, or not known. A hold, never a buy. Where the agent
+ *   sells the stock on her stop (`./exit.ts` `STOCK_EXIT`), the stop is judged in the session too (`./exit.server.ts`).
  *
  * What a strategy never changes: the amount of a buy (the trade cap), the day's cap, the rhythm's spacing (no strategy
  * buys more often than the steady one), the venues, the end of the mandate and the agent's own autostop (`AUTOSTOP`,

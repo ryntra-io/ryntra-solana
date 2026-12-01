@@ -3,6 +3,8 @@ import type { Command } from '../../city/lib/command/parse.ts';
 import { digits, type Same } from '../../city/lib/i18n/dict.ts';
 import type { Lang } from '../../city/lib/i18n/langs.ts';
 import { shortAddress } from '../../city/lib/trade/format.ts';
+import type { PerpSay } from '../futures/say.ts';
+import type { AskRow } from './ask-route.ts';
 import { ASK } from './words.ts';
 
 type AskWords = Same<(typeof ASK)['en']>;
@@ -70,9 +72,9 @@ export function askLabel(command: Command, lang: Lang, now: Date = new Date()): 
     }
     case 'instructions':
       return w.instructions;
-    // New launches bought early open the market's new coins (`targetOf`), not a budget: the row says where it leads.
+    // New launches bought early open the Scout (`targetOf`), not a budget: the row says where it leads.
     case 'autopilot':
-      return command.ask.kind !== 'trade' ? w.agentLaunch : command.ask.plan?.id === 'early' ? w.newCoins : w.agentTrade;
+      return command.ask.kind !== 'trade' ? w.agentLaunch : command.ask.plan?.id === 'early' ? w.scout : w.agentTrade;
     case 'pilot':
       return w.pilot;
     case 'hire':
@@ -81,5 +83,48 @@ export function askLabel(command: Command, lang: Lang, now: Date = new Date()): 
       return w.learn;
     case 'ask':
       return w.ask(command.question);
+  }
+}
+
+/** What a perpetual's row says: «Long SOL · ×5 · $50» — the money put in, as the ticket's Margin shows it. */
+export function perpLabel(perp: PerpSay, lang: Lang): string {
+  const w: AskWords = ASK[lang];
+  return digits(w.perp(perp.side === 'long', perp.symbol, perp.leverage ? `×${perp.leverage}` : '', perp.usd ? `$${perp.usd}` : ''), lang);
+}
+
+/**
+ * What a row under the agent's line says, whatever reads it: a perpetual's, a live sentence's, or the city's
+ * reading — with what the sentence said beyond it (dollars for a pool, «privately»).
+ */
+export function rowLabel(row: AskRow, lang: Lang, now: Date = new Date()): string {
+  const w: AskWords = ASK[lang];
+  const n = (text: string) => digits(text, lang);
+  if (row.perp) return perpLabel(row.perp, lang);
+  const command = row.command;
+  if (row.usd && command.kind === 'pool') return n(w.poolUsd(`${sym(command.pair[0].symbol)}-${sym(command.pair[1].symbol)}`, row.usd, command.pro));
+  const intent = row.intent;
+  switch (intent?.kind) {
+    case 'stop':
+      return { agent: w.stopAgent, scout: w.stopScout, grid: w.stopGrid, copy: w.stopCopy, bots: w.stopBots }[intent.who];
+    case 'exit':
+      return w.exitAll;
+    case 'grid':
+      return n(w.grid(intent.coin ? sym(intent.coin.symbol) : '', intent.low && intent.high ? `${intent.low}–${intent.high}` : ''));
+    case 'copy':
+      return w.copy(shortAddress(intent.wallet));
+    case 'scout':
+      return w.scout;
+    case 'stake':
+      return n(intent.amount || !intent.usd ? w.stake(intent.amount ?? '') : w.stakeUsd(intent.usd));
+    case 'earnHow':
+      return w.earnHow;
+    case 'help':
+      return w.help;
+    case 'launchIdea':
+      return w.launchIdea(intent.idea);
+    case 'private':
+      return `${askLabel(command, lang, now)} · ${w.privately}`;
+    default:
+      return askLabel(command, lang, now);
   }
 }

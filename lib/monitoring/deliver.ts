@@ -16,7 +16,7 @@ import { limitOrderSpotHref } from "../solana/limits/notes.server.ts";
 import { isStopNote, stopTelegramText } from "../stops/notes.ts";
 import { earnTelegramText, isEarnNote } from "../../city/lib/earn/notes.ts";
 import { isAgentReportNote, reportKeyboard } from "../../city/lib/autopilot/report.ts";
-import { driveKeyboard, isDriveNote } from "../agent-drive/note.ts";
+import { driveKeyboard, driveKindOf, isDriveNote } from "../agent-drive/note.ts";
 import { telegramText, words } from "./copy.ts";
 import { readChat } from "../assistant/telegram/link.ts";
 import { briefTelegramText } from "../assistant/brief/telegram.ts";
@@ -39,12 +39,12 @@ function backoffMs(attempts: number): number {
 export type TelegramDelivery = Readonly<{
   accountByWallet: (chain: "solana", address: string) => Promise<string | null | undefined>;
   /**
-   * SOL-C15: the language the person reads this chat in — the chat's own row (`ChatRecord.locale`); null where the
-   * chat has none (a binding made before AI-07). Absent, the delivery reads the chat's row itself.
+   * The language the person reads this chat in — the chat's own row (`ChatRecord.locale`); null where the
+   * chat has none. Absent, the delivery reads the chat's row itself.
    */
   chatLocale?: (store: GuardStore, chatId: number) => Promise<NoteLocale | null>;
   send: (chatId: number, text: string, keyboard: TelegramKeyboard) => Promise<unknown>;
-  /** AI-07: the assistant's buttons under a note («Чому?», «Мій план», «Пауза»), its link first; absent, the link alone. */
+  /** The assistant's buttons under a note («Чому?», «Мій план», «Пауза»), its link first; absent, the link alone. */
   buttons?: (inbox: InboxRecord, link: Readonly<{ text: string; url: string }>) => TelegramKeyboard;
 }>;
 
@@ -89,30 +89,30 @@ async function reminderMessage(store: GuardStore, inbox: InboxRecord): Promise<R
     const words = inbox.text?.[inbox.locale] ?? { title: inbox.title, reason: inbox.reason };
     return { href, text: reminderTelegramText(words, href), button: inbox.cta };
   }
-  /* «Ранковий огляд» (1.46.0, AI-10): the brief's whole text as the note holds it, and the button to the brief on the assistant's page. */
+  /* «Ранковий огляд»: the brief's whole text as the note holds it, and the button to the brief on the assistant's page. */
   if (inbox.subject?.kind === "assistant-brief") {
     const href = `${APP}${briefHref(inbox.subject.id)}`;
     const whole = await briefTelegramText(store, inbox.owner, inbox.subject.id, inbox.locale).catch(() => null);
     return { href, text: `Ryntra · ${inbox.title}\n\n${whole ?? inbox.reason}`, button: inbox.cta };
   }
-  /* A token watch that rang (1.57.0, AI-05): its words, and the button to the watch on the assistant's page — «Пауза», «Змінити», «Вимкнути», «Чому?». */
+  /* A token watch that rang: its words, and the button to the watch on the assistant's page — «Пауза», «Змінити», «Вимкнути», «Чому?». */
   if (inbox.subject?.kind === "token-watch") {
     const href = `${APP}${tokenWatchHref(inbox.subject.id)}`;
     const words = inbox.text?.[inbox.locale] ?? { title: inbox.title, reason: inbox.reason };
     return { href, text: reminderTelegramText(words, href), button: inbox.cta };
   }
-  /* A followed wallet's trade (1.63.0, SOL-R4): its words, and the button to the wallet in «Гаманці». */
+  /* A followed wallet's trade: its words, and the button to the wallet in «Гаманці». */
   if (inbox.subject?.kind === "wallet-watch") {
     const href = `${APP}${walletWatchHref(inbox.subject.id)}`;
     const words = inbox.text?.[inbox.locale] ?? { title: inbox.title, reason: inbox.reason };
     return { href, text: reminderTelegramText(words, href), button: inbox.cta };
   }
-  /* A «Доручення» (1.59.0, AI-19): the assistant's answer as the note holds it, and the button to the task's conversation. */
+  /* A «Доручення»: the assistant's answer as the note holds it, and the button to the task's conversation. */
   if (inbox.subject?.kind === "assistant-task") {
     const href = `${APP}${assistantTaskHref(inbox.subject.id)}`;
     return { href, text: `Ryntra · ${inbox.title}\n\n${inbox.reason}\n\n${href}`, button: inbox.cta };
   }
-  /* A creator's note (1.49.0, SOL-L2): its words, and the button straight to «Мої лаунчі». */
+  /* A creator's note: its words, and the button straight to «Мої лаунчі». */
   if (inbox.subject?.kind === "launch-creator") {
     const href = `${APP}${LAUNCH_CABINET_HREF}`;
     const words = inbox.text?.[inbox.locale] ?? { title: inbox.title, reason: inbox.reason };
@@ -133,7 +133,7 @@ async function reminderMessage(store: GuardStore, inbox: InboxRecord): Promise<R
   return { href, text: reminderTelegramText(words, href), button: inbox.cta };
 }
 
-/** The chat's own language, from its row (AI-07); null where the chat has no row or the store did not answer. */
+/** The chat's own language, from its row; null where the chat has no row or the store did not answer. */
 async function chatLocaleOf(store: GuardStore, chatId: number): Promise<NoteLocale | null> {
   return (await readChat(store, chatId))?.locale ?? null;
 }
@@ -146,7 +146,9 @@ export async function deliverOutbox(store: GuardStore, nowMs: number, deps: Read
     if (row.state !== "pending") continue;
     if (Date.parse(row.nextAttemptAt) > nowMs) continue;
     const prefs = await readPreferences(store, row.owner);
-    if (inQuietHours(nowMs, prefs.quietHours)) {
+    const written = (await listInbox(store, row.owner)).find((item) => item.id === row.inboxId);
+    const urgentSecurity = Boolean(written && isDriveNote(written) && driveKindOf(written) === "watchdog");
+    if (!urgentSecurity && inQuietHours(nowMs, prefs.quietHours)) {
       const until = nextQuietEndMs(nowMs, prefs.quietHours) ?? nowMs + 15 * 60_000;
       await outboxOf(store).set(row.id, {
         ...row,
@@ -156,13 +158,12 @@ export async function deliverOutbox(store: GuardStore, nowMs: number, deps: Read
       continue;
     }
     if (row.channel === "telegram") {
-      const written = (await listInbox(store, row.owner)).find((item) => item.id === row.inboxId);
       const accountId = await telegram.accountByWallet("solana", row.owner);
       let result: "sent" | "no_channel" | "failed";
       if (accountId === undefined) result = "failed";
       else if (!accountId) result = "no_channel";
       else {
-        /* The message is said once the chat is known: in the language the person reads that chat in (SOL-C15). */
+        /* The message is said once the chat is known: in the language the person reads that chat in. */
         result = await deliverToTelegramChannel(store, accountId, "", async (chatId) => {
           const locale = await (telegram.chatLocale ?? chatLocaleOf)(store, chatId).catch(() => null);
           const inbox = written ? noteForChat(written, locale) : undefined;
@@ -205,7 +206,7 @@ export async function deliverOutbox(store: GuardStore, nowMs: number, deps: Read
     }
     const devices = await listDevices(store, row.owner);
     /*
-     * AI-19: a computer's browser too — woken with an empty Web Push on the row's first attempt only (a retry of the
+     * A computer's browser too — woken with an empty Web Push on the row's first attempt only (a retry of the
      * phone's push never wakes a browser twice); its service worker reads the note from Ryntra.
      */
     const browsers = row.attempts === 0 ? await wakeBrowsers(store, row.owner, nowMs).catch(() => ({ sent: 0, subscriptions: 0 })) : { sent: 0, subscriptions: 0 };

@@ -108,7 +108,7 @@ export function subjectCarry(input: Readonly<{ field: Field; typed: string; coun
 }
 
 /**
- * The coins a field offers, best first and each once — any coin on either side (decision 109: «any token for any»): SOL
+ * The coins a field offers, best first and each once — any coin on either side: SOL
  * and USDC, then for what pays the wallet's own coins before the market's, for what is got the market's before the
  * wallet's; a search narrows them by ticker or name, and a coin's full address finds it among them.
  */
@@ -191,6 +191,20 @@ export function usdWorth(amount: number | null, price: number | null | undefined
   const each = dollar ? 1 : price;
   if (each === null || each === undefined || !Number.isFinite(each) || each <= 0) return null;
   return amount * each;
+}
+
+/**
+ * «You get» before the exact price comes: the amount paid at the market's dollar prices of both coins, to six
+ * significant digits, written as a plain decimal (`1234.56`, never `1.2e+3`). Only a hint for the eye while the quote
+ * is on its way: nothing is sized, gated or signed by it, and the exact figure replaces it the moment it arrives. Null
+ * when the amount or either price is not known — the field then shimmers as before.
+ */
+export function estimateText(amount: number | null, payUsd: number | null | undefined, getUsd: number | null | undefined): string | null {
+  if (amount === null || !Number.isFinite(amount) || amount <= 0) return null;
+  if (!payUsd || !getUsd || !Number.isFinite(payUsd) || !Number.isFinite(getUsd) || payUsd <= 0 || getUsd <= 0) return null;
+  const out = (amount * payUsd) / getUsd;
+  if (!Number.isFinite(out) || out <= 0) return null;
+  return out.toLocaleString('en-US', { maximumSignificantDigits: 6, useGrouping: false });
 }
 
 /** A raw amount as a plain number, for the dollars beside it only; null when it cannot be read. */

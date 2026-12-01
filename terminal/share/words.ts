@@ -3,7 +3,7 @@ import type { ShareCardId } from './cards.ts';
 
 /**
  * The share cards' words (`card.server.tsx`): the section's name above, its line in two parts — the second in lilac — and
- * the picture's alt. Short, what the section does, in the first rule's voice (decision 91): no promise of profit, no
+ * the picture's alt. Short, what the section does, in the first rule's voice: no promise of profit, no
  * safety talk on the card. A plain table with nothing imported at run time: the site's metadata reads it on every page.
  */
 export type CardLine = { kick: string; lead: string; accent: string; alt: string };

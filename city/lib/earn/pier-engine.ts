@@ -2,7 +2,7 @@ import type { LiquidityReview, ZapReview } from '../../../lib/liquidity/studio/a
 import { createHarborEngine, type GetLike, type HarborEngine } from '../districts/harbor/engine.ts';
 import type { ReviewBody } from '../districts/harbor/deposit.ts';
 import { postJson, type EngineResult, type FetchLike } from '../trade/engine.ts';
-import type { PierRestBody, PierZapBody } from './pier.ts';
+import type { PierRepositionBody, PierRestBody, PierZapBody, PierZapOutBody } from './pier.ts';
 import type { PierStates } from './pier-gate.ts';
 import { HISTORY_BARS, HISTORY_TIMEFRAME } from './pier-history.ts';
 
@@ -17,7 +17,7 @@ import { HISTORY_BARS, HISTORY_TIMEFRAME } from './pier-history.ts';
 export type PierEngine = HarborEngine &
   Readonly<{
     admit: (owner: string) => Promise<EngineResult<PierStates>>;
-    zap: (body: PierZapBody | PierRestBody) => Promise<EngineResult<ZapReview>>;
+    zap: (body: PierZapBody | PierRestBody | PierZapOutBody | PierRepositionBody) => Promise<EngineResult<ZapReview>>;
     candles: (mint: string) => Promise<EngineResult<unknown>>;
   }>;
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { ageText, detailsOf } from "./candles.ts";
 import { crosshairChannel, readoutOf, readoutTime } from "./readout.ts";
 
-// Decision 75: the core chart is the engine that draws the candles; everything around them is the city's own.
+// The core chart is the engine that draws the candles; everything around them is the city's own.
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -48,7 +48,7 @@ test("nothing in the chart line links to the old interface or takes its screens"
     assert.doesNotMatch(text, /href=["'{`]*\/app\//, `${name}: a link into /app`);
     assert.doesNotMatch(text, /from ['"](@\/)?components\//, `${name}: an old component`);
     assert.doesNotMatch(text, /from ['"]@ryntra\/core\/(ui|shell|products)['"]/, `${name}: the core's shell`);
-    // The one path into app/solana/workspace is the core chart's data feed (the engine, Charts line CH-17), never a screen.
+    // The one path into app/solana/workspace is the core chart's data feed, never a screen.
     for (const [, path] of text.matchAll(/from ['"]([^'"]*app\/solana\/workspace\/[^'"]+)['"]/g)) {
       assert.match(path, /\/spot\/core-chart-source\.ts$/, `${name}: ${path}`);
     }

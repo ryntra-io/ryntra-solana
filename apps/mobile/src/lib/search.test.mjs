@@ -425,7 +425,7 @@ test('a merged list is true at the oldest read it draws from, and only the reads
   assert.equal(hitsObservedAt([], late, early), null)
 })
 
-test('a stock whose pool price stands far from the share is marked on its row — never without a reference (ST-5 r8)', () => {
+test('a stock whose pool price stands far from the share is marked on its row — never without a reference', () => {
   // SGOVx at $2 090,43 against a $100,59 share; SGOVon at $100,75 beside it is not marked.
   const sgovx = stock({ symbol: 'SGOVx', name: 'iShares 0-3 Month Treasury Bond ETF', price: 2090.43, reference: 100.59, deviation: 1978.2 })
   assert.equal(stockHit(sgovx).poolFar, true)

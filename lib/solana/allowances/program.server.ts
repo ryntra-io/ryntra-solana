@@ -1,5 +1,5 @@
 /**
- * The Subscriptions program on the wire (SOL-7): its accounts read and decoded, its instructions built by the
+ * The Subscriptions program on the wire: its accounts read and decoded, its instructions built by the
  * Foundation's own SDK (`@solana/subscriptions`, Kit instructions) and handed to the legacy transactions the rest of
  * Ryntra's Solana flows sign and send. Signers are named by address only: the server holds no key and signs nothing.
  */

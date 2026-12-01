@@ -15,10 +15,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * «Копіювання на папері» (SOL-R3): the wallets one proven wallet copies without money — start, stop, and each copy
+ * «Копіювання на папері»: the wallets one proven wallet copies without money — start, stop, and each copy
  * at the price now. Every verb needs proof for exactly the address in question, as «Стеження за гаманцями». The fills
  * are the cron's (`runWalletWatchPass`); this route never fills, signs, sends or trades. Live copying is not here: it
- * waits for the legal opinion (D12) and the owner's canary (decisions 58, 64).
+ * waits for the legal opinion (D12) and the owner's canary.
  */
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;

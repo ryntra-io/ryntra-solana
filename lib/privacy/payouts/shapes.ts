@@ -5,7 +5,7 @@
  * A private balance lies in parts (notes): every «Hide» and every payment received is one more. A transfer proves with
  * one of the SDK's fixed shapes «inputs × outputs»; the more outputs it pays, the fewer parts it may take. A payout of
  * 8–15 people (16 outputs with the change) takes at most 8 parts; past that the balance is merged first — one more
- * signature for each merge of up to 24 smallest parts (`docs/research/ryntra-private-2026-11-18/PROBE.md`, p. 6).
+ * signature for each merge of up to 24 smallest parts.
  *
  * Source: `@heliuslabs/spr@0.9.0-alpha` — `interface/shape.js` (`SPP_SUPPORTED_SHAPES`), `flows/select.js`
  * (`maxSpendInputs`, `MAX_SPEND_INPUTS`), `interface/constants.js` (`MERGE_INPUT_COUNT`), `transaction/wallet/intent.js`

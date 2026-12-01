@@ -74,7 +74,7 @@ const ACCENT: Record<CityEvent['kind'], string> = { pump: 'var(--mint)', flare: 
 type Play = (from: 'home' | 'city') => void;
 
 /**
- * Ryntra's home over the live city (decision 70): the top bar, one card above the dock — the hot tower or a
+ * Ryntra's home over the live city: the top bar, one card above the dock — the hot tower or a
  * challenge — and the district dock. A tower picked opens its one window, the trade card (`TradeLayer`); only a
  * pool without a name keeps a small card here. A run owns the whole screen. In the Play layer the dock and the
  * card are the game's: your quarter, the Ring, the Vault, the Hall, the Run, the Map.
@@ -88,7 +88,7 @@ export function Hud({ onPlay, onSound }: { onPlay: Play; onSound: (on: boolean) 
   const filming = useFilming();
   const selectedId = useCity((st) => st.selectedId);
   const play = useLayer((st) => st.layer === 'play');
-  // Play's own dock only behind its switch (decision 86): otherwise the Deck stays the one menu, in Play's places too.
+  // Play's own dock only behind its switch: otherwise the Deck stays the one menu, in Play's places too.
   const playDock = play && PLAY_OPEN;
   // The menu (☰) and the settings opened from it are the one card while either is open.
   const menu = useHudPanels((st) => st.menu);
@@ -265,7 +265,7 @@ export function goHome() {
   if (sheet.sheet && closable(sheet.phase)) sheet.closeSheet();
   const quarter = quarterStore.getState();
   if (quarter.mode !== 'city') quarter.leave();
-  // Without Play's switch there is no way back by it: home is the City (decision 86).
+  // Without Play's switch there is no way back by it: home is the City.
   if (!PLAY_OPEN) useLayer.getState().set('city');
   useCity.getState().home();
   const home = cityHome();
@@ -361,7 +361,7 @@ function cutTitle(title: string, w: (typeof HUD)['en'], lang: Lang): string {
 }
 
 function cutValue(value: string, w: (typeof HUD)['en'], lang: Lang): string {
-  // A new pool is announced, never labelled on the slab: the check is the trade card's, before the signature (decision 91).
+  // A new pool is announced, never labelled on the slab: the check is the trade card's, before the signature.
   if (value === 'UNVERIFIED') return '';
   const launch = retellLaunchMoment(value, lang);
   if (launch) return digits(launch, lang);

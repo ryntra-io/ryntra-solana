@@ -1,5 +1,5 @@
 /**
- * One action, four projections (EXE-2; spec §3.3).
+ * One action, four projections.
  *
  * The canonical record is the ledger's; a surface draws a projection of it and keeps nothing of its own. Each
  * projection carries the same core — `actionId`, `actionDigest`, `policyVersion`, the signer, the signatures, the
@@ -17,8 +17,7 @@
  * function of the row's own key (`adoptedActionId`) — the History row, its receipt and the ledger name one action
  * without any of them storing another's id. With `RYNTRA_ACTION_LEDGER=adopt` the History writer also records each row
  * here (`adoptHistoryRow`), after the row is written and without being able to fail it; off by default, so the money
- * paths write exactly what they wrote before. The paths that are not rows yet — a launch's creation, the payer's side
- * of `/pay`, the treasury's builds — stay EXE-3's (card `docs/solana/EXE-2-ACTION-LEDGER.md`).
+ * paths write exactly what they wrote before.
  */
 
 import type { GuardStore } from "../../guard/store.ts";
@@ -109,7 +108,7 @@ export type HistoryRowLike = Readonly<{
   updatedAt: string;
 }>;
 
-/** The authority matrix row (EXE-1) a History lane acts under. */
+/** The authority matrix row a History lane acts under. */
 export function authorityOfHistoryRow(row: Pick<HistoryRowLike, "lane" | "origin">): string {
   switch (row.lane) {
     case "SEND":

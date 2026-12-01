@@ -1,7 +1,7 @@
 /**
  * The agent's budget is the person's own: how much a day, how much a trade,
- * for how many days — any numbers she writes; no ceiling of Ryntra's. The 0.1 SOL a day of decision 103 and the starter
- * caps of decision 95 (a) are gone. What stands under «the keys stay yours» stands as it was: the policy lets the agent
+ * for how many days — any numbers she writes; no ceiling of Ryntra's.
+ * What stands under «the keys stay yours» stands as it was: the policy lets the agent
  * call only Jupiter, everything it buys lands only in her wallet, and she stops it whenever she likes (`./terms.ts`).
  *
  * What one signature moves:

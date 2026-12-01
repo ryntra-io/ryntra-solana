@@ -1,5 +1,5 @@
 /**
- * The Exchange's quote contract on Solana's side (B9): what every quote source
+ * The Exchange's quote contract on Solana's side: what every quote source
  * hands the «Обмін» screen of `@ryntra/core` (A9).
  *
  * `ExchangeQuote` is the core's own shape (`@ryntra/core/ui`, `exchange-model.ts`,

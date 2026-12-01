@@ -16,15 +16,14 @@ const VOLATILITIES = [2, 5, 10, 20] as const;
 /** Two transactions (in and out) at the network's base fee and a priority fee — a typed figure the person can change. */
 const DEFAULT_GAS_USD = "0.10";
 /**
- * A deposit without automation pays Ryntra nothing; the one-time entry share at the class rate belongs to a
- * position with automation, which is SOL-6 and not on the page yet.
+ * A deposit without automation pays Ryntra nothing.
  */
 const RYNTRA_ENTRY_PCT = 0;
 
 const SCENARIO_WORD: readonly PoolsWord[] = ["netDown", "netStill", "netUp"];
 
 /**
- * «Чистий результат позиції» (SOL-2b): the deposit and the range from the simulator above, and the person's own
+ * «Чистий результат позиції»: the deposit and the range from the simulator above, and the person's own
  * assumptions — the period, the pool's volume a day, how much the price moves, the network's fees — give three outcomes:
  * the price down by a typical move, still, and up. Fees as the deposit's share of the pool's trading while the price is
  * in the range; less the divergence loss, the network's fees and Ryntra's entry share (0). Never one figure, never a
@@ -160,7 +159,7 @@ export function NetSimulator({
         <p className={styles.note}>{word("simNoAmount")}</p>
       )}
 
-      {/* An analyst's two figures and the arithmetic behind them, at rest («Реєстр зайвого» M9-money, audit UX-619):
+      {/* An analyst's two figures and the arithmetic behind them, at rest:
           the period and the typical move stay out in the open because they are the question a person asks; the pool's
           volume a day, the network's fees either way — with the four lines about which rent comes back — and the
           formula are what they ask next, and they were the first thing the block showed. Both figures still drive the

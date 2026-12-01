@@ -28,7 +28,7 @@ export function binsStatus(bins: BinsRead, now: number = Date.now()): DataStatus
 }
 
 /**
- * DLMM's bins around the price as bars — the core's compact bars (`@ryntra/core/chart/compact`, CH-17): each bar is
+ * DLMM's bins around the price as bars — the core's compact bars (`@ryntra/core/chart/compact`): each bar is
  * what the bin holds, valued in Y at the bin's price. Bins under the price hold Y, bins over it hold X, the active bin
  * both — two tones and the active one in the text's colour, its readout on a pointer or the keyboard, three prices under
  * the axis.

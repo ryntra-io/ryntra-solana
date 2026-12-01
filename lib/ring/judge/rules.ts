@@ -1,5 +1,5 @@
 /**
- * Contest classes and the rules a match is played under (decision 74; RXN `docs/BLUEPRINT.md` §4.1).
+ * Contest classes and the rules a match is played under.
  *
  *   verified — the winner is decided by code: a deterministic replay of the match log or hidden tests in a sandbox.
  *              Anyone can check it again. Only this class may play for real SOL from entries (`money: "stakes"`).

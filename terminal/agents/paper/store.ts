@@ -203,9 +203,10 @@ export const budgetOfView = (view: PaperView): AgentBudget => ({ perDay: BigInt(
  *
  * `exit` — the card showed the agent's own exit before this signature (`../Exit.tsx` `ExitLine`, where
  * `sellsOnItsOwn` says so); only then is the sale signed with the budget. Without it the agent buys and holds: she never
- * signs a sale she did not see.
+ * signs a sale she did not see. `stock` — the exit the card showed is a stock's (the stop alone), and that is
+ * the one signed.
  */
-export async function goLiveFromPaper(who: Readonly<{ wallet: string; owner: string }>, options: Readonly<{ exit?: boolean }> = {}, fetcher: Fetcher = fetch): Promise<MandateRecord | null> {
+export async function goLiveFromPaper(who: Readonly<{ wallet: string; owner: string }>, options: Readonly<{ exit?: boolean; stock?: boolean }> = {}, fetcher: Fetcher = fetch): Promise<MandateRecord | null> {
   const view = usePaperWeek.getState().view;
   if (!view || !liveOpen(view) || usePaperWeek.getState().busy) return null;
   const plan = planFrom(view.plan);
@@ -223,7 +224,7 @@ export async function goLiveFromPaper(who: Readonly<{ wallet: string; owner: str
     useAutopilot.getState().setBudget(budgetOfView(view));
     useAutopilot.setState({ plan });
     useMandate.getState().setCoin({ mint: view.coin, symbol: view.symbol ?? view.coin.slice(0, 4), icon: null });
-    const record = await signTrade(who, { exit: options.exit === true });
+    const record = await signTrade(who, { exit: options.exit === true, stock: options.stock === true });
     if (record) await close('live', fetcher);
     return record;
   } finally {

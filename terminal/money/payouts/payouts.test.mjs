@@ -5,7 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { tabsShown } from "../money-view.ts";
-import { issueTone, payoutsOpen, reportName, reportWords, shownIssue, whoText } from "./payouts-view.ts";
+import { issueTone, payoutAmountSeen, payoutsOpen, reportName, reportWords, shownIssue, whoText } from "./payouts-view.ts";
 import { PAYOUTS } from "./words.ts";
 
 const REPO = fileURLToPath(new URL("../../..", import.meta.url));
@@ -65,8 +65,22 @@ test("the words are private, never anonymous, and promise no monthly signature",
 test("the screen: «Others see» says who receives is seen, one line before the signature, nothing on chain but money", () => {
   const screen = read("terminal/money/payouts/Payouts.tsx");
   assert.doesNotMatch(screen, /<SeenLine action="send"/, "the private balance's line says recipients are hidden — a payout's does not");
-  assert.match(screen, /\[w\.seenTo, true\]/, "recipients — seen");
-  assert.match(screen, /\[wp\.seenAmount, false\]/, "amounts — hidden");
+  assert.match(screen, /\[w\.seenTo, wp\.seenYes, true\]/, "recipients — seen");
+  // «how much» follows the way the people are paid — never «hidden» over a payout that goes to wallets.
+  assert.match(screen, /\[wp\.seenAmount, how\[amount\], amount !== 'hidden'\]/, "amounts — by the way chosen");
+  assert.match(screen, /<PayoutSeen w=\{w\} wp=\{wp\} amount=\{payoutAmountSeen\(paying\.map\(\(r\) => r\.route\)\)\} \/>/);
+  assert.equal(payoutAmountSeen(["private", "private"]), "hidden", "between private balances the amount is not on chain");
+  assert.equal(payoutAmountSeen(["private", "link"]), "ifWallet", "a link taken to a wallet shows its amount");
+  assert.equal(payoutAmountSeen(["link"]), "ifWallet");
+  assert.equal(payoutAmountSeen(["private", "open"]), "partSeen", "straight to a wallet — seen; the private ones stay hidden");
+  assert.equal(payoutAmountSeen(["open", "open"]), "seen");
+  assert.equal(payoutAmountSeen([null, "open"]), "seen", "a line not read yet says nothing");
+  assert.equal(payoutAmountSeen([]), "hidden");
+  assert.equal(payoutAmountSeen([null]), "hidden", "«Pay out» waits for the read");
+  for (const half of [PAYOUTS.en, PAYOUTS.uk]) assert.match(half.wayLinkLine, /wallet|гаманець/, "a link's amount is hidden only into a private balance");
+  assert.equal(PAYOUTS.uk.wayLinkLine, "Відкриють посилання й заберуть: у приватний баланс — суму сховано, на гаманець — видно.");
+  assert.equal(PAYOUTS.en.seenIfWallet, "seen if a link is taken to a wallet");
+  assert.equal(PAYOUTS.uk.seenPart, "видно для виплат на гаманець");
   assert.match(screen, /className=\{p\.status\} role="status"/, "one status line of kept height");
   const run = code("lib/privacy/payouts/run.ts");
   assert.doesNotMatch(run, /memo|withMemo/i, "what for never goes on chain");

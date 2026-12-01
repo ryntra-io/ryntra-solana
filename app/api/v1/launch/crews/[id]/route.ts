@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * `GET /api/v1/launch/crews/{id}` (contract 1.74.0, MC-2) — a crew as anyone reads it: the creator, the ticker, each
+ * `GET /api/v1/launch/crews/{id}` — a crew as anyone reads it: the creator, the ticker, each
  * invitee's handle, part, answer and the words they say yes to; the wallets only of those who said yes. Public.
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {

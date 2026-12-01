@@ -18,7 +18,7 @@ export type Big = Readonly<{ value: string; unit: string }> | null;
 
 /**
  * The live context of each product of the Shelf, from what the city and Earn already read: the LSTs' last-epoch rate,
- * the Piers' fees, SOL-3's lending rate, SOL's and a stock's price from the city's own towers, the best proven record
+ * the Piers' fees, the lending rate, SOL's and a stock's price from the city's own towers, the best proven record
  * of «Like the Captain». A source that did not
  * answer leaves its product without a number.
  */

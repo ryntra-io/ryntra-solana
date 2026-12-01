@@ -67,11 +67,21 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  /* A phone's width holds the chip and both steps on two lines, never past its edge. */
+  flex-wrap: wrap;
   min-height: 56px;
 }
 
 .grow {
   flex: 1 1 0;
+}
+
+/* On a phone the chip keeps its own line and both steps stand together under it. */
+@media (max-width: 480px) {
+  .grow {
+    flex: 0 0 100%;
+    height: 0;
+  }
 }
 
 .paperLine {
@@ -152,6 +162,13 @@
   gap: 12px;
   min-height: 56px;
   border-bottom: 1px solid var(--line);
+}
+
+/* «With money» on a phone — a line of its own under the coin, a whole-width target. */
+.listMoney {
+  grid-column: 1 / -1;
+  display: flex;
+  padding-bottom: 12px;
 }
 
 .listRow:last-child {

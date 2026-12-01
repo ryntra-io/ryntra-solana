@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
-import type { DepthAnswer, DepthCoin, DepthKind, DepthWindow } from '@/lib/market-depth/model';
+import { DEPTH_LIMIT, type DepthAnswer, type DepthCoin, type DepthKind, type DepthWindow } from '@/lib/market-depth/model';
 import { noteDayMoves } from './day-move';
 import { AGES, DEFAULT_FILTERS, DEFAULT_QUICK, DEFAULT_WINDOW, VENUES, isQuick, withTwin, type Filters, type KindTab, type QuickSol, type Range, type ShownList } from './depth-view';
 
@@ -16,7 +16,7 @@ import { AGES, DEFAULT_FILTERS, DEFAULT_QUICK, DEFAULT_WINDOW, VENUES, isQuick, 
 export const REFRESH_MS = 30_000;
 /** The counts over the lists not on screen are read again this often. */
 const AHEAD_MS = 120_000;
-/* v2: the filters of decision 109 — «Hide risky» on, «Verified only» off; a v1 choice is not read back. */
+/* A v1 choice is not read back. */
 const PREFS_KEY = 'ryntra.terminal.market.depth.v2';
 
 export type Read = Readonly<{ status: 'reading' | 'ready' | 'failed'; coins: readonly DepthCoin[]; at: number }>;
@@ -112,19 +112,42 @@ function read(target: Target, window: DepthWindow, mints: readonly string[]): Pr
   return once;
 }
 
+async function fetchDepthBatch(query: string): Promise<DepthAnswer> {
+  const res = await fetch(`/api/v1/market/depth?${query}`, { headers: { accept: 'application/json' } });
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()) as DepthAnswer;
+}
+
 async function readOnce(key: string, target: Target, window: DepthWindow, mints: readonly string[]): Promise<void> {
   const had = useDepth.getState().reads[key];
   if (!had) useDepth.setState((st) => ({ reads: { ...st.reads, [key]: { status: 'reading', coins: [], at: 0 } } }));
   const [kind, list] = target.split('/');
-  const query = target === 'saved' ? `list=saved&mints=${mints.slice(0, 50).join(',')}` : `list=${list}&kind=${kind}&window=${window}`;
   try {
-    const res = await fetch(`/api/v1/market/depth?${query}`, { headers: { accept: 'application/json' } });
-    if (!res.ok) throw new Error(String(res.status));
-    const body = (await res.json()) as DepthAnswer;
-    // A ticker in a known coin's letters from another script is a twin, said and hidden as one.
-    const coins = Array.isArray(body.coins) ? body.coins.map(withTwin) : [];
+    let coins: DepthCoin[];
+    let readAt = Number.NaN;
+    if (target === 'saved') {
+      const unique = [...new Set(mints)];
+      const chunks: string[][] = [];
+      for (let i = 0; i < unique.length; i += DEPTH_LIMIT) chunks.push(unique.slice(i, i + DEPTH_LIMIT));
+      const settled = await Promise.allSettled(chunks.map((chunk) => fetchDepthBatch(`list=saved&mints=${chunk.join(',')}`)));
+      const bodies = settled.filter((r): r is PromiseFulfilledResult<DepthAnswer> => r.status === 'fulfilled').map((r) => r.value);
+      if (chunks.length > 0 && bodies.length === 0) throw new Error('saved');
+      const byId = new Map<string, DepthCoin>();
+      for (const body of bodies) {
+        const parsedAt = typeof body.readAt === 'string' ? Date.parse(body.readAt) : Number.NaN;
+        if (Number.isFinite(parsedAt) && (!Number.isFinite(readAt) || parsedAt > readAt)) readAt = parsedAt;
+        for (const coin of Array.isArray(body.coins) ? body.coins : []) {
+          if (!byId.has(coin.id)) byId.set(coin.id, withTwin(coin));
+        }
+      }
+      coins = unique.map((mint) => byId.get(mint)).filter((coin): coin is DepthCoin => coin !== undefined);
+    } else {
+      const body = await fetchDepthBatch(`list=${list}&kind=${kind}&window=${window}`);
+      // A ticker in a known coin's letters from another script is a twin, said and hidden as one.
+      coins = Array.isArray(body.coins) ? body.coins.map(withTwin) : [];
+      readAt = typeof body.readAt === 'string' ? Date.parse(body.readAt) : Number.NaN;
+    }
     // Each coin's day, noted as of the read: every screen says the newest.
-    const readAt = typeof body.readAt === 'string' ? Date.parse(body.readAt) : Number.NaN;
     noteDayMoves(
       coins.map((coin) => ({ mint: coin.id, change: coin.stats['24h']?.change ?? null })),
       Number.isFinite(readAt) ? Math.min(readAt, Date.now()) : Date.now(),

@@ -42,7 +42,7 @@ const PRICE_KEYS = ['question', 'alertExplain', 'tokenReport', 'priceMove', 'voi
 
 type Door = 'purchases' | 'history' | 'prices' | null
 
-/** «Кредити» — the balance, today's free credits, «Поповнити» through the wallet, receipts and history (AI-04, AI-12). */
+/** «Кредити» — the balance, today's free credits, «Поповнити» through the wallet, receipts and history. */
 export function CreditsPanel({ session, orderId }: CreditsPanelProps) {
   const copy = useCopy(CREDITS_COPY)
   const shared = useSharedCopy()

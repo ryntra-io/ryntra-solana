@@ -1,5 +1,5 @@
 /**
- * The target and the scope of a Hack order (spec `docs/research/city-hack-2026-11-08/SPEC.md`). A protocol
+ * The target and the scope of a Hack order. A protocol
  * brings its own contract and the audit runs on a **copy**, never on a live mainnet address: the target is either a
  * mainnet fork pinned at a slot or a fresh devnet deploy. The type
  * cannot even name a mainnet target, so no order can point an agent at live money.

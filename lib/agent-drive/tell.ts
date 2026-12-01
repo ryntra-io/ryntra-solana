@@ -1,9 +1,10 @@
 import type { GuardStore } from "../guard/store.ts";
 import { inboxKeyOf } from "../monitoring/apply.ts";
 import { claimTrigger, inboxOf, outboxKey, outboxOf, readPreferences, type InboxRecord, type OutboxRecord } from "../monitoring/store.ts";
+import { botIdentity, BotEventSchema, botTopic, type BotEvent } from "./bots/event.ts";
 import { cardOf, keepCard, shareWorthy } from "./card.ts";
 import { driveIdentity, DriveEventSchema, topicOf, type DriveEvent } from "./events.ts";
-import { driveNote } from "./note.ts";
+import { botNote, driveNote } from "./note.ts";
 import { driveSettingsOf, type DriveSettings } from "./settings.ts";
 
 /**
@@ -72,4 +73,23 @@ export async function tellDrive(store: GuardStore, input: DriveEvent | unknown, 
   if (rows === null) return { told: false, why: "told-before", card: cardId };
   if (rows.length > 0 && deps.deliver) await deps.deliver(new Set(rows), now + DRIVE_HOLD_MS).catch(() => undefined);
   return { told: true, rows, card: cardId };
+}
+
+/**
+ * Tells one move of a bot of hers — her copy, her grid, her pool keeper, her autopilot (`./bots/event.ts`) —
+ * the way a mandate's move is told: checked against its shape, kept quiet under a switch she turned off, claimed once by
+ * its identity, one note in the engine's inbox and one delivery per channel she allows. No card: a bot's move closes no
+ * trade of the agent's book.
+ */
+export async function tellBot(store: GuardStore, input: BotEvent | unknown, deps: TellDeps = {}): Promise<TellResult> {
+  const parsed = BotEventSchema.safeParse(input);
+  if (!parsed.success) return { told: false, why: "invalid", card: null };
+  const event = parsed.data;
+  const now = (deps.clock ?? Date.now)();
+  const settings = deps.settings ?? (await driveSettingsOf(store, event.owner));
+  if (!settings.topics[botTopic(event)]) return { told: false, why: "muted", card: null };
+  const rows = await tellNote(store, botNote(event, botIdentity(event), settings.locale, now), settings, now);
+  if (rows === null) return { told: false, why: "told-before", card: null };
+  if (rows.length > 0 && deps.deliver) await deps.deliver(new Set(rows), now + DRIVE_HOLD_MS).catch(() => undefined);
+  return { told: true, rows, card: null };
 }

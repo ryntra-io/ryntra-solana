@@ -90,11 +90,11 @@ export type MoneyCopy = Readonly<{
     ledgerBlind: string
     /** Bytes a Ledger cannot sign yet; the wallet was not opened. */
     txVersion: string
-    /** AG-2: the wallet answered late twice in a row — a transaction lives ~30 s. */
+    /** The wallet answered late twice in a row — a transaction lives ~30 s. */
     deviceConfirm: string
-    /** AG-2: a wallet that only sends (MWA 2.0 without `signTransactions`). */
+    /** A wallet that only sends (MWA 2.0 without `signTransactions`). */
     cannotSign: string
-    /** AG-2: the server's bytes arrived with too little life for a wallet, twice. */
+    /** The server's bytes arrived with too little life for a wallet, twice. */
     bytesShort: string
     bytes: string
     earlier: string
@@ -189,9 +189,9 @@ export type MoneyCopy = Readonly<{
   payRefused: string
   paySelf: string
   payPending: string
-  /** AG-2: the wallet answered after the payment's ~30 s twice in a row, or the bytes arrived too short-lived. */
+  /** The wallet answered after the payment's ~30 s twice in a row, or the bytes arrived too short-lived. */
   payLate: string
-  /** AG-2: a wallet that only sends (MWA 2.0 without `signTransactions`). */
+  /** A wallet that only sends (MWA 2.0 without `signTransactions`). */
   payCannotSign: string
 }>
 

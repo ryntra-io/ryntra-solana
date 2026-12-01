@@ -18,8 +18,8 @@ export function useNarrow(): boolean {
   );
 }
 
-/** A small phone's width, where the header's line has room for a word or two only. */
-export const TINY = '(max-width: 389px)';
+/** A phone's width where the header's agent line has room for a short word beside the icons (360–479 px). */
+export const TINY = '(max-width: 479px)';
 
 function subscribeTiny(change: () => void): () => void {
   const query = window.matchMedia(TINY);

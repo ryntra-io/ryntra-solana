@@ -175,22 +175,22 @@ export type MeteoraDbcLaunchVenue = LaunchVenue &
       options?: Readonly<{
         creatorCoversPayer?: boolean;
         feeShares?: readonly FeeShare[];
-        /** MC-2: the rows are a crew's — Classic and Protected share too. */
+        /** The rows are a crew's — Classic and Protected share too. */
         crew?: boolean;
-        /** «Розширений»: its own terms' preset (SOL-L5). */
+        /** «Розширений»: its own terms' preset. */
         custom?: LaunchPreset;
         /** The pair currency's token badge, which the pool's creation needs as the config's did; absent — none. */
         tokenBadge?: Address;
       }>,
     ): Promise<LaunchBuild>;
-    /** `custom` — «Розширений»: the preset its launch's own terms make, whose first-purchase cap binds (SOL-L5). */
+    /** `custom` — «Розширений»: the preset its launch's own terms make, whose first-purchase cap binds. */
     firstBuyQuote(preset: LaunchPresetId, amountInRaw: string, pairMint?: Address, custom?: LaunchPreset): Promise<FirstBuyQuote>;
     /**
      * The instructions of a fee claim, for the signer to wrap — the partner's multisig wraps them in a vault transaction.
      * The locked LP's fee is taken from `position` — the signer's exit position —, or with `fromExit` from the exit
-     * position the move to the DEX opened for the signer, read from the move's own transaction (SOL-L1d); without either,
+     * position the move to the DEX opened for the signer, read from the move's own transaction; without either,
      * from the first position a node's index lists for the signer — as it always was, the path «Забрати» keeps while
-     * SOL-L1d's claims are closed on the network (`launchClaimsV2Open`).
+     * the claims are closed on the network (`launchClaimsV2Open`).
      */
     claimFeeInstructions(role: "partner" | "creator", token: Address, kind?: FeeKind, options?: Readonly<{ position?: ExitPositionRef; fromExit?: boolean }>): Promise<readonly TransactionInstruction[]>;
     migrate(token: Address, payer: Address): Promise<UnsignedTx>;
@@ -244,17 +244,17 @@ export type LaunchObservation = Readonly<{
   config: Address;
   /**
    * The preset whose configured config the curve sits on; «Розширений» for a config of its own whose fee claimer is
-   * Ryntra's partner vault (SOL-L5); null for a config Ryntra did not name.
+   * Ryntra's partner vault; null for a config Ryntra did not name.
    */
   preset: LaunchPresetId | null;
   /** The supply the config was made for, raw — what the token launched with; absent on a read before it was kept. */
   configSupplyRaw?: string;
   /** What breaks «Чесний лаунч» in that config as the chain stores it. */
   configProblems: readonly string[];
-  /** The config's base transfer fee (SOL-L10); absent or null — none. */
+  /** The config's base transfer fee; absent or null — none. */
   configTransferFee?: ConfigTransferFee | null;
   /**
-   * «Правила на кривій» (SOL-L8): the rule program a `ConfigWithTransferHook` fixes for ever; absent or null — the
+   * «Правила на кривій»: the rule program a `ConfigWithTransferHook` fixes for ever; absent or null — the
    * config is no hook config.
    */
   configRuleProgram?: string | null;
@@ -371,7 +371,7 @@ export function plainOf(value: unknown): unknown {
 }
 
 /**
- * The fields of a created config, read from its account. `transferHookProgram` — «Правила на кривій» (SOL-L8): the
+ * The fields of a created config, read from its account. `transferHookProgram` — «Правила на кривій»: the
  * program a `ConfigWithTransferHook` fixes for ever; null on every other config.
  */
 export function configFieldsOf(config: Address, state: PoolConfig, hasTransferHook: boolean, transferHookProgram: string | null = null): ConfigFields {
@@ -424,7 +424,7 @@ export function configFieldsOf(config: Address, state: PoolConfig, hasTransferHo
 }
 
 /**
- * A config's base transfer fee (DBC 0.2.2, SOL-L10) as SDK 2.0.0 decodes it; null when the config has none — or when
+ * A config's base transfer fee as SDK 2.0.0 decodes it; null when the config has none — or when
  * 1.5.13 decoded it, whose layout has no such fields: a transfer-fee launch read so is refused by its mint's extension.
  */
 export function configTransferFeeOf(state: PoolConfig): ConfigTransferFee | null {
@@ -506,13 +506,13 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
   /** Whose signature lists reach back to a curve's move to the DEX — the exit positions are found from it. */
   history?: Connection | null;
   /**
-   * «Розширений» (SOL-L5): Ryntra's partner vault, the fee claimer every such config names. A curve on a config that is
+   * «Розширений»: Ryntra's partner vault, the fee claimer every such config names. A curve on a config that is
    * not a preset's is read as «Розширений» only when its config names this vault; absent — no config but the presets'
    * is Ryntra's.
    */
   advancedFeeClaimer?: Address | null;
   /**
-   * «Правила на кривій» (SOL-L8): the audited rule program this deployment runs, when the preset is open here
+   * «Правила на кривій»: the audited rule program this deployment runs, when the preset is open here
    * (`../../launch/curve-rules.ts`). Without it a transfer-hook config is refused as it always was.
    */
   curveRules?: CurveRulesProgram | null;
@@ -566,7 +566,7 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
   }
 
   /**
-   * A config's `PoolConfig`. `ConfigWithTransferHook` (SOL-L8) wraps the very same struct beside the rule program it
+   * A config's `PoolConfig`. `ConfigWithTransferHook` wraps the very same struct beside the rule program it
    * fixes, so its own fields are unwrapped out of it — read as the account itself they would all be absent.
    */
   async function configOf(config: PublicKey): Promise<PoolConfig> {
@@ -658,7 +658,7 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
 
   /**
    * The creator's first purchase on a fresh curve: the curve's output (gross) and what reaches the wallet (net). A fresh
-   * curve's quote takes no fee from the config, so a transfer-fee launch names its rate (SOL-L10); the program holds
+   * curve's quote takes no fee from the config, so a transfer-fee launch names its rate; the program holds
    * `minimum_amount_out` to the net.
    */
   function firstBuyQuoteOf(configState: PoolConfig, amountIn: BN, preset: LaunchPreset): Readonly<{ grossRaw: BN; netRaw: BN }> {
@@ -687,8 +687,8 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
         throw new LaunchRefusal("CONFIG_NOT_HONEST", "a transfer fee is built only for «Розширений» on DBC SDK 2.0.0");
       }
       /*
-       * «Правила на кривій» (SOL-L8): the config of such a launch is a `ConfigWithTransferHook` whose program enforces
-       * the rules. Until the rule program exists, is audited (SEC-3) and the operator opens the preset, nothing here
+       * «Правила на кривій»: the config of such a launch is a `ConfigWithTransferHook` whose program enforces
+       * the rules. Until the rule program exists, is audited and the operator opens the preset, nothing here
        * builds one: the refusal says so rather than quietly building a launch with no rules in it.
        */
       if (preset.id === CURVE_RULES_PRESET_ID || preset.curveRules !== undefined) {
@@ -715,7 +715,7 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
         enableFirstSwapWithMinFee: curve.enableFirstSwapWithMinFee,
         preMigrationTokenSupply: str(curve.tokenSupply?.preMigrationTokenSupply ?? "0"),
         postMigrationTokenSupply: str(curve.tokenSupply?.postMigrationTokenSupply ?? "0"),
-        /* «Комісія за переказ» (SOL-L10): «Розширений» only, the creator's rate under Ryntra's rule; every other config none. */
+        /* «Комісія за переказ»: «Розширений» only, the creator's rate under Ryntra's rule; every other config none. */
         transferFee: transferFee ? { flag: 1, bps: transferFee.transferFeeBasisPoints, withheldAuthority: transferFee.withheldAuthority, migratedAuthorityOption: transferFee.migratedTransferFeeAuthorityOption } : null,
       };
       const problems = honestLaunchProblems(fields);
@@ -756,7 +756,7 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
       const buyRaw = new BN(params.creatorFirstBuyRaw ?? "0");
       if (preset.transferFeeBps !== undefined && client.sdk !== "2.0.0") throw new LaunchRefusal("CONFIG_NOT_HONEST", "a transfer-fee launch is built only on DBC SDK 2.0.0");
       let outRaw = new BN(0);
-      /* «Комісія за переказ» (SOL-L10): what reaches the creator's wallet — the curve's output less the fee withheld on it. */
+      /* «Комісія за переказ»: what reaches the creator's wallet — the curve's output less the fee withheld on it. */
       let netRaw = new BN(0);
       if (buyRaw.gtn(0)) {
         /* The purchase lands on the curve this same transaction opens: no trade can come before it, so the quote is the outcome. */
@@ -813,7 +813,7 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
       const poolAddress = deriveDbcPoolAddress(new PublicKey(fields.quoteMint), mint.publicKey, config).toBase58();
       let split: LaunchBuild["split"] = null;
       if (options.feeShares && options.feeShares.length > 0) {
-        /* «Спільнота» shares the creator's fees in the community's token, and a crew (MC-2) on Classic and Protected in
+        /* «Спільнота» shares the creator's fees in the community's token, and a crew on Classic and Protected in
            their pair: the vault's currency is the curve's pair either way. */
         const sharer = preset.id === "community" || (options.crew === true && (preset.id === "classic" || preset.id === "protected"));
         if (!sharer) throw new LaunchRefusal("CONFIG_NOT_HONEST", "Only «Спільнота» and a crew share the creator's fees.");
@@ -928,7 +928,6 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
       const dammPool = deriveDammV2PoolAddress(dammConfig, new PublicKey(token), config.quoteMint);
       let found = options.position ?? null;
       if (!found && !options.fromExit) {
-        /* As before SOL-L1d: the node's index of the signer's positions in the graduated pool. */
         const indexed = (await cpAmm.getUserPositionByPool(dammPool, signer))[0];
         if (!indexed) throw new LaunchRefusal("NO_POSITION", `No position of ${signer.toBase58()} in the graduated pool.`);
         found = { position: indexed.position.toBase58(), positionNftAccount: indexed.positionNftAccount.toBase58() };
@@ -1003,11 +1002,11 @@ export function createMeteoraDbcLaunchVenue(args: Readonly<{
       const extensions = getExtensionTypes(mint.tlvData).map((type) => ExtensionType[type] ?? String(type));
       const hook = getTransferHook(mint);
       const pointer = getMetadataPointerState(mint);
-      /* «Комісія за переказ» (SOL-L10): the rate in force depends on the epoch — read once, only for such a mint. */
+      /* «Комісія за переказ»: the rate in force depends on the epoch — read once, only for such a mint. */
       const mintFee = mintTransferFeeOf(mint);
       const transferFee = mintFee ? { mint: mintFee, epoch: String((await connection.getEpochInfo("confirmed")).epoch), poolAuthority: deriveDbcPoolAuthority().toBase58() } : null;
       /*
-       * «Правила на кривій» (SOL-L8): the mint's own hook, with DBC's pool authority, which holds it on the curve. The
+       * «Правила на кривій»: the mint's own hook, with DBC's pool authority, which holds it on the curve. The
        * extension stays on the mint after the DEX with no program in it, so it is read whenever the mint carries it.
        */
       const hookProgram = hook && !hook.programId.equals(PublicKey.default) ? hook.programId.toBase58() : null;

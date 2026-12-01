@@ -6,7 +6,7 @@
  * states, set at runtime:
  *
  * - `CLOSED` — the default and anything unrecognised: no surface offers the action and no route builds bytes;
- * - `CANARY` — the one wallet the deployment names: the founder tries it first (decision 92), with no sum of
+ * - `CANARY` — the one wallet the deployment names: the founder tries it first, with no sum of
  *   Ryntra's on a move;
  * - `OPEN` — everyone.
  *

@@ -1,4 +1,4 @@
-/* «Торгівля → Ф'ючерси» (B7, SOL-C7): the page's first line says what can be done now; under it the core's blocks on
+/* «Торгівля → Ф'ючерси»: the page's first line says what can be done now; under it the core's blocks on
    one grid — the strip with the market's figures, the chart, the book, the account and «Застава»; one column on a phone. */
 
 /* A terminal takes the whole width; only its height follows the content, so the account and «Застава» stay under the
@@ -10,7 +10,7 @@
 }
 
 /*
- * Four widths (UX-351, B6b). A phone: one column, the market chosen from the strip, the order ticket under the chart.
+ * Four widths. A phone: one column, the market chosen from the strip, the order ticket under the chart.
  * 768–1279: the chart across, the ticket and the book side by side under it. From 1280: the chart, the book and the
  * ticket in a row — the terminal's own order. From 1680: the market list before them. The account and «Застава» under
  * them. The market list stands only where it has room — the strip's choice does its work elsewhere.
@@ -48,7 +48,7 @@
   }
 }
 
-/* From 1280 beside the menu rail: the chart, the book and the ticket in a row (UX-351). */
+/* From 1280 beside the menu rail: the chart, the book and the ticket in a row. */
 @media (min-width: 1280px) {
   .grid,
   .grid[data-futures-collateral-shown] {
@@ -246,7 +246,7 @@
 
 /*
  * The book has a height of its own wherever it is not beside the chart: a canvas has none to give, and with none it
- * either collapses to its title or grows without end (UX-351). Beside the chart, the row's height is its own.
+ * either collapses to its title or grows without end. Beside the chart, the row's height is its own.
  */
 .book {
   grid-area: book;
@@ -407,7 +407,7 @@
   background: var(--ry-hover);
 }
 
-/* «Застава» (B6): the margin's figures, deposit or withdraw, the amount, Review — one column in the order block's cell. */
+/* «Застава»: the margin's figures, deposit or withdraw, the amount, Review — one column in the order block's cell. */
 .collateral {
   display: grid;
   gap: var(--ry-s2);
@@ -569,7 +569,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The order ticket (B6b): the core's trade ticket, its Review and its receipt, in the order block's cell. */
+/* The order ticket: the core's trade ticket, its Review and its receipt, in the order block's cell. */
 .ticket {
   grid-area: ticket;
   min-width: 0;
@@ -679,14 +679,14 @@
   }
 }
 
-/* The terminal's account panel, folded: «Поповнити · Вивести» side by side under the figures (PERP-2). */
+/* The terminal's account panel, folded: «Поповнити · Вивести» side by side under the figures. */
 .collateralActions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ry-s2);
 }
 
-/* ------------------------------------------------- PERP-5: the deal's core */
+/* ------------------------------------------------- The deal's core */
 
 /* «Sent to Solana» (spec §10, step 3): signed, on its way, nothing open yet. */
 .sent {
@@ -723,7 +723,7 @@
 
 /* ----------------------------------------------------------- Risk Guardian */
 
-/* The account's scale (PERP-7, spec §12): one compact block — the state in words, its reason, the actions it calls
+/* The account's scale: one compact block — the state in words, its reason, the actions it calls
    for and «Що це означає?». The state is never carried by colour alone: every one of the five has its own word, and
    the three that matter carry the warning sign beside it. */
 .guardian {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The swap's stopwatch on a device (ST-3): a development build writes each step a person waits on as a `[clock]` line
+ * The swap's stopwatch on a device: a development build writes each step a person waits on as a `[clock]` line
  * (`src/features/trade/trade-clock.ts`); React Native sends those lines only to its debugger, so this listens on Metro's
  * inspector the way the debugger does and appends them to a file — the quote, «Перевірка», the wallet asked and its
  * answer, the send, the check, «Готово».

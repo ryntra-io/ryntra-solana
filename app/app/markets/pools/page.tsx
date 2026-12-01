@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * only — with the wallet's own positions beside it. `?q=` searches all of
  * Meteora, `?venue=` opens a venue's tab. The heading is for a screen reader
  * (the menu names the page): the first thing seen is the one row of choices
- * and then the rows (B17). Above them, one line from the authority matrix (EXE-1): whether pool actions are open
+ * and then the rows. Above them, one line from the authority matrix: whether pool actions are open
  * here for each venue, who signs and who holds the bound — DLMM and DAMM v2 share the one gate, not one proof.
  */
 export default async function PoolsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

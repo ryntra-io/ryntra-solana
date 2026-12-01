@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /**
  * `GET /api/launch/image/<sha256>` — a launched token's picture, its address
  * the sha256 of its bytes, open to any origin. Served as the type its own
- * bytes are, never sniffed further. MC-1: a picture Ryntra took down is not
+ * bytes are, never sniffed further. A picture Ryntra took down is not
  * served (`readLaunchImage`), and the cache is a day (a CDN copy ten minutes)
  * so a takedown lands — no longer a year, immutable.
  */

@@ -68,7 +68,7 @@ export async function waitForWallet<T>(
  * MWA 2.0 made `signTransactions` optional: a wallet may only sign-and-send. Asked to sign, such a wallet answers that
  * the method does not exist (JSON-RPC -32601) or is not supported. Ryntra does not fall back to letting the wallet
  * send — the server submits what the person reviewed, once, and adopting a transaction a wallet sent
- * itself waits for its route on the server (AG-2's request to line A) — so the person is told plainly instead.
+ * itself waits for its route on the server (the request to line A) — so the person is told plainly instead.
  */
 export function walletCannotSign(error: unknown): boolean {
   const code =

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useId, useRef, useState, type ReactNode } from 'react';
+import { EARN_OPEN } from '@/city/lib/earn/flag';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { Lang } from '@/city/lib/i18n/langs';
@@ -78,12 +79,15 @@ const LISTED_STOCKS: ReadonlySet<string> = new Set(KNOWN_STOCKS.filter((stock) =
 
 /**
  * Whether a pool's position opens on its own page (G6, fault 40 — «View» on ANT · USDC read as «you cannot add here»): a
- * DLMM pool of a known stock against USDC or SOL, while the terminal offers those positions to everyone. The
- * page's own read decides the rest — a stock its issuer paused, a wallet the server does not admit.
+ * DLMM pool of SOL against any other coin (the deposit from SOL opens on the pool's page, «View» is gone
+ * there), and a DLMM pool of a known stock against USDC or SOL while the terminal offers those positions to everyone. The page's own read decides the rest — a coin the Zap does not take, a stock its issuer paused, a wallet
+ * the server does not admit.
  */
 export function addsOnPage(row: Pick<ChooseRow, 'type' | 'coins' | 'act'>): boolean {
-  if (DLMM_STOCKS_SCREEN !== 'open' || row.type !== 'dlmm' || row.act !== 'view') return false;
+  if (row.type !== 'dlmm' || row.act !== 'view') return false;
   const [x, y] = row.coins;
+  if (EARN_OPEN && (x.mint === SOL_MINT) !== (y.mint === SOL_MINT)) return true;
+  if (DLMM_STOCKS_SCREEN !== 'open') return false;
   const quote = (mint: string) => mint === SOL_MINT || mint === USDC_MINT;
   return (LISTED_STOCKS.has(x.mint) && quote(y.mint)) || (LISTED_STOCKS.has(y.mint) && quote(x.mint));
 }

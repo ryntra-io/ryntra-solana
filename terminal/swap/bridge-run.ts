@@ -48,8 +48,8 @@ function sdk(): Promise<void> {
 }
 
 /** The connected EVM wallet as the SDK's wallet, its receipts read through the wallet itself. */
-async function evmWallet(): Promise<AdaptedWallet> {
-  const client = await evmClient();
+async function evmWallet(originChain?: number): Promise<AdaptedWallet> {
+  const client = await evmClient(originChain);
   // One transaction at a time: a batched call (EIP-5792) answers with a bundle id, not a hash a person can follow.
   const base = adaptViemWallet(client as never, { disableCapabilitiesCheck: true });
   return {
@@ -157,9 +157,9 @@ export type RunWallet = Readonly<{ kind: 'evm' }> | Readonly<{ kind: 'solana'; w
  */
 export async function runQuote(quote: unknown, wallet: RunWallet, onProgress: (progress: Record<string, unknown>) => void, onSigned: (signature: string) => void = () => undefined): Promise<void> {
   await sdk();
-  const adapted = wallet.kind === 'evm' ? await evmWallet() : solanaWallet(wallet, onSigned);
   // The wallet is turned to the sending network first (added to it when it lacks one): the SDK only checks it is there.
   const originChain = (quote as { details?: { currencyIn?: { currency?: { chainId?: number } } } }).details?.currencyIn?.currency?.chainId;
+  const adapted = wallet.kind === 'evm' ? await evmWallet(originChain) : solanaWallet(wallet, onSigned);
   if (wallet.kind === 'evm' && typeof originChain === 'number' && (await adapted.getChainId()) !== originChain) await adapted.switchChain(originChain);
   const run = await execute({ quote: quote as never, wallet: adapted, onProgress: (progress) => onProgress(progress as unknown as Record<string, unknown>) });
   void run;

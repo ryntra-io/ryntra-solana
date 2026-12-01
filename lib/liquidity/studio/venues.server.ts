@@ -24,7 +24,7 @@ import DLMM, {
   limitOrderOwnerFilter,
   wrapPosition,
 } from "@meteora-ag/dlmm";
-import { AMOUNT_IN_DLMM_OFFSET, createDlmmSwapPayload, estimateDlmmDirectSwap, Zap } from "@meteora-ag/zap-sdk-v2";
+import { AMOUNT_IN_DLMM_OFFSET, createDlmmSwapPayload, estimateDlmmDirectSwap, getExtraAccountMetasForTransferHook, Zap } from "@meteora-ag/zap-sdk-v2";
 import type { Connection, Keypair } from "@solana/web3.js";
 
 import type { LiquidityVenueAdapter, LiquidityVenueId } from "./contract.ts";
@@ -36,7 +36,7 @@ import { createZapVenue, type ZapDlmmSdk, type ZapSdk, type ZapVenue } from "./z
 export const DLMM_SDK: DlmmSdk = { DLMM, createProgram, ClockLayout, DEFAULT_BIN_PER_POSITION, getPriceOfBinByBinId, wrapPosition };
 export const DLMM_LIMIT_SDK: DlmmLimitSdk = { DLMM, createProgram, getPriceOfBinByBinId, isSupportLimitOrder, limitOrderFilter, limitOrderOwnerFilter };
 
-export const ZAP_SDK: ZapSdk = { Zap, estimateDlmmDirectSwap, createDlmmSwapPayload, AMOUNT_IN_DLMM_OFFSET };
+export const ZAP_SDK: ZapSdk = { Zap, estimateDlmmDirectSwap, createDlmmSwapPayload, getExtraAccountMetasForTransferHook, AMOUNT_IN_DLMM_OFFSET };
 export const ZAP_DLMM_SDK: ZapDlmmSdk = { ...DLMM_SDK, getBinArraysRequiredByPositionRange, deriveOracle, deriveEventAuthority, deriveBinArrayBitmapExtension };
 
 /** The Zap on the caller's connection, asking Jupiter with the server's key; `newKeypair` as for the venues. */

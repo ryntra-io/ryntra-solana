@@ -92,7 +92,8 @@ const browserFetch: Fetcher = (input, init) => fetch(input, init);
  * list did not answer (a stand without Launch, the network): the launch's own read is asked, as before.
  */
 async function launchRow(fetcher: Fetcher, mint: string, signal: AbortSignal | undefined): Promise<unknown> {
-  const list = record(await json(fetcher, '/api/v1/launch/markets', { headers: API_HEADERS, signal, cache: 'no-store' }));
+  /* The list is one copy for everyone at the edge — no `no-store`, so the browser may revalidate it too. */
+  const list = record(await json(fetcher, '/api/v1/launch/markets', { headers: API_HEADERS, signal }));
   if (Array.isArray(list?.markets)) return list.markets.find((row) => record(row)?.token === mint) ?? null;
   return json(fetcher, `/api/v1/launch/${mint}`, { headers: API_HEADERS, signal, cache: 'no-store' });
 }

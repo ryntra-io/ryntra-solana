@@ -17,8 +17,8 @@ import { isUnsupportedMarket, marketAgeDays } from "../spot/markets.ts";
 import type { SessionPeriod } from "../stocks/session.ts";
 
 /*
- * «Гаманці» (SOL-R4) is no table of assets: the wallets a person follows, drawn by `app/app/markets/wallets/`. «Події»
- * (DSC-1) beside the Radar («Меми») is no table either: one feed of market events, drawn by `app/app/markets/events/`.
+ * «Гаманці» is no table of assets: the wallets a person follows, drawn by `app/app/markets/wallets/`. «Події»
+ * beside the Radar («Меми») is no table either: one feed of market events, drawn by `app/app/markets/events/`.
  */
 export const SCREENER_TABS = ["all", "memes", "events", "crypto", "stocks", "private", "watchlist", "wallets"] as const;
 export type ScreenerTab = (typeof SCREENER_TABS)[number];
@@ -99,7 +99,7 @@ export type ScreenerRow = Readonly<{
 export const NEW_TOKEN_DAYS = 30;
 
 /**
- * Whether a row carries «Випуск відкритий» / «Заморозка можлива» (B15): only a token not verified, flagged, or new. A
+ * Whether a row carries «Випуск відкритий» / «Заморозка можлива»: only a token not verified, flagged, or new. A
  * bridged or staked token — cbBTC, ETH and WBTC through their bridges, JitoSOL — keeps its issuer's mint and freeze by
  * design; a warning on every one of them is a false alarm that teaches people to skip the real ones. The authorities
  * of every token stay stated on its own page.
@@ -118,7 +118,7 @@ export const FAR_FROM_EXCHANGE_PCT = 5;
 export const POOL_PRICE_OFF_PCT = 25;
 
 /**
- * Whether a listed stock's token is priced by its pool and not the share (SOL-C5; аудит UX 21.10, UX-155): a pool under
+ * Whether a listed stock's token is priced by its pool and not the share: a pool under
  * $1K, a price a quarter or more away from the exchange's, or — where no exchange price stands beside it — under $100
  * traded over the day. Such a row never tops «Gainers», «Losers», the hour or the price: it goes below the rest, as a
  * figure nobody stated does, and says «Pool price, not the share price». A coin is priced by its pools by design, and a
@@ -258,7 +258,7 @@ export const SORT_FIRST_DIRECTION: Readonly<Record<ScreenerSort, "asc" | "desc">
 };
 
 function sortValue(row: ScreenerRow, key: ScreenerSort): number | string | null {
-  /* A pool's price is no share's: it never ranks a stock by price or by its moves (UX-155). */
+  /* A pool's price is no share's: it never ranks a stock by price or by its moves. */
   if ((key === "price" || key === "change24h" || key === "change1h") && poolPriceOff(row)) return null;
   switch (key) {
     case "volume24h":
@@ -328,10 +328,10 @@ export const SCREENER_COLUMNS: Readonly<Record<ScreenerTab, readonly ScreenerCol
 
 /**
  * The figures a narrower table gives up, by the table's own width — never the window's, because the table's edge is
- * what clips (B17), and on a laptop of 1280–1366 the rail takes 240 px of the window before the table begins.
+ * what clips, and on a laptop of 1280–1366 the rail takes 240 px of the window before the table begins.
  *
  * `instead` names the figure that keeps its place when this one goes: liquidity gives way on a laptop because the
- * capitalisation — the one number that says how big a coin is — stays in its stead (UX-179, the laptop reading of the
+ * capitalisation — the one number that says how big a coin is — stays in its stead (the laptop reading of the
  * UX audit of 21.10). A tab that draws no capitalisation has nothing to stand in, so there its liquidity keeps the
  * column: «Акції» and «Приватні» would otherwise lose a figure and get an empty place for it. Narrower than 680 px both
  * go, as they always did — a phone keeps the asset, its price and its day.

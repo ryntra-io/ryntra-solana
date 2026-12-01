@@ -171,7 +171,7 @@ function figuresAllowed(text: string, allowed: ReadonlySet<number>): boolean {
   return true;
 }
 
-/** `kept` — the model's own sentences that stood; AI-04 keeps the credits only when one did. */
+/** `kept` — the model's own sentences that stood. */
 export type LensVerification<T> = Readonly<{ value: T; dropped: number; kept: number }>;
 
 /**
@@ -283,7 +283,7 @@ export async function handleAgentLens(
   if (worthy && deps.model) {
     const turnId = lensTurnId();
     const credits = await creditsContextFor(deps, input.owner, nowMs);
-    /* AI-04: the Brief (L1) is a token report's price, the Critic (L2) a deep analysis' — held before the call, kept only when its words are used. */
+    /* The Brief (L1) is a token report's price, the Critic (L2) a deep analysis' — held before the call, kept only when its words are used. */
     const reservation = await reserveCall(deps.store, input.owner, deps.budget, nowMs, credits ? { context: credits, action: input.format === "critic" ? "deep" : "tokenReport", acceptCredits: input.acceptCredits ?? null, idem: `lens:${turnId}` } : null);
     if (!reservation.ok) {
       if (reservation.code === "AGENT_BUSY") return { ok: false, code: "AGENT_BUSY", reason: reservation.reason };

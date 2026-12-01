@@ -37,8 +37,7 @@ export const BRIDGE_ON: boolean = MONEY_OPEN;
 const BRIDGE_ALSO: readonly `/${string}`[] = BRIDGE_ON ? [BRIDGE_PATH] : [];
 
 /**
- * The bots' pages: each bot a screen of its own at `/bots/<bot>`, on the Agents shelf as the menu places them
- * (decision 109) — so the city's old redirect from `/bots` gives way while the shelf is on.
+ * The bots' pages: each bot a screen of its own at `/bots/<bot>`, on the Agents shelf as the menu places them — so the city's old redirect from `/bots` gives way while the shelf is on.
  */
 export const BOTS_ALSO: readonly `/${string}`[] = ['/bots'];
 

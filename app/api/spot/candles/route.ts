@@ -55,6 +55,8 @@ export async function GET(request: Request) {
   return Response.json(
     { timeframe: read.timeframe, candles: limit === null ? read.candles : read.candles.slice(-limit), pool: read.pool, observedAt: read.observedAt, stale: read.stale, source: read.source, ...(limit === null ? {} : { limit, available: read.candles.length }) },
     /* A held copy (the source refused, the last good read is answered with its own time) is kept at the edge briefly. */
-    { headers: { ...(read.stale ? publicCacheHeaders(5, 30) : publicCacheHeaders(ttl, ttl * 6)), ...rateLimitHeaders(rate) } },
+    /* A fresh answer stays servable ten minutes past its time while the next one is read behind it — with little
+       traffic every chart met an expired copy and waited for the source. */
+    { headers: { ...(read.stale ? publicCacheHeaders(5, 30) : publicCacheHeaders(ttl, Math.max(ttl * 6, 600))), ...rateLimitHeaders(rate) } },
   );
 }

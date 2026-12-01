@@ -15,7 +15,7 @@
  * (refused). What it cannot place is `unknown`, and the answer says what the
  * agent can do instead of guessing.
  *
- * AI-02: the parser reaches further — a wallet, a plan list, a lower-case
+ * The parser reaches further — a wallet, a plan list, a lower-case
  * ticker, a name in Cyrillic, «should I buy» asked as a question — and what
  * it still cannot place may be read by the everyday model (`model.ts`,
  * `composeIntent`): a class from a short research list and the symbols the
@@ -72,15 +72,15 @@ export const IntentSchema = z
     lens: z.enum(["brief", "critic"]).nullable(),
     /** True when the words ask why something moves or what changed — the flows are read beside the price. */
     movement: z.boolean(),
-    /** AI-03: the words ask about the watchlist — the tokens the wallet follows. */
+    /** The words ask about the watchlist — the tokens the wallet follows. */
     watchlist: z.boolean(),
-    /** AI-03: the words ask about the market as a whole — what moves, rises or falls — with no asset named: the window they name (the hour, else the day); null otherwise. */
+    /** The words ask about the market as a whole — what moves, rises or falls — with no asset named: the window they name (the hour, else the day); null otherwise. */
     marketWide: z.enum(["h1", "h24"]).nullable(),
-    /** AI-03: the words ask about liquidity, pools or depth — the Meteora pools are read beside the market. */
+    /** The words ask about liquidity, pools or depth — the Meteora pools are read beside the market. */
     liquidity: z.boolean(),
-    /** AI-09: the words ask for news — headlines, announcements, what is written about a token or the market. */
+    /** The words ask for news — headlines, announcements, what is written about a token or the market. */
     news: z.boolean(),
-    /** AI-09: the window of «what moved the price?» — the last hour when the words name one, else the day; null when the words ask about no move. */
+    /** The window of «what moved the price?» — the last hour when the words name one, else the day; null when the words ask about no move. */
     moveWindow: z.enum(["1h", "24h"]).nullable(),
     /** The side of a trade the words name; null when they name none. */
     side: z.enum(["BUY", "SELL"]).nullable(),
@@ -241,7 +241,7 @@ const STOP_WORDS = new Set([
 ]);
 
 /**
- * AI-06c: the words of crypto a person asks to have explained — «що таке MEV?», "what is an AMM?" — written like
+ * The words of crypto a person asks to have explained — «що таке MEV?», "what is an AMM?" — written like
  * tickers but naming no token; and the other networks by their names. A definition of one is a talk, and a talk's
  * reply may say them (`talk.ts`, `answer.ts`). A ticker of its own (BTC, ETH) is still a token.
  */
@@ -278,10 +278,10 @@ export function extractSymbols(text: string): readonly string[] {
   }
   for (const match of text.matchAll(/\b(solana|sol|bonk|bitcoin|ethereum|jupiter|wif|dogwifhat|pepe|popcat|jup|jto|trump|ray|raydium|orca|pyth|render|helium|hnt|bnb|openai|nvdax|spyx|tslax|aaplx|usdc|cbbtc|wbtc)\b/gi)) {
     const name = match[1].toUpperCase();
-    /* AI-06a: «Jupiter» and «dogwifhat» are the tokens' names; the catalogue knows them by JUP and WIF. */
+    /* «Jupiter» and «dogwifhat» are the tokens' names; the catalogue knows them by JUP and WIF. */
     push(name === "SOLANA" ? "SOL" : name === "JUPITER" ? "JUP" : name === "DOGWIFHAT" ? "WIF" : name === "CBBTC" ? "cbBTC" : name === "WBTC" ? "WBTC" : /^(NVDA|SPY|TSLA|AAPL)X$/.test(name) ? `${name.slice(0, -1)}x` : name === "OPENAI" || name === "SOL" || name === "JTO" || name === "TRUMP" ? name : match[1]);
   }
-  /* AI-02: names a person writes in Cyrillic — the stem decides, whatever the ending. */
+  /* Names a person writes in Cyrillic — the stem decides, whatever the ending. */
   for (const match of text.matchAll(/(?<![\p{L}\p{N}])(солан|бонк|джуп|юпітер|віф|трамп|біткоїн|біткойн|біток|ефіріум|етеріум)\p{L}*/giu)) push(CYRILLIC_NAMES[match[1].toLowerCase()] ?? match[1]);
   /* The quote asset is the subject when it is the only asset named: «what is USDC trading at». */
   if (found.length === 0) for (const match of text.matchAll(/(?<![A-Za-z0-9$])(USDC|USDT|usdc|usdt)(?![A-Za-z0-9])/g)) if (!found.includes(match[1].toUpperCase())) found.push(match[1].toUpperCase());
@@ -402,21 +402,21 @@ export function extractHorizonDays(text: string): number | null {
   return Math.min(3650, value * factor);
 }
 
-/* AI-03: the topics a question can carry beside its class. */
+/* The topics a question can carry beside its class. */
 const WATCHLIST_WORDS = /(?<![\p{L}\p{N}_])(watch ?list|tokens i (follow|watch)|what am i watching|списк\p{L}* спостереженн\p{L}*|список спостереженн\p{L}*|мо(ї|їх|єму|їм) обран\p{L}*|за чим я стежу|що я відстежую)(?![\p{L}\p{N}_])/iu;
 /* A movement word is required: «на ринку» alone is no question about what moves («як купити акції на ринку?»). */
 const MARKET_WIDE_WORDS = /(?<![\p{L}\p{N}_])(what('?s| is| are) (moving|pumping|dumping|hot|trending|rising|falling)|(the |crypto )?market('?s| is) (moving|falling|rising|dumping|pumping|down|up)|why is the market|is the market (up|down|moving|falling|rising)|top (gainers|losers|movers)|biggest (gainers|losers|movers)|movers|gainers|losers|trending|що (рухається|росте|зростає|падає|пампить|в тренді)|ринок (падає|росте|рухається|просів|виріс)|чому (впав|падає|росте) ринок|топ (зростань|падінь|рухів)|лідери (росту|падіння)|тренд(и|ові)|how did the market do|how is the market( doing)?|(the |crypto )?market (in|over) the (last|past)|що з ринком|як (там )?ринок|найбільше (виросл|зросл|впал|подорожча|подешевша)\p{L}*|(які|що за) (токени|монети)[^?.!]{0,40}(виросл|зросл|впал|ростуть|падають)\p{L}*|which tokens[^?.!]{0,40}(rose|gained|fell|dropped|are (up|down|rising|falling)))(?![\p{L}\p{N}_])/iu;
-/* AI-06a: «токени Solana», «Solana tokens» name the network, not SOL: a question about them is about the market. The plural only — «the Solana token» is SOL. */
+/* «токени Solana», «Solana tokens» name the network, not SOL: a question about them is about the market. The plural only — «the Solana token» is SOL. */
 const NETWORK_WORDS = /(?<![\p{L}\p{N}_])((токени|токенів|монети|монет|tokens|coins|memes|меми|мемів)( на| on| в| in)? (solana|солан\p{L}*)|(solana|солан\p{L}*) (tokens|coins|memes|токени|токенів|монети|меми))(?![\p{L}\p{N}_])/iu;
-/* AI-06a: the words of a price that moved or of a market's depth — never «why», «чому» or «change» alone, which ask anything. */
+/* The words of a price that moved or of a market's depth — never «why», «чому» or «change» alone, which ask anything. */
 const PRICE_MOVE_VERBS = /(?<![\p{L}])(liquid|ліквідн\p{L}*|moving|moved|pump(ing|ed)?|dump(ing|ed)?|rall(y|ied)|drop(ped|s)?|fell|falling|surg(e|ed|ing)|rising|rose|росте|зріс|зросла|виріс|виросла|падає|впав|впала|пампи\p{L}*|дампи\p{L}*|зрушил\p{L}*|зрушив|рушило|рухається)(?![\p{L}])/iu;
-/* AI-06a: one's own or a support question — what the model places, not the market read. */
+/* One's own or a support question — what the model places, not the market read. */
 const OWN_OR_SUPPORT_WORDS = /(?<![\p{L}])(my|mine|i|can'?t|cannot|fail(ed|s|ing)?|error|order|withdrawal|charged|мій|моє|моя|мої|мого|моїй|моєму|мене|не можу|не проходить|не відображається|помилк\p{L}*|ордер\p{L}*|списал\p{L}*)(?![\p{L}])/iu;
 /* A how-to or a definition is never a request for a movers list. */
 const HOW_WORDS = /(?<![\p{L}\p{N}_])(how (do|to|can|does)|what is an?|what does|як (купити|продати|працює|це|мені)|що таке|що означає)(?![\p{L}\p{N}_])/iu;
-/* AI-09: news asked for — never a word that only names time («today», «сьогодні»). */
+/* News asked for — never a word that only names time («today», «сьогодні»). */
 const NEWS_WORDS = /(?<![\p{L}\p{N}_])(news|headlines?|announc\p{L}*|what('?s| is) new|what are (people|they) (saying|writing)|what happened (with|to)|новин\p{L}*|анонс\p{L}*|що нового|що пишуть|що сталося (з|із|у|в)|заголовк\p{L}*)(?![\p{L}\p{N}_])/iu;
-/* AI-09: a move's cause asked for — «що зрушило ціну?», «what drove it?». */
+/* A move's cause asked for — «що зрушило ціну?», «what drove it?». */
 const MOVE_WORDS = /(?<![\p{L}])(why|moving|moves?|moved|pump(ing|ed)?|dump(ing|ed)?|changed?|rall(y|ied)|drop(ped|s)?|fell|falling|surg(e|ed|ing)|drove|driving|чому|рух\p{L}*|росте|зріс|зросла|виріс|виросла|падає|впав|впала|змінил\p{L}*|пампи\p{L}*|дампи\p{L}*|зрушил\p{L}*|зрушив|рушило|спричинил\p{L}*)(?![\p{L}])/iu;
 const HOUR_WORDS = /(?<![\p{L}\p{N}_])(hour|last hour|1 ?h|годин\p{L}*)(?![\p{L}\p{N}_])/iu;
 const LIQUIDITY_WORDS = /(?<![\p{L}\p{N}_])(liquidity|pools?|tvl|depth|ліквідн\p{L}*|пул(и|ів|ах|ом)?|глибин\p{L}*)(?![\p{L}\p{N}_])/iu;
@@ -467,7 +467,7 @@ export function parseIntent(text: string, context: AgentContext | null): Intent 
   let klass = classify(words);
   const contextual = refersToContext(words);
   /*
-   * AI-06a: a named token with a question about its liquidity or its price's move — «Is WIF liquid enough to trade
+   * A named token with a question about its liquidity or its price's move — «Is WIF liquid enough to trade
    * $500?» — is a market question the reads answer, not one for the model to place. Never a question about one's own
    * or a support question («Why can't I sell my BONK?», «Чому не проходить обмін SOL?»): those stay for the model.
    */
@@ -492,14 +492,14 @@ export function parseIntent(text: string, context: AgentContext | null): Intent 
       else if (context?.kind === "asset") klass = "market";
     }
   }
-  /* AI-03: the watchlist is the wallet's own list — a question about it reads the list, whatever verb asked. */
+  /* The watchlist is the wallet's own list — a question about it reads the list, whatever verb asked. */
   const watchlist = WATCHLIST_WORDS.test(words) && symbols.length === 0 && mints.length === 0;
   if (watchlist && (klass === "unknown" || klass === "market" || klass === "portfolio")) klass = "portfolio";
-  /* AI-03: the market as a whole, no asset named — Pulse's movers answer it. */
+  /* The market as a whole, no asset named — Pulse's movers answer it. */
   const networkOnly = symbols.length === 1 && symbols[0] === "SOL" && mints.length === 0 && NETWORK_WORDS.test(words);
   const marketWide = !watchlist && (networkOnly || (symbols.length === 0 && mints.length === 0)) && context?.kind !== "asset" && MARKET_WIDE_WORDS.test(words) && !HOW_WORDS.test(words) && (klass === "unknown" || klass === "market");
   if (marketWide) klass = "market";
-  /* AI-09: news asked for — about the named token, the asset in context, or the market as a whole. */
+  /* News asked for — about the named token, the asset in context, or the market as a whole. */
   /* «How do I get news alerts?» is a how-to, not a request for news. */
   const news = NEWS_WORDS.test(words) && klass !== "secret" && klass !== "execute" && !/(?<![\p{L}\p{N}_])(how (do|to|can) i|how to|як (мені )?(отримувати|отримати|налаштувати|увімкнути|підписатись))(?![\p{L}\p{N}_])/iu.test(words);
   if (news && (klass === "unknown" || klass === "market" || klass === "help")) klass = "market";
@@ -550,7 +550,7 @@ export function parseIntent(text: string, context: AgentContext | null): Intent 
   });
 }
 
-/* ------------------------------------------------------------ the model's read, held to the words (AI-02) */
+/* ------------------------------------------------------------ the model's read, held to the words */
 
 /** The classes a model's read may give a question; anything else it says is `unknown`. */
 const MODEL_CLASSES: ReadonlySet<AgentQuestionClass> = new Set(["market", "stock", "evidence", "portfolio", "plans", "compare", "help"]);

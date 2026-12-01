@@ -1,4 +1,4 @@
-/* The pair beside the converter (SOL-C13): a quiet block of the core's look — its surface, border and radius — that
+/* The pair beside the converter: a quiet block of the core's look — its surface, border and radius — that
    names the two assets once and the one price between them. Nothing orange here: the page's one action is the ticket's. */
 
 .pair {
@@ -120,7 +120,7 @@
   white-space: nowrap;
 }
 
-/* Jupiter's check as a quiet word: never green (UX-151), the caution colour only for a flag. */
+/* Jupiter's check as a quiet word: never green, the caution colour only for a flag. */
 .check {
   padding: 2px var(--ryntra-space-2);
   border: 1px solid var(--ryntra-border);

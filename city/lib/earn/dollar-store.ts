@@ -22,9 +22,8 @@ import { useEarn } from './open.ts';
 /**
  * The Dollar Saver's card: one coin, one side, one amount, one tap — the server builds the deposit or the
  * withdrawal at Jupiter Lend and seals it (`/api/solana/earn/review`), the person's wallet signs it, and the server
- * checks the market again and sends those exact bytes once (`/api/solana/earn/submit`). Nothing here builds or holds
- * a transaction of its own and no key is ever near it: the engine is SOL-3's `lib/earn`, the signature the city's one
- * door (`citySigner`). A signature whose answer was lost is read back by the chain (`/api/solana/earn/status`), never
+ * checks the market again and sends those exact bytes once (`/api/solana/earn/submit`).
+ * A signature whose answer was lost is read back by the chain (`/api/solana/earn/status`), never
  * called «nothing happened».
  */
 

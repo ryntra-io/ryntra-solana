@@ -45,7 +45,7 @@ test("the chart, the header and the tape print the price with that one formatter
   const HEADER = read("app/solana/workspace/spot/market-header.tsx");
   const TAPE = read("app/solana/workspace/spot/token-tabs.tsx");
   const PAGE = read("app/solana/workspace/spot/spot-workspace.tsx");
-  /* The core's chart (CH-17): the price's step is the header's decimals, the core folds a cheap price's zeros as the header does. */
+  /* The core's chart: the price's step is the header's decimals, the core folds a cheap price's zeros as the header does. */
   assert.match(SOURCE, /const decimals = priceDecimals\(reference\);/, "the series steps by the price's decimals");
   assert.match(SOURCE, /withLivePrice\(read\.candles, this\.#live\?\.price \?\? null/, "the live price closes the bar of the moment");
   assert.match(CHART, /feed\?\.live\(livePrice \?\? null\)/, "the page's one last price goes to the chart");
@@ -60,7 +60,7 @@ test("the chosen window, the chosen filter and the chosen timeframe show — by 
   const CSS = read("app/solana/workspace/spot/spot.module.css");
   assert.match(CSS, /\.tokenFilters button\[aria-pressed="true"\]/);
   assert.doesNotMatch(CSS, /\.tokenFilters button\.on/, "`.on` inside a CSS module never matched a literal class");
-  /* SOL-C12: one interval switch on the page — the chart's; the strip's change is the day's, named as such. */
+  /* One interval switch on the page — the chart's; the strip's change is the day's, named as such. */
   assert.doesNotMatch(read("app/solana/workspace/spot/market-header.tsx"), /<select/);
   assert.match(read("app/components/chart/ProChart.tsx"), /aria-pressed=\{tf === x\}/);
 });
@@ -103,7 +103,7 @@ test("«Пули», a pool, «Додати ліквідність» and «Лау
   }
   const SKELETONS = read("app/app/markets/pools/pools-loading.tsx") + read("app/app/launch/launch-loading.tsx");
   assert.doesNotMatch(SKELETONS, /"Завантаження…"|"Loading…"/, "a skeleton of the page, not a bare word");
-  assert.match(read("app/app/markets/pools/pools-catalog.tsx"), /style=\{\{ height: 40 \}\}/, "the catalogue's rows are the table's own height (40 since B17), so nothing jumps");
+  assert.match(read("app/app/markets/pools/pools-catalog.tsx"), /style=\{\{ height: 40 \}\}/, "the catalogue's rows are the table's own height, so nothing jumps");
   const ERROR = read("app/app/error.tsx");
   assert.match(ERROR, /<EmptyState[\s\S]*role="alert"/);
   assert.match(ERROR, /router\.refresh\(\);\s*reset\(\);/, "«Спробувати знову» reads the page again");

@@ -1,7 +1,7 @@
 import { checkUnsigned, sameMessage } from '../../city/lib/bots/mandate-check.ts';
 import { budgetFund } from '../../lib/mandate/budget.ts';
 import { COPY_WORST_DAYS, copyBudgetOf } from '../../lib/wallet-watch/copy-agent.ts';
-import { typedSol, type CopyForm } from './copy-view.ts';
+import { stuckWordOf, typedSol, type CopyForm } from './copy-view.ts';
 import { MANDATE_INCOME } from '../../city/lib/bots/mandate.ts';
 
 /**
@@ -35,7 +35,14 @@ export type Stuck = Readonly<{ mint: string; reason: string }>;
 
 export type MoneyFailure = Readonly<{ kind: 'proof' }> | Readonly<{ kind: 'declined' }> | Readonly<{ kind: 'refused'; code: string }> | Readonly<{ kind: 'unreachable' }>;
 export type MoneyStart = Readonly<{ kind: 'started'; coins: number; skipped: number }> | Readonly<{ kind: 'partial' }> | MoneyFailure;
-export type MoneyStop = Readonly<{ kind: 'stopped'; stuck: readonly Stuck[]; left: number; failed: number; rest: boolean }> | Readonly<{ kind: 'nothing'; stuck: readonly Stuck[] }> | MoneyFailure;
+/**
+ * What her stop said of the budget's money, lamports: `back` — what came home (null — nothing, or not said);
+ * `kept` — what of the copy stays in her vault beside her other bots, its own share when the server knows it, else all that
+ * stayed (`mixed`); `held` — nothing came home now, its money stays there.
+ */
+export type StopMoney = Readonly<{ back: string | null; kept: string | null; held: boolean; mixed: boolean; spent: boolean }>;
+
+export type MoneyStop = (Readonly<{ kind: 'stopped'; stuck: readonly Stuck[]; left: number; failed: number; rest: boolean }> & StopMoney) | Readonly<{ kind: 'nothing'; stuck: readonly Stuck[] }> | MoneyFailure;
 
 type Called = Readonly<{ ok: true; value: Record<string, unknown> }> | Readonly<{ ok: false; status: number; code: string; value: Record<string, unknown> | null }>;
 
@@ -88,7 +95,9 @@ export async function startWithMoney(who: Who, leader: string, form: CopyForm, d
   const budget = copyBudgetOf({ perDaySol, sharePct: form.share, days: form.days });
   // A sale's money into her private balance by itself — asked only where the deployment opens it (devnet).
   const income = MANDATE_INCOME ? await import('../../city/lib/bots/mandate-sign.ts').then((m) => m.incomeWanted(who.address)).catch(() => false) : false;
-  const built = await call(deps.fetch, 'review', { owner: who.address, leader, perDaySol, sharePct: form.share, days: form.days, boundPct: form.bound, ...(income ? { income: true } : {}) });
+  // Her own stop, as her ticket shows it — the server keeps it with her review, and says it back.
+  const stopPct = form.stop && form.stop > 0 ? form.stop : null;
+  const built = await call(deps.fetch, 'review', { owner: who.address, leader, perDaySol, sharePct: form.share, days: form.days, boundPct: form.bound, ...(income ? { income: true } : {}), ...(stopPct === null ? {} : { stopPct }) });
   /* The review refuses the copy whole only when none of the wallet's coins is one the agent trades. */
   if (!built.ok) return built.status === 422 && built.code === 'REFUSED' ? { kind: 'refused', code: 'NO_COINS' } : failureOf(built);
   const v = built.value;
@@ -99,6 +108,8 @@ export async function startWithMoney(who: Who, leader: string, form: CopyForm, d
   if (v.perDay !== budget.perDay.toString() || v.perTrade !== budget.perTrade.toString() || v.fundLamports !== budgetFund(budget).toString() || v.worstLamports !== (BigInt(COPY_WORST_DAYS) * budget.perDay).toString()) {
     return { kind: 'refused', code: 'SHOWN' };
   }
+  /* And her stop — a copy is never signed for with another stop than her ticket's, or with none where it shows one. */
+  if ((typeof v.stopPct === 'number' ? v.stopPct : null) !== stopPct) return { kind: 'refused', code: 'SHOWN' };
   /* Her income policy is one transaction more in the same approval. */
   const signed = await signChecked(who, transactions, MONEY_START_MAX + (income ? 1 : 0), deps.sign);
   if (signed.kind !== 'ok') return signed;
@@ -153,14 +164,37 @@ export async function stopWithMoney(who: Who, policy: string, deps: MoneyDeps, r
   if (!transactions) return { kind: 'refused', code: 'SHAPE' };
   const stuck = stuckOf(built.value.skipped);
   const left = typeof built.value.left === 'number' ? built.value.left : 0;
+  const said = stopMoneyOf(built.value);
   const signed = await signChecked(who, transactions, MONEY_STOP_MAX, deps.sign);
   if (signed.kind !== 'ok') return signed;
   const sent = await call(deps.fetch, 'stop/send', { ...named, items: signed.items });
   if (!sent.ok) return failureOf(sent);
   const failed = typeof sent.value.failed === 'number' ? sent.value.failed : 0;
-  /* Not said — taken as something left: «Take the rest» rather than a vault said empty that is not. */
-  const rest = sent.value.rest !== false || stuck.length > 0 || left > 0 || failed > 0;
-  return { kind: 'stopped', stuck, left, failed, rest };
+  /*
+   * Not said — taken as something left: «Take the rest» rather than a vault said empty that is not. A coin that
+   * stays with another bot of hers is that bot's — no «Take the rest» for it; her money held (its books not read) — there is.
+   */
+  const rest = sent.value.rest !== false || stuck.some((coin) => stuckWordOf(coin.reason) !== 'whyShared') || left > 0 || failed > 0 || said.held;
+  /* A transaction that did not land: the sum is not said as back. */
+  const money = failed > 0 ? { ...said, back: null, spent: false } : said;
+  return { kind: 'stopped', stuck, left, failed, rest, ...money };
+}
+
+const lamportsSaid = (value: unknown): bigint | null => (typeof value === 'string' && /^\d{1,20}$/.test(value) ? BigInt(value) : null);
+
+/**
+ * Her stop's answer of the budget's money, as the bots' stop reads it (`city/lib/bots/mandate-sign.ts`
+ * `stopAgent`): what comes home; what of the copy stays beside her other bots — its own share when said, all that stayed
+ * when not; nothing home and something kept — held. Zero, broken or absent figures say nothing.
+ */
+export function stopMoneyOf(answer: Readonly<Record<string, unknown>>): StopMoney {
+  const returned = lamportsSaid(answer.returnLamports);
+  const keptAll = lamportsSaid(answer.keptLamports) ?? 0n;
+  const keptOwn = lamportsSaid(answer.keptOwnLamports);
+  const shown = keptOwn ?? keptAll;
+  const kept = keptAll > 0n && shown > 0n ? shown.toString() : null;
+  /* Nothing came home and nothing of it stays: its budget was spent. */
+  return { back: returned !== null && returned > 0n ? returned.toString() : null, kept, held: kept !== null && returned === 0n, mixed: kept !== null && keptOwn === null, spent: returned === 0n && kept === null };
 }
 
 /** «Freeze» / «Resume»: her switch over the copy's new orders. */

@@ -11,7 +11,7 @@ import { CARD_FRAME, FRAME_SHA, SHARE_CARD_SIZE, SHARE_WINDOW, framePath, type S
 import { SHARE_WORDS } from './words';
 
 /**
- * The terminal's share card, 1200×630 (decision 105): a real frame of the section — a window of the terminal in the
+ * The terminal's share card, 1200×630: a real frame of the section — a window of the terminal in the
  * card's bottom right corner, its foot fading into the night — and on the left the mark, the section's name, its line and
  * the address as the one amber action. The colours and the form are the terminal's (`docs/terminal/DESIGN.md`: the
  * night's ink, the violet edge, lilac for the second half of the line, amber only on the action, square panels, a 4 px
@@ -41,7 +41,7 @@ export const INK = {
 } as const;
 
 /**
- * The form's corners for a picture drawn by next/og, where a style attribute is the only style there is (decision 106):
+ * The form's corners for a picture drawn by next/og, where a style attribute is the only style there is:
  * 4 px on what is pressed — the card's one action — and a circle for a coin's logo or a status dot. Nothing else rounds.
  */
 export const CONTROL_CORNER = 4;

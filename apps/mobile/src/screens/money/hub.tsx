@@ -52,7 +52,7 @@ const RECENT_ON_PLACE = 5
 const PAYMENTS_ON_PLACE = 3
 
 /**
- * «Гроші» (Menu 3, decision 55): «Можна надіслати» — USDC large, SOL under it
+ * «Гроші»: «Можна надіслати» — USDC large, SOL under it
  * with the time it was read (no network named: the phone is Solana alone) — then the core's four large actions, two by two:
  * Поповнити · Надіслати · Отримати · Між мережами. One is orange: Надіслати,
  * or Поповнити while the wallet holds nothing to send. «Між мережами» opens the

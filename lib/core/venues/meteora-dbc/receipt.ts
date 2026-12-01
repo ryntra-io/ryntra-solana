@@ -33,9 +33,9 @@ const Raw = z.string().regex(/^[0-9]+$/);
 
 /** The extensions a preset's mint may carry: its metadata, in the mint itself. */
 export const ALLOWED_MINT_EXTENSIONS = ["MetadataPointer", "TokenMetadata"] as const;
-/** «Комісія за переказ» (SOL-L10): the one more extension a «Розширений» mint may carry — when its config says so. */
+/** «Комісія за переказ»: the one more extension a «Розширений» mint may carry — when its config says so. */
 export const TRANSFER_FEE_MINT_EXTENSION = "TransferFeeConfig";
-/** «Правила на кривій» (SOL-L8): the extension a `rules` mint carries until the DEX — the rules' own hook, nothing else. */
+/** «Правила на кривій»: the extension a `rules` mint carries until the DEX — the rules' own hook, nothing else. */
 export const CURVE_RULES_MINT_EXTENSION = "TransferHook";
 
 export const LAUNCH_MARK_CODES = [
@@ -48,12 +48,12 @@ export const LAUNCH_MARK_CODES = [
   /** No rule runs on a transfer. */
   "NO_TRANSFER_HOOK",
   /**
-   * «Комісія за переказ» (SOL-L10), in place of «No rule on transfers»: a transfer pays the launch's rate until the DEX;
+   * «Комісія за переказ», in place of «No rule on transfers»: a transfer pays the launch's rate until the DEX;
    * the move to the DEX sets 0 % two epochs on and leaves no one able to set a rate (RevokeZeroFee).
    */
   "TRANSFER_FEE_UNTIL_DEX",
   /**
-   * «Правила на кривій» (SOL-L8), in place of «No rule on transfers» too: Ryntra's verified rules run on a purchase on
+   * «Правила на кривій», in place of «No rule on transfers» too: Ryntra's verified rules run on a purchase on
    * the curve through the audited program, and the move to the DEX takes the hook off the mint for ever.
    */
   "CURVE_RULES_UNTIL_DEX",
@@ -97,7 +97,7 @@ export const LaunchReceiptFactsSchema = z
         decimals: z.number().int(),
         mintAuthority: z.null(),
         freezeAuthority: z.null(),
-        /** «Правила на кривій» (SOL-L8): the audited rule program while the token is on its curve; null on every other launch and after the DEX. */
+        /** «Правила на кривій»: the audited rule program while the token is on its curve; null on every other launch and after the DEX. */
         transferHookProgram: Address.nullable(),
         metadataUpdateAuthority: z.null(),
         metadataPointerAuthority: z.null(),
@@ -105,7 +105,7 @@ export const LaunchReceiptFactsSchema = z
       })
       .strict(),
     /**
-     * «Комісія за переказ» (SOL-L10): the rate on the curve, the creator who withdraws what is withheld, and where the
+     * «Комісія за переказ»: the rate on the curve, the creator who withdraws what is withheld, and where the
      * RevokeZeroFee timeline stood at the read; absent or null — the token takes no fee on transfers.
      */
     transferFee: z
@@ -122,7 +122,7 @@ export const LaunchReceiptFactsSchema = z
       .nullable()
       .optional(),
     /**
-     * «Правила на кривій» (SOL-L8); absent or null — the token runs no rule on a transfer.
+     * «Правила на кривій»; absent or null — the token runs no rule on a transfer.
      *
      * `program` and `phase` are read from the chain: the mint's own transfer hook and where the UNTIL_DEX timeline
      * stood at the read. `rules`, `upgrade`, `upgradeAuthority` and `audit` are the launch's own record — the set its
@@ -194,7 +194,7 @@ export function launchObservationProblems(observation: LaunchObservation): reado
   if (mint.mintAuthority !== null) problems.push("the mint authority is not revoked");
   if (mint.freezeAuthority !== null) problems.push("a freeze authority exists");
   /*
-   * «Правила на кривій» (SOL-L8): a hook only where the `rules` config fixes Ryntra's audited program, and then only
+   * «Правила на кривій»: a hook only where the `rules` config fixes Ryntra's audited program, and then only
    * the one the config names, held by the curve's own authority and gone from the mint after the DEX. Everywhere else
    * a hook on the mint is what it always was — a refusal.
    */
@@ -367,7 +367,7 @@ export type BuildLaunchReceiptInput = Readonly<{
   /** «Розширений»: the first-purchase cap its launch's own terms set (`advanced.firstBuyCapBps` of the record). */
   advancedFirstBuyCapBps?: number | null;
   /**
-   * «Правила на кривій» (SOL-L8): the set its launch's record keeps — the rules its config was made with and the
+   * «Правила на кривій»: the set its launch's record keeps — the rules its config was made with and the
    * governance of the audited program. Absent on every other launch; a set that is not this launch's program draws no
    * rules on the receipt.
    */
@@ -400,8 +400,8 @@ export function buildLaunchReceiptFacts(input: BuildLaunchReceiptInput): LaunchR
     { code: "NO_FREEZE", account: observation.token },
     { code: "METADATA_FIXED", account: observation.token },
     /*
-     * «Без правил на переказах» only where it is true: a transfer-fee token says its rate instead (SOL-L10), a token
-     * with rules on its curve says its rules (SOL-L8), and a token with both says both — never «no rule on transfers».
+     * «Без правил на переказах» only where it is true: a transfer-fee token says its rate instead, a token
+     * with rules on its curve says its rules, and a token with both says both — never «no rule on transfers».
      */
     ...(ruleTimeline && ruleTimeline.phase !== "OUTSIDE_RULE" ? [{ code: "CURVE_RULES_UNTIL_DEX" as const, account: observation.token }] : []),
     ...(fee ? [{ code: "TRANSFER_FEE_UNTIL_DEX" as const, account: observation.token }] : []),

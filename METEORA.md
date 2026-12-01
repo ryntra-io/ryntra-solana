@@ -23,7 +23,7 @@ This page shows each of them on the live site, explains how it works, and points
 8. **[Launch on a curve](#8-launch-on-a-curve)** that graduates into a pool — Launch → Quick start
 9. **[Earn on DLMM and DAMM v2](#9-earn-on-dlmm-and-damm-v2)**, one coin in — Earn → Pools, a coin's page
 
-Every picture below is a frame of ryntra.io taken on 28 November 2026 with no wallet connected; every number in it is
+Every picture below is a frame of ryntra.io with no wallet connected (Earn and DLMM Pro overview updated on 1 December 2026); every number in it is
 the site's own.
 
 **On this page:** [What you can do](#what-you-can-do) · [How it works](#how-it-works) ·
@@ -34,10 +34,10 @@ the site's own.
 
 ### 1. Every DLMM Pro pool, live
 
-<p align="center"><img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 44 Meteora DLMM Pro pools with $234K in them — SKR/ANSEM, SOL/USDC, USDT/USDC, ANT/ANTx, AVGOx/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, SKR/ANSEM's liquidity by price and Place a limit order" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 49 active Meteora DLMM Pro pools with $222.3K in them — ZEC/SOL, SOL/USDC, USDT/USDC, PLAY/USDC, ANT/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, the SOL/ZEC position ticket with Wave and My shape" width="100%"></p>
 
 Meteora DLMM Pro is Meteora's new liquidity program, in beta; in Ryntra it is open to people on mainnet since 18 November
-2026. Ryntra lists every DLMM Pro pool on mainnet — 44 on 28 November 2026 — with its liquidity, the fee a swap pays right now, the day's volume and fees, and the bonus a limit order earns
+2026. Ryntra indexes up to 250 DLMM Pro pools on mainnet — 49 active pools on 1 December 2026 — with their liquidity, the fee a swap pays right now, the day's volume and fees, and the bonus a limit order earns
 on top. The deepest pools of verified coins come first.
 
 DLMM Pro has no data API yet, so Ryntra reads the program itself. An indexer walks each pool's transactions every
@@ -222,7 +222,7 @@ fills it graduates into a **DAMM v2** pool whose liquidity is locked forever —
 <p align="center"><img src="public/showcase/pool-dlmm.jpg" alt="SOL/USDC on a Meteora DLMM pool, on the same page as DLMM Pro: liquidity, volume and fees on top; the chart; the pool's liquidity by price and its book; the position ticket with a goal and a width" width="100%"></p>
 
 Earn lists Meteora's **DLMM** and **DAMM v2** pools beside DLMM Pro, on the same page with the same ticket. One coin goes
-in through **Meteora Zap** in one approval; under every coin's chart, **Pools** shows its Meteora pools and your
+in through **Meteora Zap** (including Token-2022 DLMM Zap) in one approval, **Zap Out** exits any position to a single coin, and **Reposition** shifts an out-of-range position around the live price; under every coin's chart, **Pools** shows its Meteora pools and your
 positions in them. A deposit of both coins adds no Ryntra fee.
 
 <details>
@@ -399,8 +399,7 @@ All on Solana mainnet:
 - **Reward for liquidity providers**, the **Conviction Pool** and the agent that places it, and the **grid by itself**:
   open since 27 November 2026.
 - **Launches on the Dynamic Bonding Curve** and graduation to DAMM v2: live since 6 October 2026.
-- **Earn on DLMM and DAMM v2**, with Zap: open.
-- **The agent that looks after a DLMM or DAMM v2 position**: behind its own switch, proven on devnet and on a fork of
-  mainnet.
+- **Earn on DLMM and DAMM v2**, with Zap, Token-2022 DLMM Zap, Zap Out and Reposition: open.
+- **The agent that looks after a DLMM, DAMM v2 or DLMM Pro position**: open on mainnet.
 
-Each money surface sits behind its own constant in code and has a stop for new money; taking money out always stays open.
+See **[ARCHITECTURE.md](ARCHITECTURE.md)** for verified program IDs and on-chain signing boundaries. Each money surface has an emergency stop for new deposits; withdrawing funds always stays open.

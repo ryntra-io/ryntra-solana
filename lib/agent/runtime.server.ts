@@ -103,7 +103,7 @@ export function createAgentReaders(store: GuardStore, holdings: HoldingsReader, 
       return rows.find((row) => row.id === inboxId) ?? null;
     },
     ...createMarketDataReaders(),
-    /* AI-09: the digest the collector built — one read of the store; a question never starts a collection. */
+    /* The digest the collector built — one read of the store; a question never starts a collection. */
     async news(mint) {
       return readDigest(store, mint, now());
     },
@@ -124,7 +124,7 @@ async function within<T>(ms: number, work: Promise<T>, late: T): Promise<T> {
 }
 
 /**
- * AI-03: the market's public sources behind the reader seam — DexScreener and
+ * The market's public sources behind the reader seam — DexScreener and
  * RugCheck (`lib/assistant/data`), and the product's own reads the pages use:
  * the chart's GeckoTerminal candles, Pulse's movers, the Meteora pools of the
  * liquidity page, Market Health of a Ryntra launch. Each is projected to the

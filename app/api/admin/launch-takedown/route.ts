@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 /**
- * MC-1 — a launched token's picture, description and links taken down by the operator, or put back (`takedown.server.ts`).
+ * A launched token's picture, description and links taken down by the operator, or put back (`takedown.server.ts`).
  * GET lists what is down. POST `{ action: "take-down", token, reason }` hides; `{ action: "restore", token }` puts back.
  * Taking down protects people, so the operator's own door (the bot's Telegram link) is enough, as for the executor's
  * stop; putting back needs a fresh second factor. The rows themselves are the record: who took down and who put back,

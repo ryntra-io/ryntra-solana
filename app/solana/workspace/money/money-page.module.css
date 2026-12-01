@@ -1,4 +1,4 @@
-/* The four pages of «Гроші» (B18): the name once, a 560 px form and, from a desk's width, a side column of the page's
+/* The four pages of «Гроші»: the name once, a 560 px form and, from a desk's width, a side column of the page's
    context beside it — one pair in the middle of the canvas, the heading on its left edge. */
 
 .page {
@@ -18,7 +18,7 @@
 
 @media (min-width: 1280px) {
   .page[data-has-aside="true"] {
-    max-width: calc(var(--money-form) + var(--money-gap) + var(--money-aside)); /* width-law: the form and its side column are one centred pair (B18, decision 64), never the canvas edge to edge */
+    max-width: calc(var(--money-form) + var(--money-gap) + var(--money-aside)); /* width-law: the form and its side column are one centred pair, never the canvas edge to edge */
   }
 }
 

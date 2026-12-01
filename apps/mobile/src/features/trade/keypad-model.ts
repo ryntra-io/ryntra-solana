@@ -9,7 +9,7 @@ export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' |
 /** The keys in the pad's order, three to a row: 1 2 3 · 4 5 6 · 7 8 9 · mark 0 delete. */
 export const PAD_KEYS: readonly PadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'mark', '0', 'delete']
 
-/** A sum said in dollars takes cents only (ST-5 r9): «$5,22», never «$5,222». */
+/** A sum said in dollars takes cents only: «$5,22», never «$5,222». */
 export const DOLLAR_PLACES = 2
 
 /** The longest figure a person types: nine whole digits and the places the asset holds. */
@@ -37,8 +37,7 @@ export function pressKey(text: string, key: PadKey, mark: ',' | '.', places: num
 }
 
 /**
- * A field typed with the system keyboard under the keypad's own rules (ST-5 r10: the Limit's spend kept «007» and lost
- * its grouping): the grouping it was drawn with taken off — a space in Ukrainian; in English every comma but one just
+ * A field typed with the system keyboard under the keypad's own rules: the grouping it was drawn with taken off — a space in Ukrainian; in English every comma but one just
  * typed at the end of a field with no «.», which a keyboard with a decimal comma means as the mark — either decimal
  * mark read as the language's one, then every character as a key of `pressKey`: no zero before a whole number, one
  * mark, no digit past the asset's places or nine whole digits.
@@ -58,7 +57,7 @@ export function typedField(text: string, mark: ',' | '.', places: number | null)
 }
 
 /**
- * The field in the language's shape after the language changes (ST-5 r8): its one decimal mark is the new language's,
+ * The field in the language's shape after the language changes: its one decimal mark is the new language's,
  * every digit stays — «0,00001» typed in Ukrainian reads «0.00001» in English, the same amount, and the keypad's own
  * mark is the field's again.
  */

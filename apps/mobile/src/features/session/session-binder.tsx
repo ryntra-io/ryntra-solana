@@ -95,7 +95,7 @@ export function SessionBinder() {
       if (timer) clearTimeout(timer)
       timer = null
     }
-    // While the app stays open, the check runs again when the session becomes due for a refresh (ST-2):
+    // While the app stays open, the check runs again when the session becomes due for a refresh:
     // a session is never left to run out on an open screen. A refresh already due — one the network
     // failed, one that waited for the wallet — is tried again no sooner than the foreground's own pace.
     const schedule = (held: Session | null) => {

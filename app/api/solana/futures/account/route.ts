@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
 /**
- * A wallet's Phoenix account (B7): `?wallet=<address>` — its collateral, positions and resting orders, read by the
+ * A wallet's Phoenix account: `?wallet=<address>` — its collateral, positions and resting orders, read by the
  * public address alone, as Phoenix serves them to anyone. Nothing is signed or held; never cached.
  */
 export async function GET(request: Request) {

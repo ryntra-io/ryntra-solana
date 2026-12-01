@@ -44,11 +44,15 @@ const RENT = 2_039_280;
 
 const chrome = process.env.PRESS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const browser = await chromium.launch({ executablePath: chrome, args: ["--use-angle=d3d11", "--ignore-gpu-blocklist"] });
+// The big screens (one system of widths, 29.11): a laptop 1366, a 27-inch 2560 and a 42-inch 3840 — only when named.
 const SIZES = [
   { name: "desk", width: 1440, height: 900, mobile: false },
   { name: "wide", width: 1920, height: 1080, mobile: false },
   { name: "phone", width: 390, height: 844, mobile: true },
-].filter((size) => !process.env.SIZES || process.env.SIZES.split(",").includes(size.name));
+  { name: "laptop", width: 1366, height: 768, mobile: false, only: true },
+  { name: "qhd", width: 2560, height: 1440, mobile: false, only: true },
+  { name: "uhd", width: 3840, height: 2160, mobile: false, only: true },
+].filter((size) => (process.env.SIZES ? process.env.SIZES.split(",").includes(size.name) : !size.only));
 const LANGS = (process.env.LANGS ?? "en,uk").split(",");
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
 const report = [];

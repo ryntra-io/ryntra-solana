@@ -12,6 +12,11 @@
  * that: the order stands, or the prices are collected — it happened; neither, and the blockhash it was sent with has
  * lived its life — it did not, and is built again. A round never builds while one it wrote may still land.
  *
+ * **Her stop.** With a stop on the grid (`GridPassDeps.stop`), a price under it ends the round for good: every
+ * order the grid holds is cancelled — what rests and what filled both come back into the vault — and closed, nothing is
+ * placed again, and the round says `halted`. Nothing is sold: the grid's rules name no swap, so the coin the grid bought
+ * stays in her vault, hers to take back with «Stop». A stop that sells needs a rule of its own and her approval of it.
+ *
  * The chain's word is final: a send it refuses (the price moved; on a grid approved before 27.11, its day's limit
  * spent) leaves the grid as it was, and the next round tries again.
  */
@@ -43,11 +48,17 @@ export type GridPassState = Readonly<{
     | Readonly<{ kind: "place"; nftMint: string; side: Side; ticks: readonly Readonly<{ id: number; amount: string }>[]; signature: string | null; sentAt: number }>
     | Readonly<{ kind: "collect"; nftMint: string; tickIds: readonly number[]; close: boolean; then: Queue; signature: string | null; sentAt: number }>
     | null;
+  /**
+   * Her stop was reached and the round began taking the orders off. It stays so whatever the price does next:
+   * a grid half taken off is never placed again from a queue it no longer has — every later round finishes the stop.
+   */
+  halting?: true;
 }>;
 
 export type GridBook = Readonly<{ read(key: string): Promise<GridPassState | null>; write(key: string, state: GridPassState): Promise<void> }>;
 
-export type PassLine = Readonly<{ did: "collected" | "placed" | "landed" | "waiting" | "nothing" | "refused" | "unknown"; side?: Side; order?: string; signature?: string | null; why?: string | null }>;
+/** `cancelled` — her stop took an order off the pool; `halted` — her stop's work is done: no order stands, the round is over for good. */
+export type PassLine = Readonly<{ did: "collected" | "placed" | "landed" | "waiting" | "nothing" | "refused" | "unknown" | "cancelled" | "halted"; side?: Side; order?: string; signature?: string | null; why?: string | null }>;
 
 /** The chain refused the send: nothing landed, and the round may build again. Any other error leaves it unknown. */
 export class GridSendRefused extends Error {
@@ -72,6 +83,8 @@ export type GridPassDeps = Readonly<{
   /** The order of this NFT as the venue reads it; null — it is closed. */
   read: (nftMint: PublicKey) => Promise<OrderRead | null>;
   key?: string;
+  /** Her stop — with the pool's price under this tick the round cancels every order and ends; absent — none. */
+  stop?: Readonly<{ belowTick: number }>;
 }>;
 
 export const EMPTY_QUEUE: Queue = Object.freeze({ ask: Object.freeze({}), bid: Object.freeze({}) });
@@ -158,6 +171,48 @@ export async function gridPass(deps: GridPassDeps): Promise<readonly PassLine[]>
   const levels = grid.terms.levels;
   const pool = await client.state.fetchPool(grid.terms.pool.address);
   const tickNow = pool.tickCurrentId;
+
+  /*
+   * Her stop: the price is under it — every order off the pool, what rests and what filled back into the
+   * vault, the order closed with its rent; nothing placed again. An order the chain refuses to cancel now is tried on the
+   * next round; once none stands the queue is emptied and the round says `halted`.
+   */
+  if (deps.stop && (state.halting === true || tickNow < deps.stop.belowTick)) {
+    /* Written before the first order comes off: a price back over her stop a round later does not undo the stop. */
+    if (!state.halting) await save({ ...state, halting: true });
+    for (const order of [...state.orders]) {
+      const nft = new PublicKey(order.nftMint);
+      const read = await deps.read(nft);
+      const ticks = read === null ? null : ticksOf(read);
+      if (read === null || ticks === null) {
+        await save({ ...state, orders: state.orders.filter((entry) => entry.nftMint !== order.nftMint) });
+        continue;
+      }
+      const live = ticks.filter((tick) => !tick.collected).map((tick) => tick.tickId);
+      const inner: TransactionInstruction[] = [];
+      if (live.length) inner.push(...(await collectInner(client, grid, { nftMint: nft, tickIds: live, referralToken: referralFor(grid, read) })));
+      inner.push(...(await closeInner(client, grid, { nftMint: nft })));
+      await save({ ...state, pending: { kind: "collect", nftMint: order.nftMint, tickIds: live, close: true, then: EMPTY_QUEUE, signature: null, sentAt: deps.now() } });
+      try {
+        const signature = await deps.send([gridExecute(grid, inner)], []);
+        await save({ ...state, orders: state.orders.filter((entry) => entry.nftMint !== order.nftMint), pending: null });
+        lines.push({ did: "cancelled", side: order.side, order: order.nftMint, signature });
+      } catch (error) {
+        if (error instanceof GridSendRefused) {
+          await save({ ...state, pending: null });
+          lines.push({ did: "refused", order: order.nftMint, why: error.reason });
+        } else {
+          lines.push({ did: "unknown", order: order.nftMint, why: error instanceof Error ? error.message : String(error) });
+          return lines;
+        }
+      }
+    }
+    if (!state.orders.length) {
+      await save({ ...state, queue: EMPTY_QUEUE, pending: null });
+      lines.push({ did: "halted", why: "the price is under her stop" });
+    }
+    return lines;
+  }
 
   /* 2 · collect what filled, order by order; close an order emptied whole. */
   for (const order of [...state.orders]) {

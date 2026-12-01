@@ -1,5 +1,5 @@
 /**
- * Squads Smart Account (SSA), the primitive of the agent's budget (decision 95, D3).
+ * Squads Smart Account (SSA), the primitive of the agent's budget.
  *
  * The person's smart account holds the budget in its vault; a ProgramInteraction policy on it names the one key that may
  * spend from it (the agent's) and the bounds the program itself holds: which program and instruction, which accounts,

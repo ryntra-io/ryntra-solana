@@ -1,5 +1,5 @@
 /**
- * «Забрати все» — the Review of everything the creator's side of a launch holds, before one signature (SOL-L12): each
+ * «Забрати все» — the Review of everything the creator's side of a launch holds, before one signature: each
  * pocket by name, what it holds, whether this claim takes it and in which of the transactions the wallet signs, and
  * why not when it does not.
  *
@@ -14,7 +14,7 @@
  * - **leftover** — the curve's base tokens left after the move: the config's leftover receiver takes them, never the
  *   creator through Ryntra;
  * - **transferFee** — a Token-2022 transfer fee withheld on the launched token: no launch through Ryntra has one yet
- *   (Quick Launch passes no fee field); collecting it is SOL-L10's, and this pocket only says whether there is one.
+ *   (Quick Launch passes no fee field).
  *
  * Pure and client-safe: the figures are the chain's, read by the caller.
  */
@@ -29,10 +29,10 @@ export type ClaimPocketId = (typeof CLAIM_POCKETS)[number];
  * - `EMPTY` — nothing in it now (never anything, or already taken);
  * - `BEFORE_DEX` — it fills only once the curve is full or the token is on the DEX;
  * - `WAITING` — it holds something this claim does not take now (a position not read, a vault that refuses it);
- * - `CLOSED` — it holds something Ryntra does not take on this network until the operator's switch (SOL-L1d's claims);
+ * - `CLOSED` — it holds something Ryntra does not take on this network until the operator's switch;
  * - `NOT_YOURS` — another wallet takes it (`holder`);
  * - `NONE` — the token has no such pocket;
- * - `LATER` — the pocket exists and is collected on its own, not by this claim (SOL-L10's harvest and withdraw);
+ * - `LATER` — the pocket exists and is collected on its own, not by this claim (the harvest and withdraw);
  * - `UNREAD` — the chain was not read for it now; nothing is said.
  */
 export const CLAIM_POCKET_STATES = ["IN_CLAIM", "EMPTY", "BEFORE_DEX", "WAITING", "CLOSED", "NOT_YOURS", "NONE", "LATER", "UNREAD"] as const;
@@ -55,7 +55,7 @@ export type ClaimReviewInput = Readonly<{
   read: CreatorFeesRead;
   migrated: boolean;
   wallet: string;
-  /** Whether SOL-L1d's claims are open here: closed, the surplus is not taken through Ryntra. */
+  /** Whether the claims are open here: closed, the surplus is not taken through Ryntra. */
   claimsOpen: boolean;
   /** The transactions this claim would be, each with the sources it takes; empty — nothing to take now. */
   transactions: readonly Readonly<{ sources: readonly FeeSource[] }>[];

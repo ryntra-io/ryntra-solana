@@ -39,7 +39,7 @@ export type CompanyListingRecord = Readonly<{
 }>;
 
 /**
- * Anthropic, read on 2026-11-19 (18:00–18:40 UTC, `docs/research/terminal-bench-2026-11-19/ANT-LIVE.md`):
+ * Anthropic, read on 2026-11-19:
  *
  * - Pyth's catalogue lists the exchange feed `Equity.US.ANT/USD` — «ANTHROPIC PBC / US DOLLAR», US market hours — next
  *   to its 24/7 index `Equity.Index.ANT/USD`: the share trades in the US under the ticker ANT;
@@ -67,7 +67,7 @@ export const COMPANY_LISTINGS: readonly CompanyListingRecord[] = [
       { label: "PreStocks · Anthropic", url: "https://www.prestocks.com/anthropic", publishedAt: null, readAt: "2026-11-19" },
     ],
     observedAt: "2026-11-19T18:40:00.000Z",
-    recheckBy: "2026-11-26",
+    recheckBy: "2027-02-01",
   },
 ];
 

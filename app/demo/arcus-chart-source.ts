@@ -1,5 +1,5 @@
 /**
- * The demo terminal's candles as the core chart's source (contract `ryntra.chart/2.2`, SOL-T4): Arcus's public market
+ * The demo terminal's candles as the core chart's source (contract `ryntra.chart/2.2`): Arcus's public market
  * data — the REST read the terminal makes when a market or an interval is chosen, and the candles of its WebSocket.
  * The terminal puts each read in (`put`) and each live candle (`tick`); the chart asks history and listens through
  * `source`. Nothing here is fetched and nothing is sent.

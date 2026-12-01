@@ -272,7 +272,7 @@ export const LAUNCH_WORDS = {
   errDetails: bi("Details", "Подробиці"),
 
   successTitle: bi("${symbol} is live", "${symbol} запущено"),
-  /* MC-1: no referral is credited from a launch's trades (audit 24.10, B6) — the link only opens the token's page. */
+  /* No referral is credited from a launch's trades (audit 24.10, B6) — the link only opens the token's page. */
   successLine: bi("Share the link: anyone who opens it sees your token's page and can buy it.", "Поділися посиланням: за ним відкриється сторінка токена, де його можна купити."),
   successLocked: bi("Your buy: nothing unlocks before {date}, all by {end}", "Твоя покупка: до {date} не розблокується нічого, усе — до {end}"),
   pendingTitle: bi("${symbol} is on its way", "${symbol} уже в дорозі"),
@@ -290,7 +290,7 @@ export const LAUNCH_WORDS = {
   copyLink: bi("Copy link", "Копіювати"),
   shareOnTelegram: bi("Share in Telegram", "Поділитися в Telegram"),
 
-  // The token's card in a link preview — X, Telegram (SOL-L1e): what the chain says now, never a promise
+  // The token's card in a link preview — X, Telegram: what the chain says now, never a promise
   cardTitle: bi("{name} (${symbol}) on Ryntra", "{name} (${symbol}) на Ryntra"),
   cardLeadCurve: bi("A launch on Solana, {pct} of the way to the DEX.", "Лаунч на Solana, шлях до DEX — {pct}."),
   cardLeadDex: bi("A launch on Solana, trading in its DEX pool.", "Лаунч на Solana, торгується в пулі DEX."),
@@ -322,7 +322,7 @@ export const LAUNCH_WORDS = {
   mark_METADATA_FIXED: bi("Name and picture fixed", "Назва й картинка незмінні"),
   mark_NO_TRANSFER_HOOK: bi("No rule on transfers", "Без правил на переказах"),
   mark_TRANSFER_FEE_UNTIL_DEX: bi("Transfer fee {pct} until the DEX", "Комісія за переказ {pct} до виходу на DEX"),
-  /* «Правила на кривій» (SOL-L8): in place of «Без правил на переказах», which would not be true on such a token. */
+  /* «Правила на кривій»: in place of «Без правил на переказах», which would not be true on such a token. */
   mark_CURVE_RULES_UNTIL_DEX: bi("Ryntra's rules on purchases until the DEX: {rules}", "Правила Ryntra на купівлі до виходу на DEX: {rules}"),
   mark_CURVE_RULES_PROGRAM_GOVERNED: bi("The rule program is frozen or changed only by Ryntra's multisig", "Програму правил або заморожено, або змінює лише мультисиг Ryntra"),
   curveRule_WALLET_CAP: bi("a cap on one wallet", "ліміт на гаманець"),
@@ -355,7 +355,7 @@ export const LAUNCH_WORDS = {
   storageNotPinned: bi("IPFS copy not pinned yet", "Копію в IPFS ще не закріплено"),
   storageHint: bi("The address in the mint is the sha256 of these bytes — the same file's IPFS address, so any copy can be checked against it.", "Адреса в mint — sha256 цих байтів, тобто IPFS-адреса того самого файлу: будь-яку копію можна звірити з нею."),
 
-  /* SOL-L3 Proof-of-Launch: each statement about the token with its link to the chain; a fact not read is said so. */
+  /* A fact not read is said so. */
   proofLede: bi("Each line is a fact from the chain with its link — not a risk rating.", "Кожен рядок — факт із ланцюга з посиланням, а не оцінка ризику."),
   proofTopic_supply: bi("Supply", "Емісія"),
   proofTopic_distribution: bi("Who holds it", "Розподіл"),
@@ -386,7 +386,7 @@ export const LAUNCH_WORDS = {
   proof_MIGRATED: bi("Moved to the DEX", "Вийшов на DEX"),
   proof_MIGRATED_at: bi("Moved to the DEX {date}", "Вийшов на DEX {date}"),
   proofWhat_mint: bi("Mint", "Mint"),
-  /* SOL-L8: the rule program’s own account — where anyone reads who may change it. */
+  /* The rule program’s own account — where anyone reads who may change it. */
   proofWhat_rules: bi("Rule program", "Програма правил"),
   proofWhat_creation: bi("Launch tx", "Транзакція запуску"),
   proofWhat_curve: bi("Curve", "Крива"),
@@ -398,7 +398,7 @@ export const LAUNCH_WORDS = {
   proofWhat_sale: bi("Sale", "Продаж"),
   proofWhat_graduation: bi("Move tx", "Транзакція виходу"),
 
-  /* SOL-L3: the public survival of Ryntra's markets at 7, 30 and 90 days, on «Лаунчі на Ryntra». */
+  /* The public survival of Ryntra's markets at 7, 30 and 90 days, on «Лаунчі на Ryntra». */
   survTitle: bi("Survival of Ryntra markets", "Виживання ринків Ryntra"),
   survDays: bi("{n} days", "{n} днів"),
   survOwn: bi("Ryntra's own launches (Ryntra test) are counted apart.", "Власні запуски Ryntra («Тест Ryntra») рахуємо окремо."),
@@ -867,7 +867,7 @@ export const LAUNCH_WORDS = {
   permissionGranted: bi("The collector is on for this position.", "Збирач увімкнено для цієї позиції."),
   permissionPending: bi("Sent — the network hasn't confirmed it yet.", "Надіслано — мережа ще не підтвердила."),
   errPermission: bi("Nothing changed: the network refused it.", "Нічого не змінилось: мережа не прийняла."),
-  /* The core's Review before a permission's signature (SOL-C14). */
+  /* The core's Review before a permission's signature. */
   permReviewGrant: bi("Turn on Ryntra's collector for this position", "Увімкнути збирач Ryntra для цієї позиції"),
   permReviewRevoke: bi("Revoke the permissions on this position", "Відкликати дозволи на цю позицію"),
   permGetGrant: bi("Your position's fees, in your wallet", "Комісії позиції — на твій гаманець"),
@@ -1143,7 +1143,7 @@ export const LAUNCH_WORDS = {
   riskChip_HISTORY_PARTIAL: bi("Trades read in part", "Угоди прочитано не всі"),
   riskChip_HISTORY_UNREAD: bi("Trades not read", "Угоди не прочитано"),
 
-  /* SOL-L5 — «Формати запуску 2»: «Розширені параметри» in the form, «Розширений», Launch Boost and early access. */
+  /* «Формати запуску 2»: «Розширені параметри» in the form, «Розширений», Launch Boost and early access. */
   advancedParams: bi("Advanced parameters", "Розширені параметри"),
   advancedParamsHint: bi("Everything here is optional. Each format is checked by the same rules on the server and on the chain.", "Усе тут — за бажанням. Кожен формат перевіряють ті самі правила на сервері й у ланцюгу."),
   advancedNotOffered: bi("Not offered on this network yet: it opens once its bounds are set.", "На цій мережі ще не відкрито: відкриється, коли буде задано його межі."),
@@ -1176,7 +1176,7 @@ export const LAUNCH_WORDS = {
   advancedConfigSigned: bi("The curve's rules are on the chain. Now the launch itself.", "Правила кривої вже в ланцюгу. Тепер — сам запуск."),
   advancedConfigFirst: bi("First signature: the curve's rules — their rent is in the costs above.", "Перший підпис: правила кривої — їхня оренда у витратах вище."),
   advancedBlock: bi("Advanced launch", "Розширений лаунч"),
-  /* SOL-L10 «Комісія за переказ»: the format, the review and the cycle of what is withheld. */
+  /* «Комісія за переказ»: the format, the review and the cycle of what is withheld. */
   transferFeeTitle: bi("Transfer fee", "Комісія за переказ"),
   transferFeeToggleHint: bi("Every transfer of the token pays a share until it moves to the DEX; what is withheld is yours to collect.", "Кожен переказ токена платить частку до виходу на DEX; утримане забираєш ти."),
   transferFeeNeedsAdvanced: bi("Works with the Advanced launch only: turn it on above.", "Працює лише з «Розширеним»: увімкни його вище."),
@@ -1293,7 +1293,7 @@ export const LAUNCH_WORDS = {
   earlyPool: bi("Pool", "Пул"),
   earlyVault: bi("Vault", "Сховище"),
   earlyToggleHint: bi("A separate kind of launch on Meteora: the pool is made and its liquidity locked first, then a vault collects deposits for a set time and buys first, at the start price; buyers receive tokens by a schedule. On the test network first; for people — later, after a legal review.", "Окремий вид запуску на Meteora: спершу створюється пул і його ліквідність замикається, потім сховище збирає внески в заданий час і купує першим, за стартовою ціною; токени покупці отримують за графіком. Спершу тестова мережа; людям — пізніше, після юридичної перевірки."),
-  /* MC-2: the launch windows and the crew. */
+  /* The launch windows and the crew. */
   startTitle: bi("Start", "Старт"),
   startNow: bi("Now", "Зараз"),
   startNowHint: bi("Liftoff as soon as you sign.", "Старт, щойно підпишеш."),

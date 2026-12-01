@@ -452,7 +452,7 @@ export const ADMIN_METRICS: Readonly<Record<MetricId, MetricDefinition>> = {
     timezone: UTC,
     dedup: "без дедуплікації (кожна спроба)",
     denominator: "—",
-    coverage: "з релізу, що дозволив події на сервері (SKR-1)",
+    coverage: "з релізу, що дозволив події на сервері",
     freshness: LIVE,
   },
   product_events_30d: {

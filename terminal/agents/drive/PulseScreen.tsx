@@ -1,7 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- the card is the server's own picture of the trade, drawn once and kept. */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { tapFreeze, useControls, type ControlNote } from '@/city/lib/autopilot/controls';
 import { useAgents } from '@/city/lib/bots/agents';
 import { MANDATE_NET } from '@/city/lib/bots/mandate';
@@ -9,14 +9,15 @@ import { dateText, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { solPlain } from '@/lib/agent-drive/figures';
+import { saleCapped } from '@/lib/mandate/exit';
 import { resultShown, usdShown } from '@/terminal/agents/figures';
 import { RoleBadge } from '@/terminal/agents/glyphs';
 import { workerPath, type MineRow, type RowState } from '@/terminal/agents/rows';
 import { useSignOnce } from '@/terminal/agents/SignOnce';
-import { useAgentsData } from '@/terminal/agents/useAgentsData';
+import { stopAgent, useAgentsData, type StopResult } from '@/terminal/agents/useAgentsData';
 import { AGENTS } from '@/terminal/agents/words';
 import { connectWallet } from '@/terminal/shell/Wallet';
-import { Action, ActionBody, Chip, CoinLogo, Kick, Page, PageHead, Panel, Quiet, QuietLink, Tile, Title } from '@/terminal/ui';
+import { Action, ActionBody, Chip, CoinLogo, Kick, Page, PageHead, Panel, Quiet, QuietLink, Tile, Title, usePrivateMode } from '@/terminal/ui';
 import { shareCard } from './DriveWeek';
 import { DRIVE } from './words';
 import d from './drive.module.css';
@@ -26,7 +27,8 @@ const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour:
 type W = ReturnType<typeof useWords<(typeof DRIVE)['en']>>;
 
 function stateWord(w: W, state: RowState | 'done'): string {
-  return state === 'frozen' || state === 'stopped' ? w.stopped : state === 'paused' ? w.paused : state === 'done' ? w.done : w.working;
+  /* Frozen is «buying paused» — its stop still sells; only a stop on chain is «stopped». */
+  return state === 'frozen' ? w.frozen : state === 'stopped' ? w.stopped : state === 'paused' ? w.paused : state === 'done' ? w.done : w.working;
 }
 
 function noteWord(w: W, note: ControlNote): string | null {
@@ -48,8 +50,16 @@ function CardSide({ id }: { id: string }) {
   );
 }
 
-/** The agent at work: its coin and state, its last move, its trades and result, and its one action — «Stop» or «Resume». */
-function Agent({ row, focus, views }: { row: MineRow; focus: boolean; views: ReturnType<typeof useAgentsData>['views'] }) {
+/** What «Stop and withdraw» answered, in the page's words. */
+function homeWord(w: W, result: StopResult): string {
+  return result === 'stopped' ? w.homeDone : result === 'walletNo' ? w.walletNo : result === 'unreachable' ? w.unreachable : w.refused;
+}
+
+/**
+ * The agent at work: its coin and state, its last move, its trades and result, and its two actions — «Pause buying» (or
+ * «Resume buying»): her switch over its buys, its stop still selling.
+ */
+function Agent({ row, focus, home, views }: { row: MineRow; focus: boolean; home: boolean; views: ReturnType<typeof useAgentsData>['views'] }) {
   const w = useWords(DRIVE);
   const a = useWords(AGENTS);
   const lang = useLang();
@@ -63,6 +73,11 @@ function Agent({ row, focus, views }: { row: MineRow; focus: boolean; views: Ret
   const result = row.result ? ('usd' in row.result ? usdShown(row.result.usd, lang) : resultShown(row.result.raw, null, lang)) : null;
   const frozen = row.state === 'frozen';
   const canAct = record !== null && connection !== null && row.state !== 'done' && row.state !== 'stopped';
+  const [mode] = usePrivateMode();
+  const [homing, setHoming] = useState(false);
+  const [homed, setHomed] = useState<StopResult | null>(null);
+  // A budget signed before, whose stop sells in parts — said in one line, «Stop and withdraw» beside it.
+  const parts = record !== null && saleCapped(record);
 
   // A note from another screen's tap is not this page's.
   useEffect(() => useControls.getState().set({ note: null }), []);
@@ -72,7 +87,17 @@ function Agent({ row, focus, views }: { row: MineRow; focus: boolean; views: Ret
     void tapFreeze({ wallet: connection.wallet, owner: connection.address }, record, !frozen);
   };
 
-  const said = note ? noteWord(w, note) : null;
+  const takeHome = () => {
+    if (homing || busy) return;
+    setHoming(true);
+    setHomed(null);
+    void stopAgent(row, () => undefined, mode === 'private')
+      .then((result) => setHomed(result))
+      .finally(() => setHoming(false));
+  };
+
+  const said = homed ? homeWord(w, homed) : note ? noteWord(w, note) : null;
+  const warn = homed ? homed !== 'stopped' : note !== 'frozen' && note !== 'resumed';
   return (
     <>
       <div className={d.agentHead}>
@@ -97,15 +122,24 @@ function Agent({ row, focus, views }: { row: MineRow; focus: boolean; views: Ret
       </div>
       {canAct ? (
         <>
-          {/* «Stop» from a message lands here with its action ready: one more tap and the wallet's one message. */}
-          <Action busy={busy} disabled={busy} onClick={act} autoFocus={focus && !frozen} data-drive-stop={frozen ? 'resume' : 'stop'}>
+          {/* «Pause buying» from a message lands here with its action ready: one more tap and the wallet's one message. */}
+          <Action busy={busy} disabled={busy || homing} onClick={act} autoFocus={focus && !frozen} data-drive-stop={frozen ? 'resume' : 'stop'}>
             {busy ? w.stopping : frozen ? w.resume : w.stop}
           </Action>
           <p className={d.line}>{w.stopLine}</p>
+          {parts ? (
+            <p className={d.line} data-drive-parts="">
+              {w.stopParts}
+            </p>
+          ) : null}
+          {/* «Stop and withdraw» from a message lands here focused: one more tap and her wallet's one signature. */}
+          <Quiet full disabled={busy || homing} aria-busy={homing || undefined} onClick={takeHome} autoFocus={home} data-drive-home="">
+            {homing ? w.stopping : w.home}
+          </Quiet>
         </>
       ) : null}
       {said ? (
-        <p className={d.note} data-tone={note === 'frozen' || note === 'resumed' ? undefined : 'warn'} role="status">
+        <p className={d.note} data-tone={warn ? 'warn' : undefined} role="status">
           {said}
         </p>
       ) : null}
@@ -115,12 +149,13 @@ function Agent({ row, focus, views }: { row: MineRow; focus: boolean; views: Ret
 }
 
 /**
- * The agent's own page — where every note of its moves opens, and «Stop» lands: the agent, its last move, its trades
- * and result, and one action. «Stop» is the person's own switch over its new actions: one signed message of her wallet,
- * no transaction, no key on Ryntra's side; «Resume» takes it off. A closed trade's note brings its «×» card beside it.
+ * The agent's own page — where every note of its moves opens, and its actions land: the agent, its last move, its trades
+ * and result. «Pause buying» is the person's own switch over its buys: one signed message of her wallet, no transaction,
+ * no key on Ryntra's side — its stop keeps selling; «Resume buying» takes it off. «Stop and withdraw» ends it:
+ * one signature, the budget and its coins home. A closed trade's note brings its «×» card beside it.
  * No wallet: one line and «Connect wallet»; an agent not of this wallet: one line and the way to her bots.
  */
-export function PulseScreen({ policy, card, stop }: { policy: string | null; card: string | null; stop: boolean }) {
+export function PulseScreen({ policy, card, stop, home = false }: { policy: string | null; card: string | null; stop: boolean; home?: boolean }) {
   const w = useWords(DRIVE);
   const owner = useWallet((st) => st.connection?.address ?? null);
   const data = useAgentsData();
@@ -143,7 +178,7 @@ export function PulseScreen({ policy, card, stop }: { policy: string | null; car
       </>
     );
   } else if (row) {
-    body = <Agent row={row} focus={stop} views={data.views} />;
+    body = <Agent row={row} focus={stop} home={home} views={data.views} />;
   } else if (sign.shown) {
     const asking = sign.said === 'asking';
     body = (

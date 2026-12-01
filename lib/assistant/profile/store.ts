@@ -1,5 +1,5 @@
 /**
- * «Знайомство» in the Guard store (AI-06) — one collection,
+ * «Знайомство» in the Guard store — one collection,
  * `assistantProfiles`, no DDL.
  *
  * - `profile:solana:mainnet:<wallet>` — the person's five answers (the goal,

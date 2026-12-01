@@ -93,5 +93,6 @@ test("the head carries the passport's row and a company's facts; no words of the
 });
 
 test("the desk is the window's height under the head of two rows", () => {
-  assert.match(read("./desk.module.css"), /--desk-h: max\(600px, calc\(100dvh - var\(--top\) - 214px\)\);/);
+  // The window's height in the frame's own pixels: divided by its scale on a big screen (one system of widths, 29.11).
+  assert.match(read("./desk.module.css"), /--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 214px\)\);/);
 });

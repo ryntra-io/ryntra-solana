@@ -26,6 +26,13 @@ const EARN_OF: Readonly<Record<string, TextKey<typeof EARN>>> = {
   NOT_SIGNED: 'cancelled',
   WALLET_MISMATCH: 'fWallet',
   RATE_LIMITED: 'fBusy',
+  /* The door's guards of new money, each with what to do. */
+  PIER_PRICE_STALE: 'fPriceStale',
+  PIER_MARKET_UNREAD: 'marketUnread',
+  PIER_MARKET_UNPRICED: 'marketUnpriced',
+  COIN_STEP_HOLD: 'holdStep',
+  COIN_HOOK: 'holdHook',
+  COIN_PAUSED: 'holdPaused',
 };
 
 export function noticeWord(code: string): NoticeWord {

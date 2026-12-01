@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * «Доручення»'s cron (AI-19), every minute: each task whose slot has come
+ * «Доручення»'s cron, every minute: each task whose slot has come
  * asks its question through the assistant's own path, leaves its note in the
  * inbox and queues Telegram and push for the monitoring cron — while the
  * person's computer is off. Internal — the cron's bearer only, not part of the

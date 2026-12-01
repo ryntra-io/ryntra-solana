@@ -526,3 +526,53 @@ test("the Launch screen after the second pass by eye of 20.11", () => {
   assert.match(rule(css, ".freshHeld"), /flex: none/, "the holders' count stands whole");
   assert.match(rule(css, ".freshName"), /text-overflow: ellipsis/, "the name gives way first");
 });
+
+/* ------------------------------------------------------------------ Early access and the team */
+
+test("«Your people first» is a third way — chosen only while its door is open, never together with the pool", () => {
+  const goal = { capUsd: 5_000 };
+  assert.equal(formatOf(null, true, goal, true), "early");
+  assert.equal(formatOf(null, true, goal, false), "curve", "a goal left from before never opens a shut door");
+  assert.equal(formatOf(POOL_DEFAULT, true, null, true), "pool");
+  assert.equal(formatOf(null, false, null, true), "curve");
+  /* One approval for its three transactions; no split's figure and no curve's cost of its own. */
+  assert.equal(signaturesOf("early"), 1);
+  assert.equal(shareBpsOf("early", null), null);
+  assert.equal(costOf("early", "5000", "7000"), null);
+  assert.deepEqual(sniperOf("early", null), { startBps: 5_000, endBps: 100, seconds: 600, multiple: null });
+});
+
+test("the form's new steps are the city's own logic — the screen builds, counts and signs nothing of its own", () => {
+  const model = readFileSync(new URL("./useLaunchModel.ts", import.meta.url), "utf8");
+  const form = readFileSync(new URL("./Form.tsx", import.meta.url), "utf8");
+  const team = readFileSync(new URL("./Team.tsx", import.meta.url), "utf8");
+  const act = readFileSync(new URL("./Act.tsx", import.meta.url), "utf8");
+  /* Early access: the city's door, its rules from the engine's bounds, its flow — the bytes read back before the wallet. */
+  assert.match(model, /earlyDoorOpen\(network as Network \| null, earlyBounds, earlySwitch\)/);
+  assert.match(model, /runEarlyAccess\(\{[^}]*rulesAt: \(now\) => earlyRules\(goal, bounds, now\)/);
+  assert.match(form, /earlyRules\(m\.early, m\.earlyBounds, now\)/, "the times on the form are the rules the press would send");
+  /* The team: the city's share door and rule; the split goes through the city's flow, which reads its bytes back. */
+  assert.match(model, /shareOpen\(network as Network \| null, undefined, shareSwitch\)/);
+  assert.match(model, /shareProblem\(team, connection\?\.address \?\? null\)/);
+  assert.match(model, /runLaunch\(\{[^}]*\.\.\.\(others \? \{ others, shareSwitch \} : \{\}\)/);
+  assert.match(model, /if \(!half && teamOn && teamProblem !== null\) return;/, "a team that does not hold never reaches the wallet");
+  const mine = readFileSync(new URL("./EarlyMine.tsx", import.meta.url), "utf8");
+  for (const [name, source] of [["Team.tsx", team], ["Form.tsx", form], ["Act.tsx", act], ["EarlyMine.tsx", mine]]) {
+    assert.ok(!/signTransaction|sendTransaction|VersionedTransaction|fetch\(/.test(source), `${name}: nothing built, signed or sent on the screen`);
+  }
+  /* The link the creator hands their people is the city's own; it stands as text to copy by hand, and is found again under «My coins». */
+  assert.ok(/earlyLink\(window\.location\.origin, mint\)/.test(mine));
+  assert.ok(/readOnly value=\{link\}/.test(mine), "the link is on the screen itself, not only in the clipboard");
+  assert.ok(/<EarlyLink m=\{m\} mint=\{opened\.mint\} primary \/>/.test(act));
+  assert.ok(/launchEngine\(\)\.earlyMine/.test(mine), "the creator's early launches are the engine's own records");
+  /* A sentence that names the pool takes the pool: an early goal chosen before gives way. */
+  const screen = readFileSync(new URL("./LaunchScreen.tsx", import.meta.url), "utf8");
+  assert.ok(/usePool\.getState\(\)\.setChoice\(fill\.pool\);\s+launch\.setEarly\(null\);/.test(screen));
+});
+
+test("the new words stand in both languages, without a promise and without a technical word", () => {
+  const words = readFileSync(new URL("./words.ts", import.meta.url), "utf8");
+  const added = words.split("// Early access and the team.")[1].split("  },")[0] + words.split("// Ранній доступ і команда.")[1].split("  },")[0];
+  assert.doesNotMatch(added, /guarantee|risk-free|moon|100x|1000x|passive income|гарант|без ризику|!/i);
+  assert.doesNotMatch(added, /\b(API|endpoint|engine|JSON|RPC|devnet|Alpha Vault|DAMM|bps)\b|двигун|ендпоінт/i);
+});

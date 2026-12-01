@@ -16,8 +16,13 @@
 
 export type TopInstruction = Readonly<{ program: string; data: Uint8Array }>;
 
-/** What the relay reads of a signed transaction: its fee payer — the first account of its message — and its top-level instructions. */
-export type ReadTransaction = Readonly<{ payer: string; instructions: readonly TopInstruction[] }>;
+/**
+ * What the relay reads of a signed transaction: its fee payer — the first account of its message — its top-level
+ * instructions, and every account the message itself names (`accounts`, the payer first; the first `signers` of them
+ * sign). An account a version 0 message takes from a lookup table is not among them (the gate's list is held
+ * against the accounts a transaction names).
+ */
+export type ReadTransaction = Readonly<{ payer: string; instructions: readonly TopInstruction[]; accounts: readonly string[]; signers: number }>;
 
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
@@ -129,7 +134,7 @@ function signaturesFirst(reader: Reader): ReadTransaction {
       reader.take(reader.compact());
     }
   }
-  return { payer: base58(keys[0]), instructions: out };
+  return { payer: base58(keys[0]), instructions: out, accounts: keys.map(base58), signers: signatures };
 }
 
 function messageFirst(reader: Reader): ReadTransaction {
@@ -159,7 +164,7 @@ function messageFirst(reader: Reader): ReadTransaction {
     out.push({ program: base58(keys[head.index]), data });
   }
   reader.take(signatures * SIGNATURE_BYTES);
-  return { payer: base58(keys[0]), instructions: out };
+  return { payer: base58(keys[0]), instructions: out, accounts: keys.map(base58), signers: signatures };
 }
 
 /**

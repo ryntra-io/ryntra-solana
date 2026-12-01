@@ -88,7 +88,7 @@ const USDC_DECIMALS = 6;
  * see the chain.
  */
 const REVIEW_REFRESH_MS = MAX_SIGNABLE_WINDOW_MS - MIN_WALLET_WINDOW_MS;
-/* AG-1 (17.10): slots are 200 ms now and a blockhash lives ~150 blocks ≈ 30 s, so half a minute was the whole life of
+/* Slots are 200 ms now and a blockhash lives ~150 blocks ≈ 30 s, so half a minute was the whole life of
    the bytes, not a safe interval. The Review is rebuilt while the wallet still has its own window
    (`lib/solana/blockhash-life.ts`), and a press or a signature that comes later builds it again instead of burning
    bytes the network would refuse. */
@@ -584,7 +584,7 @@ export function BridgeCard({ embedded, onFacts }: { embedded?: BridgeCardEmbedde
       return;
     }
 
-    /* AG-1: too little of the bytes' life left for a wallet — the Review is built again first. */
+    /* Too little of the bytes' life left for a wallet — the Review is built again first. */
     const receivedAt = planReceivedAt ?? 0;
     if (!mayOpenWallet({ receivedAtMs: receivedAt, signableMs: MAX_SIGNABLE_WINDOW_MS })) {
       setStage("REVIEW");
@@ -851,7 +851,7 @@ export function BridgeCard({ embedded, onFacts }: { embedded?: BridgeCardEmbedde
       return;
     }
     const recipientOwner = plan.plan.destinationOwner ?? recipient.trim() ?? connection.address;
-    /* AG-1: the receive is built and signed in one press; a wallet slower than the bytes' ~30 s gets fresh bytes and
+    /* The receive is built and signed in one press; a wallet slower than the bytes' ~30 s gets fresh bytes and
        one more prompt instead of a refusal (`lib/solana/sign-fresh.ts`). */
     const fresh = await signFreshBytes<string, string, Readonly<{ ok: false; received: boolean; message: string | null }>>({
       build: async () => {

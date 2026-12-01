@@ -1,8 +1,7 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * One concept — one word (the UX audit of 21.10, themes T10 and T11; cards
- * UX-973, UX-953, UX-751; task SOL-C17).
+ * One concept — one word.
  *
  * The audit counted the same thing said three ways on the same screen: «Add
  * funds» in the menu over a «Top up» button, H1 «Between networks» over a card
@@ -23,8 +22,8 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
  * in English and not in Ukrainian is how «Заробляй у пулі» survived three waves
  * while «Earn from the pool» was being discussed.
  *
- * What this file does not decide: voice («ти» against «ви», card UX-972) and
- * English left on a Ukrainian page (UX-971). Those are their own cards and
+ * What this file does not decide: voice and
+ * English left on a Ukrainian page. Those are their own cards and
  * their own work; a dictionary that also policed grammar would flag half the
  * product and be switched off.
  */
@@ -199,8 +198,7 @@ export const CONCEPTS: readonly Concept[] = [
      * The defect the audit counted is four forms of one *control* («Підключити
      * гаманець» 22, «Під'єднати» 6, «Підключи» 5, «Підключіть» 3). The product
      * also speaks in sentences — «Connect a wallet to see your pool positions»,
-     * «Connect a wallet — your assets and positions will be here» — and the
-     * audit's own microcopy for UX-953 writes them that way (pair 10). A rule
+     * «Connect a wallet — your assets and positions will be here». A rule
      * that renamed those would be arguing with the audit, and the first live
      * run reported three of them, so the rule reads the whole drawn string:
      * what a button says, never what a paragraph says.
@@ -212,13 +210,13 @@ export const CONCEPTS: readonly Concept[] = [
     id: "points",
     about: "the points a rank is read from",
     /**
-     * One programme, one word (UX-751, following Ріст 19).
+     * One programme, one word (following Ріст 19).
      *
      * The audit's §4.6 table proposed «Бали» for Ukrainian. Ріст 19 then
      * shipped the one programme a person can see — the rank: «Очки не мають грошової вартості». The screen a person reads is the
      * truth the landing and the documentation follow, not the other way round,
      * so the word is «очки» and the audit's proposal loses to the shipped
-     * programme. That is the whole of UX-751 for line A.
+     * programme. That is the whole for line A.
      */
     word: both("points", "очки"),
     instead: both(["PTS", "pts", "Ryntra Points", "Points program", "Points programme"], ["Бали", "бали", "балів", "бала", "БАЛІВ", "поінти", "Програма балів"]),
@@ -235,13 +233,12 @@ export const CONCEPTS: readonly Concept[] = [
     word: both("Loaded", "Завантажено"),
     instead: both(["Reading", "was read", "were read"], ["прочитано", "Прочитано", "прочиталися", "прочитати", "Читаємо"]),
     /**
-     * Staged, with its reason (card UX-975, P3).
+     * Staged, with its reason.
      *
      * This is the one row of the §4.6 table this task does not sweep, and the
      * arithmetic is why: the audit counted 275 Ukrainian and 276 English
      * strings, and they sit on `/app/launch/*`, `/app/spot`, Головна, Портфель
-     * and the receipts — routes the registry gives to SOL-C4, SOL-C5, SOL-C7,
-     * SOL-C9 and SOL-C13, not to «решти маршрутів» this row owns. They are also
+     * and the receipts. They are also
      * not one word: «Не вдалося прочитати ринок» is a loading failure and
      * becomes «Не вдалося завантажити», while «кожну позначку прочитано з
      * ланцюга» is the Evidence Kernel saying where a fact came from and becomes
@@ -295,7 +292,7 @@ export const BANNED: readonly Banned[] = [
      */
     pattern: both(/(?:^|[,;:—–]\s*)earn\b|\bearn\s+(?:from|up to|more)\b/i, /заробля(?:й|йте|єш|тимеш)|зароби(?:ш|те)\b/i),
     say: both("A share of the fee", "Частка комісії"),
-    /* «Earn» on its own is the core's lending section (decision 47) — the
+    /* «Earn» on its own is the core's lending section — the
        product's own name for a place, not an instruction. */
     keepWhole: both(["Earn"], ["Earn"]),
     /* A tab's title is «〈Page〉 · Ryntra» (D-09), so the lending section's own
@@ -317,7 +314,7 @@ export const BANNED: readonly Banned[] = [
   },
   {
     id: "safe",
-    why: "the product rules §2 and audit UX-953: «safe» as a verdict on money",
+    why: "Growth rules §12: «safe» as a verdict on money",
     /**
      * «Ризик: Безпечно» beside a leveraged account was the defect — a verdict.
      * A sentence that says something is *not* safe, and the name of the
@@ -392,7 +389,7 @@ export const BANNED: readonly Banned[] = [
   },
   {
     id: "profit-if",
-    why: "audit UX-953: «профіт» as a promise beside a bet",
+    why: "Growth rules §12: «профіт» as a promise beside a bet",
     pattern: both(/\bprofit if\b/i, /прибуток, якщо/i),
     say: both("Gain if right", "Виграш, якщо маєш рацію"),
   },

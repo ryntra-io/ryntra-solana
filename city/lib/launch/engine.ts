@@ -8,6 +8,7 @@ import type {
   LaunchCrewsResponse,
   LaunchEarlyAccessBuildRequest,
   LaunchEarlyAccessBuildResponse,
+  LaunchEarlyAccessListResponse,
   LaunchEarlyAccessSubmitRequest,
   LaunchEarlyAccessSubmitResponse,
   LaunchFlowResponse,
@@ -39,12 +40,16 @@ export type Network = 'solana:devnet' | 'solana:mainnet';
 /** An engine answer: its data, or the contract's error code and the engine's own words. */
 export type Answer<T> = Readonly<{ ok: true; data: T }> | Readonly<{ ok: false; code: string; message: string }>;
 
+/** What a read of the launches asks for: where the page starts, how long it is, and whose launches. */
+export type MarketsAsk = Readonly<{ offset?: number; limit?: number; creator?: string }>;
+
 export interface LaunchEngine {
   presets(): Promise<Answer<LaunchPresetsResponse>>;
   metadata(body: LaunchMetadataRequest): Promise<Answer<LaunchMetadataResponse>>;
   build(body: LaunchBuildRequest): Promise<Answer<LaunchBuildResponse>>;
   submit(body: LaunchSubmitRequest): Promise<Answer<LaunchSubmitResponse>>;
-  markets(): Promise<Answer<LaunchMarketsResponse>>;
+  /** One page of the list (contract 1.114.0): 500 rows at most; `next` names the page after it. `creator` — one wallet's launches alone. */
+  markets(ask?: MarketsAsk): Promise<Answer<LaunchMarketsResponse>>;
   survival(): Promise<Answer<LaunchSurvivalResponse>>;
   crews(): Promise<Answer<LaunchCrewsResponse>>;
   market(token: string): Promise<Answer<LaunchMarketResponse>>;
@@ -60,9 +65,11 @@ export interface LaunchEngine {
   claimReview(token: string, wallet: string): Promise<Answer<LaunchClaimReviewResponse>>;
   claimBuild(token: string, wallet: string): Promise<Answer<LaunchClaimBuildResponse>>;
   claimSubmit(token: string, body: LaunchClaimSubmitRequest): Promise<Answer<LaunchClaimSubmitResponse>>;
-  /* Early access — the creation's three transactions and their send (contract 1.56.0, SOL-L5). */
+  /* Early access — the creation's three transactions and their send. */
   earlyBuild(body: LaunchEarlyAccessBuildRequest): Promise<Answer<LaunchEarlyAccessBuildResponse>>;
   earlySubmit(body: LaunchEarlyAccessSubmitRequest): Promise<Answer<LaunchEarlyAccessSubmitResponse>>;
+  /** A creator's own early-access launches, newest first — optional: an engine stand-in may not keep them. */
+  earlyMine?(creator: string): Promise<Answer<LaunchEarlyAccessListResponse>>;
 }
 
 /**
@@ -94,6 +101,40 @@ export function engineCall(fetcher: typeof fetch) {
   };
 }
 
+/** The list's query: only what was asked, whole numbers only. */
+function marketsQuery(ask: MarketsAsk | undefined): string {
+  const query = new URLSearchParams();
+  if (ask?.offset !== undefined && Number.isInteger(ask.offset) && ask.offset > 0) query.set('offset', String(ask.offset));
+  if (ask?.limit !== undefined && Number.isInteger(ask.limit) && ask.limit > 0) query.set('limit', String(ask.limit));
+  if (ask?.creator) query.set('creator', ask.creator);
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
+/**
+ * Every launch on Ryntra, or every one of a creator's: the list has no end of Ryntra's, so it is read a page
+ * after a page until `next` says there is none. Each page must move forward — an engine that names a page it already
+ * gave ends the read —, and a page that fails ends it with what came, `next` still naming where it stopped.
+ */
+export async function allMarkets(engine: Pick<LaunchEngine, 'markets'>, ask: Pick<MarketsAsk, 'creator'> = {}): Promise<Answer<LaunchMarketsResponse>> {
+  const first = await engine.markets(ask);
+  if (!first.ok) return first;
+  const rows = [...first.data.markets];
+  let next = first.data.next ?? null;
+  let at = 0;
+  while (next !== null && next > at) {
+    at = next;
+    const page = await engine.markets({ ...ask, offset: next });
+    if (!page.ok) break;
+    rows.push(...page.data.markets);
+    next = page.data.next ?? null;
+  }
+  /* The list is in the data's own order, read again every half a minute: a row that moved between two pages stands once. */
+  const seen = new Set<string>();
+  const markets = rows.filter((row) => (seen.has(row.token) ? false : (seen.add(row.token), true)));
+  return { ok: true, data: { ...first.data, markets, next } };
+}
+
 /** The engine over HTTP. */
 export function httpEngine(fetcher: typeof fetch = (input, init) => fetch(input, init)): LaunchEngine {
   const call = engineCall(fetcher);
@@ -103,7 +144,7 @@ export function httpEngine(fetcher: typeof fetch = (input, init) => fetch(input,
     metadata: (body) => post('/api/v1/launch/metadata', body),
     build: (body) => post('/api/v1/launch/build', body),
     submit: (body) => post('/api/v1/launch/submit', body),
-    markets: () => call('/api/v1/launch/markets'),
+    markets: (ask) => (ask?.creator !== undefined && !BASE58.test(ask.creator) ? refused() : call(`/api/v1/launch/markets${marketsQuery(ask)}`)),
     survival: () => call('/api/v1/launch/survival'),
     crews: () => call('/api/v1/launch/crews'),
     market: (token) => (BASE58.test(token) ? call(`/api/v1/launch/${token}/market`) : refused()),
@@ -117,5 +158,6 @@ export function httpEngine(fetcher: typeof fetch = (input, init) => fetch(input,
     claimSubmit: (token, body) => (BASE58.test(token) ? post(`/api/v1/launch/${token}/claim/submit`, body) : refused()),
     earlyBuild: (body) => post('/api/v1/launch/early-access/build', body),
     earlySubmit: (body) => post('/api/v1/launch/early-access/submit', body),
+    earlyMine: (creator) => (BASE58.test(creator) ? call(`/api/v1/launch/early-access?creator=${creator}`) : refused()),
   };
 }

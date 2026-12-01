@@ -1,5 +1,5 @@
 /**
- * When a «Доручення» runs next (AI-19) — pure, no store, no network.
+ * When a «Доручення» runs next — pure, no store, no network.
  *
  * Four rhythms, as a person says them: every 10 minutes, every 30 minutes,
  * every hour, every day at a time on their own clock. A run is never earlier

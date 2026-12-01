@@ -63,7 +63,7 @@ export function autopilotDeps(): AutopilotDeps | Readonly<{ paused: AutopilotPau
     chain: autopilotChain(network, executor),
     floorOpen: launchFloorOpen(),
     ryntraLaunched,
-    /* People's Micro markets: the operator's switch in the store (SOL-L6) — open on devnet until closed, closed on mainnet until opened. */
+    /* People's Micro markets: the operator's switch in the store — open on devnet until closed, closed on mainnet until opened. */
     peopleOpen: () => peopleOpen(store, network.cluster),
     now: () => new Date(),
     alert: (text) => operatorAlert(text, store, network.cluster),
@@ -99,7 +99,7 @@ const CONFIGS = new Map<string, Readonly<{ migrationQuoteThreshold: { toString()
 
 export function autopilotChain(network: LaunchNetwork, executor: LaunchSigner): AutopilotChain & Readonly<{ nodes(): FailoverHealth }> {
   /*
-   * The executor's own connections (SOL-L6): the main node with the second behind it for every read — a read the main
+   * The executor's own connections: the main node with the second behind it for every read — a read the main
    * node does not answer goes to the second at once, and after two failures in a row the main node rests a minute. The
    * price a budget is checked by stays two nodes' apart: `price` asks the main node alone, `priceSecond` the second.
    */

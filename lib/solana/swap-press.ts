@@ -1,5 +1,5 @@
 /**
- * SOL-S1 — what one press of «Підтвердити в гаманці» does, decided once.
+ * What one press of «Підтвердити в гаманці» does, decided once.
  *
  * «дуже швидко робиться обмін. Не з 5 разу.
  * Оце залог успіху». The card used to need several presses in ordinary use: a

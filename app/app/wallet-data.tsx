@@ -20,7 +20,7 @@ export type WalletRewardRow = Readonly<{ kind: string; display: string; amount: 
    yet" — and a surface that renders an empty list for the first one tells
    somebody they have earned nothing when it simply has not been allowed to
    look. */
-/* `cashback` — each trade's actual cashback by its signature (SOL-X1), null on the same terms as `rewards`. */
+/* `cashback` — each trade's actual cashback by its signature, null on the same terms as `rewards`. */
 type Data = { owner: string | null; holdings: WalletRead<WalletHolding>; activity: WalletRead<SolanaWalletAction>; rewards: readonly WalletRewardRow[] | null; cashback: readonly CashbackByTrade[] | null; receiptRows: readonly StoredReceiptView[]; refresh(): void };
 const empty = <T,>(status: WalletRead<T>["status"]): WalletRead<T> => ({ status, data: [], complete: false });
 const Context = createContext<Data | null>(null);

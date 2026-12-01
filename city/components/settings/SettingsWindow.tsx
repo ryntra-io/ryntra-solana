@@ -22,7 +22,7 @@ const ICON: Readonly<Record<Section, () => React.JSX.Element>> = {
 };
 
 /**
- * The settings window's contents (`docs/research/ryntra-city-helm-2026-10-29/SPEC.md` §10): eight sections —
+ * The settings window's contents: eight sections —
  * a rail on the side where the window is wide, a row of tabs over the section where it is narrow (a phone's sheet).
  * Every choice is kept at once, on this device; nothing here signs or moves money.
  */

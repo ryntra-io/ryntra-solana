@@ -1,6 +1,6 @@
 /**
  * «Пресейл і ранній доступ» on Meteora — an honest Token-2022 mint, a DAMM v2 pool with an alpha vault and its
- * liquidity locked for ever, and the Meteora Alpha Vault people deposit into before trading opens (SOL-L5).
+ * liquidity locked for ever, and the Meteora Alpha Vault people deposit into before trading opens.
  *
  * The rules are `lib/core/launch/early-access.ts`; this adapter turns them into bytes a wallet signs and never signs
  * itself, except with the fresh keys it makes for the bytes — the new mint and the pool position's NFT —, handed back

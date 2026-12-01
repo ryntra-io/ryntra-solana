@@ -68,7 +68,7 @@ export function ReceiveScreen() {
       ) : (
         <StateView
           icon="qr-code-outline"
-          // What Receive gives once a wallet is connected — never «Під'єднай гаманець» over «Під'єднати гаманець» (ST-5 r7).
+          // What Receive gives once a wallet is connected — never «Під'єднай гаманець» over «Під'єднати гаманець».
           title={words.receiveGuest}
           help={{ title: shared.connectTitle, body: shared.connectHelp }}
           action={{

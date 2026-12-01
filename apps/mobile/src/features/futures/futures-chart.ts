@@ -1,5 +1,5 @@
 /**
- * A Phoenix market's page at the web's level (C4c) as values — pure. The core's chart (CH-21's WebView page) fed with
+ * A Phoenix market's page at the web's level (C4c) as values — pure. The core's chart (the WebView page) fed with
  * Phoenix's bars, the head's open interest in dollars, a level of the book pressed into the ticket's limit, and why
  * the page is view only. Nothing here reads, signs or sends anything.
  */

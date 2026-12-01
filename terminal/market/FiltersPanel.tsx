@@ -51,7 +51,7 @@ function filtersOf(draft: Draft): Filters | null {
 }
 
 /**
- * «Filters» (decision 109, macket `Filters.dc.html`): liquidity and market cap from — to, volume and holders
+ * «Filters»: liquidity and market cap from — to, volume and holders
  * from, the coin's age, where it was launched, «Hide risky» (on by default) and «Verified only» (off). The panel edits
  * a draft; «Show N coins» counts the list on screen with it and applies it; «Reset» goes back to the defaults.
  */

@@ -1,5 +1,5 @@
 /**
- * «Доручення»'s runtime on the server (AI-19): the asker the pass uses — the
+ * «Доручення»'s runtime on the server: the asker the pass uses — the
  * assistant's own session and message path for one wallet, with the
  * dependencies a request of that wallet would get.
  */

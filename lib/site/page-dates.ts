@@ -18,5 +18,5 @@ export const COMPANY_PAGES_UPDATED = "2026-09-27";
 
 /** The landing's content last changed on 2026-09-26 — the new site, in English and Ukrainian. */
 export const LANDING_UPDATED = "2026-09-26";
-/** Mission Control at `/` (MC-0, decision 68): the scene and the sections below it, English only. */
+/** Mission Control at `/`: the scene and the sections below it, English only. */
 export const MISSION_CONTROL_UPDATED = "2026-10-25";

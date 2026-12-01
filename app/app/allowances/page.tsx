@@ -17,7 +17,7 @@ export async function generateMetadata() {
 }
 
 /**
- * «Ліміти витрат» (SOL-7, decision 58) — spending limits on the Subscriptions program. Served only where the deployment
+ * «Ліміти витрат» — spending limits on the Subscriptions program. Served only where the deployment
  * names their network (`NEXT_PUBLIC_RYNTRA_ALLOWANCES_NETWORK`): devnet first; mainnet is the operator's canary — the first
  * live limit. Elsewhere the page is not found and the menu has no row for it.
  */

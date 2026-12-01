@@ -2,7 +2,7 @@ import "server-only";
 
 import { stepOf } from "@/city/lib/earn/stock-pier-hours";
 import { readOnchainMintCached } from "@/lib/stocks/asset.server";
-import { notAStock, poolFactsOf, type PoolFacts } from "@/lib/stocks/pool-facts";
+import { knownNotAStock, notAStock, poolFactsOf, type PoolFacts } from "@/lib/stocks/pool-facts";
 import { readStockUniverse } from "@/lib/stocks/universe.server";
 
 /**
@@ -12,6 +12,9 @@ import { readStockUniverse } from "@/lib/stocks/universe.server";
  * shows nothing rather than call a stock «not a stock».
  */
 export async function readPoolFacts(mint: string, nowMs: number = Date.now()): Promise<PoolFacts | null> {
+  /* The money and the main coins are no stock, whatever state the universe is in. */
+  const plain = knownNotAStock(mint);
+  if (plain) return plain;
   const universe = await readStockUniverse().catch(() => null);
   if (!universe?.ok) return null;
   const row = universe.universe.rows.find((candidate) => candidate.representation.mint === mint) ?? null;

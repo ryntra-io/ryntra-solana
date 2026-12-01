@@ -12,11 +12,11 @@ import { BRIDGE_WORDS as WORDS, ORDER_WORDS as ORDER } from './words.ts';
 
 /**
  * Bridge out of Solana: USDC or SOL in this wallet → USDC or that network's own coin (ETH, BNB, POL) on another
- * network (decision 109 — before, USDC to USDC only), to an address the person types,
+ * network, to an address the person types,
  * through the engine's cross-network lane (`/api/solana/cross-swap/*`, the rail the engine names for the pair). One
  * Solana signature; the engine quotes, builds and checks the transaction, sends it once and follows the order until
  * the money lands or comes back, then issues the receipt. Bringing money in is not a signature at all: it is an
- * address on the other network (Top up, SOL-W1).
+ * address on the other network (Top up).
  *
  * The networks are the ones money also comes in from, so the two directions name the same places.
  */
@@ -180,7 +180,7 @@ export async function planBridge(
   }
   const value = answer.value;
   const plan = value.plan as Record<string, unknown> | undefined;
-  // Only a Solana plan is signed here: one wallet, the person's Solana one (SOL-W1).
+  // Only a Solana plan is signed here: one wallet, the person's Solana one.
   if (plan?.origin !== 'solana' || typeof plan.unsignedWireBase64 !== 'string' || typeof value.intentDigest !== 'string' || !isQuote({ quote: value.quote, buildable: true })) {
     return { ok: false, failure: { code: 'BUILD_FAILED', message: 'The transfer could not be built.', status: 200, extra: {} }, fresh: null };
   }

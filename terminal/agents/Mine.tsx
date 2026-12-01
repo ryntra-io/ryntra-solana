@@ -5,6 +5,7 @@ import type { AgentView } from '@/city/lib/autopilot/store';
 import { dateText, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { Lang } from '@/city/lib/i18n/langs';
+import { saleCapped } from '@/lib/mandate/exit';
 import { Cell, Chip, CoinLogo, Icon, Info, Panel, Quiet, Table, TableHead, TableRow, Tile, Title } from '@/terminal/ui';
 import { budgetUse, resultShown, solPlain, usdShown, type Shown } from './figures';
 import { RoleBadge } from './glyphs';
@@ -25,12 +26,18 @@ function stateWord(w: W, state: RowState): string {
   return { working: w.working, paused: w.statePaused, frozen: w.stateFrozen, confirming: w.stateConfirming, done: w.stateDone, stopped: w.stateStopped }[state];
 }
 
-/** The line under an agent's name: its coin or its pool's state, then its time left — or what holds it. */
-function subline(w: W, row: MineRow): string {
+/** A trader signed before, whose stop sells in parts — two days' buys a day; its «Stop» takes it all home now. */
+const sellsInParts = (row: MineRow): boolean => row.role === 'trader' && row.stop !== null && 'record' in row.stop && saleCapped(row.stop.record);
+
+/**
+ * The line under an agent's name: its coin or its pool's state, then its time left — or what holds it. `parts` — the desk
+ * table's short word for a stop that sells in parts; the card says it in its own full line instead.
+ */
+function subline(w: W, row: MineRow, parts = true): string {
   if (row.left) return w.notWithdrawn;
   const first = row.coin?.symbol ?? (row.pool === 'moving' ? w.movingRange : row.pool === 'earning' ? w.earning : null);
   const second = row.state !== 'working' ? stateWord(w, row.state) : row.daysLeft === null ? w.noTerm : w.daysLeft(String(row.daysLeft));
-  return [first, second].filter(Boolean).join(' · ');
+  return [first, second, parts && sellsInParts(row) ? w.stopPartsShort : null].filter(Boolean).join(' · ');
 }
 
 /** The row's result as the screen says it; null — not read. */
@@ -81,6 +88,7 @@ function More({ row, view }: { row: MineRow; view: AgentView | null }) {
         {view?.net ? <span>{w.resultAfterFees}</span> : null}
         {holdShown ? <span>{w.holdBeside(holdShown.text)}</span> : null}
         {row.state === 'paused' ? <span>{w.pausedSelf}</span> : null}
+        {sellsInParts(row) ? <span>{w.stopParts}</span> : null}
       </span>
     </Info>
   );
@@ -231,7 +239,7 @@ export function AgentCard({
   return (
     <Panel gap={12} label={names[row.role]}>
       <div className={a.cardHead}>
-        <Who row={row} name={names[row.role]} sub={row.left ? '' : subline(w, row)} large />
+        <Who row={row} name={names[row.role]} sub={row.left ? '' : subline(w, row, false)} large />
         <More row={row} view={view} />
         <Chip tone={row.state === 'working' ? 'ok' : 'warn'} dot={row.state === 'working'}>
           {row.left ? w.notWithdrawn : stateWord(w, row.state)}
@@ -253,6 +261,11 @@ export function AgentCard({
           <Tile label={row.span === 'week' ? w.resultWeek : row.span === 'day' ? w.today : w.result} value={result?.text ?? '—'} tone={result?.tone} />
         </div>
       )}
+      {sellsInParts(row) && !row.left ? (
+        <p className={a.cap} data-agent-parts="">
+          {w.stopParts}
+        </p>
+      ) : null}
       {children}
       {row.stop ? (
         <Quiet full disabled={stopping !== null} aria-busy={stopping === row.key || undefined} onClick={() => onStop(row)} data-agent-stop={row.role}>

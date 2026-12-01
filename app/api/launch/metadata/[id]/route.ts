@@ -15,7 +15,7 @@ const TAKEDOWN_REACHABLE = "public, max-age=86400, s-maxage=600";
  * it never serves anything else. Public and
  * open to any origin, like every token's metadata wallets and explorers read.
  * Served whether or not this deployment builds launches — a mint's URI must
- * keep answering. MC-1: details Ryntra took down are served without their
+ * keep answering. Details Ryntra took down are served without their
  * description and links, and the cache is a day (a CDN copy ten minutes), so a
  * takedown reaches wallets and explorers — no longer a year, immutable.
  */

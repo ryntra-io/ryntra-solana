@@ -3,6 +3,7 @@
  * window's routes call.
  *
  * - `agentMinute` — one pass of the agent over its book (`./tick.server.ts`), every few minutes (vercel.json).
+ * - `agentExitMinute` — every minute, only the agents that hold a coin, only her rules — her stop first.
  * - `joinBook` — a mandate the person just signed joins the agent's book with her strategy (`./book.server.ts`).
  * - `agentResult` — what the agent did for her: its trades, what it spent and bought, and what that is worth now.
  *
@@ -26,7 +27,7 @@ import { envKey } from "../launch/signer/env.server.ts";
 import { KMS_KEY_VERSION, kmsEndpoint, kmsKeySigner, kmsPublicAddress, kmsTokenSource, type Fetch, type KmsAccess } from "../launch/signer/gcp-kms.server.ts";
 import type { KeySigner } from "../launch/signer/signer.server.ts";
 import { resolveJupiterSwapEndpoint } from "../solana/quotes.ts";
-import { fundOf, heldDailyKnown, heldOfRecord, networkOf as networkRawOf, planOfEntry, readEntry, registerMandate, TRADES_KEPT, type BookEntry, type BookStatus, type OpenGate, type RegisterResult } from "./book.server.ts";
+import { bookSpent, fundOf, heldDailyKnown, heldOfRecord, networkOf as networkRawOf, ownLeftOf, planOfEntry, readEntry, registerMandate, type BookEntry, type BookStatus, type OpenGate, type RegisterResult } from "./book.server.ts";
 import { botMoneyOn, type EngineSwitches, type MoneyBot } from "../bots/money/gates.ts";
 import { AGENT_EXIT_ENV, agentExitOn, agentSalesView } from "./exit.server.ts";
 import { isFrozen } from "./freeze.server.ts";
@@ -44,7 +45,10 @@ import { boughtOf, readSales, runSalePass, saleVenueOf, salesView, walletHolding
 import { dayOf, DAY_MS, type AgentDay } from "./report.ts";
 import { netOf, type AgentNet } from "./net.ts";
 import { resultOf, steadyRhythm, type AgentResult, type PauseReason, type StrategyId } from "./strategy.ts";
-import { agentJournal, markUnread, receivedIn, runAgentPass, type PassLine, type Venue } from "./tick.server.ts";
+import { agentJournal, fullPassMinute, markUnread, receivedIn, runAgentPass, runExitPass, type PassLine, type Venue } from "./tick.server.ts";
+import { runAgentWatchdog, type WatchdogReport } from "./watchdog.server.ts";
+import { AGENT_JUPITER_PER_SECOND, createPacer, pacedVenue } from "./pace.ts";
+import { jupiterBackgroundAllowed } from "../solana/jupiter-budget.ts";
 import { TOKEN_2022_PROGRAM_ID, readCoin } from "./token-2022.ts";
 
 export const AGENT_KEY_ENV = "RYNTRA_AGENT_MANDATE_KEY";
@@ -155,8 +159,8 @@ export function dlmmVenue(connection: Connection, gate: Extract<OpenGate, { netw
 }
 
 export type MinuteAnswer =
-  | Readonly<{ ran: false; why: "closed" | "no-key" | "key-unread" | "wrong-key" | "store" | "not-devnet" | "not-mainnet" }>
-  | Readonly<{ ran: true; lines: readonly PassLine[]; sales: readonly Readonly<{ policy: string; did: string }>[] }>;
+  | Readonly<{ ran: false; why: "closed" | "no-key" | "key-unread" | "wrong-key" | "store" | "not-devnet" | "not-mainnet" | "full-pass" }>
+  | Readonly<{ ran: true; lines: readonly PassLine[]; sales: readonly Readonly<{ policy: string; did: string }>[]; watchdog?: WatchdogReport | null }>;
 
 /**
  * The switches the agent's pass runs by, read from the deployment's environment: the agent's own exit
@@ -170,8 +174,12 @@ export const engineSwitchesOf = (env: Env): EngineSwitches => ({
 /** The gate's venue: the devnet pool, or Jupiter's route on mainnet. */
 export const venueOf = (connection: Connection, gate: OpenGate): Venue => (gate.network === "mainnet" ? jupiterVenue(connection, resolveJupiterSwapEndpoint()) : dlmmVenue(connection, gate));
 
-/** One pass of the agent, when everything it needs stands; what it did, mandate by mandate (policy addresses only). */
-export async function agentMinute(env: Env, deps: Readonly<{ store?: GuardStore; connection?: Connection; now?: () => number; fetch?: Fetch }> = {}): Promise<MinuteAnswer> {
+type MinuteDeps = Readonly<{ store?: GuardStore; connection?: Connection; now?: () => number; fetch?: Fetch }>;
+
+type Ready = Readonly<{ gate: OpenGate; key: KeySigner; store: GuardStore; connection: Connection }>;
+
+/** What a pass needs, when everything stands: the gate, the agent's own key, a store that survives, the network checked. */
+async function readyFor(env: Env, deps: MinuteDeps): Promise<Ready | Extract<MinuteAnswer, { ran: false }>> {
   const gate = mandateGate(env);
   if (!gate.open) return { ran: false, why: "closed" };
   const options = deps.fetch ? { fetch: deps.fetch } : {};
@@ -196,16 +204,52 @@ export async function agentMinute(env: Env, deps: Readonly<{ store?: GuardStore;
     await markUnread(store, (deps.now ?? Date.now)(), gate.network);
     return { ran: false, why: gate.network === "mainnet" ? "not-mainnet" : "not-devnet" };
   }
+  return { gate, key, store, connection };
+}
+
+/**
+ * The gate's venue at the pass's own pace on Jupiter (`./pace.ts`) — mainnet's; devnet's pool asks no Jupiter —
+ * and, on mainnet, whether the shared window has room for a buy now.
+ */
+function pacedFor(connection: Connection, gate: OpenGate, perSecond: number): Readonly<{ venue: Venue; jupiterRoom?: () => boolean }> {
+  const venue = venueOf(connection, gate);
+  if (gate.network !== "mainnet") return { venue };
+  return { venue: pacedVenue(venue, createPacer(perSecond)), jupiterRoom: () => jupiterBackgroundAllowed() };
+}
+
+/** One pass of the agent, when everything it needs stands; what it did, mandate by mandate (policy addresses only). */
+export async function agentMinute(env: Env, deps: MinuteDeps = {}): Promise<MinuteAnswer> {
+  const ready = await readyFor(env, deps);
+  if ("ran" in ready) return ready;
+  const { gate, key, store, connection } = ready;
   const journal = agentJournal(() => store);
   /* The fade reads the coin's trading — Jupiter's own six- and twenty-four-hour windows; devnet's coin has none. */
   const market = gate.network === "mainnet" ? { market: exitMarketOf } : {};
   /* The engine's switches, from the environment the cron's route handed in — the pass reads none itself. */
   const switches = engineSwitchesOf(env);
-  const lines = await runAgentPass({ gate, store, connection, key, journal, venue: venueOf(connection, gate), session: stockSessionOf, switches, ...market, ...(deps.now ? { now: deps.now } : {}) });
+  const lines = await runAgentPass({ gate, store, connection, key, journal, ...pacedFor(connection, gate, AGENT_JUPITER_PER_SECOND.full), session: stockSessionOf, switches, ...market, ...(deps.now ? { now: deps.now } : {}) });
   /* The sales a person signed that a request did not finish — the agent sells them, or reads what they brought:
      through the devnet pool, or Jupiter on mainnet. */
   const sales = await runSalePass({ gate, store, connection, key, journal, venue: saleVenueOf(connection, gate), ...(deps.now ? { now: deps.now } : {}) }).catch(() => []);
-  return { ran: true, lines, sales };
+  /* Verify recent on-chain transactions signed by the agent key against the durable signing journal and book. */
+  const watchdog = await runAgentWatchdog({ gate, store, connection, env, ...(deps.now ? { now: deps.now } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) }).catch(() => null);
+  return { ran: true, lines, sales, watchdog };
+}
+
+/**
+ * The minute's exit pass (`/api/cron/agent-exit`): the same agent, key and checks as `agentMinute`, only the
+ * mandates whose agent holds a coin, only her rules — her stop is looked at every minute.
+ */
+export async function agentExitMinute(env: Env, deps: MinuteDeps = {}): Promise<MinuteAnswer> {
+  /* The full pass's own minute: it looks at every holder's exit first — this pass stands aside (`fullPassMinute`). */
+  if (fullPassMinute((deps.now ?? Date.now)())) return { ran: false, why: "full-pass" };
+  const ready = await readyFor(env, deps);
+  if ("ran" in ready) return ready;
+  const { gate, key, store, connection } = ready;
+  const market = gate.network === "mainnet" ? { market: exitMarketOf } : {};
+  /* A stock bought only in its exchange's hours is sold only in them — the minute's pass reads the session as the full one does. */
+  const lines = await runExitPass({ gate, store, connection, key, journal: agentJournal(() => store), ...pacedFor(connection, gate, AGENT_JUPITER_PER_SECOND.exit), session: stockSessionOf, switches: engineSwitchesOf(env), ...market, ...(deps.now ? { now: deps.now } : {}) });
+  return { ran: true, lines, sales: [] };
 }
 
 /**
@@ -266,8 +310,15 @@ export async function joinBook(
      * (`./book.server.ts` `heldDailyKnown`); absent — the book's own ticket is asked.
      */
     heldTicket?: (record: MandateRecord) => Promise<boolean>;
+    /**
+     * The wallet the request proved (`./http.server.ts` `ownerProof` — the phone's bearer, or the browser's proof
+     * the wallet itself signed, from this site). Every budget joins only from its own wallet: a plain budget's coin is not
+     * pinned on chain, so whoever joined first would choose what her budget buys. Absent, or another wallet — refused.
+     */
+    provenOwner?: string | null;
   }> = {},
 ): Promise<RegisterResult> {
+  if (!deps.provenOwner || deps.provenOwner !== input.record.owner) return { ok: false, code: "UNAUTHORIZED", reason: "Only the budget's own wallet adds it to the agent's book." };
   const store = deps.store ?? getGuardRuntime().store;
   if (!storeSurvivesColdStart(store)) return { ok: false, code: "UNAVAILABLE", reason: "The agent's book is not kept here." };
   /*
@@ -344,17 +395,25 @@ export type ViewCosts = Readonly<{ exitBps: number | null }>;
 /** The SOL she put in for the agent's network fees with this mandate's budget (`./book.server.ts`). */
 export const networkOf = (entry: Pick<BookEntry, "preset" | "networkRaw">): string => networkRawOf(entry).toString();
 
-/** What the chain and her switch say now — the vault's budget left, the policy, her «Freeze»; null fields — not read. */
+/**
+ * What the chain and her switch say now — the vault's account of the budget (every budget of her smart account
+ * stands on it), the policy, her «Freeze»; null fields — not read.
+ */
 export type ViewNow = Readonly<{ frozen: boolean | null; leftRaw: bigint | null; live: boolean | null }>;
 
-/** The mission, her switch and the money, as the view tells them (`./mission.ts`). */
+/**
+ * The mission, her switch and the money, as the view tells them (`./mission.ts`). The money is this budget's
+ * own part of the account (`./book.server.ts` `ownLeftOf`) — the same the agent spends by — never another budget's.
+ */
 export function missionView(entry: BookEntry, chain: ViewNow, now: number): Readonly<{ mission: Mission; frozen: boolean; books: Books }> {
   const closed = entry.status === "stopped" || chain.live === false;
+  const left = ownLeftOf(entry, chain.leftRaw);
+  const spent = bookSpent(entry);
   return {
-    mission: missionOf({ status: entry.status, pausedBy: entry.pausedBy ?? null, frozen: chain.frozen === true, live: chain.live, trades: entry.trades, perTrade: BigInt(entry.record.perTrade), perDay: BigInt(entry.record.perDay), expiresAt: BigInt(entry.record.expiresAt), pace: planOfEntry(entry).pace ?? null, budgetLeft: chain.leftRaw, now }),
+    mission: missionOf({ status: entry.status, pausedBy: entry.pausedBy ?? null, frozen: chain.frozen === true, live: chain.live, trades: entry.trades, perTrade: BigInt(entry.record.perTrade), perDay: BigInt(entry.record.perDay), expiresAt: BigInt(entry.record.expiresAt), pace: planOfEntry(entry).pace ?? null, budgetLeft: left, now }),
     /* A switch not read is shown as it last was — off; the agent itself never buys on a switch it could not read. */
     frozen: chain.frozen === true,
-    books: reconcile({ budgetRaw: fundOf(entry), leftRaw: chain.leftRaw, trades: entry.trades, full: entry.trades.length >= TRADES_KEPT, closed }),
+    books: reconcile({ budgetRaw: fundOf(entry), leftRaw: left, trades: entry.trades, full: !spent.whole, closed, goneRaw: spent.goneRaw }),
   };
 }
 

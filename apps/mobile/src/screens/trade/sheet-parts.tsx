@@ -15,7 +15,7 @@ import { cn } from '@/utils/cn'
 import { saidFigure } from '@/utils/format'
 
 /**
- * The sheet's scroll, for a step that grows under the keyboard (ST-5): a line that appears above the step's own main
+ * The sheet's scroll, for a step that grows under the keyboard: a line that appears above the step's own main
  * button — the limit's «Більше, ніж є в гаманці.» — pushes it under the keyboard unless the sheet is scrolled to its
  * end. `revealEnd` scrolls there once the new content is laid out.
  */
@@ -77,8 +77,7 @@ export function SheetFrame({
   const toEndIfAsked = useCallback(() => {
     if (Date.now() <= revealUntil.current) scroller.current?.scrollToEnd({ animated: true })
   }, [])
-  /* A last look once the keyboard's padding has settled (ST-5 r7: «Перевірка» stood half under the keys while «Витратити»
-     was typed): the padding can land after the frame that asked, and where it leaves the scroll's own size unchanged
+  /* A last look once the keyboard's padding has settled: the padding can land after the frame that asked, and where it leaves the scroll's own size unchanged
      nothing else asks for the end again. */
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
@@ -161,7 +160,7 @@ export function SheetFrame({
 }
 
 /**
- * «?» beside «Можна використати» when it is SOL (ST-5): why a ticket's figure is less than Portfolio's «Доступно до
+ * «?» beside «Можна використати» when it is SOL: why a ticket's figure is less than Portfolio's «Доступно до
  * витрати» — the deposits its token accounts may need (`SOL_SWAP_RESERVE_LAMPORTS`), the network fee already set aside.
  */
 export function SolKeptHelp() {
@@ -213,7 +212,7 @@ export function OptionRow({
   )
 }
 
-/** A choice per row — the order types of «Тип»; what each does sits behind «?» beside «Тип» (ST-4). */
+/** A choice per row — the order types of «Тип»; what each does sits behind «?» beside «Тип». */
 export function ChoiceList<T extends string>({
   choices,
   value,
@@ -371,7 +370,7 @@ function Line({
 
 /**
  * The wait for the wallet, inside the same sheet (NEW-LOOK §4): «Підтверди в гаманці», then «Надсилаємо…». The Ledger's
- * 20 seconds sit behind «?» beside the line (ST-4), not under it.
+ * 20 seconds sit behind «?» beside the line, not under it.
  */
 export function WaitBody({ sending, onCancel = null }: { sending: boolean; onCancel?: (() => void) | null }) {
   const words = useCopy(SHEET_COPY)
@@ -494,7 +493,7 @@ export function SheetAction(props: Parameters<typeof Button>[0]) {
 }
 
 /**
- * A stock token's pool that cannot stand for the share, said inside the ticket over its action (ST-5 r9) — the asset
+ * A stock token's pool that cannot stand for the share, said inside the ticket over its action — the asset
  * page's own line, in the same box one cannot read past.
  */
 export function PoolLine({ text }: { text: string }) {

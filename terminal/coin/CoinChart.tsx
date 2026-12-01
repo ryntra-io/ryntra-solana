@@ -537,9 +537,13 @@ function ChartBody({
 /** How long the chart has waited with no bar: from the first moment `waiting` held, counted on the screen's clock. */
 function useWaited(waiting: boolean, now: number): number {
   const since = useRef<number | null>(null);
-  if (!waiting) since.current = null;
-  else if (since.current === null) since.current = now;
-  return since.current === null ? 0 : now - since.current;
+  if (!waiting) {
+    since.current = null;
+    return 0;
+  }
+  if (now <= 0) return 0;
+  if (since.current === null) since.current = now;
+  return now - since.current;
 }
 
 /**

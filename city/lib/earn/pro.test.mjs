@@ -122,7 +122,8 @@ test("the choice: an amount of SOL within the engine's bounds, held with the SOL
   const good = proChoice(pier(), "balanced", "even", "1", rich, OWNER);
   assert.deepEqual([good.problem, good.lamports, good.key], [null, 1_000_000_000n, `pro:open:${OWNER}:${POOL}:balanced:even:1000000000`]);
   assert.equal(proChoice(pier(), "balanced", "even", "abc", rich, OWNER).problem, "format");
-  assert.equal(proChoice(pier(), "balanced", "even", "0.04", rich, OWNER).problem, "min");
+  assert.equal(proChoice(pier(), "balanced", "even", "0.04", rich, OWNER).problem, null, "no minimum of Ryntra's - the pool refuses what is too small for both sides");
+  assert.equal(proChoice(pier(), "balanced", "even", "0.000000001", rich, OWNER).problem, null);
   assert.equal(proChoice(pier(), "balanced", "even", "11", holdings(50e9), OWNER).problem, null, "no ceiling on an opening");
   assert.equal(proChoice(pier(), "balanced", "even", "1", holdings(1.03e9), OWNER).problem, "sol", "the position's deposit is kept aside");
   assert.equal(proChoice(pier(), "balanced", "even", "1", null, OWNER).problem, null, "a wallet not read yet is not refused");
@@ -131,7 +132,7 @@ test("the choice: an amount of SOL within the engine's bounds, held with the SOL
   assert.equal(proChoice(pier(), "balanced", "even", "1", holdings(3e9), OWNER).max, 3_000_000_000n - PRO_RESERVE_LAMPORTS);
   assert.notEqual(proChoice(pier(), "calm", "even", "1", rich, OWNER).key, good.key, "another width is another Review");
   assert.notEqual(proChoice(pier(), "balanced", "near", "1", rich, OWNER).key, good.key, "another goal is another Review");
-  assert.ok(PRO_MIN_LAMPORTS === 50_000_000n);
+  assert.ok(PRO_MIN_LAMPORTS === 1n, "more than nothing");
 });
 
 test("a boat's income is two lines: the fees in SOL, and the pool's reward in its own coin", () => {

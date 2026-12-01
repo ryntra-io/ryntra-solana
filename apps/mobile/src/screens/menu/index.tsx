@@ -121,7 +121,7 @@ const AUX_ICONS: Readonly<Record<keyof typeof MENU_AUX, IconName>> = {
 }
 
 /**
- * «Меню» (Menu 3, decision 55): Home, then the groups that live in the phone — each opened and shut by its arrow and
+ * «Меню»: Home, then the groups that live in the phone — each opened and shut by its arrow and
  * remembered on this phone, Гроші open until the person shuts it — and apart at the foot Налаштування and Допомога;
  * the version under it. No network row and no «Інші продукти»: the phone is Ryntra on Solana alone (`menu.ts`). Rows
  * are words only: no line under them, nothing to read before choosing. A row opens the phone's own screen or a place

@@ -19,7 +19,7 @@ import { MARKETS_COPY } from './copy.ts'
  * the fees are paid in — are the only Latin words a Ukrainian line may hold;
  * since «Шлях компанії» (M24) also «IPO», the step the web's Ukrainian names so;
  * since M45 «Ledger» and its Solana app's own setting «Blind signing», named as the device names it.
- * Since AG-2 the wallets a person can switch to, by their own names: «Phantom», «Solflare», «Seeker».
+ * The wallets a person can switch to, by their own names: «Phantom», «Solflare», «Seeker».
  */
 
 const KEPT_NAMES = ['Ryntra', 'Jupiter', 'GeckoTerminal', 'Solana', 'PreStocks', 'USDC', 'SOL', 'IPO', 'Ledger', 'Blind signing', 'Phantom', 'Solflare', 'Seeker']

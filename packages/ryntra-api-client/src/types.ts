@@ -26,7 +26,7 @@
  */
 
 export const API_MAJOR = 1 as const;
-export const API_CONTRACT_VERSION = "1.112.0" as const;
+export const API_CONTRACT_VERSION = "1.117.0" as const;
 export const API_HEADER = "X-Ryntra-API" as const;
 export const API_VERSION_HEADER = "X-Ryntra-API-Version" as const;
 export const NETWORK = "solana:mainnet" as const;
@@ -388,7 +388,7 @@ export type Capabilities = Readonly<{
     boostSubmit?: "/api/v1/launch/{mint}/boost/submit";
     boostPayoutBuild?: "/api/v1/launch/{mint}/boost/payout/build";
     boostPayoutSubmit?: "/api/v1/launch/{mint}/boost/payout/submit";
-    /** 1.69.0 — the creator's split (SOL-L2b). */
+    /** 1.69.0 — the creator's split. */
     split?: "/api/v1/launch/{mint}/split";
     splitRuleBuild?: "/api/v1/launch/{mint}/split/rule/build";
     splitRuleSubmit?: "/api/v1/launch/{mint}/split/rule/submit";
@@ -405,7 +405,7 @@ export type Capabilities = Readonly<{
     earlyAccessActionBuild?: "/api/v1/launch/{mint}/early-access/action/build";
     earlyAccessActionSubmit?: "/api/v1/launch/{mint}/early-access/action/submit";
   }>;
-  /** 1.67.0 — the capability and authority matrix (EXE-1); absent on a deployment before it. */
+  /** 1.67.0 — the capability and authority matrix; absent on a deployment before it. */
   authority?: AuthorityMatrixV1;
   observedAt: string;
 }>;
@@ -1373,7 +1373,7 @@ export type AgentSessionListResponse = Readonly<{ sessions: readonly AgentSessio
 export type AgentGuestRequest = Readonly<{ text: string; locale?: "en" | "uk"; context?: Readonly<{ kind: "asset"; mint: string; symbol?: string }> | Readonly<{ kind: "page"; page: AgentPage }> | null }>;
 export type AgentGuestResponse = Readonly<{ person: AgentTurn; ryn: AgentTurn; guest: Readonly<{ day: Readonly<{ used: number; allowance: number; resetsAt: string }>; model: "configured" | "absent"; needsWallet: boolean }> }>;
 
-/* 1.46.0 — «Ранковий огляд» (AI-10): GET and PUT /api/v1/assistant/brief. */
+/* 1.46.0 — «Ранковий огляд»: GET and PUT /api/v1/assistant/brief. */
 export type AssistantBriefLineKind = "sol" | "btc" | "mover" | "market-news" | "token" | "token-news" | "plan";
 export type AssistantBriefLine = Readonly<{ kind: AssistantBriefLineKind; mark: "fact" | "unverified"; text: string; source: string; observedAt: string | null; href: string | null }>;
 export type AssistantBriefPart = Readonly<{ title: string; words: string[]; lines: AssistantBriefLine[]; note: string | null }>;
@@ -1476,7 +1476,7 @@ export type AssistantProfileUpdate =
     }>
   | Readonly<{ skipped: true }>;
 
-/** 1.59.0 (AI-18): one thing Ryntra keeps about the person, in their own words. */
+/** 1.59.0: one thing Ryntra keeps about the person, in their own words. */
 export type AssistantMemoryNote = Readonly<{ id: string; text: string; source: "said" | "asked" | "typed"; at: string }>;
 /** 1.59.0: what the wallet shows, read now — never kept. */
 export type AssistantWalletPicture = Readonly<{ state: "current" | "unavailable"; tokens: number | null; largest: readonly Readonly<{ symbol: string; mint: string }>[] }>;
@@ -1492,7 +1492,7 @@ export type AssistantMemoryResponse = Readonly<{
 /** 1.59.0: `PUT /api/v1/assistant/memory` — «Про мене», whether to notice, or a note typed by hand. */
 export type AssistantMemoryUpdate = Readonly<{ about?: string | null; noticing?: boolean; note?: string }>;
 
-/** 1.59.0 (AI-19): what a «Доручення» asks. */
+/** 1.59.0: what a «Доручення» asks. */
 export type AssistantTaskAsk =
   | Readonly<{ kind: "question"; text: string }>
   | Readonly<{ kind: "news"; mint: string; symbol: string }>
@@ -2401,10 +2401,10 @@ export type SwapOwnerLockState = (typeof SWAP_OWNER_LOCK_STATES)[number];
 export const SWAP_SEND_ATTEMPT_STATES = ["RESERVED", "SUBMITTED_UNKNOWN", "CONFIRMED", "FINALIZED", "LANDED_FAILED", "EXPIRED_BEFORE_SUBMIT", "EXPIRED_AFTER_SUBMIT", "RECOVERY_REQUIRED", "RECEIPTED"] as const;
 export type SwapSendAttemptState = (typeof SWAP_SEND_ATTEMPT_STATES)[number];
 
-export const SWAP_QUOTE_ERROR_CODES = ["RATE_LIMITED", "JSON_REQUIRED", "INVALID_CONTENT_LENGTH", "BODY_TOO_LARGE", "BODY_REQUIRED", "INVALID_BODY_STREAM", "INVALID_JSON", "VALIDATION_ERROR", "ASSET_NOT_OFFERED", "PROVIDER_KEY_MISSING", "MINT_UNREADABLE", "PASSPORT_REFUSED", "QUOTE_PRODUCTION_KEY_REQUIRED", "QUOTE_NO_ROUTE", "QUOTE_REFUSED", "QUOTE_RATE_LIMITED", "QUOTE_HTTP_ERROR", "QUOTE_UNREACHABLE", "QUOTE_MALFORMED", "QUOTE_IMPLAUSIBLE_QUOTE", "PREFLIGHT_REFUSED"] as const;
+export const SWAP_QUOTE_ERROR_CODES = ["RATE_LIMITED", "JSON_REQUIRED", "INVALID_CONTENT_LENGTH", "BODY_TOO_LARGE", "BODY_REQUIRED", "INVALID_BODY_STREAM", "INVALID_JSON", "VALIDATION_ERROR", "ASSET_NOT_OFFERED", "ASSET_PAUSED", "ASSET_HALTED", "ASSET_ACTIVATION_WINDOW", "PROVIDER_KEY_MISSING", "MINT_UNREADABLE", "PASSPORT_REFUSED", "QUOTE_PRODUCTION_KEY_REQUIRED", "QUOTE_NO_ROUTE", "QUOTE_REFUSED", "QUOTE_RATE_LIMITED", "QUOTE_HTTP_ERROR", "QUOTE_UNREACHABLE", "QUOTE_MALFORMED", "QUOTE_IMPLAUSIBLE_QUOTE", "PREFLIGHT_REFUSED"] as const;
 export type SwapQuoteErrorCode = (typeof SWAP_QUOTE_ERROR_CODES)[number];
 
-export const SWAP_ORDER_ERROR_CODES = ["RATE_LIMITED", "FORBIDDEN_ORIGIN", "UNAUTHORIZED", "SESSION_EXPIRED", "SESSION_REVOKED", "UNAVAILABLE", "SWAP_PAUSED", "JSON_REQUIRED", "INVALID_CONTENT_LENGTH", "BODY_TOO_LARGE", "BODY_REQUIRED", "INVALID_BODY_STREAM", "INVALID_JSON", "VALIDATION_ERROR", "WALLET_MISMATCH", "ASSET_NOT_OFFERED", "PLAN_NOT_FOUND", "RULE_NOT_FOUND", "RULE_NOT_DUE", "RULE_MISMATCH", "RULE_BUDGET_EXHAUSTED", "RULE_PRICE_CONDITION", "RULE_LIQUIDITY_LOW", "STORE_NOT_DURABLE", "OWNER_SWAP_LOCKED", "OWNER_SWAP_LOCK_ABSENT", "OWNER_SWAP_LOCK_MISMATCH", "OWNER_SWAP_LOCK_UNAVAILABLE", "PROVIDER_KEY_MISSING", "PROOF_NOT_SIGNED", "MINT_UNREADABLE", "PASSPORT_REFUSED", "ORDER_PRODUCTION_KEY_REQUIRED", "ORDER_NO_ROUTE", "ORDER_REFUSED", "ORDER_RATE_LIMITED", "ORDER_HTTP_ERROR", "ORDER_UNREACHABLE", "ORDER_MALFORMED", "ORDER_IMPLAUSIBLE_QUOTE", "ORDER_BUILD_FAILED", "TRANSACTION_UNREADABLE", "TRANSACTION_TOO_LARGE", "TRANSACTION_VERSION_UNSUPPORTED", "TRANSACTION_FEE_PAYER_MISMATCH", "TRANSACTION_TAKER_NOT_SIGNER", "TRANSACTION_NO_INSTRUCTIONS", "TRANSACTION_DANGEROUS_TOKEN_INSTRUCTION", "TRANSACTION_DANGEROUS_ACCOUNT_INSTRUCTION", "TRANSACTION_PROGRAM_INDEX_OUT_OF_RANGE", "SIMULATION_EFFECT_CONTRACT_UNREADABLE", "SIMULATION_EFFECT_PAIR_UNSUPPORTED", "SIMULATION_EFFECT_GASLESS_UNSUPPORTED", "SIMULATION_EFFECT_FEE_PAYER_MISMATCH", "SIMULATION_EFFECT_FEE_MISMATCH", "SIMULATION_EFFECT_RENT_UNSUPPORTED", "SIMULATION_EFFECT_SIMULATION_METADATA_UNAVAILABLE", "SIMULATION_EFFECT_ACCOUNT_VECTOR_MISMATCH", "SIMULATION_EFFECT_TOKEN_METADATA_UNAVAILABLE", "SIMULATION_EFFECT_TOKEN_METADATA_INVALID", "SIMULATION_EFFECT_TOKEN_OWNER_UNRESOLVED", "SIMULATION_EFFECT_UNSAFE_TOKEN_MUTATION", "SIMULATION_EFFECT_UNSAFE_ACCOUNT_MUTATION", "SIMULATION_EFFECT_UNRESOLVED_INNER_PROGRAM", "SIMULATION_EFFECT_UNRELATED_TOKEN_DELTA", "SIMULATION_EFFECT_INPUT_DELTA_MISMATCH", "SIMULATION_EFFECT_OUTPUT_DELTA_MISMATCH", "SIMULATION_EFFECT_NATIVE_DELTA_MISMATCH", "SIMULATION_UNAVAILABLE", "SIMULATION_FAILED", "INTENT_REFUSED", "PLAN_REVIEW_BLOCKED", "PLAN_VERSION_CONFLICT", "PLAN_STATE_REFUSED", "SWAP_PRE_SIGN_REFUSED"] as const;
+export const SWAP_ORDER_ERROR_CODES = ["RATE_LIMITED", "FORBIDDEN_ORIGIN", "UNAUTHORIZED", "SESSION_EXPIRED", "SESSION_REVOKED", "UNAVAILABLE", "SWAP_PAUSED", "JSON_REQUIRED", "INVALID_CONTENT_LENGTH", "BODY_TOO_LARGE", "BODY_REQUIRED", "INVALID_BODY_STREAM", "INVALID_JSON", "VALIDATION_ERROR", "WALLET_MISMATCH", "ASSET_NOT_OFFERED", "ASSET_PAUSED", "ASSET_HALTED", "ASSET_ACTIVATION_WINDOW", "PLAN_NOT_FOUND", "RULE_NOT_FOUND", "RULE_NOT_DUE", "RULE_MISMATCH", "RULE_BUDGET_EXHAUSTED", "RULE_PRICE_CONDITION", "RULE_LIQUIDITY_LOW", "STORE_NOT_DURABLE", "OWNER_SWAP_LOCKED", "OWNER_SWAP_LOCK_ABSENT", "OWNER_SWAP_LOCK_MISMATCH", "OWNER_SWAP_LOCK_UNAVAILABLE", "PROVIDER_KEY_MISSING", "PROOF_NOT_SIGNED", "MINT_UNREADABLE", "PASSPORT_REFUSED", "ORDER_PRODUCTION_KEY_REQUIRED", "ORDER_NO_ROUTE", "ORDER_REFUSED", "ORDER_RATE_LIMITED", "ORDER_HTTP_ERROR", "ORDER_UNREACHABLE", "ORDER_MALFORMED", "ORDER_IMPLAUSIBLE_QUOTE", "ORDER_BUILD_FAILED", "TRANSACTION_UNREADABLE", "TRANSACTION_TOO_LARGE", "TRANSACTION_VERSION_UNSUPPORTED", "TRANSACTION_FEE_PAYER_MISMATCH", "TRANSACTION_TAKER_NOT_SIGNER", "TRANSACTION_NO_INSTRUCTIONS", "TRANSACTION_DANGEROUS_TOKEN_INSTRUCTION", "TRANSACTION_DANGEROUS_ACCOUNT_INSTRUCTION", "TRANSACTION_PROGRAM_INDEX_OUT_OF_RANGE", "SIMULATION_EFFECT_CONTRACT_UNREADABLE", "SIMULATION_EFFECT_PAIR_UNSUPPORTED", "SIMULATION_EFFECT_GASLESS_UNSUPPORTED", "SIMULATION_EFFECT_FEE_PAYER_MISMATCH", "SIMULATION_EFFECT_FEE_MISMATCH", "SIMULATION_EFFECT_RENT_UNSUPPORTED", "SIMULATION_EFFECT_SIMULATION_METADATA_UNAVAILABLE", "SIMULATION_EFFECT_ACCOUNT_VECTOR_MISMATCH", "SIMULATION_EFFECT_TOKEN_METADATA_UNAVAILABLE", "SIMULATION_EFFECT_TOKEN_METADATA_INVALID", "SIMULATION_EFFECT_TOKEN_OWNER_UNRESOLVED", "SIMULATION_EFFECT_UNSAFE_TOKEN_MUTATION", "SIMULATION_EFFECT_UNSAFE_ACCOUNT_MUTATION", "SIMULATION_EFFECT_UNRESOLVED_INNER_PROGRAM", "SIMULATION_EFFECT_UNRELATED_TOKEN_DELTA", "SIMULATION_EFFECT_INPUT_DELTA_MISMATCH", "SIMULATION_EFFECT_OUTPUT_DELTA_MISMATCH", "SIMULATION_EFFECT_NATIVE_DELTA_MISMATCH", "SIMULATION_UNAVAILABLE", "SIMULATION_FAILED", "INTENT_REFUSED", "PLAN_REVIEW_BLOCKED", "PLAN_VERSION_CONFLICT", "PLAN_STATE_REFUSED", "SWAP_PRE_SIGN_REFUSED"] as const;
 export type SwapOrderErrorCode = (typeof SWAP_ORDER_ERROR_CODES)[number];
 
 export const SWAP_EXECUTE_ERROR_CODES = ["RATE_LIMITED", "FORBIDDEN_ORIGIN", "UNAUTHORIZED", "SESSION_EXPIRED", "SESSION_REVOKED", "UNAVAILABLE", "SWAP_PAUSED", "JSON_REQUIRED", "INVALID_CONTENT_LENGTH", "BODY_TOO_LARGE", "BODY_REQUIRED", "INVALID_BODY_STREAM", "INVALID_JSON", "VALIDATION_ERROR", "WALLET_MISMATCH", "ISSUER_KEY_MISSING", "REVIEW_PROOF_REFUSED", "REVIEW_NOT_FRESH", "ORDER_EXPIRED", "SIMULATION_FAILED", "SIGNED_UNREADABLE", "SIGNED_TOO_LARGE", "SIGNED_VERSION_UNSUPPORTED", "SIGNED_FEE_PAYER_MISMATCH", "SIGNED_TAKER_NOT_SIGNER", "SIGNED_NO_INSTRUCTIONS", "SIGNED_DANGEROUS_TOKEN_INSTRUCTION", "SIGNED_DANGEROUS_ACCOUNT_INSTRUCTION", "SIGNED_PROGRAM_INDEX_OUT_OF_RANGE", "WALLET_MODIFIED_BYTES", "REVIEWED_BYTES_MISMATCH", "WALLET_PRIORITY_FEE_TOO_HIGH", "WALLET_BUDGET_UNREADABLE", "SIGNATURE_REFUSED", "SIGNATURE_UNREADABLE", "PROVIDER_KEY_MISSING", "STORE_NOT_DURABLE", "SWAP_POLICY_BLOCKED", "PLAN_REVIEW_BLOCKED", "PLAN_NOT_FOUND", "PLAN_VERSION_CONFLICT", "PLAN_STATE_REFUSED", "NO_INDEPENDENT_RPC", "ADOPTED_SIMULATION_FAILED", "ADOPTED_EFFECT_CONTRACT_UNREADABLE", "ADOPTED_EFFECT_PAIR_UNSUPPORTED", "ADOPTED_EFFECT_GASLESS_UNSUPPORTED", "ADOPTED_EFFECT_FEE_PAYER_MISMATCH", "ADOPTED_EFFECT_FEE_MISMATCH", "ADOPTED_EFFECT_RENT_UNSUPPORTED", "ADOPTED_EFFECT_SIMULATION_METADATA_UNAVAILABLE", "ADOPTED_EFFECT_ACCOUNT_VECTOR_MISMATCH", "ADOPTED_EFFECT_TOKEN_METADATA_UNAVAILABLE", "ADOPTED_EFFECT_TOKEN_METADATA_INVALID", "ADOPTED_EFFECT_TOKEN_OWNER_UNRESOLVED", "ADOPTED_EFFECT_UNSAFE_TOKEN_MUTATION", "ADOPTED_EFFECT_UNSAFE_ACCOUNT_MUTATION", "ADOPTED_EFFECT_UNRESOLVED_INNER_PROGRAM", "ADOPTED_EFFECT_UNRELATED_TOKEN_DELTA", "ADOPTED_EFFECT_INPUT_DELTA_MISMATCH", "ADOPTED_EFFECT_OUTPUT_DELTA_MISMATCH", "ADOPTED_EFFECT_NATIVE_DELTA_MISMATCH", "ADOPTED_SIMULATION_UNAVAILABLE", "OWNER_SWAP_LOCKED", "OWNER_SWAP_LOCK_ABSENT", "OWNER_SWAP_LOCK_MISMATCH", "OWNER_SWAP_LOCK_UNAVAILABLE", "SEND_ATTEMPT_CONFLICT", "SEND_ATTEMPT_UNAVAILABLE", "ALREADY_SUBMITTED", "SEND_SETTLEMENT_FAILED", "SUBMISSION_UNKNOWN", "EXECUTE_FAILED", "LANDED_FAILED"] as const;
@@ -2475,7 +2475,7 @@ export type ActivityAction = Readonly<{
   updatedAt: string;
 }>;
 
-/** 1.60.0 (SOL-X1): the cashback one trade earned, by its signature — `usdMicros` null while unvalued, `held` while part waits on «First $10 back»'s check. */
+/** 1.60.0: the cashback one trade earned, by its signature — `usdMicros` null while unvalued, `held` while part waits on «First $10 back»'s check. */
 export type ActivityTradeCashback = Readonly<{ signature: string; usdMicros: string | null; held: boolean }>;
 
 /** `POST /api/solana/activity` — `rewards` and `cashback` null when the request is not the owner's, `[]` when there are none; `complete: false` when a stored row could not be read. */
@@ -2727,6 +2727,7 @@ export type SwapOriginRequest = Readonly<{ surface: "SPOT"; side: "BUY" | "SELL"
 export type SwapOrderRequest = Readonly<{
   input: Readonly<{ inputMint: string; outputMint: string; amountRaw: string; taker: string }>;
   origin?: SwapOriginRequest;
+  format?: "v0" | "v1";
 }>;
 
 export type SwapServiceFee = Readonly<{
@@ -2770,7 +2771,7 @@ export type SwapJupiterQuote = Readonly<{
   taker: null;
   transactionBase64: null;
   schemaVersion: "1.0.0";
-  provider: "jupiter";
+  provider: "jupiter" | "dflow";
   path: "ORDER_EXECUTE" | "BUILD_SUBMIT";
   access: "production" | "degraded";
   tier: "pro" | "lite";
@@ -2822,7 +2823,7 @@ export type SwapJupiterOrder = Readonly<{
   transactionBase64: string;
   lastValidBlockHeight: string;
   schemaVersion: "1.0.0";
-  provider: "jupiter";
+  provider: "jupiter" | "dflow";
   path: "ORDER_EXECUTE" | "BUILD_SUBMIT";
   access: "production" | "degraded";
   tier: "pro" | "lite";
@@ -2878,7 +2879,7 @@ export type SwapReview = Readonly<{
   quote: Readonly<{
     schema: "ryntra.solana.jupiter-order-quote";
     schemaVersion: "1.0.0";
-    provider: "jupiter";
+    provider: "jupiter" | "dflow";
     path: "ORDER_EXECUTE" | "BUILD_SUBMIT";
     access: "production" | "degraded";
     tier: "pro" | "lite";
@@ -3092,7 +3093,7 @@ export type SwapQuoteResponse = Readonly<{
 
 export type SwapInspection = Readonly<{
   messageHashHex: string;
-  version: 0;
+  version: 0 | 1;
   feePayer: string;
   signerAddresses: readonly string[];
   providerPresignedCount: number;
@@ -5001,7 +5002,7 @@ export type PaySubmitError = Readonly<{ error: Readonly<{ code: PaySubmitErrorCo
  * and hands both to `submit` unchanged.
  */
 /** 1.38.0: `micro` for people, `demo` — Ryntra's technical validation, never in the presets for people. */
-/** 1.80.0: `rules` — «Правила на кривій» (SOL-L8), offered only where its format is. */
+/** 1.80.0: `rules` — «Правила на кривій», offered only where its format is. */
 export type LaunchPresetId = "classic" | "protected" | "community" | "micro" | "demo" | "advanced" | "rules";
 export type LaunchLockId = "1m-3m" | "3m-6m" | "6m-12m";
 export type LaunchNetworkId = "solana:devnet" | "solana:mainnet";
@@ -5023,7 +5024,7 @@ export type LaunchPreset = Readonly<{
   /** 1.38.0: the demo market — Ryntra's technical validation. */
   technicalValidation: boolean;
   lpLockedForeverPct: 100;
-  /** 1.80.0 — SOL-L8: this preset's token runs Ryntra's rules on purchases until the DEX, so no mark says «no rule on transfers» on it. */
+  /** 1.80.0 — this preset's token runs Ryntra's rules on purchases until the DEX, so no mark says «no rule on transfers» on it. */
   curveRules?: true;
   /** 1.50.0 — who receives every fee, basis points of it: the curve, the same through Ryntra, the move to the DEX, the DEX pool. */
   terms?: Readonly<{
@@ -5045,7 +5046,7 @@ export type LaunchPresetsResponse = Readonly<{
     advanced: Readonly<{ bounds: LaunchAdvancedBounds }> | null;
     boost?: Readonly<{ bounds: LaunchBoostBounds }> | null;
     earlyAccess?: Readonly<{ bounds: LaunchEarlyAccessBounds }> | null;
-    /** 1.80.0 — SOL-L8: null until the operator opens the format after the independent audit of its rule program. */
+    /** 1.80.0 — null until the operator opens the format after the independent audit of its rule program. */
     curveRules?: LaunchCurveRulesFormat | null;
   }>;
   locks: readonly Readonly<{ id: LaunchLockId; cliffDays: number; vestDays: number }>[];
@@ -5121,13 +5122,13 @@ export type LaunchMarkCode =
   | "METADATA_FIXED"
   | "NO_TRANSFER_HOOK"
   | "TRANSFER_FEE_UNTIL_DEX"
-  /** 1.80.0 — SOL-L8: Ryntra's rules on purchases until the DEX, in place of «no rule on transfers». */
+  /** 1.80.0 — Ryntra's rules on purchases until the DEX, in place of «no rule on transfers». */
   | "CURVE_RULES_UNTIL_DEX"
   | "CURVE_HOLDS_FUNDS"
   | "LP_LOCKED_FOREVER"
   | "CREATOR_BUY_LOCKED";
 
-/** 1.80.0 — SOL-L8: the rules of Ryntra's verified set, the rules that lock a buyer in, and how a rule program may be changed. */
+/** 1.80.0 — the rules of Ryntra's verified set, the rules that lock a buyer in, and how a rule program may be changed. */
 export type LaunchCurveRuleId = "WALLET_CAP" | "ANTI_BUNDLE" | "CREATOR_VESTING" | "SNIPER_CEILING";
 export type LaunchLockedInRuleId =
   | "SELL_FORBIDDEN"
@@ -5148,7 +5149,7 @@ export type LaunchCurveRulesFormat = Readonly<{
   program: Readonly<{ program: string; upgrade: LaunchCurveRulesUpgrade; upgradeAuthority: string | null; audit: string }>;
 }>;
 
-/** «Комісія за переказ» (SOL-L10): where a launch's RevokeZeroFee timeline stands. */
+/** «Комісія за переказ»: where a launch's RevokeZeroFee timeline stands. */
 export type LaunchTransferFeePhase = "CURVE" | "ZERO_SCHEDULED" | "ZERO" | "OUTSIDE_RULE";
 
 /** The launch receipt's facts, as the chain shows them; every mark names the account where anyone can see it. */
@@ -5171,13 +5172,13 @@ export type LaunchReceiptFacts = Readonly<{
     decimals: number;
     mintAuthority: null;
     freezeAuthority: null;
-    /** 1.80.0 — SOL-L8: the audited rule program while the token is on its curve; null on every other launch and after the DEX. */
+    /** 1.80.0 — the audited rule program while the token is on its curve; null on every other launch and after the DEX. */
     transferHookProgram: string | null;
     metadataUpdateAuthority: null;
     metadataPointerAuthority: null;
     extensions: readonly ("MetadataPointer" | "TokenMetadata" | "TransferFeeConfig" | "TransferHook")[];
   }>;
-  /** SOL-L10: the token's fee on transfers until the DEX, from the chain; absent or null — none. */
+  /** The token's fee on transfers until the DEX, from the chain; absent or null — none. */
   transferFee?: Readonly<{
     bps: number;
     mode: "REVOKE_ZERO_FEE";
@@ -5188,7 +5189,7 @@ export type LaunchReceiptFacts = Readonly<{
     epoch: string;
   }> | null;
   /**
-   * 1.80.0 — SOL-L8: «Правила на кривій». `program` and `phase` are read from the chain; `rules`, `upgrade`,
+   * 1.80.0 — «Правила на кривій». `program` and `phase` are read from the chain; `rules`, `upgrade`,
    * `upgradeAuthority` and `audit` are the launch's own record, and `program` is the account where anyone checks the
    * governance. Absent or null — the token runs no rule on a transfer.
    */
@@ -5240,7 +5241,7 @@ export type LaunchTokenResponse = Readonly<{
   advanced?: Readonly<{ terms: LaunchAdvancedTerms; unusual: readonly LaunchUnusualReason[] }> | null;
   /** 1.56.0 — «Спільнота»: the community token the curve pairs against. */
   pair?: Readonly<{ mint: string; symbol: string; decimals: number }>;
-  /** 1.73.0 (SOL-L12) — the pair currency's watch; absent or null while not read. */
+  /** 1.73.0 — the pair currency's watch; absent or null while not read. */
   pairWatch?: LaunchPairWatch | null;
   /** 1.111.0 — the creator's ladder in the coin's DLMM Pro pool, from the chain; absent or null — none. */
   conviction?: ConvictionView | null;
@@ -5339,7 +5340,7 @@ export type LaunchAdvancedChoice = Readonly<{
   sniper: LaunchSniperStrength;
   poolStartFeeBps: number;
   poolEndFeeBps: number;
-  /** 1.72.0 (SOL-L10): «Комісія за переказ» until the DEX, basis points; absent — none. */
+  /** 1.72.0: «Комісія за переказ» until the DEX, basis points; absent — none. */
   transferFeeBps?: number;
 }>;
 export type LaunchSniperStrength = "standard" | "strong";
@@ -5359,7 +5360,7 @@ export type LaunchAdvancedBounds = Readonly<{
   poolEndFeeBps: LaunchRange;
   graduationFee: Readonly<{ pct: number; creatorPct: number }>;
   firstBuyCapBps: number;
-  /** 1.72.0 (SOL-L10): the ceiling of «Комісія за переказ» where it is offered; absent — not offered. */
+  /** 1.72.0: the ceiling of «Комісія за переказ» where it is offered; absent — not offered. */
   transferFeeMaxBps?: number;
 }>;
 
@@ -5961,7 +5962,7 @@ export type LaunchCreatorCabinetResponse = Readonly<{
 }>;
 
 /**
- * 1.49.0 — the creator's cabinet in figures and the public profile (SOL-L2). `GET /api/v1/launch/{mint}/stats`: what
+ * 1.49.0 — the creator's cabinet in figures and the public profile. `GET /api/v1/launch/{mint}/stats`: what
  * the creator's side earned over the last day and week by source, the volume, the holders, the traders and those who
  * came back, the liquidity, after the DEX the depth ±2 % and the pool's fees, the creator's own trades and lock. A
  * window's figure is exact, a floor (`atLeast`) or not read (`raw: null`) — never a zero on a guess.
@@ -6016,7 +6017,7 @@ export type LaunchClaimBuildResponse = Readonly<{
   expiresAt: string;
 }>;
 
-/** 1.73.0 (SOL-L12) — the fields a mint's profile is compared by. */
+/** 1.73.0 — the fields a mint's profile is compared by. */
 export type MintProfileField =
   | "program"
   | "decimals"
@@ -6030,10 +6031,10 @@ export type MintProfileField =
   | "transferHook"
   | "closeAuthority"
   | "pausable";
-/** 1.73.0 (SOL-L12) — a pair currency's watch: `CHANGED` when its issuer changed what it can do to holders, and since when. */
+/** 1.73.0 — a pair currency's watch: `CHANGED` when its issuer changed what it can do to holders, and since when. */
 export type LaunchPairWatch = Readonly<{ mint: string; symbol: string; state: "OK" | "CHANGED"; changes: readonly MintProfileField[]; since: string | null; checkedAt: string }>;
 
-/** `GET /api/v1/launch/{mint}/claim/review?wallet=` (1.73.0, SOL-L12) — «Забрати все»: the Review before the signature. */
+/** `GET /api/v1/launch/{mint}/claim/review?wallet=` — «Забрати все»: the Review before the signature. */
 export type LaunchClaimPocketId = "curve" | "graduation" | "surplus" | "lp" | "leftover" | "transferFee";
 export type LaunchClaimPocketState = "IN_CLAIM" | "EMPTY" | "BEFORE_DEX" | "WAITING" | "CLOSED" | "NOT_YOURS" | "NONE" | "LATER" | "UNREAD";
 export type LaunchClaimReviewResponse = Readonly<{
@@ -6064,7 +6065,7 @@ export type LaunchClaimSubmitResponse = Readonly<{
   failed: readonly Readonly<{ signature: string; reason: string }>[];
 }>;
 
-/* ------------------------------------------------------------ 1.72.0 — «Комісія за переказ» (SOL-L10) */
+/* ------------------------------------------------------------ 1.72.0 — «Комісія за переказ» */
 
 export type LaunchTransferFeeStep = "HARVEST" | "WITHDRAW";
 export type LaunchTransferFeeReceipt = Readonly<{ step: LaunchTransferFeeStep; signature: string; amountRaw: string; accounts: number | null; at: string }>;
@@ -6333,7 +6334,7 @@ export type LaunchMarketRuleCode =
   | "METADATA_FIXED"
   | "NO_TRANSFER_HOOK"
   | "TRANSFER_FEE_UNTIL_DEX"
-  /** 1.80.0 — SOL-L8: the rules on the curve, and who may change the program that keeps them. */
+  /** 1.80.0 — the rules on the curve, and who may change the program that keeps them. */
   | "CURVE_RULES_UNTIL_DEX"
   | "CURVE_RULES_PROGRAM_GOVERNED"
   | "CONFIG_FIXED"

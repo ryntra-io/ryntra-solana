@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { skrNameFor } from "@/lib/solana/skr.client";
 
 /**
- * The `.skr` name to show for an address (SKR-4), or `null` while it is read, when there is none and when it could
+ * The `.skr` name to show for an address, or `null` while it is read, when there is none and when it could
  * not be read — the address stands where the name would, so nothing on screen waits for it.
  *
  * `self` is for the connected wallet only: the first name it holds counts when it chose no primary one. For anybody

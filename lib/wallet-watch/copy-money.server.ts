@@ -29,6 +29,12 @@
  * copy is written (`registerCopy`), under her own hold; a start that landed only in part kept as under way
  * (`copyPendingKey`) — to finish (`reviewCopyFinish`) or to take home — and what stands after a stop read (`copyStanding`).
  *
+ * **her own stop** (`./copy-stop.ts`, `stopTurn`) — before the leader's trades, and whether or not she paused the
+ * copy: each coin the copy holds is quoted at the venue, within the agent's pace on Jupiter, and one worth her stop's share
+ * less than the copy paid for it is sold whole under the sale's policy of its group — an order of the copy's own, with no
+ * leader's trade behind it, written before it is sent as every order. Her pause stops the buys and the leader's sales; her
+ * stop works on. Only her «Stop» on its way holds it (`stopOnItsWay`) — it takes the coins home itself.
+ *
  * Nothing here reads an
  * environment or holds a key — the key is handed in, as the agent's own (`../mandate/agent-service.server.ts`).
  */
@@ -43,6 +49,7 @@ import type { KeySigner } from "../launch/signer/signer.server.ts";
 import { AGENT_BOOK } from "../mandate/book.server.ts";
 import { budgetFund, type AgentBudget } from "../mandate/budget.ts";
 import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction, pairFeeBps, uncataloguedFacts, type FeeSides } from "../mandate/fee.ts";
+import { EXIT_BOUNDS } from "../mandate/exit.ts";
 import { freezeKey, isFrozen, type FreezeRow } from "../mandate/freeze.server.ts";
 import { fits, planStop, planWithdraw, planWithdrawPart, planEnable, tokenAccountOf, unsignedTransaction, type Mandate } from "../mandate/human.ts";
 import { heldIn } from "../mandate/result.ts";
@@ -51,11 +58,14 @@ import { storeScreen, type AgentScreen, type CoinOrigin } from "../mandate/ryntr
 import { chainSeconds, coinForBudget, incomeOpen, incomeStopOf, onNetwork, type DayCoins, type MandateGate } from "../mandate/service.server.ts";
 import { incomeTermsOf, ownerHashOf, readUserRecord, userRecordOf, type IncomeTerms } from "../mandate/income.ts";
 import { mandateSigner, type AgentJournal } from "../mandate/signer.server.ts";
-import { agentBooks, names, sharedAccountAtStop, vaultNeighbours, type Neighbours } from "../mandate/shared-vault.server.ts";
+import { NO_NEIGHBOURS, names, sharedAccountAtStop, vaultNeighbours, type Neighbours, type SharedAtStop } from "../mandate/shared-vault.server.ts";
+import { vaultBooks } from "./copy-book.server.ts";
 import { NATIVE_MINT, SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, nextPolicySeed, ownerExecuteInstruction, readPolicyHead, readProgramConfig, readSettings, refusalOf, ssaAddress } from "../mandate/ssa.ts";
 import { COPY_COINS_MAX, copyChunkOf, copyChunks, copyDailyMax, copyWorstDay, heldAccountOf, payeeOf, proceedsAccountOf, type CopyCoin } from "../mandate/terms.ts";
 import { ALLOWED_MINT_EXTENSIONS, EXTENSION, STOCK_MINT_EXTENSIONS, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAMS, mintExtensions, pausedNow, type MintExtension } from "../mandate/token-2022.ts";
 import type { VenueBuy } from "../mandate/tick.server.ts";
+import type { Pacer } from "../mandate/pace.ts";
+import { copyStopKey, newCopyStop, copyStopPrefix, foldOrders, parseCopyStop, stopBlindOf, stopFires, stopOrderKey, stopPosition, stopRound, stopTryDue, withBlind, withinRoom, withoutTries, withReceipts, type CopyStopRecord } from "./copy-stop.ts";
 import { WALLET_WATCH_COLLECTION } from "./store.ts";
 import type { WalletTrade } from "./trades.ts";
 import {
@@ -64,13 +74,17 @@ import {
   COPY_SLOT_MARGIN,
   COPY_SWAP_SLIPPAGE_BPS,
   copyActedKeys,
+  copyCoinsOf,
   copyDayOrders,
   copyCoinRoom,
   copyCoinSold,
   copyDayOf,
   copyMandateOf,
   copyMoneyKey,
+  copyRestOf,
   copyRowOf,
+  copySpent,
+  stopOnItsWay,
   leaderLamportsPerUnit,
   leaderTradeKey,
   missedOrder,
@@ -157,6 +171,8 @@ export type CopyVenue = Readonly<{
   received(signature: string, receiver: PublicKey): Promise<bigint | null>;
   /** Base units of `coin` that `lamports` of the budget buy at the venue now; throws when not read. */
   unitsFor(mandate: Mandate, coin: PublicKey, lamports: bigint): Promise<bigint>;
+  /** What exactly `units` of `coin` bring back in the budget's token at the venue now, lamports; throws when not read. */
+  worth(mandate: Mandate, coin: PublicKey, units: bigint): Promise<bigint>;
 }>;
 
 /**
@@ -175,6 +191,7 @@ export async function jupiterCopyVenue(
     sell: (mandate, amount, coin) => venue.sell!(mandate, amount, coin),
     received: venue.received,
     unitsFor: (mandate, coin, lamports) => jupiterWorth({ coin: mandate.terms.budgetMint, budgetMint: coin, amount: lamports }, selection, dependencies),
+    worth: (mandate, coin, units) => jupiterWorth({ coin, budgetMint: mandate.terms.budgetMint, amount: units }, selection, dependencies),
   };
 }
 
@@ -238,6 +255,7 @@ export function dlmmCopyVenue(connection: Connection, dependencies: Readonly<{ D
     },
     received: async (signature, receiver) => (await import("../mandate/tick.server.ts")).receivedIn(connection, signature, receiver),
     unitsFor: async (mandate, coin, lamports) => (await dlmm()).dlmmWorth(connection, { pool: poolOf(mandate, coin), budgetMint: coin, amount: lamports }, deps),
+    worth: async (mandate, coin, units) => (await dlmm()).dlmmWorth(connection, { pool: poolOf(mandate, coin), budgetMint: mandate.terms.budgetMint, amount: units }, deps),
   };
 }
 
@@ -259,6 +277,10 @@ export type CopyPassDeps = Readonly<{
   now?: () => number;
   /** The one trade, end to end (`../mandate/run.server.ts` `agentTrade`); the tests hand in their own chain. */
   trade?: typeof agentTrade;
+  /** The pace her stops' quotes are asked of the venue at (`../mandate/pace.ts`); none — asked at once (the tests). */
+  pacer?: Pacer;
+  /** The moment, ms, past which a turn asks no further quote of a stop — the pass's own end. */
+  until?: number;
 }>;
 
 /** `later` — not this pass's turn (past its count or its time); the next minute's. */
@@ -315,6 +337,8 @@ class CopyRaceLost extends Error {}
 export function raceOf(current: CopyMoneyRow, trade: Pick<WalletTrade, "signature" | "mint" | "side" | "slot">, nowMs: number, readLastOrderAt?: number | null): string | null {
   if (current.status !== "working") return "the copy is stopped";
   if (current.frozen) return "the copy is frozen";
+  /* Her stop on its way keeps nothing back for one more order — none is written while it may land. */
+  if (stopOnItsWay(current, nowMs)) return "her stop is on its way";
   if (unsettledOrder(current)) return "an order is on its way";
   if (!orderDue(current, nowMs)) return "the minute is not over";
   if (readLastOrderAt !== undefined && current.lastOrderAt !== readLastOrderAt) return "another order went out meanwhile";
@@ -323,16 +347,198 @@ export function raceOf(current: CopyMoneyRow, trade: Pick<WalletTrade, "signatur
   return null;
 }
 
+/* ------------------------------------------------------------- Her own stop */
+
+/** Her copy's stop from the book; null — the copy has none. Throws when the book does not answer. */
+export async function readCopyStop(store: GuardStore, cluster: string, policy: string): Promise<CopyStopRecord | null> {
+  const parsed = parseCopyStop(await rows(store).get(copyStopKey(cluster, policy)));
+  return parsed && parsed.cluster === cluster && parsed.policy === policy ? parsed : null;
+}
+
+/** Every stop of a network's copies, by the buy's policy. Throws when the book does not answer. */
+export async function listCopyStops(store: GuardStore, cluster: string): Promise<ReadonlyMap<string, CopyStopRecord>> {
+  const found = new Map<string, CopyStopRecord>();
+  for (const row of await rows(store).valuesWithPrefix(copyStopPrefix(cluster))) {
+    const parsed = parseCopyStop(row);
+    if (parsed && parsed.cluster === cluster) found.set(parsed.policy, parsed);
+  }
+  return found;
+}
+
+/** The stop written over the one read, by compare-and-set; null — the book moved on, and the next minute folds again. */
+async function keepCopyStop(store: GuardStore, was: CopyStopRecord, next: CopyStopRecord): Promise<CopyStopRecord | null> {
+  if (next === was) return was;
+  const written = { ...next, version: was.version + 1 };
+  return (await rows(store).compareAndSet(copyStopKey(was.cluster, was.policy), was.version, written as unknown as Row)) ? written : null;
+}
+
+/**
+ * Why the book, as it stands now, no longer lets a stop's order go out; null when it does. Read inside the
+ * compare-and-set that writes the order down before it is sent. Her pause is not among the reasons — it stops the buys and
+ * the leader's sales, never her stop; the minute between orders is not either — a stop is not spaced behind a buy. What
+ * holds it: the copy stopped, her «Stop» on its way (it takes every coin home itself, and no order may land beside it), an
+ * order on its way.
+ */
+export function stopRaceOf(current: CopyMoneyRow, nowMs: number, readLastOrderAt?: number | null): string | null {
+  if (current.status !== "working") return "the copy is stopped";
+  if (stopOnItsWay(current, nowMs)) return "her stop is on its way";
+  if (unsettledOrder(current)) return "an order is on its way";
+  /* Another order went out since this turn read the book (a pass that lost its hold): what the vault held then is no longer what it holds. */
+  if (readLastOrderAt !== undefined && current.lastOrderAt !== readLastOrderAt) return "another order went out meanwhile";
+  return null;
+}
+
+/**
+ * Her own stop's minute for one copy: the copy's orders folded into what each coin cost (`foldOrders`), then
+ * each coin the copy holds, in a round that moves on every minute — what the vault holds of it read from the chain, the
+ * venue's quote of exactly the coins a stop would sell asked at the pass's pace, and, worth her stop's share less than they
+ * cost, sold whole within what the coin's day lets out, under the sale's policy of its group. Each sale is an order of the
+ * copy's: written with its signature before it is sent (`stopRaceOf`), read back as any other. A worth or a route not read
+ * is no sale — marked (`blind`), so she is told when it lasts. `did` — what the last order of this turn became; null — none.
+ */
+async function stopTurn(deps: CopyPassDeps, row: CopyMoneyRow, mandate: Mandate, stop: CopyStopRecord): Promise<Readonly<{ did: CopyPassLine["did"] | null; stop: CopyStopRecord }>> {
+  const now = deps.now ?? Date.now;
+  const iso = () => new Date(now()).toISOString();
+  let record = stop;
+  let book = row;
+  let did: CopyPassLine["did"] | null = null;
+  const keep = async (next: CopyStopRecord): Promise<boolean> => {
+    const kept = await keepCopyStop(deps.store, record, next).catch(() => null);
+    if (kept) record = kept;
+    return kept !== null;
+  };
+  /*
+   * A buy that landed with its receipt unread is given the chain's own figure before it is folded: the receipt read once
+   * more, else what the vault holds of the coin beyond what the book knows (`withReceipts`).
+   */
+  let orders: readonly CopyOrder[] = book.orders;
+  const unread = orders.filter((order) => order.side === "buy" && order.status === "ok" && order.receivedRaw === null && order.signature !== null && order.at > record.foldedAt);
+  if (unread.length) {
+    const heldOf = new Map<string, bigint>();
+    for (const order of unread) {
+      const coin = copyCoinsOf(book).find((entry) => entry.mint.toBase58() === order.mint);
+      if (!coin) continue;
+      const account = heldAccountOf(mandate.vault, coin);
+      const again = await deps.venue.received(order.signature!, account).catch(() => null);
+      if (again !== null) orders = orders.map((entry) => (entry === order ? { ...entry, receivedRaw: again.toString() } : entry));
+      else {
+        const held = await deps.connection.getAccountInfo(account, "confirmed").then((info) => heldIn(info?.data), () => null);
+        if (held !== null) heldOf.set(order.mint, held);
+      }
+    }
+    orders = withReceipts(record, orders, heldOf);
+  }
+  /* A fold the book did not take: nothing is judged on a cost that is not the book's — the next minute folds again. */
+  if (!(await keep(foldOrders(record, orders, iso())))) return { did, stop: record };
+  /* Her «Stop» on its way takes the coins home itself; past her term the sale's policy no longer signs. */
+  if (stopOnItsWay(book, now()) || now() / 1000 >= Number(book.mandate.expiresAt)) return { did, stop: record };
+  for (const coin of stopRound(copyCoinsOf(book), now())) {
+    if (deps.until !== undefined && now() >= deps.until) break;
+    const mint = coin.mint.toBase58();
+    if (!record.coins[mint] || !stopTryDue(record.tries[mint], now())) continue;
+    /* What the vault holds of the coin now: a read that failed says nothing. */
+    const held = await deps.connection.getAccountInfo(heldAccountOf(mandate.vault, coin), "confirmed").then((info) => heldIn(info?.data), () => null);
+    if (held === null) continue;
+    /* The vault holds the coin and the book has no cost to judge it by: no stop — said, as a price not read. */
+    if (stopBlindOf(record.coins[mint], held)) {
+      await keep(withBlind(record, mint, true, now()));
+      continue;
+    }
+    const position = stopPosition(record.coins[mint], held);
+    const part = position && withinRoom(position, copyCoinRoom(book, coin, now()));
+    if (!part) continue;
+    await deps.pacer?.take();
+    const worth = await deps.venue.worth(mandate, coin.mint, part.amount).catch(() => null);
+    if (worth === null) {
+      await keep(withBlind(record, mint, true, now()));
+      continue;
+    }
+    if (!stopFires(worth, part.cost, record.stopBps)) {
+      /* The rule calls for no sale now: its blindness is over, and an old «no» of the chain spaces nothing next time. */
+      await keep(withoutTries(withBlind(record, mint, false, now()), mint, now()));
+      continue;
+    }
+    let built: VenueBuy;
+    try {
+      await deps.pacer?.take();
+      built = await deps.venue.sell(mandate, part.amount, coin.mint);
+    } catch {
+      /* No route now: no answer of the chain — it counts for no try; asked again next minute, and told when it lasts. */
+      await keep(withBlind(record, mint, true, now()));
+      continue;
+    }
+    await keep(withBlind(record, mint, false, now()));
+    const at = now();
+    const pending: CopyOrder = { key: stopOrderKey(mint, at), side: "sell", mint, at, leaderAt: 0, dayN: copyDayOf(book, at), amountRaw: part.amount.toString(), status: "sent", signature: null, receivedRaw: null, reason: null };
+    const signer = mandateSigner(deps.key, { mandate, policy: policyOf(mandate), journal: deps.journal, screen: deps.screen ?? storeScreen(deps.store, deps.cluster) });
+    let outcome: TradeOutcome;
+    try {
+      outcome = await (deps.trade ?? agentTrade)({
+        connection: deps.connection,
+        mandate,
+        signer,
+        venueInstruction: built.instruction,
+        promisedOut: built.promisedOut,
+        feeSides: built.feeSides,
+        fee: built.fee,
+        setup: built.setup,
+        lookupTables: built.lookupTables ?? [],
+        coin: built.coin,
+        epoch: built.epoch,
+        side: "sell",
+        salePolicy: mandate.salePolicies![copyChunkOf(mandate.terms.copyCoins!, coin.mint)!]!,
+        /* Written down with its signature before the network sees it: a book that does not take it, or has moved on, sends nothing. */
+        beforeSend: async ({ signature, validUntilHeight }) =>
+          void (await changeCopyRow(deps.store, book, (current) => {
+            const lost = stopRaceOf(current, now(), book.lastOrderAt);
+            if (lost) throw new CopyRaceLost(lost);
+            return { ...withOrders(current, [{ ...pending, signature, validUntilHeight }], iso()), lastOrderAt: now() };
+          })),
+      });
+    } catch (error) {
+      /* Her «Stop», or another order, came meanwhile — nothing was sent, and nothing more is this minute. */
+      if (error instanceof CopyRaceLost) break;
+      throw error;
+    }
+    const received = outcome.status === "landed" && outcome.ok ? await deps.venue.received(outcome.signature, proceedsAccountOf(mandate.terms)).catch(() => null) : null;
+    const final = settledOrder(pending, outcome, received);
+    book = await changeCopyRow(deps.store, book, (current) => {
+      /* Written before it was sent: the chain's answer takes the place of «sent». */
+      if (current.orders.some((entry) => entry.key === final.key && entry.status === "sent")) {
+        return { ...current, orders: current.orders.map((entry) => (entry.key === final.key && entry.status === "sent" ? { ...final, validUntilHeight: entry.validUntilHeight ?? final.validUntilHeight } : entry)), updatedAt: iso() };
+      }
+      if (current.orders.some((entry) => entry.key === final.key)) return null;
+      /* Refused before the network: written now, so its try is counted and spaced (`stopTryDue`). */
+      return { ...withOrders(current, [final], iso()), lastOrderAt: now() };
+    });
+    await keep(foldOrders(record, book.orders, iso()));
+    did = final.status === "ok" ? "sold" : final.status === "refused" ? "refused" : final.status === "failed" ? "failed" : "waited";
+    /* Sent, its fate not read yet: the chain's to answer before any other order of the copy. */
+    if (final.status === "sent") break;
+  }
+  return { did, stop: record };
+}
+
 /** One copy's turn in a pass. */
 async function copyTurn(deps: CopyPassDeps, row: CopyMoneyRow): Promise<CopyPassLine["did"]> {
   const now = deps.now ?? Date.now;
   const mandate = copyMandateOf(row, deps.agent);
   const policy = row.mandate.policy;
   const iso = () => new Date(now()).toISOString();
+  /* Her stop's mark, once it can no longer land, goes — the record stays one every build reads. */
+  if (row.stoppingAt !== undefined && !stopOnItsWay(row, now())) {
+    await changeCopyRow(deps.store, row, ({ stoppingAt, ...current }) => (stoppingAt !== undefined && !stopOnItsWay({ stoppingAt }, now()) ? { ...current, updatedAt: iso() } : null)).catch(() => undefined);
+  }
   const sent = unsettledOrder(row);
   if (sent) return settle(deps, row, sent, mandate);
+  /*
+   * Her own stop works whether or not she paused the copy — so what it needs is read before her switch. A copy
+   * without a stop, paused, reads no more than before: her switch first.
+   */
+  const stop = await readCopyStop(deps.store, deps.cluster, policy);
   /* Her switch: frozen — or not read, which is never taken as off; or the record's own mark of her freeze. */
-  if (row.frozen || (await isFrozen(deps.store, deps.cluster, policy).catch(() => true))) return "frozen";
+  const paused = row.frozen === true || (await isFrozen(deps.store, deps.cluster, policy).catch(() => true));
+  if (paused && !stop) return "frozen";
   /* Her buy's policy gone from the chain: she stopped the copy — marked so and left. A read that failed says nothing. */
   const standing = await deps.connection.getAccountInfo(mandate.policy, "confirmed").then((info) => ({ info }), () => null);
   if (!standing) return "unread";
@@ -340,9 +546,17 @@ async function copyTurn(deps: CopyPassDeps, row: CopyMoneyRow): Promise<CopyPass
     await changeCopyRow(deps.store, row, (current) => ({ ...current, status: "stopped", updatedAt: iso() }));
     return "stopped";
   }
+  /* Her stop before the leader's trades — an exit before any entry; an order of it is this turn's one. */
+  let out: ReadonlySet<string> | undefined;
+  if (stop) {
+    const turned = await stopTurn(deps, row, mandate, stop);
+    if (turned.did) return turned.did;
+    out = new Set(turned.stop.out);
+  }
+  if (paused) return "frozen";
   const trades = await deps.readLeader(row.leader).catch(() => null);
   if (!trades) return "unread";
-  const steps = nextCopySteps(row, trades, now());
+  const steps = nextCopySteps(row, trades, now(), out);
   if (!steps.length) return "idle";
   const misses: CopyOrder[] = [];
   const handled: string[] = [];
@@ -478,16 +692,25 @@ async function copyTurn(deps: CopyPassDeps, row: CopyMoneyRow): Promise<CopyPass
 export const COPY_PASS_MAX = 40;
 /** Past this since its start, ms, a pass starts no new turn — the cron's minute is 60 s, and a turn under way ends. */
 export const COPY_PASS_MS = 40_000;
+/**
+ * The part of a pass her stops' quotes may take, ms — half of it. Past it a turn asks no more quotes this minute,
+ * so settling what is on its way and following the leaders always reach every copy; the stops left over are the next
+ * minute's first (`copyPassOrder` moves on by one).
+ */
+export const COPY_STOP_SLICE_MS = 20_000;
 /** How long a pass holds the network, ms — past the cron's own 60 s, so a pass cut off frees it a minute on. */
 export const COPY_PASS_LEASE_MS = 90_000;
 
 /**
  * The copies in the order a pass takes them: from a place that moves on by `max` every minute, so a book larger
- * than a pass is taken whole within a few minutes and no copy waits behind the same others every time.
+ * than a pass is taken whole within a few minutes and no copy waits behind the same others every time. A book
+ * that fits one pass moves on by one instead — a step of `max` stood still for every book whose size divides it (5, 8, 10,
+ * 20, 40 copies), and once a pass's time is shared with her stops' quotes the copies at its end must come first in turn.
  */
 export function copyPassOrder<T>(list: readonly T[], nowMs: number, max: number = COPY_PASS_MAX): readonly T[] {
   if (!list.length) return [];
-  const start = (Math.floor(nowMs / COPY_ORDER_EVERY_MS) * max) % list.length;
+  const minute = Math.floor(nowMs / COPY_ORDER_EVERY_MS);
+  const start = (list.length > max ? minute * max : minute) % list.length;
   return [...list.slice(start), ...list.slice(0, start)];
 }
 
@@ -512,7 +735,8 @@ export async function runCopyMoneyPass(deps: CopyPassDeps): Promise<readonly Cop
         continue;
       }
       taken += 1;
-      const did = await copyTurn(deps, row).catch(() => "unread" as const);
+      /* A turn asks no quote of a stop past the pass's own end. */
+      const did = await copyTurn({ ...deps, until: deps.until ?? started + COPY_STOP_SLICE_MS }, row).catch(() => "unread" as const);
       lines.push({ policy: row.mandate.policy, did });
     }
     return lines;
@@ -530,7 +754,21 @@ export async function runCopyMoneyPass(deps: CopyPassDeps): Promise<readonly Cop
  * (`raceOf`): once her freeze is in the record, no order of the copy goes out. Frozen while either says so; throws when the
  * book does not take it.
  */
-export async function setCopyFrozen(store: GuardStore, input: Readonly<{ cluster: "devnet" | "mainnet"; owner: string; policy: string; frozen: boolean }>, now: () => number = Date.now): Promise<Readonly<{ ok: true; frozen: boolean }> | Readonly<{ ok: false; code: "NOT_FOUND" }>> {
+export async function setCopyFrozen(
+  store: GuardStore,
+  input: Readonly<{ cluster: "devnet" | "mainnet"; owner: string; policy: string; frozen: boolean }>,
+  now: () => number = Date.now,
+): Promise<Readonly<{ ok: true; frozen: boolean }> | Readonly<{ ok: false; code: "NOT_FOUND" | "STOPPING" }>> {
+  const done = await frozenAs(store, input, now);
+  return done.ok ? { ok: true, frozen: done.frozen } : done;
+}
+
+/** `setCopyFrozen`, with the record as it was written; `stopping` — her stop's mark in the same write. */
+async function frozenAs(
+  store: GuardStore,
+  input: Readonly<{ cluster: "devnet" | "mainnet"; owner: string; policy: string; frozen: boolean; stopping?: boolean }>,
+  now: () => number,
+): Promise<Readonly<{ ok: true; frozen: boolean; row: CopyMoneyRow; previous?: number }> | Readonly<{ ok: false; code: "NOT_FOUND" | "STOPPING" }>> {
   const row = await readCopyRow(store, input.cluster, input.policy);
   if (!row || row.owner !== input.owner) return { ok: false, code: "NOT_FOUND" };
   const switches = store.collection<FreezeRow>(AGENT_BOOK);
@@ -543,15 +781,41 @@ export async function setCopyFrozen(store: GuardStore, input: Readonly<{ cluster
     await switches.set(key, { v: 1, kind: "freeze", cluster: input.cluster, policy: input.policy, owner: input.owner, at: now() }).catch((error: unknown) => {
       failed = error;
     });
-    await changeCopyRow(store, row, (current) => (current.frozen ? null : { ...current, frozen: true, updatedAt: iso })).catch((error: unknown) => {
+    /*
+     * Her stop marks itself under way in the very write that freezes the copy (`stoppingAt`), and keeps the mark
+     * it replaced (`previous`) — an earlier stop's, still on its way, is given back should this one hand out nothing.
+     */
+    let previous: number | undefined;
+    const written = await changeCopyRow(store, row, (current) => {
+      previous = current.stoppingAt;
+      return current.frozen && !input.stopping ? null : { ...current, frozen: true, ...(input.stopping ? { stoppingAt: now() } : {}), updatedAt: iso };
+    }).catch((error: unknown) => {
       failed ??= error;
+      return null;
     });
-    if (failed !== null) throw failed;
-  } else {
-    await switches.delete(key);
-    await changeCopyRow(store, row, ({ frozen, ...current }) => (frozen ? { ...current, updatedAt: iso } : null));
+    /* A stop's record written with her freeze holds the copy whatever the switch: it is known, so its mark can be taken back. */
+    if (failed !== null && !(input.stopping && written)) throw failed;
+    return { ok: true, frozen: true, row: written ?? row, ...(previous === undefined ? {} : { previous }) };
   }
-  return { ok: true, frozen: input.frozen };
+  /*
+   * Her stop on its way holds «Resume» until it can no longer land — decided in the record's own compare-and-set,
+   * so a stop marked meanwhile is never undone by it. The record first, then the switch: a switch left on holds the copy
+   * frozen, never the other way round.
+   */
+  class StopOnItsWay extends Error {}
+  let written: CopyMoneyRow;
+  try {
+    written = await changeCopyRow(store, row, ({ frozen, ...current }) => {
+      if (stopOnItsWay(current, now())) throw new StopOnItsWay();
+      const { stoppingAt, ...rest } = current;
+      return frozen || stoppingAt !== undefined ? { ...rest, updatedAt: iso } : null;
+    });
+  } catch (error) {
+    if (error instanceof StopOnItsWay) return { ok: false, code: "STOPPING" };
+    throw error;
+  }
+  await switches.delete(key);
+  return { ok: true, frozen: false, row: written };
 }
 
 /* ------------------------------------------------------------- start: review, then the book */
@@ -575,7 +839,7 @@ export const COPY_REVIEW_KEPT_MS = 15 * 60_000;
 export const copyReviewKey = (cluster: string, policy: string, review: string) => `copy-money-review:${cluster}:${policy}:${review}`;
 
 /** The copy a review built, as the server keeps it: the record, and when it was built. */
-type CopyReviewRecord = GuardVersionedRecord & Readonly<{ schema: "ryntra.wallet-watch.copy-review"; row: CopyMoneyRow; at: number }>;
+type CopyReviewRecord = GuardVersionedRecord & Readonly<{ schema: "ryntra.wallet-watch.copy-review"; row: CopyMoneyRow; at: number; /** Her stop, as her ticket showed it, basis points; absent — none. */ stopBps?: number }>;
 
 export type CopyReview =
   | Readonly<{
@@ -588,6 +852,8 @@ export type CopyReview =
       /** Her copy's worst day with a stolen agent key, lamports — `COPY_WORST_DAYS` × her day's cap, for one coin or ten. */
       worstLamports: string;
       skipped: readonly Readonly<{ mint: string; reason: string }>[];
+      /** Her stop as the server keeps it with this review, basis points; null — none. */
+      stopBps: number | null;
     }>
   | Readonly<{ ok: false; code: string; reason: string }>;
 
@@ -601,15 +867,19 @@ export type CopyReview =
  * record is kept by the server (`copyReviewKey`) and only that record ever goes into the book.
  */
 export async function reviewCopyEnable(
-  input: Readonly<{ owner: string; leader: string; budget: AgentBudget; sharePct: number; boundPct: number; coins: readonly Readonly<{ mint: string; pool?: string }>[]; smartAccount?: string | null; income?: boolean }>,
+  input: Readonly<{ owner: string; leader: string; budget: AgentBudget; sharePct: number; boundPct: number; coins: readonly Readonly<{ mint: string; pool?: string }>[]; smartAccount?: string | null; income?: boolean; /** Her stop, basis points of what a coin cost; absent or null — none. */ stopBps?: number | null }>,
   gate: Extract<MandateGate, { open: true }>,
   connection: Connection,
   dependencies: Readonly<{ origin?: (mint: string) => Promise<CoinOrigin>; dayCoins: DayCoins; store: GuardStore; now?: () => number; env?: Readonly<Record<string, string | undefined>> }> & Parameters<typeof coinForBudget>[3],
 ): Promise<CopyReview> {
   const owner = addressOf(input.owner);
   if (!owner || owner.equals(gate.agent) || !addressOf(input.leader) || input.leader === input.owner) return { ok: false, code: "VALIDATION_ERROR", reason: "Not the wallets of a copy." };
+  /* Her stop is a rule the engine runs, or the review builds nothing. */
+  const stopBps = input.stopBps ?? null;
+  if (stopBps !== null && !stopBpsRuns(stopBps)) return { ok: false, code: "VALIDATION_ERROR", reason: "The stop is between 3 % and 50 %." };
   if (!(await onNetwork(connection, gate.network))) return { ok: false, code: "WRONG_NETWORK", reason: `Not ${gate.network}.` };
   if (!input.coins.length || input.coins.length > COPY_COINS_MAX) return { ok: false, code: "VALIDATION_ERROR", reason: `Pick one to ${COPY_COINS_MAX} coins.` };
+
   const origin = dependencies.origin ?? storeScreen(dependencies.store, gate.network).origin;
   const read: (Omit<CopyCoin, "dailyMax"> & Readonly<{ units: bigint }>)[] = [];
   const skipped: { mint: string; reason: string }[] = [];
@@ -694,10 +964,11 @@ export async function reviewCopyEnable(
   }
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
   const at = (dependencies.now ?? Date.now)();
-  const row = copyRowOf({ mandate: plan.mandate, leader: input.leader, sharePct: input.sharePct, boundPct: input.boundPct, nowIso: new Date(at).toISOString() });
-  const review = createHash("sha256").update(JSON.stringify({ mandate: row.mandate, owner: row.owner, leader: row.leader, sharePct: row.sharePct, boundPct: row.boundPct, at })).digest("hex").slice(0, 32);
-  /* The server keeps what it built; her start names it, and nothing she sends back becomes the record. */
-  const record: CopyReviewRecord = { schema: "ryntra.wallet-watch.copy-review", version: 1, row, at };
+  /* The record knows what her signature moves in for the copy — this review's own figure — and buys only from it. */
+  const row = copyRowOf({ mandate: plan.mandate, leader: input.leader, sharePct: input.sharePct, boundPct: input.boundPct, nowIso: new Date(at).toISOString(), fund });
+  const review = createHash("sha256").update(JSON.stringify({ mandate: row.mandate, owner: row.owner, leader: row.leader, sharePct: row.sharePct, boundPct: row.boundPct, at, ...(stopBps === null ? {} : { stopBps }) })).digest("hex").slice(0, 32);
+  /* The server keeps what it built; her start names it, and nothing she sends back becomes the record. Her stop with it. */
+  const record: CopyReviewRecord = { schema: "ryntra.wallet-watch.copy-review", version: 1, row, at, ...(stopBps === null ? {} : { stopBps }) };
   try {
     await rows(dependencies.store).set(copyReviewKey(row.cluster, row.mandate.policy, review), record as unknown as Row);
   } catch {
@@ -711,6 +982,7 @@ export async function reviewCopyEnable(
     fundLamports: fund.toString(),
     worstLamports: copyWorstDay(input.budget.perDay).toString(),
     skipped,
+    stopBps,
   };
 }
 
@@ -778,6 +1050,9 @@ export async function copyChainRefusal(row: CopyMoneyRow, agent: PublicKey, conn
   return null;
 }
 
+/** Whether a stop is one the engine runs — a whole number of basis points within the agent's own stop's bounds. */
+const stopBpsRuns = (bps: number): boolean => Number.isInteger(bps) && bps >= EXIT_BOUNDS.stopBps.min && bps <= EXIT_BOUNDS.stopBps.max;
+
 function u64Bytes(value: bigint): Buffer {
   const out = Buffer.alloc(8);
   out.writeBigUInt64LE(value);
@@ -819,6 +1094,17 @@ export async function registerCopy(
     if (working.length >= COPY_MONEY_PER_OWNER) return { ok: false, code: "LIMIT", reason: `${COPY_MONEY_PER_OWNER} copies with money at most.` };
     const nowIso = new Date(now).toISOString();
     const row: CopyMoneyRow = { ...kept, since: nowIso, updatedAt: nowIso };
+    /*
+     * Her stop is kept before her copy is — a copy never works without the stop her ticket showed. Written only
+     * where none stands (a start asked twice keeps what the first folded); a book that does not hold it throws, and no copy
+     * is written.
+     */
+    if (reviewed.stopBps !== null) {
+      await rows(deps.store).compareAndSet(copyStopKey(row.cluster, row.mandate.policy), null, newCopyStop({ cluster: row.cluster, owner: row.owner, policy: row.mandate.policy, stopBps: reviewed.stopBps, nowIso }) as unknown as Row);
+      const stands = await readCopyStop(deps.store, row.cluster, row.mandate.policy);
+      /* Only her stop as this review showed it: a record of another start of the same policy, with another stop, starts no copy. */
+      if (!stands || stands.owner !== row.owner || stands.stopBps !== reviewed.stopBps) throw new Error("the book did not take the copy's stop");
+    }
     const written = await rows(deps.store).compareAndSet(copyMoneyKey(row.cluster, row.mandate.policy), null, row as unknown as Row);
     if (!written) return { ok: false, code: "REFUSED", reason: "The copy is in the book already." };
     await rows(deps.store).delete(copyReviewKey(input.cluster, input.policy, input.review)).catch(() => undefined);
@@ -837,11 +1123,11 @@ export const COPY_OWNER_LEASE_MS = 20_000;
  * The copy a review built, as the server keeps it, when it is hers: the record and when it was built; null — no
  * such review of hers. Throws when the book does not answer.
  */
-export async function readCopyReview(store: GuardStore, input: Readonly<{ cluster: string; owner: string; policy: string; review: string }>): Promise<Readonly<{ row: CopyMoneyRow; at: number }> | null> {
+export async function readCopyReview(store: GuardStore, input: Readonly<{ cluster: string; owner: string; policy: string; review: string }>): Promise<Readonly<{ row: CopyMoneyRow; at: number; stopBps: number | null }> | null> {
   const record = (await rows(store).get(copyReviewKey(input.cluster, input.policy, input.review))) as unknown as CopyReviewRecord | undefined;
   const kept = record?.schema === "ryntra.wallet-watch.copy-review" ? parseCopyRow(record.row) : null;
   if (!record || !kept || kept.owner !== input.owner || kept.cluster !== input.cluster || kept.mandate.policy !== input.policy) return null;
-  return { row: kept, at: record.at };
+  return { row: kept, at: record.at, stopBps: typeof record.stopBps === "number" && stopBpsRuns(record.stopBps) ? record.stopBps : null };
 }
 
 /* ------------------------------------------------------------- A start that landed only in part */
@@ -982,18 +1268,26 @@ export async function copyStanding(
   row: CopyMoneyRow,
   agent: PublicKey,
   connection: Pick<Connection, "getMultipleAccountsInfo" | "getTokenAccountsByOwner">,
-): Promise<Readonly<{ buy: boolean; policies: number; budget: boolean; accounts: number; rest: boolean }> | null> {
+): Promise<Readonly<{ buy: boolean; policies: number; budget: boolean; account: boolean; accounts: number; rest: boolean }> | null> {
   const mandate = copyMandateOf(row, agent);
   try {
     const policies = [mandate.policy, ...(mandate.salePolicies ?? [])];
     const [infos, held] = await Promise.all([
-      connection.getMultipleAccountsInfo([...policies, mandate.budgetAccount], "confirmed"),
+      connection.getMultipleAccountsInfo([...policies, mandate.budgetAccount, mandate.settings], "confirmed"),
       Promise.all(TOKEN_PROGRAMS.map((programId) => connection.getTokenAccountsByOwner(mandate.vault, { programId }, "confirmed"))),
     ]);
     const standing = policies.filter((_policy, at) => infos[at] !== null && infos[at] !== undefined).length;
-    const budget = infos[policies.length] !== null && infos[policies.length] !== undefined;
-    const accounts = held.reduce((sum, read) => sum + read.value.filter(({ pubkey }) => !pubkey.equals(mandate.budgetAccount)).length, 0);
-    return { buy: infos[0] !== null && infos[0] !== undefined, policies: standing, budget, accounts, rest: standing > 0 || budget || accounts > 0 };
+    /*
+     * An account another budget of her smart account lives on — the shared budget's account, a coin it names — is
+     * that budget's, not the rest of her copy: her stop leaves it as it is, so it never keeps «Take the rest».
+     */
+    const settings = infos[policies.length + 1];
+    const neighbours = settings && settings.owner.equals(SSA_PROGRAM_ID) ? await vaultNeighbours(connection, mandate.settings, readSettings(settings.data), policies) : NO_NEIGHBOURS;
+    /* `account` — the budget's account stands at all; `budget` — and it is the copy's alone, so what is in it is its rest. */
+    const stands = infos[policies.length] !== null && infos[policies.length] !== undefined;
+    const budget = stands && !names(neighbours, mandate.budgetAccount);
+    const accounts = held.reduce((sum, read) => sum + read.value.filter(({ pubkey, account }) => !pubkey.equals(mandate.budgetAccount) && !names(neighbours, pubkey, ...(account.data.length >= 32 ? [new PublicKey(account.data.subarray(0, 32))] : []))).length, 0);
+    return { buy: infos[0] !== null && infos[0] !== undefined, policies: standing, budget, account: stands, accounts, rest: standing > 0 || budget || accounts > 0 };
   } catch {
     return null;
   }
@@ -1007,9 +1301,12 @@ export const COPY_STOP_COIN_TRANSACTIONS = 10;
 /** A coin her stop leaves in her vault, and why: it cannot be moved now. */
 export type CopyStopSkip = Readonly<{ mint: string; reason: string }>;
 
+/** What her stop says of the budget's money (`stopMoneyOf`): lamports, as decimal strings. */
+export type CopyStopMoney = Readonly<{ returnLamports?: string; keptLamports?: string; keptOwnLamports?: string; homeWrapped?: true }>;
+
 export type CopyStopReview =
   /* `left` — coins her next stop takes home; `unclosed` — emptied accounts it closes (only their rent waits). */
-  | Readonly<{ ok: true; transactions: readonly string[]; skipped: readonly CopyStopSkip[]; left: number; unclosed: number }>
+  | (Readonly<{ ok: true; transactions: readonly string[]; skipped: readonly CopyStopSkip[]; left: number; unclosed: number }> & CopyStopMoney)
   | Readonly<{ ok: false; code: string; reason: string; skipped?: readonly CopyStopSkip[] }>;
 
 /* A token account: its mint, its owner, its amount; its state after the delegate — 2 is frozen. */
@@ -1024,6 +1321,8 @@ const MINT_FREEZE_AT = 46;
 const notRead = (what: string): CopyStopReview => ({ ok: false, code: "UNAVAILABLE", reason: `${what} did not read — tap stop again.` });
 
 const FROZEN = "its issuer froze it in your vault";
+/** A coin of her copy's own in an account another bot of hers lives on — it stays with that bot. */
+export const COPY_SHARED_COIN = "another bot of yours trades this coin in your vault";
 const UNKNOWN_FEATURE = "it carries a Token-2022 feature the agent does not know";
 /** Why a coin's own feature keeps it from moving, or why the agent does not touch one with it — the strict list's own words. */
 const FEATURE_REASONS: ReadonlyMap<number, string> = new Map([
@@ -1165,6 +1464,12 @@ function closeTransactions(mandate: Mandate, closes: readonly CoinHome["close"][
  * it stays frozen until she turns it back on. The record is read again after her freeze is in it — an order
  * written before is there, and none is written after (`raceOf`) — and the coin of an order on its way goes alone; a freeze
  * or a record not read, and every coin of hers goes alone.
+ *
+ * On an account another budget of hers lives on, what comes home is what no other budget counts on — the agent's
+ * budgets by its book, other copies by their records (`./copy-book.server.ts` `vaultBooks`) — less what this copy may still
+ * spend before her stop lands: its buys on their way, and one order more only when its freeze is not in the book. Beside a
+ * budget no book knows, its own rest by its record (`copyRestOf`) comes home. The answer says how much comes home and how
+ * much stays (`stopMoneyOf`).
  */
 export async function reviewCopyStop(
   row: CopyMoneyRow,
@@ -1172,15 +1477,44 @@ export async function reviewCopyStop(
   connection: Pick<Connection, "getMultipleAccountsInfo" | "getAccountInfo" | "getTokenAccountsByOwner" | "getLatestBlockhash">,
   deps: Readonly<{ store?: GuardStore; now?: () => number }> = {},
 ): Promise<CopyStopReview> {
-  const mandate = copyMandateOf(row, agent);
-  const human = mandate.terms.human;
   /* The book as it stands once her freeze is in it: without a store, the record handed in is the book. */
   let book: CopyMoneyRow | null = row;
+  /* Her stop marked under way in the record, with her freeze (`stoppingAt`) — when the write took. */
+  let markedAt: number | null = null;
+  let previous: number | undefined;
   if (deps.store) {
     const store = deps.store;
-    const frozen = await setCopyFrozen(store, { cluster: row.cluster, owner: row.owner, policy: row.mandate.policy, frozen: true }, deps.now).then((done) => done.ok, () => false);
+    const done = await frozenAs(store, { cluster: row.cluster, owner: row.owner, policy: row.mandate.policy, frozen: true, stopping: true }, deps.now ?? Date.now).catch(() => null);
+    const frozen = done?.ok ? done.row : null;
+    previous = done?.ok ? done.previous : undefined;
+    markedAt = frozen?.stoppingAt ?? null;
     book = frozen ? await readCopyRow(store, row.cluster, row.mandate.policy).catch(() => null) : null;
   }
+  const review = await copyStopOf(row, book, markedAt, agent, connection, deps).catch((error: unknown) => ({ thrown: error }));
+  /*
+   * No transaction handed out — nothing of this stop can land: its mark goes (her freeze stays, as ever). An earlier stop's
+   * mark it replaced comes back while that stop may still land (the review of this branch, round 3).
+   */
+  if (deps.store && markedAt !== null && ("thrown" in review || !review.ok)) {
+    const nowMs = (deps.now ?? Date.now)();
+    const back = previous !== undefined && stopOnItsWay({ stoppingAt: previous }, nowMs) ? previous : undefined;
+    await changeCopyRow(deps.store, row, ({ stoppingAt, ...current }) => (stoppingAt === markedAt ? { ...current, ...(back === undefined ? {} : { stoppingAt: back }), updatedAt: new Date(nowMs).toISOString() } : null)).catch(() => undefined);
+  }
+  if ("thrown" in review) throw review.thrown;
+  return review;
+}
+
+/** Her stop's transactions, built on the book as it stands once her freeze is in it (`book`; null — not read). */
+async function copyStopOf(
+  row: CopyMoneyRow,
+  book: CopyMoneyRow | null,
+  markedAt: number | null,
+  agent: PublicKey,
+  connection: Parameters<typeof reviewCopyStop>[2],
+  deps: Readonly<{ store?: GuardStore; now?: () => number }>,
+): Promise<CopyStopReview> {
+  const mandate = copyMandateOf(row, agent);
+  const human = mandate.terms.human;
   /* The coin of an order on its way may still move: it goes alone — and every coin of hers, when the book is not known. */
   const moving = book ? unsettledOrder(book)?.mint ?? null : null;
   const alone = (mint: string) => mint === moving || (book === null && (mandate.terms.copyCoins ?? []).some((coin) => coin.mint.toBase58() === mint));
@@ -1208,15 +1542,24 @@ export async function reviewCopyStop(
   const standing = policies.filter((_policy, at) => live[at] !== null);
   const unwrapFree = !names(neighbours, tokenAccountOf(human, NATIVE_MINT));
   /*
-   * The copy keeps no book of what she moved in: none of its own rest is counted. What it may still spend before her stop
-   * lands — one order, and every buy of its on its way — stays behind with the rest the other budgets count on.
+   * What the copy may still spend before her stop lands stays behind with what the other budgets count on: every buy of its
+   * on its way — and, unless the book read again shows her freeze and her stop is marked under way, one order more.
+   * With her freeze in the record, no order is written after it (`raceOf`), and her «Resume» waits while her stop
+   * may land (`COPY_STOP_HOLD_MS`): every order that can still land is in the book read now.
    */
-  const onTheWay = (book ?? row).orders.reduce((sum, order) => sum + (order.side === "buy" && order.status === "sent" ? BigInt(order.amountRaw) : 0n), 0n);
-  /* The other budgets' books not read: her copy's rules still go and the money stays, as with every budget's stop. */
+  const frozenBook = markedAt !== null && book?.frozen === true && book.stoppingAt === markedAt;
+  const { pending: onTheWay } = copySpent(book ?? row);
+  /*
+   * Its own rest by its record — what she moved in less what its done buys spent — from the book read now; a
+   * record of before, or a book not read again, does not know it. The other budgets beside it — the agent's and the other
+   * copies' (`vaultBooks`); their books not read: her copy's rules still go and the money stays, as with every budget's stop.
+   */
+  const rest = book ? copyRestOf(book) : null;
+  const self = async () => (live[0] !== null ? { margin: (frozenBook ? 0n : mandate.terms.perTrade) + onTheWay, rest } : { margin: 0n, rest: null });
   const share = budget
     ? await sharedAccountAtStop(
-        { neighbours, owner: human, settings: mandate.settings, account: mandate.budgetAccount, mint: mandate.terms.budgetMint, balance: heldIn(budget.data), self: async () => (live[0] !== null ? { margin: mandate.terms.perTrade + onTheWay, rest: null } : { margin: 0n, rest: null }) },
-        deps.store ? agentBooks({ store: deps.store, network: row.cluster }) : undefined,
+        { neighbours, owner: human, settings: mandate.settings, account: mandate.budgetAccount, mint: mandate.terms.budgetMint, balance: heldIn(budget.data), self },
+        deps.store ? vaultBooks({ store: deps.store, network: row.cluster }) : undefined,
       )
     : null;
   const withdraw = !share ? [] : share.shared ? planWithdrawPart(mandate, share.home, { unwrap: unwrapFree }) : planWithdraw(mandate, share.home);
@@ -1239,9 +1582,14 @@ export async function reviewCopyStop(
     return notRead("The coins in your vault");
   }
   const mintOf = (account: Readonly<{ data: Uint8Array }>) => new PublicKey(account.data.subarray(0, 32));
-  /* An account another budget of hers names — its own coin kept there, a coin it may sell — is that budget's: it stays. */
-  accounts = accounts.filter((account) => !account.pubkey.equals(mandate.budgetAccount) && account.data.length >= ACCOUNT_BYTES && !names(neighbours, account.pubkey, mintOf(account)));
   const own = new Set((mandate.terms.copyCoins ?? []).map((coin) => coin.mint.toBase58()));
+  accounts = accounts.filter((account) => !account.pubkey.equals(mandate.budgetAccount) && account.data.length >= ACCOUNT_BYTES);
+  /*
+   * An account another budget of hers names — its own coin kept there, a coin it may sell — is that budget's: it
+   * stays. When it holds a coin of her copy's own, her stop says so — never «your coins are back» over it.
+   */
+  const sharedCoins = accounts.filter((account) => names(neighbours, account.pubkey, mintOf(account)));
+  accounts = accounts.filter((account) => !sharedCoins.includes(account));
   /* Her own coins first, then any other — each group in the order the chain listed them. */
   accounts.sort((a, b) => Number(!own.has(mintOf(a).toBase58())) - Number(!own.has(mintOf(b).toBase58())));
   const mints = [...new Set(accounts.map((account) => mintOf(account).toBase58()))].map((mint) => new PublicKey(mint));
@@ -1255,7 +1603,7 @@ export async function reviewCopyStop(
   } catch {
     return notRead("The coins in your vault");
   }
-  const skipped: CopyStopSkip[] = [];
+  const skipped: CopyStopSkip[] = [...new Set(sharedCoins.filter((account) => own.has(mintOf(account).toBase58()) && heldIn(account.data) > 0n).map((account) => mintOf(account).toBase58()))].map((mint) => ({ mint, reason: COPY_SHARED_COIN }));
   const groups: TransactionInstruction[][] = [];
   const closes: CoinHome["close"][] = [];
   let shared: TransactionInstruction[] | null = null;
@@ -1294,5 +1642,26 @@ export async function reviewCopyStop(
   }
   if (!transactions.length) return { ok: false, code: "NOTHING", reason: "Nothing left to stop.", skipped };
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
-  return { ok: true, transactions: transactions.map((instructions) => toBase64(unsignedTransaction(human, instructions, blockhash))), skipped, left, unclosed: closing.left };
+  return { ok: true, transactions: transactions.map((instructions) => toBase64(unsignedTransaction(human, instructions, blockhash))), skipped, left, unclosed: closing.left, ...stopMoneyOf(share, unwrapFree) };
+}
+
+/**
+ * What her stop's answer says of the budget, as the stop of every budget says it (`../mandate/service.server.ts`
+ * `reviewStop`): `returnLamports` — what of it comes home with this stop; on a shared account `keptLamports` —
+ * what stays there for her other budgets (and for this copy's buys on their way) until the last stop, `keptOwnLamports` —
+ * how much of that is this copy's own, when its record knows, and `homeWrapped` — what came home stays wrapped SOL in her
+ * own account (another budget's sale pays into it). The budget's account not there — nothing is said of it.
+ */
+export function stopMoneyOf(share: SharedAtStop | null, unwrapFree: boolean): CopyStopMoney {
+  if (!share) return {};
+  return {
+    returnLamports: share.home.toString(),
+    ...(share.shared
+      ? {
+          keptLamports: share.kept.toString(),
+          ...(share.own !== null ? { keptOwnLamports: share.own.toString() } : {}),
+          ...(share.home > 0n && !unwrapFree ? { homeWrapped: true as const } : {}),
+        }
+      : {}),
+  };
 }

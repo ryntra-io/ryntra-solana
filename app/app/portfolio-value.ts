@@ -2,7 +2,7 @@
  * «Вартість портфеля» — one rule for Home and Portfolio, so the two places
  * never show two numbers (огляд B13, п. 3): what the wallet holds, plus what
  * it has in Meteora pools, plus what waits in its open limit orders, plus its
- * collateral on Phoenix (SOL-C6, UX-600). A position, an order or collateral
+ * collateral on Phoenix. A position, an order or collateral
  * is the person's money as much as a token is; leaving them out made the
  * value «fall» by the sum a person put into a pool or onto Phoenix.
  *

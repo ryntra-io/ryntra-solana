@@ -50,7 +50,7 @@
   flex-wrap: wrap;
 }
 
-/* A leg says its role once, in the page's own case (B18: no shouted «ТИ НАДСИЛАЄШ»). */
+/* A leg says its role once, in the page's own case (no shouted «ТИ НАДСИЛАЄШ»). */
 .legLabel {
   font-size: 0.875rem;
   font-weight: 500;
@@ -204,7 +204,7 @@
   border: 0;
   background: transparent;
   color: var(--rt-ink-high, inherit);
-  /* A number, not an address: Geist 32/600 with table figures (B18). */
+  /* A number, not an address: Geist 32/600 with table figures. */
   font-family: var(--ryntra-font-sans, var(--rt-font, inherit));
   font-size: 2rem;
   font-weight: 600;
@@ -1020,7 +1020,7 @@
   opacity: 0.55;
 }
 
-/* Into Solana without a wallet yet: one sentence and the one way to a Solana wallet (SOL-W1). */
+/* Into Solana without a wallet yet: one sentence and the one way to a Solana wallet. */
 .inbound {
   display: grid;
   gap: var(--ry-s3);

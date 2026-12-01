@@ -17,7 +17,7 @@ import styles from "./holdings.module.css";
 const signed = (value: number | null, intl: string): string => (value === null ? "—" : `${value < 0 ? "−" : value > 0 ? "+" : ""}${formatUsdMoney(Math.abs(value), intl)}`);
 
 /**
- * «На Phoenix» in Portfolio (SOL-C6, UX-604): the wallet's open Phoenix positions — entry, mark and result, the
+ * «На Phoenix» in Portfolio: the wallet's open Phoenix positions — entry, mark and result, the
  * table «Perps» draws, on the account read the value already made — with the collateral and how near the account
  * is to liquidation beside them. Read only: every action is on «Perps», one link away.
  */

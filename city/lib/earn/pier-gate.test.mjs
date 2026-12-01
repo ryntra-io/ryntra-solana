@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { admitPierAdd, admitPierExit, checkPierAdd, isSolPair, pierMode, pierStates, pierStopped, withinCeiling } from "./pier-gate.ts";
+import { admitPierAdd, admitPierExit, checkPierAdd, isCityPair, isSolPair, pierMode, pierStates, pierStopped, withinCeiling } from "./pier-gate.ts";
 
 const OWNER = "4EeXyPQ1u3bWMZ3C3BaG2Tn9z8W1E6uN9rT5aS8dPGWw";
 const OTHER = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
@@ -74,12 +74,16 @@ const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const JITOSOL = "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn";
 const HYPE = "HYPEhypehypehypehypehypehypehypehypehypehype";
 
-test("the city builds only SOL against USDC or an LST", () => {
+test("a pier builds on SOL against any other coin; the city's own list stays SOL against USDC or an LST", () => {
   assert.equal(isSolPair(SOL, USDC), true);
   assert.equal(isSolPair(JITOSOL, SOL), true);
-  assert.equal(isSolPair(SOL, HYPE), false);
-  assert.equal(isSolPair(USDC, JITOSOL), false);
+  assert.equal(isSolPair(SOL, HYPE), true, "any coin the protocol takes");
+  assert.equal(isSolPair(HYPE, SOL), true);
+  assert.equal(isSolPair(USDC, JITOSOL), false, "no SOL side: a deposit from SOL alone has nothing to stand on");
   assert.equal(isSolPair(SOL, SOL), false);
+  assert.equal(isCityPair(SOL, USDC), true);
+  assert.equal(isCityPair(JITOSOL, SOL), true);
+  assert.equal(isCityPair(SOL, HYPE), false, "the city's list keeps its own pairs");
 });
 
 test("an add is held to its ceiling by the most it can put in, at the venue's prices", () => {
@@ -87,8 +91,12 @@ test("an add is held to its ceiling by the most it can put in, at the venue's pr
   // 0.01 SOL + 1.8 USDC = $3.60.
   assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "1800000" }, pool, 5), { ok: true, usd: 3.6 });
   assert.deepEqual(checkPierAdd({ amountX: "100000000", amountY: "18000000" }, pool, 5), { ok: false, code: "PIER_CEILING" });
-  assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "1800000" }, { ...pool, y: { ...pool.y, priceUsd: null } }, 5), { ok: false, code: "PIER_UNPRICED" });
-  assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, { ...pool, y: { mint: HYPE, decimals: 6, priceUsd: 30 } }, 5), { ok: false, code: "PIER_PAIR" });
+  assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "1800000" }, { ...pool, y: { ...pool.y, priceUsd: null } }, 5), { ok: false, code: "PIER_UNPRICED" }, "a bound of the engine's needs a price to hold");
+  /* No bound, no dollars asked — a coin the venue does not price goes in all the same. */
+  assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "1800000" }, { ...pool, y: { ...pool.y, priceUsd: null } }), { ok: true, usd: null });
+  assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "0" }, { ...pool, y: { mint: HYPE, decimals: null, priceUsd: null } }), { ok: true, usd: null }, "decimals not read: no bound needs them");
+  assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, { ...pool, y: { mint: HYPE, decimals: 6, priceUsd: 30 } }, 5), { ok: true, usd: 0.00003018 }, "SOL against any coin: priced, it goes in");
+  assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, { x: { mint: USDC, decimals: 6, priceUsd: 1 }, y: { mint: HYPE, decimals: 6, priceUsd: 30 } }, 5), { ok: false, code: "PIER_PAIR" });
   assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, null, 5), { ok: false, code: "PIER_PAIR" });
   // No sum of Ryntra's: without a bound of the engine's, a large add is the person's.
   assert.deepEqual(checkPierAdd({ amountX: "100000000000", amountY: "18000000000" }, pool), { ok: true, usd: 36_000 });

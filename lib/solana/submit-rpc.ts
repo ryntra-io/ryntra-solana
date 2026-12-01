@@ -23,7 +23,7 @@ type SubmitRpcEnvelope = Readonly<{
 }>;
 
 /**
- * The same signed bytes once more, to the same primary (SOL-S1, `landing.ts`).
+ * The same signed bytes once more, to the same primary (`landing.ts`).
  *
  * Not a second transaction: identical bytes carry the identical signature,
  * which the chain processes at most once. Preflight stays on, so bytes the

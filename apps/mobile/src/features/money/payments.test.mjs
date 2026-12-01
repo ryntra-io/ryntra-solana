@@ -84,7 +84,7 @@ test('the send walks four steps, and a look-alike stops «Далі» until it is
   assert.match(send, /<SendReview\s+check=\{check\}/)
   assert.match(send, /onConfirm=\{\(\) => void send\.confirm\(\)\}/)
   assert.match(send, /\{pay\.irreversible\}/)
-  // M41.2: `.skr` names are offered only where the server serves them (`capabilities.research.skrName`, SKR-4) —
+  // M41.2: `.skr` names are offered only where the server serves them (`capabilities.research.skrName`) —
   // their placeholder is the Seeker words' own; `.sol` names are offered nowhere.
   assert.doesNotMatch(JSON.stringify(PAY_COPY), /\.skr|\.sol\b/)
   assert.match(send, /placeholder=\{namesServed \? seeker\.toPlaceholder : pay\.toPlaceholder\}/)
@@ -158,7 +158,7 @@ test('an empty «Платежі» says one quiet line, never an empty space', ()
   )
 })
 
-test('ST-5: «Кому» shows the whole address on two lines, suggests nothing, and its «×» says «Очистити»', () => {
+test('«Кому» shows the whole address on two lines, suggests nothing, and its «×» says «Очистити»', () => {
   const send = code('screens/money/send.tsx')
   assert.equal(PAY_COPY.uk.clear, 'Очистити')
   assert.equal(PAY_COPY.en.clear, 'Clear')
@@ -181,7 +181,7 @@ test('ST-5: «Кому» shows the whole address on two lines, suggests nothing,
   assert.match(send, /setRecipient\(prefilled, true\)/)
 })
 
-test('ST-5: the amount’s dollar line keeps its cents under $100 000; only a large sum is said short', () => {
+test('the amount’s dollar line keeps its cents under $100 000; only a large sum is said short', () => {
   const send = code('screens/money/send.tsx')
   assert.match(send, /Math\.abs\(usd\) < 100_000 \? formatUsd\(usd, locale\) : formatUsdCompact\(usd, locale\)/)
 })

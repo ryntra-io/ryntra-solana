@@ -1,6 +1,6 @@
 'use client';
 
-/* The core chart is the rendering engine only (decision 75): its tokens, base styles and chart styles so the canvas
+/* The core chart is the rendering engine only: its tokens, base styles and chart styles so the canvas
    lays out, every rule scoped to the core's own classes. Everything around the candles is the city's own — the window
    hides the core's toolbar, legend, mark and status line, and redraws its colours and type in the city's. */
 import '@ryntra/core/tokens.css';
@@ -41,7 +41,7 @@ const indicatorWorker = () => new Worker(new URL('./indicator-worker.ts', import
 const NO_INDICATORS: readonly [] = [];
 
 /**
- * A tower's live chart: the core chart (`@ryntra/core/chart`, CH-17) on the engine's candles of the coin —
+ * A tower's live chart: the core chart (`@ryntra/core/chart`) on the engine's candles of the coin —
  * candles and volume at every interval the engine reads, the last bar closed at the tower's live price — with the
  * person's entry when the wallet holds the coin, the coin's market marks, and any layer a district adds
  * (`city/lib/chart/layers.ts`). Under it the risk facts the engine already gives, and one amber action: Buy, which

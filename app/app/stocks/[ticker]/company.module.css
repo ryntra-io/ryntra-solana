@@ -175,7 +175,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The token under the company's name: its symbol, its issuer, not a share (UX-502). */
+/* The token under the company's name: its symbol, its issuer, not a share. */
 .tokenLine {
   margin: 0;
   font-size: var(--ry-fs-dense);
@@ -236,7 +236,7 @@
   margin: 0;
 }
 
-/* A private company's strongest risks under its truth in the sheet, before any sum (UX-500). */
+/* A private company's strongest risks under its truth in the sheet, before any sum. */
 .sheetWarning > .sheetRisk {
   margin-top: var(--ry-s2);
   padding-top: var(--ry-s2);
@@ -244,7 +244,7 @@
   font-weight: 600;
 }
 
-/* The phone's pinned purchase (UX-501): over the bottom bar while the card's own «Купити» is out of sight. */
+/* The phone's pinned purchase: over the bottom bar while the card's own «Купити» is out of sight. */
 .buyWrap {
   display: grid;
   min-width: 0;
@@ -308,7 +308,7 @@
   }
 }
 
-/* ── A token's issuer event, on a page of its own (UX-503) ─────────────── */
+/* ── A token's issuer event, on a page of its own ─────────────── */
 
 /* One card and its head: a column in the middle, never a strip across a wide screen. */
 .eventPage {
@@ -769,7 +769,7 @@ a.pathChip:focus-visible {
   color: var(--ry-risk);
 }
 
-/* The line is the core's compact area chart (CH-17): it fills the box, its readout and its source line inside. */
+/* The line is the core's compact area chart: it fills the box, its readout and its source line inside. */
 .chart .coreLine {
   height: 100%;
 }
@@ -1036,7 +1036,7 @@ a.pathChip:focus-visible {
   color: var(--ry-muted);
 }
 
-/* A token with a swap deadline: the date in red over «Купити» (UX-504). */
+/* A token with a swap deadline: the date in red over «Купити». */
 .buyDeadline {
   margin: 0;
   padding: var(--ry-s2) var(--ry-s3);
@@ -1049,7 +1049,7 @@ a.pathChip:focus-visible {
   color: var(--ry-risk);
 }
 
-/* The rights line stands on every width (UX-501): on a phone «Купити» is pinned over the bottom bar instead (`.pinnedBuy`). */
+/* The rights line stands on every width: on a phone «Купити» is pinned over the bottom bar instead (`.pinnedBuy`). */
 
 /* The label from the issuer's documents, as a quiet chip over its line. */
 .truthLabel {
@@ -1851,7 +1851,7 @@ body:has(dialog[data-warn][open]) .buy {
 /* ── The sheet ────────────────────────────────────────────────────────── */
 
 /* The dialog is the dimmed page; the panel inside it is the sheet. Over the frame's bottom bar, so a pinned action or
-   Review inside it stands at the sheet's foot, not a bar higher (the core's `--shell-bottom`, SOL-C11). */
+   Review inside it stands at the sheet's foot, not a bar higher (the core's `--shell-bottom`). */
 .sheet {
   --shell-bottom: 0px;
   position: fixed;

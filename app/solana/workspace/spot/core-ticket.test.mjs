@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/solana/workspace/spot/core-ticket.test.mjs
 /**
- * B16 on SOL-T1: Spot's ticket is the core's `TradeTicket`, fed by Spot's own flow. The translation of the engine's
+ * Spot's ticket is the core's `TradeTicket`, fed by Spot's own flow. The translation of the engine's
  * quote, exact order, limit Review and settled answer into the core's shapes is checked here against the core's own
  * arithmetic (`ticketModel`), and the guard that no Spot page draws a «Купити / Продати» of its own.
  */
@@ -210,7 +210,7 @@ test("the old «Щільно» the desk opened on before «Стандарт»: t
   assert.ok(layout.blocks.every((block) => !block.hidden));
 });
 
-test("a desk opens in the core's «Стандарт» — the chart and the ticket — and an old «Щільно» never arranged by hand moves there once (SOL-C11)", () => {
+test("a desk opens in the core's «Стандарт» — the chart and the ticket — and an old «Щільно» never arranged by hand moves there once", () => {
   /* «Стандарт» keeps the chart and the ticket by their kind; nothing of the page asks for more. */
   const standard = presetLayout(SPOT_PANELS, "clean");
   assert.deepEqual(standard.blocks.filter((block) => !block.hidden).map((block) => block.id), ["chart", "ticket"]);
@@ -274,7 +274,7 @@ test("no Spot page draws a «Купити / Продати» of its own: every b
 test("the money flow underneath is Spot's own, unchanged: the engine's quote, exact order, signature checks, one execute, recovery", () => {
   const ticket = readFileSync(new URL("./spot-ticket.tsx", import.meta.url), "utf8");
   assert.match(ticket, /useSpotTicket\(\{/);
-  /* SOL-R2: Sign goes through `signReviewed`, which reads an exit level again first and then signs with the same one call. */
+  /* Sign goes through `signReviewed`, which reads an exit level again first and then signs with the same one call. */
   assert.match(ticket, /\? signReviewed\s*: undefined/);
   assert.match(ticket, /const signReviewed = \(\) => \{[\s\S]*?\n    void ticket\.sign\(\);\n  \};/);
   assert.equal((ticket.match(/ticket\.sign\(\)/g) ?? []).length, 1, "one place signs");

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/advanced/config/submit` (contract 1.56.0, SOL-L5) — the config's bytes the creator signed, exactly
+ * `POST /api/v1/launch/advanced/config/submit` — the config's bytes the creator signed, exactly
  * as built; its own key then signs, and it is sent once. Answers the config the launch's build names.
  */
 export async function POST(request: Request) {

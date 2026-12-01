@@ -34,7 +34,7 @@ const VIEW_KEY: Readonly<Record<Exclude<CatalogView, "all">, PoolsWord>> = { dlm
 const ROW_KIND: Readonly<Record<Exclude<CatalogView, "all">, PoolsWord>> = { dlmm: "rowStepped", "damm-v2": "rowSmooth" };
 
 type Order = Readonly<{ sort: CatalogSort; direction: "asc" | "desc" }>;
-/* The orders the toolbar's one select offers; «the highest fee» is not one — it lifts the newest memes, not good pools (B17). */
+/* The orders the toolbar's one select offers; «the highest fee» is not one — it lifts the newest memes, not good pools. */
 const QUICK: ReadonlyArray<Readonly<{ sort: CatalogSort; word: PoolsWord }>> = [
   { sort: "volume24h", word: "sortVolume" },
   { sort: "feeTvl", word: "sortFeeTvl" },
@@ -319,7 +319,7 @@ function cell(pool: CatalogPool, column: Column, locale: string): string {
 }
 
 /** The catalogue before its figures, in its own shape — the one row of choices, the table's head and ten rows of the table's 40 —
-    so the rows fill in where they will stand rather than the page jumping when they come (B15, B17). */
+    so the rows fill in where they will stand rather than the page jumping when they come. */
 export function CatalogSkeleton({ label }: { label?: string }) {
   return (
     <div className={styles.catalog} aria-busy="true" data-surface-state="LOADING" data-pools-skeleton>

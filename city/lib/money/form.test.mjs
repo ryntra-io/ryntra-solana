@@ -81,7 +81,7 @@ test("a request is paid only at the address the engine read from it", () => {
   assert.equal(gate({ ...request, check: link }).action, null);
 });
 
-test("a new address and a look-alike each hold the action until the person checks them (SEC-2)", () => {
+test("a new address and a look-alike each hold the action until the person checks them", () => {
   const fresh = { ...ready, recents: [] };
   assert.deepEqual([gate(fresh).label, gate(fresh).action, gate(fresh).isNew], ["Check the new address", "accept-fresh", true]);
   assert.equal(gate({ ...fresh, accepted: { lookalike: null, fresh: FRIEND } }).action, "review");

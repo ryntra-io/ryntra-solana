@@ -54,7 +54,7 @@ export function HistoryRowView({
         <Icon name={KIND_ICON[item.kind]} size={18} color="fg" />
       </View>
       {/* The money is never cut: the title may take two lines, the amounts the row's whole width (wrapping when they
-          must), the time under them — no column beside the figures to squeeze them (ST-5). */}
+          must), the time under them — no column beside the figures to squeeze them. */}
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-start gap-2">
           <Txt variant="ui" numberOfLines={2} className="flex-1">

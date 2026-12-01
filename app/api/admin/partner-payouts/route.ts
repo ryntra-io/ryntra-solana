@@ -17,7 +17,7 @@ export const maxDuration = 60;
  *
  * - `GET` — every week's statement, newest first: what each partner earned, what the week pays, what is carried.
  * - `POST { week, wallet, act?: "propose" | "approve" | "execute", format? }` — the bytes for the operator's wallet: the
- *   week's one Squads proposal (the treasury's payout batch, SOL-4), a vote «for» it, or its execution — only on the
+ *   week's one Squads proposal (the treasury's payout batch), a vote «for» it, or its execution — only on the
  *   payout's multisig, only at the week's own proposal.
  * - `POST { act: "submit", buildId, wallet, signedWireBase64 }` — what the wallet signed, sent by the treasury's submit.
  * The server signs nothing: the wallet's own signature is the act, so an operator's session is enough.

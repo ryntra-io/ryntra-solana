@@ -18,7 +18,7 @@ export function formatPrice(value: number | null, locale: string): string {
 const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉";
 
 /**
- * The decimals a terminal prints a price of this size with (B15): two from a dollar up (`104.11`, `1.74`, as «Ринки»
+ * The decimals a terminal prints a price of this size with: two from a dollar up (`104.11`, `1.74`, as «Ринки»
  * print them); under a dollar, four significant digits after the zeros — `0.1408`, `0.004512`, `0.000003012`. One number decides it for the header, the chart's axis,
  * its crosshair and the limit lines, so they all print the same figure.
  */
@@ -32,7 +32,7 @@ export function priceDecimals(reference: number | null): number {
 }
 
 /**
- * A price as a terminal prints it (B15): `104.11`, `0.1408`, and four zeros or more after the point counted in a
+ * A price as a terminal prints it: `104.11`, `0.1408`, and four zeros or more after the point counted in a
  * subscript — `0.0₅3012` for $0.000003012 — so a cheap token reads at a glance and its axis has steps. The locale's own
  * separators: `0,0₅3012` in Ukrainian. `decimals` is the reference price's (`priceDecimals`), so an axis prints every
  * step alike; null in, a dash out.

@@ -136,7 +136,7 @@ export const POOLS_WORDS = {
   simNoAmount: bi("Type an amount above zero.", "Введи внесок більший за нуль."),
   simNoPrice: bi("No price to simulate from.", "Немає ціни для симуляції."),
 
-  /* The net of an LP position (SOL-2b): the person's assumptions, three outcomes, no promise. */
+  /* The net of an LP position: the person's assumptions, three outcomes, no promise. */
   netTitle: bi("Net of a position, by your assumptions", "Чистий результат позиції — за твоїми припущеннями"),
   netNotPromise: bi("An estimate from the figures you set — not a forecast and not a promise of income: what a pool earns depends on trades nobody has made yet.", "Оцінка з чисел, які ти задаєш, — не прогноз і не обіцянка доходу: що заробить пул, залежить від угод, яких ще ніхто не зробив."),
   netDays: bi("Period", "Строк"),
@@ -164,7 +164,7 @@ export const POOLS_WORDS = {
   netAssume: bi("A typical move is the daily move × √days; fees assume the price wanders within the period. The share of fees is the deposit's share of the pool's TVL; a narrow range usually takes a larger share while the price is in it — this estimate does not count that.", "Звичайна зміна — денна × √днів; комісії — за умови, що ціна блукає протягом строку. Частка комісій — частка внеску в TVL пулу; вузький діапазон зазвичай бере більшу частку, поки ціна в ньому, — ця оцінка цього не враховує."),
   netNoData: bi("No USD price or TVL for this pool — the net cannot be estimated.", "Для цього пулу немає ціни в USD чи TVL — чистий результат не оцінити."),
 
-  /* Watching a position (SOL-2b). */
+  /* Watching a position. */
   watchHold: bi("Holding the same tokens", "Тримати ті самі токени"),
   watchDivergence: bi("Divergence loss (IL)", "Втрата від розбіжності ціни (IL)"),
   watchDivergenceNote: bi("the position now against the tokens you put in, kept in the wallet; before fees", "позиція зараз проти внесених токенів у гаманці; без комісій"),

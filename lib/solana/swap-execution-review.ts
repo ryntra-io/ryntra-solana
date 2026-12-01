@@ -41,7 +41,7 @@ const SHA256_HEX = /^[0-9a-f]{64}$/;
 export const SwapExecutionInspectionSchema = z
   .object({
     messageHashHex: z.string().regex(SHA256_HEX),
-    version: z.literal(0),
+    version: z.union([z.literal(0), z.literal(1)]),
     feePayer: z.string().min(32).max(44),
     signerAddresses: z.array(z.string().min(32).max(44)).min(1).max(8),
     providerPresignedCount: z.number().int().min(0).max(8),

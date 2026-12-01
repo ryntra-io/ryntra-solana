@@ -1,5 +1,5 @@
 /**
- * What the step runner says to a model, and how it reads the model back (spec `docs/research/city-hack-2026-11-08/SPEC.md`).
+ * What the step runner says to a model, and how it reads the model back.
  * The shape of the Ring's published prompts (`lib/ring/duel/prompt.ts`): the rules first, and everything the agent reads
  * off the copy — an account's data, a program's name, a comment in a contract — reaches the model only inside a fenced
  * block with every angle bracket turned harmless, so no text from the contract can close the block and speak as the

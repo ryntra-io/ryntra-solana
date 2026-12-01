@@ -7,6 +7,7 @@ import { useMoneyStore } from '@/city/lib/money/store';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { useTabInAddress } from '@/terminal/shell/address';
 import { openPanel } from '@/terminal/shell/frame';
+import { useAskHere } from '@/terminal/shell/useAskHere';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { SendPanel } from '@/terminal/swap/Send';
@@ -28,6 +29,7 @@ import { NoWallet } from './NoWallet';
 import { useInvoiceMode } from './private/Mode';
 import { PrivateInvoiceList, PrivateInvoicePanel } from './private/PrivateInvoices';
 import { PrivateSend } from './private/PrivateSend';
+import { saySend } from './private/said';
 import { Receive } from './Receive';
 import { Transfers } from './Transfers';
 import { useInvoices } from './useInvoices';
@@ -71,6 +73,19 @@ export function MoneyScreen({ payoutFee }: { payoutFee?: PayoutFeeSetting } = {}
   const [tab, setTab] = useState<MoneyTab>(first);
   useTabInAddress(tab, setTab, tabs, first);
   const owner = useWallet((st) => st.connection?.address ?? null);
+
+  // «send 5 USDC to … privately» — the line turned the private mode on and leads here: «Send», the recipient in
+  // «To», the coin and the amount for the private form to take once its coins are read. The person signs there.
+  useAskHere((ask) => {
+    if (ask.command.kind !== 'money' || ask.command.place !== 'send') return;
+    const said = ask.command.send;
+    setTab('send');
+    // The money logic follows the wallet first, so what is written here stands on its coins (as the Swap's fill does).
+    useMoneyStore.getState().follow(useWallet.getState().connection?.address ?? null);
+    if (said?.to && useMoneyStore.getState().send.phase === 'idle') useMoneyStore.getState().setTo(said.to);
+    // It lives a minute (`SAID_SEND_MS`): a form opened later never takes it.
+    saySend({ amount: said?.amount ?? null, symbol: said?.asset?.symbol ?? null, at: Date.now() });
+  });
 
   // The money logic follows the connected wallet: its coins for «Send», its ledger for «Recent transfers».
   useEffect(() => useMoneyStore.getState().follow(owner), [owner]);

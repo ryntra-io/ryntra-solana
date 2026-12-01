@@ -251,7 +251,10 @@ export const LIQUIDITY_NOTICES = [
   "locked_part_stays",
   /** The pool has farm rewards; claiming fees leaves them. */
   "rewards_separate",
-  /** One of the tokens is Token-2022 with a transfer fee: amounts arriving are smaller than shown before the token's own fee. */
+  /**
+   * One of the tokens is Token-2022 with a transfer fee. What a preview says arrives — a withdrawal's coins, the
+   * fees claimed, a Zap's deposit — is counted after the token's own fee; the notice says the coin takes one.
+   */
   "transfer_fee",
 ] as const;
 export type LiquidityNotice = (typeof LIQUIDITY_NOTICES)[number];
@@ -329,6 +332,15 @@ export const LIQUIDITY_REFUSALS = [
   "NOT_FILLED",
   /** A Zap (`zap.ts`): no swap route between SOL and the pier's other coin at this size. */
   "ZAP_NO_ROUTE",
+  /**
+   * A Zap into a pool of a Token-2022 coin, by the coin's own mint — the coin door's codes
+   * (`lib/earn-pools/coin-door.ts`): a program of its issuer's on every transfer, its issuer's pause, the window of a step
+   * of its units; and `COIN_FEE` — the coin's own fee on a transfer leaves nothing to put in. Taking out is never refused by these.
+   */
+  "COIN_HOOK",
+  "COIN_PAUSED",
+  "COIN_STEP_HOLD",
+  "COIN_FEE",
 ] as const;
 export type LiquidityRefusalCode = (typeof LIQUIDITY_REFUSALS)[number];
 

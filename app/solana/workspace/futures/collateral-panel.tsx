@@ -38,12 +38,12 @@ const KNOWN_FAILURES = new Set(["ACTIONS_CLOSED", "CANARY_LIMIT", "INSUFFICIENT_
 const failureText = (code: string, w: Word) => w((KNOWN_FAILURES.has(code) ? `fail.${code}` : "fail.general") as FuturesWordKey);
 
 /**
- * «Застава» of Ф'ючерси (B6): USDC from the person's own wallet into their Phoenix account and back, each through one
+ * «Застава» of Ф'ючерси: USDC from the person's own wallet into their Phoenix account and back, each through one
  * Review and one signature of that wallet, ending in a receipt; and the margin those moves change — what the account
  * is worth, what positions hold, what is free to withdraw, how near liquidation. Phoenix's program holds the
  * collateral, never Ryntra, and no fee of Ryntra's is added. Closed until the gate opens (the operator's live check first).
  * The page draws it for a wallet with a Phoenix account only: a guest and a wallet without one get the account block's
- * one line and one action instead (SOL-C7).
+ * one line and one action instead.
  */
 export function CollateralPanel({
   connection,
@@ -61,11 +61,11 @@ export function CollateralPanel({
   lang: "en" | "uk";
   w: Word;
   onHold?: (held: boolean) => void;
-  /** The terminal's account panel under the ticket (PERP-2): the figures and «Поповнити · Вивести»; the form opens on a press. */
+  /** The terminal's account panel under the ticket: the figures and «Поповнити · Вивести»; the form opens on a press. */
   folded?: boolean;
-  /** Phoenix's reads stopped coming (PERP-4): the scale says the figures beside it are the last ones read. */
+  /** Phoenix's reads stopped coming: the scale says the figures beside it are the last ones read. */
   stale?: boolean;
-  /** Pro opens Phoenix's own risk mechanics under «Що це означає?» (PERP-7, spec §12). */
+  /** Pro opens Phoenix's own risk mechanics under «Що це означає?». */
   pro?: boolean;
   /** «Зменшити», «Закрити» and «Скасувати заявки» belong to the terminal's own order flow; «Поповнити» is this panel's. */
   onRiskAct?: (action: Exclude<GuardianAction, "deposit">) => void;
@@ -330,7 +330,7 @@ export function CollateralPanel({
       <p className={styles.muted}>
         {action === "deposit" ? w("inWallet", { x: wallet === null ? "—" : usdc(wallet, intl) }) : w("canWithdraw", { x: withdrawable === null ? "—" : usdc(withdrawable, intl) })}
       </p>
-      {/* Where the most comes from, and what it already keeps back (PERP-5, spec §16 «Withdrawal blocked»). */}
+      {/* Where the most comes from, and what it already keeps back. */}
       {action === "withdraw" ? <p className={styles.muted} data-futures-withdraw-note>{w("withdrawNote")}</p> : null}
       {hint ? <p className={styles.hint} role="status">{hint}</p> : null}
       {failure ? <p className={styles.alert} role="alert">{failure}</p> : null}

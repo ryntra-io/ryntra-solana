@@ -138,7 +138,7 @@ test("honest words: privately not anonymously, no promise, no other product, no 
     [/anonym|анонім/i, "privately, never anonymously"],
     [/private stock|приватн\S* акці/i, "no private stocks"],
     [/\barc\b|starknet/i, "another product"],
-    [/futures|perps?\b|phoenix|predict|ф[’']ючерс|прогноз|\brxn\b/i, "a product of RXN"],
+    [/\brxn\b/i, "another brand (RXN)"],
     [/guarantee|гарант|risk-free|без ризику|\b\d+x\b|x\d{2,}|іксів|profit|прибут|passive income|moon/i, "a promise"],
     [/receipt|квитанц|proof|доказ|approval layer|evidence/i, "proof is never the headline"],
     [/\b(api|mcp|sdk|endpoint|json)\b|двигун|ендпоінт/i, "a technical word"],
@@ -152,7 +152,7 @@ test("honest words: privately not anonymously, no promise, no other product, no 
 });
 
 test("examples name SOL, JUP and MET only", () => {
-  const allowed = new Set(["SOL", "JUP", "MET", "USDC", "AI", "DLMM", "DAMM", "DEX", "QR", "UA", "EN", "IPO", "US"]);
+  const allowed = new Set(["SOL", "JUP", "MET", "USDC", "AI", "DLMM", "DAMM", "DEX", "QR", "UA", "EN", "IPO", "US", "EVM", "SPL", "CSV", "LST"]);
   for (const lang of ["en", "uk"]) {
     for (const text of printed(lang)) {
       for (const [word] of text.matchAll(/\b[A-Z]{2,6}\b/g)) assert.ok(allowed.has(word), `«${word}» in «${text}»`);

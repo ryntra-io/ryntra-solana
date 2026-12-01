@@ -13,7 +13,7 @@ export const maxDuration = 60;
 const BUDGET_MS = 35_000;
 
 /**
- * The launches' pictures and metadata pinned on IPFS, every hour (vercel.json, SOL-L3): each file Ryntra keeps under
+ * The launches' pictures and metadata pinned on IPFS, every hour (vercel.json): each file Ryntra keeps under
  * its sha256 is added to the operator's provider and recorded only when the provider's address is the same bytes'.
  * Without the provider's settings it does nothing. Signs nothing. Called by Vercel's cron with `CRON_SECRET`; anything
  * else is refused.

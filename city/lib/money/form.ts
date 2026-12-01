@@ -28,7 +28,7 @@ export type SendState = Readonly<{
   check: CheckState | null;
   /** The security source's word on the address «To» points at; for that address only. */
   risk: RiskRead | null;
-  /** The addresses the person said are the ones they meant (SEC-2), each for that exact address only. */
+  /** The addresses the person said are the ones they meant, each for that exact address only. */
   accepted: Readonly<{ lookalike: string | null; fresh: string | null }>;
   review: Readonly<{ bundle: SendBundle; authorized: SolanaEnvironmentContext }> | null;
   phase: 'idle' | SendPhase;

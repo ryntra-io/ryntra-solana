@@ -1,9 +1,9 @@
 import type { PositionView } from '../../lib/liquidity/catalog/positions.ts';
-import { entryMatches, positionResult, type PositionEntry } from '../../lib/liquidity/catalog/track.ts';
+import { entryMatches, positionResult, type PositionEntry, type PositionResult } from '../../lib/liquidity/catalog/track.ts';
 import type { HarborPool } from '../../city/lib/districts/harbor/pools.ts';
 import { DOLLAR_DECIMALS, DOLLAR_MINT, type DollarAsset, type DollarMarket, type DollarPosition } from '../../city/lib/earn/dollar.ts';
 import type { LstRow } from '../../city/lib/earn/feed.ts';
-import { LSTS, SOL_MINT, type Lst } from '../../city/lib/earn/lst.ts';
+import { lstCatalogOf, SOL_MINT, type Lst } from '../../city/lib/earn/lst.ts';
 import type { LstHolding } from '../../city/lib/earn/mine.ts';
 import { rangeMark, solPiers, solShort, solUsd, STYLE_RISK, type Pier, type PierStyle } from '../../city/lib/earn/pier.ts';
 import { proName, proOther, proSol, proStaked, type ProBoat, type ProPier } from '../../city/lib/earn/pro.ts';
@@ -134,13 +134,13 @@ export function lamportsUsd(lamports: bigint, solPriceUsd: number | null): numbe
   return Number.isFinite(usd) ? usd : null;
 }
 
-export type StakeRow = Readonly<{ lst: Lst; apyPct: number }>;
+export type StakeRow = Readonly<{ lst: Lst; apyPct: number | null }>;
 
-/** The staked SOL coins whose rate and worth were read: each is a row of the staking block; an unread one is not. */
+/** The verified staked SOL coins whose worth in SOL was read: each is a row of the staking block; an unread APY shows «—» rather than hiding the coin. */
 export function stakeRows(rows: readonly LstRow[]): StakeRow[] {
-  return LSTS.flatMap((lst) => {
-    const row = rows.find((entry) => entry.id === lst.id);
-    return row && row.apyPct !== null && row.rate !== null ? [{ lst, apyPct: row.apyPct }] : [];
+  return lstCatalogOf(rows).flatMap((lst) => {
+    const row = rows.find((entry) => entry.id === lst.id || entry.mint === lst.mint);
+    return row && row.rate !== null ? [{ lst, apyPct: row.apyPct }] : [];
   });
 }
 
@@ -166,6 +166,10 @@ export type PositionRow = Readonly<{
   vsHoldUsd?: number | null;
   /** A DLMM Pro position's whole result, in SOL (`lib/portfolio/pool-result.ts`). */
   result?: PoolResult | null;
+  /** A classic DLMM or DAMM v2 position's result against holding, in USD (`lib/liquidity/catalog/track.ts`). */
+  poolResult?: PositionResult | null;
+  /** When the tracked entry opened, ms; null when unread. */
+  sinceMs?: number | null;
   /** A pool position's result not counted, and why — what went in not known, changed, or the prices not read; null when counted. */
   unknown?: ResultUnknown | null;
 }>;
@@ -192,6 +196,8 @@ export function poolPositionRow(view: PositionView, entry: PositionEntry | null,
     inRange: view.rangeState === 'in_range',
     mark: rangeMark(view.lower, view.upper),
     vsHoldUsd: result ? result.net : null,
+    poolResult: result,
+    sinceMs: entry?.at ?? null,
     unknown,
   };
 }

@@ -265,7 +265,7 @@ export function fixtureRules(overrides: Partial<PlanRules> = {}, token = false):
   });
 }
 
-/* ------------------------------------------------------------ the public sources (AI-03) */
+/* ------------------------------------------------------------ the public sources */
 
 const READ_AT = "2026-09-22T09:59:00.000Z";
 
@@ -292,7 +292,7 @@ export const FIXTURE_DEX_PAIRS: Readonly<Record<string, readonly DexPair[]>> = {
     pair({ base: "SOL", quote: "USDT", dex: "raydium", address: "3nMFwZXwY1s1M5s8vYAHqd4wGs4iSxXE4LRoUMMYqEgF", price: 212.6, liquidity: 9_100_000, volume: [40_000, 1_900_000, 7_000_000, 18_400_000], change: [0.1, 1.0, 2.5, 3.2], buys: 12_000, sells: 10_500 }),
   ],
   [BONK]: [pair({ base: "Bonk", quote: "SOL", dex: "raydium", address: "6oFWm7KPLfxnwMb3z5xwBoXNSPP3JJyirAPqPSiVcnsp", price: 0.00001234, liquidity: 1_790_000, volume: [2_000, 18_000, 120_000, 425_000], change: [-0.2, -0.8, -3.1, -6.1], buys: 2_100, sells: 2_600 })],
-  /* AI-09: the market beside SOL in «what moved the price?». */
+  /* The market beside SOL in «what moved the price?». */
   ["cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij"]: [pair({ base: "cbBTC", quote: "USDC", dex: "orca", address: "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", price: 61_250, liquidity: 12_400_000, volume: [20_000, 900_000, 3_100_000, 9_800_000], change: [0.05, 0.4, 1.0, 1.4], buys: 3_100, sells: 2_900 })],
   [COPY]: [pair({ base: "COPY", quote: "SOL", dex: "pumpswap", address: "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin", price: 0.5, liquidity: 1_000, volume: [0, 50, 300, 1_200], change: [0, -2, -10, -40], buys: 12, sells: 30 })],
 };
@@ -352,7 +352,7 @@ export function fixtureMarketDataReaders(): Pick<AgentReaders, "dexPairs" | "tok
   };
 }
 
-/* ------------------------------------------------------------ AI-09: the news */
+/* ------------------------------------------------------------ The news */
 
 export const FIXTURE_NEWS_COLLECTED = "2026-09-22T09:55:00.000Z";
 
@@ -505,7 +505,7 @@ export async function createFixtureWorld(options: Readonly<{ store?: GuardStore;
       return owner === OWNER && inboxId === note.id ? note : null;
     },
     ...fixtureMarketDataReaders(),
-    /* AI-09: the news world — a digest for SOL and one of the market; BONK has none. */
+    /* The news world — a digest for SOL and one of the market; BONK has none. */
     async news(mint) {
       return fixtureNews(mint);
     },

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * «Ранковий огляд»'s cron (AI-10), every five minutes: every wallet whose
+ * «Ранковий огляд»'s cron, every five minutes: every wallet whose
  * brief is due gets its note — «Сьогодні на ринку», built once for everyone
  * in the hour, and its own changes — and the deliveries queued for the
  * monitoring cron to send. Internal — the cron's bearer only, not part of the

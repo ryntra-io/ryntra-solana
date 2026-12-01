@@ -123,7 +123,7 @@ export function signedMessageText(message: Uint8Array, signedMessage: Uint8Array
 }
 
 /**
- * The connection count (SKR-1): how many times «Connect with Seeker» worked,
+ * The connection count: how many times «Connect with Seeker» worked,
  * was cancelled, or did not connect — in Ryntra's one event log, the anonymous
  * `events` table `/api/track` already writes for the site's clicks.
  *

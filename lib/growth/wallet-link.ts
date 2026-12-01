@@ -28,7 +28,7 @@ import { isoDateTime } from "../zod/iso-datetime.ts";
  * link both wallets signed replaces the older one on either side, so a person
  * can always put their own wallets back together. Every link written is kept
  * in the history, never changed. Freezing a link once a payout has used it is
- * the payout's rule (Ріст GR-09), not this one's.
+ * the payout's rule, not this one's.
  */
 
 export const WALLET_LINK_COLLECTION = "growthWalletLinks" as const;

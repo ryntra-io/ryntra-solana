@@ -77,7 +77,7 @@ export type PaymentTransactionSuccess = Readonly<{
   simulated: Readonly<{ succeeded: boolean; error: string | null }> | null;
   createsRecipientAccount: boolean;
   networkFeeLamports: string;
-  /** How long from arriving the payer may still sign (AG-1). */
+  /** How long from arriving the payer may still sign. */
   signableMs: number;
 }>;
 
@@ -243,7 +243,7 @@ export type PaymentSubmitFailure = Readonly<{
     | "SIGNATURE_MISSING"
     | "SUBMIT_FAILED";
   reason: string;
-  /** MC-1: the payment already on its way — the signature the page follows instead of paying again. */
+  /** The payment already on its way — the signature the page follows instead of paying again. */
   signature?: string;
 }>;
 
@@ -287,7 +287,7 @@ export async function submitPaymentTransaction(args: {
   if (!check.ok) return check;
 
   /*
-   * MC-1: the request's one attempt is armed before the bytes leave — the payer's signature recorded, the settlement
+   * The request's one attempt is armed before the bytes leave — the payer's signature recorded, the settlement
    * «sent, the result unknown» (PENDING). While it can still land, no other payment for this request is built or sent.
    */
   const signature = payerSignatureOf(args.signedWireBase64, intent.payer);

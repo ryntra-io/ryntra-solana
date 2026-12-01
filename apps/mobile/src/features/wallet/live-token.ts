@@ -1,5 +1,5 @@
 /**
- * The wallet's authorization token kept alive (SKR-2). A wallet may reissue the token while it authorizes — the
+ * The wallet's authorization token kept alive. A wallet may reissue the token while it authorizes — the
  * reference wallet does — and revoke the one it was given; when the step after that fails (the person closes the
  * sign-in), the new token never reaches the phone and the old one is dead. A token is also dead once the person
  * removes Ryntra from the wallet's connected apps. The wallet then refuses every `authorize` that carries it

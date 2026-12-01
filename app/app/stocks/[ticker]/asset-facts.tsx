@@ -225,7 +225,7 @@ export function MarketCard({ asset, locale, className }: { asset: StockAsset; lo
               {row.market.liquidityUsd === null || row.market.liquidityUsd < 1 ? word("noPool") : formatUsdCompact(row.market.liquidityUsd, numberLocale)}
               {asset.pool ? (
                 <span className={styles.factSub}>
-                  {/* A pool's name is the venue's and anyone's to set: a hate word in it is never said here (UX-505). */}
+                  {/* A pool's name is the venue's and anyone's to set: a hate word in it is never said here. */}
                   {[sayablePoolName(asset.pool.name), asset.pool.dex ? dexName(asset.pool.dex) : null].filter(Boolean).join(" · ")}
                   {/* The venue's own liquidity figure for the route, not the pool's TVL — the Liquidity card below states the pool's, and the two are different measures of one pool. */}
                   {` · ${uk ? "за списком Jupiter" : "as Jupiter lists it"}`}

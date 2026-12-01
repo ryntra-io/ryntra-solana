@@ -1,5 +1,5 @@
 /**
- * Execution truth (SOL-X1) — what a trade through Ryntra actually did, read
+ * Execution truth — what a trade through Ryntra actually did, read
  * off the trade's own signed receipt facts and nothing else.
  *
  *     receipt facts → received · the quote · the least promised

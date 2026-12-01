@@ -30,8 +30,6 @@ const HOME = read("app/site/home.tsx");
    route-entry check forbids both a custom prop on the default export and
    extra named exports, and `/[lang]` mounts the same component. The chrome
    assertions below read the composition; the entry is asserted to render it. */
-/* Since decision 70 `/` is Ryntra City (`app/(home)/page.tsx`) and the landing's composition lives on in homepage.tsx,
-   mounted by `/uk`'s entry: the chrome assertions read the landing where it is still composed. */
 const ROUTE = read("app/(home)/homepage.tsx") + read("app/(home)/uk/page.tsx");
 
 /**
@@ -862,7 +860,7 @@ test("no homepage anchor is dead, on any surface that links to one", () => {
    * own component reported a dead link that was not dead. A liveness check
    * pointed at a parked file proves nothing about the live one.
    */
-  /* Since MC-0 the live homepage's sections are Mission Control's components (`app/components/mission-control/`,
+  /* The live homepage's sections are Mission Control's components (`app/components/mission-control/`,
      mounted by `app/(home)/page.tsx`): their ids are the page's anchors too. Read from `app/(home)` alone, the hero's
      `#launch` looked dead and `#how` passed only because the parked landing happens to carry an `id="how"`. */
   const homeDirs = [new URL("../../app/(home)/", import.meta.url), new URL("../../app/components/mission-control/", import.meta.url)];

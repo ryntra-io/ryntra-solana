@@ -1051,7 +1051,7 @@ h3.eyebrow {
   .seasonBadges {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* The week's switch and the boards' tabs take the row's width in equal parts (Ріст 18, as SOL-C1). */
+  /* The week's switch and the boards' tabs take the row's width in equal parts. */
   .controls > .segments,
   .boardTabs {
     display: flex;

@@ -12,7 +12,7 @@ import { creditsWord } from "./credits-store";
 import { TokenPicker, type Token } from "./watch-panel";
 
 /**
- * «Доручення» (AI-19; a tab of its own since AI-20, beside «Стежу»): questions Ryntra asks itself on a schedule — every 10 minutes, every hour or
+ * «Доручення» (a tab of its own, beside «Стежу»): questions Ryntra asks itself on a schedule — every 10 minutes, every hour or
  * daily at a time — and whose answers come to the inbox, Telegram and push while the computer is off. The price of a
  * run (one question) and of a day is shown before «Увімкнути»; nothing is turned on without it. Beside them, push on
  * this computer: one press, the browser's own permission.
@@ -325,7 +325,7 @@ export function TasksPanel({ locale, word, active }: { locale: WorkspaceLocale; 
   const full = read !== null && tasks.length >= read.limit;
   return (
     <section className={styles.panel} aria-labelledby={id}>
-      {/* AI-20: the tab says «Доручення» — the heading stays for a screen reader; the lead, then «Нове доручення». */}
+      {/* The tab says «Доручення» — the heading stays for a screen reader; the lead, then «Нове доручення». */}
       <h3 id={id} className={styles.title}>
         {word("tasksTitle")}
       </h3>

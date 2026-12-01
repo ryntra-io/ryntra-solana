@@ -24,3 +24,25 @@ export const DEV_ROWS: readonly DevRow[] = [
   { what: 'rowModels', value: '/llms.txt' },
   { what: 'rowSecurity', value: '/.well-known/security.txt' },
 ];
+
+export type DevModuleKey =
+  | 'modMarket'
+  | 'modSwap'
+  | 'modEarn'
+  | 'modLaunch'
+  | 'modStocks'
+  | 'modPortfolio'
+  | 'modPrivate'
+  | 'modMcp';
+
+/** Concise v1 & connector endpoint groups shown behind «API reference» on `/developers`. */
+export const DEV_MODULES: readonly Readonly<{ what: DevModuleKey; value: string }>[] = [
+  { what: 'modMarket', value: 'GET /api/v1/market/depth · GET /api/v1/research/evidence' },
+  { what: 'modSwap', value: 'POST /api/solana/swap/quote · POST /api/solana/swap/order (DFlow + Jupiter)' },
+  { what: 'modEarn', value: 'GET /api/v1/earn/pools · /api/v1/earn/pro/{piers,positions,review,submit} · /api/v1/ladders/*' },
+  { what: 'modLaunch', value: 'GET /api/v1/launch/markets · POST /api/v1/launch/{quote,build,submit} · /api/v1/launch/dlmm-pro/*' },
+  { what: 'modStocks', value: 'GET /api/v1/stocks/{popular,pools,pool-facts}' },
+  { what: 'modPortfolio', value: 'GET /api/v1/portfolio · /api/v1/wallet/clean/* · /api/v1/pay/requests · /api/v1/contacts' },
+  { what: 'modPrivate', value: 'GET /api/v1/privacy/ring · /api/v1/privacy/gate' },
+  { what: 'modMcp', value: 'POST /mcp · POST /mcp/read · /agents.md' },
+];

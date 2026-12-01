@@ -51,7 +51,7 @@ export type InsightsModel = {
 };
 
 /**
- * Events `/api/track` accepts: site clicks, Seeker Connect's count (SKR-1) and the agent's first action in the city
+ * Events `/api/track` accepts: site clicks, Seeker Connect's count and the agent's first action in the city
  * (each moment once a visit, from the first screen to the budget signed; the city drawn, a sentence
  * said, any wallet, the sign-in, a trade signed and landed). All anonymous; none is a person.
  */
@@ -72,6 +72,7 @@ export const FIRST_PARTY_EVENT_CATALOG = [
   "agent_sign",
   "agent_signed",
   "agent_practice",
+  "agent_connect_tap",
   "agent_connect",
   "agent_signin",
   "agent_trade",

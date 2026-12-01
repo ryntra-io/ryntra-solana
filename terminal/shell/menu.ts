@@ -11,15 +11,14 @@ import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL
  * · Portfolio · Money · Rewards — each with its items, in this one list. The rail, its folded icons and the phone's sheet
  * all draw from it.
  *
- * An item stands only once its screen is ready (decision 105, p. 2): `ready` is the one line a new screen turns to
+ * An item stands only once its screen is ready: `ready` is the one line a new screen turns to
  * `true`, in the change that builds it — with its address, which is that screen's to choose. An item of a shelf also needs its shelf on; a group with no item standing is not
  * drawn at all — no empty group, no «soon».
  *
  * An item inside the terminal is an address of a screen that already is: the screen itself, or one of its tabs
  * (`?tab=`), a panel (`?act=`) or a place on it (`#…`). An item outside (`out`) opens in a new tab with an arrow that
  * says so: Futures lead to RXN until their own shelf on Phoenix is open. Predictions lead nowhere else:
- * their item is the Predictions shelf's and stands once that shelf is built — on World
- * (`docs/research/prediction-providers-2026-11-28/WORLD-CONCEPT.md`).
+ * their item is the Predictions shelf's and stands once that shelf is built — on World.
  *
  * Pure data and pure functions: the tests read it as it is.
  */
@@ -78,9 +77,10 @@ export type MenuItemId =
 
 /**
  * An engine's own door an item waits for, besides its shelf: the money flows this deployment runs, the engines of the
- * bots — the mandate's (Recurring buys), the ladder's network, the money autopilot's switch.
+ * bots — the mandate's (Recurring buys), the ladder's network, the money autopilot's switch, the pool keeper's (open
+ * unless the care's public switch closes it).
  */
-export type MenuGate = 'send' | 'deposit' | 'bridge' | 'trader' | 'ladder' | 'pilot';
+export type MenuGate = 'send' | 'deposit' | 'bridge' | 'trader' | 'ladder' | 'pilot' | 'keeper';
 
 type ItemBase = Readonly<{ id: MenuItemId; ready: boolean }>;
 /** An item inside the terminal: a shelf's screen at `href` (a path of the shelf, with its tab, panel or place). */
@@ -122,7 +122,7 @@ export const MENU: readonly MenuGroup[] = [
   {
     id: 'bots',
     count: 'bots',
-    // A bot is a rule, not an AI (decision 109, p. 3): each a screen of its own under /bots, on the Agents shelf.
+    // A bot is a rule, not an AI: each a screen of its own under /bots, on the Agents shelf.
     // «All bots» — the catalogue, the section's first tab — first, as the tabs stand.
     items: [
       inner('allBots', 'agents', '/bots', true),
@@ -132,7 +132,8 @@ export const MENU: readonly MenuGroup[] = [
       // «Copy a wallet»: on paper on the engine's own pass; money behind its closed switch.
       inner('copy', 'agents', '/bots/copy', true),
       inner('signals', 'agents', '/bots/signals', true),
-      inner('keeper', 'agents', '/bots/keeper', false),
+      // The pool keeper: what it does, the pools it looks after with each one's «Stop», and the way to the pools.
+      inner('keeper', 'agents', '/bots/keeper', true, { gate: 'keeper' }),
       inner('autopilot', 'agents', '/bots/autopilot', true, { gate: 'pilot' }),
     ],
   },

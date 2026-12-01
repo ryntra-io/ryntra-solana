@@ -95,6 +95,8 @@ const RequestSchema = z
      * Actual read what stood here.
      */
     origin: SolanaActionOriginRequestSchema.optional(),
+    /** Optional Solana transaction wire format: `v1` for wallets advertising v1 (Phantom, Backpack), `v0` otherwise. */
+    format: z.enum(["v0", "v1"]).optional(),
   })
   .strict();
 
@@ -164,7 +166,7 @@ export async function POST(request: Request) {
   if (!body.ok) return failure(body.status, body.code, "The request body was not accepted.", rate);
   const parsed = RequestSchema.safeParse(body.value);
   if (!parsed.success) return failure(400, "VALIDATION_ERROR", describeIssues(parsed.error), rate);
-  const { input, origin } = parsed.data;
+  const { input, origin, format } = parsed.data;
   /* A native session asks for its own wallet only. */
   if (walletMismatch(carrier, input.taker)) return failure(403, "WALLET_MISMATCH", "The session's wallet is not the taker of this order.", rate);
   /* The same refusal the quote route gives: a token the issuer no longer offers for purchase builds no order. */
@@ -185,17 +187,17 @@ export async function POST(request: Request) {
      stops answers here with its own status, code and words. */
   /* «Перевірка» (1.20.0): the company's row and SOL's price, read beside the order's build so they cost no time of their own. Never throws. */
   const checkContext = readCheckContext(input.inputMint, input.outputMint);
-  const swap = swapPrepareContext({ request, carrier, input, origin });
+  const swap = swapPrepareContext({ request, carrier, input, origin, ...(format ? { format } : {}) });
   const run = await prepareSolanaSwap(swap);
   if (!run.completed) return failure(run.stop.status, run.stop.code, run.stop.message, rate, run.stop.extra, serverTimingOf(run.timings, [{ name: "total", ms: performance.now() - startedAt }]));
   const order = swap.order as JupiterExecutableOrder;
   const { review, bundle, proof, preSign, simulation, passports, decimals, reads, planReview } = swap;
 
   /*
-   * AG-1: the Review stays readable for its window (at least 30 s, `MINIMUM_HUMAN_REVIEW_WINDOW_MS`), but the bytes
+   * The Review stays readable for its window (at least 30 s, `MINIMUM_HUMAN_REVIEW_WINDOW_MS`), but the bytes
    * live only as long as their blockhash — ~150 blocks ≈ 30 s on 200 ms slots, part of it spent by Jupiter already.
    * This is how long the wallet may still open on them; later, the card fetches fresh bytes at the moment of signing.
-   * Read beside the four lines below, not after them (SOL-S1): neither waits on the other.
+   * Read beside the four lines below, not after them: neither waits on the other.
    */
   const lastReadsStarted = performance.now();
   const [context, signableMs] = await Promise.all([
@@ -234,7 +236,7 @@ export async function POST(request: Request) {
       planReview,
       check,
     },
-    /* SOL-S1: each step's time, so the Review's wait is measured on production without a signature. */
+    /* Each step's time, so the Review's wait is measured on production without a signature. */
     { headers: { ...responseHeaders(rate), "server-timing": serverTimingOf(run.timings, [{ name: "signable-and-check", ms: lastReadsMs }, { name: "total", ms: performance.now() - startedAt }]) } },
   );
 }

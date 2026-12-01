@@ -6,7 +6,7 @@
  *
  * | Bot                | What it is on chain                          | Who fills               |
  * |--------------------|----------------------------------------------|-------------------------|
- * | `grid`             | a DLMM position placed as a grid (B10)       | the pool's own swaps    |
+ * | `grid`             | a DLMM position placed as a grid       | the pool's own swaps    |
  * | `range_lp`         | any other DLMM / DAMM v2 position            | the pool's own swaps    |
  * | `limit`            | one DLMM limit order or Trigger V1 order     | the pool / Jupiter's keeper |
  * | `ladder`           | several limit orders of one pair and side    | the pool / Jupiter's keeper |

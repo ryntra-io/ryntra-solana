@@ -39,6 +39,12 @@ export type Connection = Readonly<{ wallet: string; address: string }>;
 type Answer = Readonly<{ ok: true; data: unknown } | { ok: false; code: string; message: string }>;
 
 export type ConvictionEngine = Readonly<{
+  /**
+   * Whether the mint is a Ryntra launch, by the engine's list of every launch (`GET /api/v1/launch/markets`,
+   * one copy at the edge). `false` only where the list is whole — every launch read and under its cap; null — the list
+   * did not answer or is not whole, so the launch itself is read as before.
+   */
+  isLaunch?: (mint: string) => Promise<boolean | null>;
   read: (mint: string) => Promise<Answer>;
   ladders: (mint: string) => Promise<Answer>;
   quote: (mint: string, body: unknown) => Promise<Answer>;
@@ -66,12 +72,55 @@ function plain(answer: Answer): Answer {
   return answer;
 }
 
+/** How long the list of launches answers every coin of the page before it is asked again. */
+const LAUNCHES_KEEP_MS = 10_000;
+/** The most launches the engine's list holds (`MARKETS_LISTED`, `lib/launch/markets.server.ts`): a list this long may leave one out. */
+const LAUNCHES_LISTED_MOST = 500;
+/** A coin the whole list did not hold is asked about once more after this, while its page stays: a launch made a moment ago reaches the list within it. */
+export const LAUNCH_RECHECK_MS = 45_000;
+type Launches = Readonly<{ tokens: ReadonlySet<string>; whole: boolean }>;
+let launchesKept: Readonly<{ at: number; list: Launches }> | null = null;
+let launchesAsked: Promise<Launches | null> | null = null;
+
+/** Tests start from no list kept. */
+export function forgetLaunches(): void {
+  launchesKept = null;
+  launchesAsked = null;
+}
+
+/** The tokens of every Ryntra launch the engine's list holds, and whether it holds them all — asked once for every coin opened within its keep. */
+function launchTokens(call: ReturnType<typeof engineCall>): Promise<Launches | null> {
+  if (launchesKept && Date.now() - launchesKept.at < LAUNCHES_KEEP_MS) return Promise.resolve(launchesKept.list);
+  launchesAsked ??= call<{ markets?: unknown; complete?: unknown; next?: unknown }>('/api/v1/launch/markets', { cache: 'default' })
+    .then((answer) => {
+      if (!answer.ok || !Array.isArray(answer.data?.markets)) return null;
+      const rows = answer.data.markets;
+      const tokens = new Set(rows.flatMap((row) => (row && typeof row === 'object' && typeof (row as { token?: unknown }).token === 'string' ? [(row as { token: string }).token] : [])));
+      // Whole: every launch read (`complete`) and no further page (`next === null`, or legacy response under the cap) — only then is a missing coin no launch.
+      const exhausted = answer.data.next === null || (answer.data.next === undefined && rows.length < LAUNCHES_LISTED_MOST);
+      const list: Launches = { tokens, whole: answer.data.complete === true && exhausted };
+      launchesKept = { at: Date.now(), list };
+      return list;
+    })
+    .catch(() => null)
+    .finally(() => {
+      launchesAsked = null;
+    });
+  return launchesAsked;
+}
+
 export function httpConvictionEngine(fetcher: typeof fetch = (input, init) => fetch(input, init)): ConvictionEngine {
   const call = engineCall(fetcher);
   const at = (mint: string) => `/api/v1/launch/${mint}/conviction`;
   const refuse = (): Promise<Answer> => Promise.resolve({ ok: false, code: 'VALIDATION_ERROR', message: '' });
   const post = (path: string, body: unknown, init: RequestInit = {}) => call<unknown>(path, { method: 'POST', body: JSON.stringify(body), ...init }).then(plain);
   return {
+    isLaunch: async (mint) => {
+      const list = await launchTokens(call);
+      if (!list) return null;
+      if (list.tokens.has(mint)) return true;
+      return list.whole ? false : null;
+    },
     read: (mint) => (BASE58.test(mint) ? call<unknown>(`/api/v1/launch/${mint}`).then(plain) : refuse()),
     ladders: (mint) => (BASE58.test(mint) ? call<unknown>(at(mint)).then(plain) : refuse()),
     quote: (mint, body) => (BASE58.test(mint) ? post(`${at(mint)}/quote`, body) : refuse()),
@@ -117,6 +166,15 @@ type Reads = { coins: Readonly<Record<string, CoinRead>>; formDoor: Door };
 export const useConvictionReads = create<Reads>(() => ({ coins: {}, formDoor: 'reading' }));
 
 const asked = new Map<string, Promise<void>>();
+/** The coins the list was asked about again: once each. */
+const rechecked = new Set<string>();
+let recheckTimer: (run: () => void, ms: number) => void = (run, ms) => {
+  setTimeout(run, ms);
+};
+/** Tests run the recheck at once, or never. */
+export function setRecheckTimer(next: (run: () => void, ms: number) => void): void {
+  recheckTimer = next;
+}
 /** The newest read of each coin: an older one that finishes later writes nothing. */
 const reads = new Map<string, number>();
 
@@ -137,6 +195,19 @@ export function readCoin(mint: string, fresh = false): Promise<void> {
   if (!fresh) put({});
   const { engine } = convictionEnv();
   const job = (async () => {
+    // A coin the list of launches does not hold is no launch — its own read is not asked (it answered «not
+    // found» on every coin's page, a red line in the console). With no list, the launch is read as before.
+    const listed = engine.isLaunch ? await engine.isLaunch(mint).catch(() => null) : null;
+    if (listed === false) {
+      asked.delete(mint);
+      put({ status: 'none', read: null, door: 'closed' });
+      // A launch made a moment ago may not be in the list yet: asked once more while the page stays.
+      if (!rechecked.has(mint)) {
+        rechecked.add(mint);
+        recheckTimer(() => void readCoin(mint, true), LAUNCH_RECHECK_MS);
+      }
+      return;
+    }
     const view = await engine.read(mint);
     const launch = view.ok ? launchReadOf(view.data) : null;
     // Only a Ryntra launch has ladders and a door to ask: any other coin's screen never asks the package at all.

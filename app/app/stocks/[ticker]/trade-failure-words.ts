@@ -1,5 +1,5 @@
 /**
- * What a stock sheet says when its quote or its action fails (SOL-K1): the
+ * What a stock sheet says when its quote or its action fails: the
  * same codes Swap names (`lib/solana/swap-failure-copy.ts`), in the words of a
  * purchase, a sale or a swap of a company — never «маршрут», «пара» or
  * «провайдер обміну» on a purchase — and in the sheets' own «ти». Whether a

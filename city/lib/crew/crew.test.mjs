@@ -73,7 +73,7 @@ test("hiring opens cards and signs nothing: the crew's code names no signer and 
     const code = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(code, /signTransaction|signAll|sendTransaction|citySigner|tapEnable|from ['"][^'"]*signer['"]/, file);
   }
-  // On the first screen one word per agent: no receipts, proofs or approvals in the crew's words (decision 91).
+  // On the first screen one word per agent: no receipts, proofs or approvals in the crew's words.
   for (const lang of ["en", "uk"]) {
     const flat = Object.values(CREW_WORDS[lang]).filter((v) => typeof v === "string").join(" ");
     assert.doesNotMatch(flat, /receipt|proof|approval|квитанц|доказ|схвален|перевірк/i, lang);

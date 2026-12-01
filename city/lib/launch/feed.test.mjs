@@ -479,3 +479,33 @@ test("a coin Ryntra took down stands as a tower without its picture, marked hidd
   assert.equal(glint.name, "Glint", "the name and ticker stay: the chain holds them");
   assert.ok(seen.towers[0].filter((entry) => entry.symbol !== "GLNT").every((entry) => entry.hidden === false));
 });
+
+test("every launch is read, a page after a page; a page that fails or repeats ends the read with what came", async () => {
+  const { allMarkets } = await import("./engine.ts");
+  const rows = Array.from({ length: 7 }, (_, index) => ({ token: `t${index}` }));
+  const asked = [];
+  const paged = (fail = null, stuck = false) => ({
+    markets: async (ask = {}) => {
+      asked.push(ask);
+      const offset = ask.offset ?? 0;
+      if (fail === offset) return { ok: false, code: "UNAVAILABLE", message: "" };
+      const end = Math.min(rows.length, offset + 3);
+      return { ok: true, data: { network: "solana:devnet", markets: rows.slice(offset, end), complete: true, observedAt: "2026-11-30T10:00:00.000Z", total: rows.length, next: stuck ? 3 : end < rows.length ? end : null } };
+    },
+  });
+  const whole = await allMarkets(paged(), { creator: "4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T" });
+  assert.equal(whole.ok, true);
+  assert.deepEqual(whole.data.markets.map((row) => row.token), rows.map((row) => row.token));
+  assert.equal(whole.data.next, null);
+  assert.deepEqual(asked.map((ask) => ask.offset ?? 0), [0, 3, 6]);
+  assert.ok(asked.every((ask) => ask.creator === "4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T"), "every page is asked for the same creator");
+  const partial = await allMarkets(paged(3));
+  assert.equal(partial.ok, true);
+  assert.equal(partial.data.markets.length, 3);
+  assert.equal(partial.data.next, 3, "where the read stopped is still named");
+  asked.length = 0;
+  const looping = await allMarkets(paged(null, true));
+  assert.equal(looping.data.markets.length, 6, "a page named twice is asked once");
+  assert.equal(asked.length, 2);
+  assert.equal((await allMarkets(paged(0))).ok, false);
+});

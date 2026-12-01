@@ -1,5 +1,5 @@
 /**
- * One pass of «Ранковий огляд» (AI-10) — what the cron runs every five
+ * One pass of «Ранковий огляд» — what the cron runs every five
  * minutes, with every outside thing passed in, so a test runs the whole pass
  * on a memory store with fake reads, a fake model and a fake clock.
  *
@@ -51,7 +51,7 @@ import { dueDay, localParts } from "./schedule.ts";
 import { listEnabledSettings, marketSummaryVersion, pruneBriefs, pruneMarketSummaries, readBrief, readMarketSummary, slotOf, writeBrief, writeMarketSummary, writeRun, type BriefRecord, type BriefRun, type BriefSettings, type BriefSpend, type BriefWords, type MarketSummary } from "./store.ts";
 import { briefReason, briefTitle, BRIEF_CTA } from "./words.ts";
 
-/** The brief's price in credits: free every day (AI-04 — part of «щось безплатно щодня»; measured ≈ $0.00005 a person's part). */
+/** The brief's price in credits: free every day (part of «щось безплатно щодня»; measured ≈ $0.00005 a person's part). */
 export const BRIEF_PRICE_CREDITS = 0;
 /** How long past its time a brief waits for its words while Flex is busy. */
 export const WORDS_WAIT_MS = 30 * 60_000;

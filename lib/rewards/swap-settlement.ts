@@ -28,7 +28,7 @@ export function swapFeePrice(quote: SwapExecutionBundle["review"]["quote"], fee:
     if (scaled <= 0n) return null;
     const digits = scaled.toString().padStart(19, "0");
     const price = `${digits.slice(0, -18)}.${digits.slice(-18)}`.replace(/0+$/, "").replace(/\.$/, "");
-    return { price, observedAt: quote.observedAt, sourceRef: `jupiter:order:${quote.requestId}:${input ? "input" : "output"}-price` };
+    return { price, observedAt: quote.observedAt, sourceRef: `${quote.provider}:order:${quote.requestId}:${input ? "input" : "output"}-price` };
   } catch { return null; }
 }
 
@@ -50,8 +50,8 @@ export async function recordSwapSettlementBenefits(store: GuardStore, args: Read
       receiptHash: args.receipt.contentHash, ...(fee ? { fee } : {}), origin: args.bundle.origin ?? null,
       providerRef: quote.requestId, statedUsd: statedUsdOf(quote.inUsdValue, quote.inputRaw, observation.actualInputRaw), now: args.now });
     await recordOperationRewards(store, { fee: facts.fees.serviceFee, trader: args.bundle.taker, settledAt: observation.observedAt,
-      now: args.now, env: args.env, price: swapFeePrice(quote, facts.fees.serviceFee) });
+      now: args.now, env: args.env, price: swapFeePrice(quote, facts.fees.serviceFee) ?? undefined });
     if (row.ok) await recordOperationPoints(store, { action: row.action, settledAt: observation.observedAt, now: args.now, env: args.env,
-      statedUsd: quote.inUsdValue && quote.inputRaw === observation.actualInputRaw ? { value: quote.inUsdValue, sourceRef: "jupiter:order:inUsdValue" } : null });
+      statedUsd: quote.inUsdValue && quote.inputRaw === observation.actualInputRaw ? { value: quote.inUsdValue, sourceRef: `${quote.provider}:order:inUsdValue` } : null });
   } catch { /* The receipt remains the financial outcome; queued work can retry. */ }
 }

@@ -208,7 +208,7 @@ export async function quoteStock(
     router: order.router,
     observedAt: order.observedAt,
     reviewExpiresAt: order.reviewExpiresAt,
-    source: { label: "Jupiter" },
+    source: { label: order.provider === "dflow" ? "DFlow" : "Jupiter" },
     transferFee: row.transferFee ?? null,
     lifecycle: row.lifecycle ?? { state: "unknown", tradable: true, source: "none", observedAt: null, url: null, recheckBy: null, deadline: null, note: null },
   };

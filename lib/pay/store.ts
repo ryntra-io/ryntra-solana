@@ -65,7 +65,7 @@ export function ownerPrefix(args: Readonly<{ network: string; wallet: string }>)
  * instances; the public id is claimed the same way. A lost claim is reported,
  * not retried here — the caller draws fresh randomness and tries again.
  *
- * `owner: null` (AI-12): a request no wallet's listing shows — the assistant's
+ * `owner: null`: a request no wallet's listing shows — the assistant's
  * order of credits, paid to Ryntra's treasury; the order is its private side.
  */
 export async function createPaymentRequest(
@@ -136,7 +136,7 @@ export async function readPaymentIntent(store: GuardStore, intentId: string): Pr
   return raw && raw.schema === "ryntra.pay.intent" ? raw : null;
 }
 
-/** `null` (MC-1): bytes the node refused before it took them — the intent may be signed and sent again. */
+/** `null`: bytes the node refused before it took them — the intent may be signed and sent again. */
 export async function markPaymentIntentSubmitted(store: GuardStore, intent: PaymentIntentRecord, signature: string | null): Promise<void> {
   await store.collection<PaymentIntentRecord>(INTENTS).set(intent.intentId, { ...intent, signature });
 }

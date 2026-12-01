@@ -411,7 +411,7 @@ export function Outcome({ words, pier = null, copied = false }: { words: Words; 
         {good ? (
           <>
             <span className={`${s.display} ${s.resultWord}`}>{word}</span>
-            <p className={s.fine}>{restDone ? w.restLine : copied ? words.captain.copiedLine : w.doneLine}</p>
+            <p className={s.fine}>{restDone ? (rest?.coinKept ? w.restLineKept(pier!.other.symbol) : w.restLine) : copied ? words.captain.copiedLine : w.doneLine}</p>
           </>
         ) : (
           <p className={s.lead}>{word}</p>

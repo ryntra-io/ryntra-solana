@@ -1,5 +1,5 @@
 /**
- * `GET /api/v1/auth/seeker` (contract 1.66.0, SKR-3) — the answer, apart from
+ * `GET /api/v1/auth/seeker` — the answer, apart from
  * the carrier.
  *
  * The route proves the wallet first (`requireWalletProof`, a read: the web's

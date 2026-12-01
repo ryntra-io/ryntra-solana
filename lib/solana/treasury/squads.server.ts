@@ -1,5 +1,5 @@
 /**
- * The treasury's bytes and reads on Squads v4 (SOL-4). Every transaction here is for the person's wallet to sign as
+ * The treasury's bytes and reads on Squads v4. Every transaction here is for the person's wallet to sign as
  * the fee payer and the acting member; the server signs none of them. A new multisig's `createKey` — a one-time key whose
  * only power is to seed the multisig's address — is made in the person's browser and signs there after the wallet.
  *
@@ -378,7 +378,7 @@ export async function readProposals(connection: Connection, read: MultisigRead, 
         const sums = new Map<"SOL" | "USDC" | "OTHER", bigint>();
         /* Payouts counted only from lines read; a batch beyond the read is said by its parts. */
         let count = 0;
-        /* A batch of the vault's launch-fee claims (SOL-L1d): every line read is claims into the vault, and nothing else. */
+        /* A batch of the vault's launch-fee claims: every line read is claims into the vault, and nothing else. */
         let claimCount = 0;
         let payLines = 0;
         let claimLines = 0;

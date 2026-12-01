@@ -1,5 +1,5 @@
 /**
- * The treasury's routes (SOL-4): what the page asks for and what it is answered. Amounts travel as raw base units in
+ * The treasury's routes: what the page asks for and what it is answered. Amounts travel as raw base units in
  * decimal strings, never as numbers; addresses as base58. The server checks every request again against the rules of
  * `model.ts` — the page's own checks are for the person, these are for the bytes.
  */
@@ -78,7 +78,7 @@ export const TreasuryBuildRequestSchema = z.discriminatedUnion("kind", [
   z.object({ ...Format, kind: z.literal("spend"), wallet: Address, multisig: Address, limit: Address, amountRaw: Raw, to: Address }),
   /* A top-up: the wallet sends to the treasury's vault — the one action whose money leaves the wallet, not the vault. */
   z.object({ ...Format, kind: z.literal("deposit"), wallet: Address, multisig: Address, asset: Asset, amountRaw: Raw }),
-  /* SOL-L1d: the partner's share of Ryntra's launches claimed into the vault — one proposal, every claim waiting now. */
+  /* The partner's share of Ryntra's launches claimed into the vault — one proposal, every claim waiting now. */
   z.object({ ...Format, kind: z.literal("launchClaims"), wallet: Address, multisig: Address }),
 ]);
 export type TreasuryBuildRequest = z.output<typeof TreasuryBuildRequestSchema>;
@@ -132,7 +132,7 @@ export type TreasuryReview = Readonly<{
   /** A top-up's treasury: whether this wallet votes, and whether the others' votes alone move the money. */
   control: Readonly<{ youVote: boolean; othersAlone: boolean }> | null;
   /**
-   * The launch fees a proposal claims into the vault (SOL-L1d) — nothing leaves the vault: how many claims of each
+   * The launch fees a proposal claims into the vault — nothing leaves the vault: how many claims of each
    * source, over how many launches and lines, and, when it is proposed, what the sources hold now by currency (the
    * claims take all they hold when they run). Null for any other build.
    */
@@ -182,7 +182,7 @@ export type TreasuryMember = Readonly<{ address: string; initiate: boolean; vote
 export type TreasuryProposal = Readonly<{
   index: string;
   /**
-   * What it carries: a batch of payouts, a batch of launch-fee claims into the vault (SOL-L1d), a change of the rules,
+   * What it carries: a batch of payouts, a batch of launch-fee claims into the vault, a change of the rules,
    * a transaction made elsewhere (Squads' own app).
    */
   type: "payouts" | "claims" | "config" | "vault" | "unknown";
@@ -248,7 +248,7 @@ export type TreasuryState = Readonly<{
    * the program scan, with a change of the rules closed, a history longer than is read, or a config authority.
    */
   limitsPartial: boolean;
-  /** This vault is the fee claimer of Ryntra's launches on this network (SOL-L1d): its members may claim them here. */
+  /** This vault is the fee claimer of Ryntra's launches on this network: its members may claim them here. */
   launchFeeClaimer: boolean;
   readAt: string;
 }>;

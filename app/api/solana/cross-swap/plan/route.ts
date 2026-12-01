@@ -45,7 +45,7 @@ export const maxDuration = 60;
 /**
  * How long the Review stays readable. The Solana bytes in it live less — ~150 blocks ≈ 30 s on 200 ms slots, read
  * from the chain as `signableMs` (`lib/solana/blockhash-life.ts`); a Review signed later is planned again on the page
- * instead of handing the network bytes it would refuse (AG-1).
+ * instead of handing the network bytes it would refuse.
  */
 const CROSS_SWAP_REVIEW_WINDOW_MS = 45_000;
 

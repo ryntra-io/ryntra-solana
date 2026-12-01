@@ -25,7 +25,7 @@ import company from "./company.module.css";
  * the price a day ago it implies; a week, a month and a year are measured on
  * the line itself, from its first close to its last. The line is the pool's
  * candles (the chart source Spot draws from) as the core's compact area chart
- * (`@ryntra/core/chart/compact`, CH-17) — candles and drawings are Spot's —
+ * (`@ryntra/core/chart/compact`) — candles and drawings are Spot's —
  * anchored so it ends at the price above it
  * (`anchorPoints`) and coloured by the direction of the change it
  * illustrates. A finger or a pointer on the line reads the price at that

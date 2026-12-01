@@ -21,9 +21,9 @@ export type SwapPairSide = Readonly<{
 }>;
 
 /**
- * The pair beside the converter (SOL-C13): where Spot has its chart, Swap has the two assets and the one price between
- * them — with its age and source, said once (UX-261, UX-907) — and the two doors out: the chart and limit orders in Spot
- * for this very pair (UX-260, UX-017), funds on another network in «Між мережами». No figure here is the trade's: the
+ * The pair beside the converter: where Spot has its chart, Swap has the two assets and the one price between
+ * them — with its age and source, said once — and the two doors out: the chart and limit orders in Spot
+ * for this very pair, funds on another network in «Між мережами». No figure here is the trade's: the
  * amounts, every cost and the minimum stand in the ticket and its Review.
  */
 export function SwapPair({ pay, receive, age, offline, route, spotHref, text, locale }: {
@@ -97,7 +97,7 @@ export function SwapPair({ pay, receive, age, offline, route, spotHref, text, lo
         <p className={styles.rate} data-swap-rate data-stale={stale || offline ? "true" : undefined}>
           <b translate="no">{rate === null ? "—" : `1 ${pay.code} ≈ ${number(rate, 6)} ${receive.code}`}</b>
           {/* The age changes every second and is not read out; the state is — the live region is always in place, so
-              «Немає зв'язку» and «Остання відома ціна» are announced when they come (UX-907). */}
+              «Немає зв'язку» and «Остання відома ціна» are announced when they come. */}
           {meta ? <span className={styles.meta}>{meta}</span> : null}
           <span className={offline ? styles.meta : styles.live} role="status">
             {offline ? text("No connection") : stale ? text("Last known price") : ""}

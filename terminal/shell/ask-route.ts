@@ -3,6 +3,9 @@ import { fit, keyOf, ROWS_MAX, suggest, type Book, type Command, type Context, t
 import { planCommand } from '../../city/lib/command/plan.ts';
 import { readDraft, type SentenceNeed } from '../../lib/sentence/plan.ts';
 import { agentRow, crewOpen, planRecurring } from '../agents/read.ts';
+import { futuresHref } from '../futures/market.ts';
+import { readPerp, type PerpSay } from '../futures/say.ts';
+import { AI_TRADER_PATH, ANSWERED, BOTS_PATH, COPY_PATH, GRID_PATH, SCOUT_PATH, PRIVATE_OPEN, PRIVATE_SEND_PATH, STAKE_PATH, dayUsd, keptSaid, liveIntent, privateSaid, solOfUsd, stockSentence, usdSaid, type AskIntent } from './ask-live.ts';
 import { PRO_PATH, coinHref, shelfHref, type ShelfId, type View } from './shelves.ts';
 
 /**
@@ -22,7 +25,7 @@ export type AskTarget = Readonly<{ shelf: ShelfId; mint: string | null; path?: s
 
 const at = (shelf: ShelfId, mint: string | null = null): AskTarget => ({ shelf, mint });
 
-/** A bot's own page on the Agents shelf: a rule a person sets is a bot's, not an agent's (decision 109). */
+/** A bot's own page on the Agents shelf: a rule a person sets is a bot's, not an agent's. */
 const bot = (id: 'recurring' | 'autopilot'): AskTarget => ({ shelf: 'agents', mint: null, path: `/bots/${id}` });
 
 /**
@@ -86,10 +89,11 @@ export function targetOf(command: Command): AskTarget | null {
       return at('earn');
     case 'launch':
       return at('launch');
-    // A budget a day is Recurring buys; one plan for the whole budget is the money autopilot: bots, each on its page. New
-    // launches bought early («купуй нові запуски», the model's scout) are no bot's yet: the market's new coins.
+    // A budget a day is the AI trader's plan; one plan for the whole budget is the money autopilot: bots, each on its
+    // page. New launches bought early («купуй нові запуски», the model's scout) are the Scout's: the agent that
+    // finds new coins by itself.
     case 'autopilot':
-      return command.ask.kind === 'trade' && command.ask.plan?.id === 'early' ? NEW_COINS : AI_TRADER;
+      return command.ask.kind === 'trade' && command.ask.plan?.id === 'early' ? SCOUT_AGENT : AI_TRADER;
     case 'pilot':
       return bot('autopilot');
     // A hire names its worker: the bots on their pages, the pool keeper on Earn, the launcher on Launch; a hire of no
@@ -154,7 +158,23 @@ export function gatesFor(on: (id: ShelfId) => boolean, engine: Gates): Gates {
   };
 }
 
-export type AskRow = Readonly<{ key: string; command: Command; target: AskTarget }>;
+/**
+ * A row under the line. `perp` — a perpetual said: the market's Futures screen, its ticket filled from the
+ * sentence there (`terminal/futures/say.ts`); its command is the sentence itself, as for any screen that reads it.
+ */
+export type AskRow = Readonly<{ key: string; command: Command; target: AskTarget; perp?: PerpSay; intent?: AskIntent; usd?: string }>;
+
+/**
+ * The perpetual's row: «лонг SOL 5x на 50» opens that market's Futures with the ticket filled —
+ * the side, the leverage and the money put in; the person presses Long or Short. Null when the sentence is no
+ * perpetual's or the Futures shelf is off.
+ */
+export function perpRow(input: string, on: (id: ShelfId) => boolean): AskRow | null {
+  if (!on('futures')) return null;
+  const perp = readPerp(input);
+  if (!perp) return null;
+  return { key: `perp:${perp.symbol}:${perp.side}`, command: { kind: 'ask', question: input.trim() }, target: { shelf: 'futures', mint: null, path: futuresHref(perp.symbol) }, perp };
+}
 
 /**
  * The rows under the agent's line: the city's list for the sentence, each row a shelf that is on. A job for an agent —
@@ -162,17 +182,98 @@ export type AskRow = Readonly<{ key: string; command: Command; target: AskTarget
  * Agents shelf takes it.
  */
 export function askRows(input: string, book: Book, context: Context, on: (id: ShelfId) => boolean, engine: Gates): AskRow[] {
+  // A perpetual said is the Futures ticket's, first and alone: «long SOL 5x» is never a spot buy of SOL.
+  const perp = perpRow(input, on);
+  if (perp) return [perp];
+  // A live sentence the city's reader does not take — stop, exit everything, a grid, a wallet to copy, new coins,
+  // staking, «what can you do» — first and alone: it never reaches the analyst as a question.
+  const live = liveRow(input, book, context, on);
+  if (live) return [live];
+  // «Everything except X» the line did not open: the city's reader would take X for the coin sold («sell everything
+  // except SOL» → «Sell SOL · 100 %») — never its reading; Ryntra is asked in the person's own words.
+  if (keptSaid(input)) {
+    const command: Command = { kind: 'ask', question: input.trim() };
+    const target = targetOf(command);
+    return target && on(target.shelf) ? [{ key: keyOf(command), command, target }] : [];
+  }
+  // A company's name and «акції»: the stock's token from the shelf, as if its ticker were said.
+  const said = stockSentence(input, book);
   const gates = gatesFor(on, engine);
-  const listed = suggest(input, book, context, gates);
+  const listed = suggest(said, book, context, gates);
   // «Buy ANT if it drops 5%»: one order that rests on the coin's screen, before any job — never a budget a day for it.
-  const condition = readCondition(input, book, context);
+  const condition = readCondition(said, book, context);
   const ordered = condition?.kind === 'order' ? fit(condition.command, gates) : null;
-  const job = ordered ? { key: keyOf(ordered), command: ordered } : on('agents') ? agentRow(input, book, context, gates, on('earn')) : null;
+  const job = ordered ? { key: keyOf(ordered), command: ordered } : on('agents') ? agentRow(said, book, context, gates, on('earn')) : null;
   const rows = job ? [job, ...listed.filter((row) => row.key !== job.key)].slice(0, ROWS_MAX) : listed;
   return rows.flatMap((row) => {
     const target = targetOf(row.command);
-    return target && on(target.shelf) ? [{ key: row.key, command: row.command, target }] : [];
+    // A question is asked in the person's own words, never in the line's reading of a company's name.
+    const command: Command = row.command.kind === 'ask' && said !== input ? { kind: 'ask', question: input.trim() } : row.command;
+    return target && on(target.shelf) ? [saidRow({ key: row.key, command, target }, input, on)] : [];
   });
+}
+
+/**
+ * The live sentence's row: the screen where the person does what was said with one press, or — for «what can
+ * you do» and «earn on SOL» — the answer the line gives itself (`ANSWERED`). Null when the city's reader is to read it,
+ * or the screen's shelf is off.
+ */
+export function liveRow(input: string, book: Book, context: Context, on: (id: ShelfId) => boolean): AskRow | null {
+  const intent = liveIntent(input, book, context);
+  if (!intent) return null;
+  const target = liveTarget(intent, on);
+  if (!target || !on(target.shelf)) return null;
+  const command: Command = intent.kind === 'stake' || intent.kind === 'earnHow' ? { kind: 'earn' } : { kind: 'ask', question: input.trim() };
+  return { key: `live:${intent.kind}`, command, target, intent };
+}
+
+/** Where a live sentence opens. */
+function liveTarget(intent: AskIntent, on: (id: ShelfId) => boolean): AskTarget | null {
+  switch (intent.kind) {
+    case 'help':
+      return at(on('agents') ? 'agents' : 'market');
+    // Where its «Stop» stands: the AI trader's agents at work, the Scout, the bot named, or all the bots.
+    case 'stop':
+      return { shelf: 'agents', mint: null, path: { agent: AI_TRADER_PATH, scout: SCOUT_PATH, grid: GRID_PATH, copy: COPY_PATH, bots: BOTS_PATH }[intent.who] };
+    case 'exit':
+      return at('portfolio');
+    case 'grid':
+      return { shelf: 'agents', mint: null, path: GRID_PATH };
+    case 'copy':
+      return { shelf: 'agents', mint: null, path: COPY_PATH };
+    case 'scout':
+      return on('agents') ? SCOUT_AGENT : NEW_COINS;
+    case 'stake':
+      return { shelf: 'earn', mint: null, path: STAKE_PATH };
+    case 'earnHow':
+      return at('earn');
+    case 'launchIdea':
+      return at('launch');
+    case 'private':
+      return null;
+  }
+}
+
+/** Whether a row answers in the line itself instead of opening a screen. */
+export function answered(row: AskRow | null | undefined): boolean {
+  return Boolean(row?.intent && ANSWERED.has(row.intent.kind));
+}
+
+/**
+ * The city's row with what the sentence said beyond it: a transfer said «privately» opens «Money» in the
+ * private mode, where this build has it; dollars said for a pool, whose ticket takes SOL, ride along for the line to
+ * turn into SOL at the price now (`pricedRow`) — the row says so.
+ */
+export function saidRow(row: AskRow, input: string, on: (id: ShelfId) => boolean, privateOpen: boolean = PRIVATE_OPEN): AskRow {
+  const command = row.command;
+  if (command.kind === 'money' && command.place === 'send' && privateOpen && on('portfolio') && privateSaid(input)) {
+    return { ...row, target: { shelf: 'portfolio', mint: null, path: PRIVATE_SEND_PATH }, intent: { kind: 'private' } };
+  }
+  if (command.kind === 'pool' && command.amount === null) {
+    const usd = usdSaid(input);
+    if (usd) return { ...row, usd };
+  }
+  return row;
 }
 
 /**
@@ -203,6 +304,15 @@ export type PriceOf = (mint: string) => number | null;
  */
 export function pricedRow(row: AskRow, priceOf: PriceOf, solMint: string): AskRow {
   const command = row.command;
+  // Dollars said where the ticket takes SOL — a pool, staking — are SOL at the price now; no price, no amount.
+  if (row.usd && command.kind === 'pool' && command.amount === null) {
+    const amount = solOfUsd(row.usd, priceOf(solMint));
+    return amount ? { ...row, command: { ...command, amount } } : row;
+  }
+  if (row.intent?.kind === 'stake' && row.intent.amount === null && row.intent.usd) {
+    const amount = solOfUsd(row.intent.usd, priceOf(solMint));
+    return amount ? { ...row, intent: { ...row.intent, amount } } : row;
+  }
   if (command.kind !== 'order' || command.off === undefined || command.price !== null) return row;
   const unit = command.pay === 'SOL' ? priceOf(solMint) : 1;
   const price = unit === null ? null : priceOff(priceOf(command.coin.mint), command.off, unit);
@@ -223,9 +333,12 @@ const HANDED = /(?<![\p{L}\p{N}])(за мене|замість мене|для �
 export function modelWanted(sentence: string, first: AskRow | null): boolean {
   const said = sentence.trim();
   if (!said || /\?\s*$/u.test(said)) return false;
+  // A perpetual the line read itself, a live sentence: the screen takes it as said, no model is asked.
+  if (first?.perp || first?.intent) return false;
   if (!first || first.command.kind === 'ask') return true;
   const command = first.command;
-  if (command.kind === 'autopilot' && command.ask.kind === 'trade') return command.ask.perDaySol === null && /\d/u.test(said);
+  // Dollars a day («торгуй JUP на $20 на день»): the AI trader's card turns them into SOL at the price now.
+  if (command.kind === 'autopilot' && command.ask.kind === 'trade') return command.ask.perDaySol === null && /\d/u.test(said) && dayUsd(said) === null;
   if (command.kind === 'hire') return command.ask.role === null;
   if (command.kind === 'buy' || command.kind === 'sell' || command.kind === 'coin' || command.kind === 'earn') return HANDED.test(said);
   return false;

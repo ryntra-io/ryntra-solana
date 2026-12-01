@@ -32,7 +32,7 @@ import { formatAt } from '@/utils/format'
 
 /** A market row as the ticket needs it: identity, icon and the chain's decimals when the venue states them. */
 export function assetFromRow(row: MarketRow): TradeAsset {
-  // The list's marks and price travel with the pick, so the ticket says what the row said (ST-5 r7).
+  // The list's marks and price travel with the pick, so the ticket says what the row said.
   return {
     mint: row.mint,
     symbol: row.symbol,
@@ -138,7 +138,7 @@ function LoadingRows({ label }: { label: string }) {
   )
 }
 
-/** `poolFar`: a confirmed stock whose pool price stands far from the share — the chip Markets and Search carry (ST-5 r10). */
+/** `poolFar`: a confirmed stock whose pool price stands far from the share — the chip Markets and Search carry. */
 type PickerRow = Readonly<{ asset: TradeAsset; row: SearchHit | MarketRow | null; poolFar: boolean }>
 
 /**
@@ -147,8 +147,7 @@ type PickerRow = Readonly<{ asset: TradeAsset; row: SearchHit | MarketRow | null
  * when something is typed the same answer as the Markets search: the
  * confirmed stocks by company, ticker or token first, then the venue's rows,
  * verified before copies. Copies are shown as copies, never hidden. The prices
- * carry their read's time in one quiet line over the list, as Markets does
- * (ST-5 r7), and are read again quietly (ST-7). Its words
+ * carry their read's time in one quiet line over the list, as Markets does, and are read again quietly. Its words
  * are the search's own, in the person's language. `inline` — a step inside
  * the one sheet of a purchase: the list stands in the sheet, never a sheet
  * over it.
@@ -164,8 +163,7 @@ export function AssetPickerSheet({
 }: AssetPickerProps & { inline?: boolean }) {
   const { height: windowHeight } = useWindowDimensions()
   /* The list's height is taken once, when the picker opens, and kept while it stays open: the keyboard the search field
-     opens, and the rows that land after it, never resize the sheet under a finger (ST-5 r4 — it opened tall and dropped
-     ~600 px when the list loaded, so the first tap missed). A larger window (a turn of the phone) still grows it. */
+     opens, and the rows that land after it, never resize the sheet under a finger. A larger window (a turn of the phone) still grows it. */
   const [height, setHeight] = useState(windowHeight)
   const [openSeen, setOpenSeen] = useState(visible)
   if (visible !== openSeen) {
@@ -193,12 +191,12 @@ export function AssetPickerSheet({
     // The stocks whose pool stands far from the share, by their own row (`stockPoolFar`) — said beside any list's row.
     const far = new Set((universe.data?.rows ?? []).filter((row) => stockPoolFar(row)).map((row) => row.mint))
     if (needle.length === 0) {
-      // A token whose symbol or name carries a slur is never offered (ST-5 r5); the search drops it the same way.
+      // A token whose symbol or name carries a slur is never offered; the search drops it the same way.
       return (list.data?.rows ?? [])
         .filter((row) => row.mint !== exclude && !isBlockedToken(row))
         .map((row) => ({ asset: assetFromRow(row), row, poolFar: far.has(row.mint) }))
     }
-    // An answer kept from the last query shows only its rows that match what is typed now (ST-5 r6).
+    // An answer kept from the last query shows only its rows that match what is typed now.
     const current = !search.isPlaceholderData && settled === query
     const catalogue = (search.data?.rows ?? []).filter((row) => current || catalogueMatches(row, needle))
     return mergeHits(
@@ -212,8 +210,8 @@ export function AssetPickerSheet({
       .map((hit) => ({ asset: assetFromHit(hit, catalogue), row: hit, poolFar: hit.poolFar || far.has(hit.mint) }))
   }, [kind, exclude, needle, list.data, search.data, search.isPlaceholderData, settled, query, universe.data, locale])
 
-  /* The prices of the list drawn, as Markets says them: the read's time (ST-5 r7 — a price is never drawn without it).
-     They stand and are read again quietly, with no «Ціни не оновлюються» line (ST-7). The quote leg shows no price. */
+  /* The prices of the list drawn, as Markets says them: the read's time.
+     They stand and are read again quietly, with no «Ціни не оновлюються» line. The quote leg shows no price. */
   const freshness = useMemo((): string | null => {
     if (kind === 'quote' || rows.length === 0) return null
     const at = (iso: string) => formatAt(iso, now, locale)
@@ -224,7 +222,7 @@ export function AssetPickerSheet({
     return pricesLine(words, hitsObservedAt(hits, search.data?.observedAt, universe.data?.fetchedAt), at)
   }, [kind, rows, needle, list.data, search.data, universe.data, words, now, locale])
 
-  /* The first tap on a row picks it (ST-5 r5). The field is not focused on opening, so the sheet does not open lifted
+  /* The first tap on a row picks it. The field is not focused on opening, so the sheet does not open lifted
      by a keyboard that a tap would close and drop it under the finger; the list keeps every tap while the keyboard is up
      (`always`) and a drag does not close it, and the keyboard goes when the row is chosen. */
   const pick = (asset: TradeAsset) => {

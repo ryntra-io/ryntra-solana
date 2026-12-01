@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/early-access/build` (SOL-L5) — «Пресейл і ранній доступ»: the three transactions the creator
+ * `POST /api/v1/launch/early-access/build` — «Пресейл і ранній доступ»: the three transactions the creator
  * signs — the honest Token-2022 mint with the whole supply, the DAMM v2 pool with an alpha vault and the creator's
  * position locked for ever, and the Meteora Alpha Vault people deposit into before trading opens. The bytes carry no
  * signature: the new mint's and the position NFT's fresh keys stay on the server, sealed, until `submit` brings the same

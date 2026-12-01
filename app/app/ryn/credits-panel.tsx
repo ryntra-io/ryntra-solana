@@ -12,7 +12,7 @@ import styles from "./ryn.module.css";
 import type { RynWord } from "./ryn-words";
 
 /**
- * The assistant's credits on its page (AI-04). Two places, one truth:
+ * The assistant's credits on its page. Two places, one truth:
  * under the composer the price of the next question before it is asked —
  * free while the day's free credits last, then from the balance — and one
  * fold under the brief with what credits are, the welcome credits, the
@@ -98,7 +98,7 @@ function entryCredits(entry: AssistantCreditEntry, format: (n: number) => string
 
 export function CreditsPanel({ locale, word, budget, onChange, active }: { locale: WorkspaceLocale; word: Word; budget: AgentBudgetState; onChange: (credits: AssistantCredits) => void; active: boolean }) {
   const credits = budget.credits ?? null;
-  /* AI-06b: a tab of the page — read when it is first shown, and again as the figures move while it is shown. */
+  /* A tab of the page — read when it is first shown, and again as the figures move while it is shown. */
   const open = active;
   const [entries, setEntries] = useState<readonly AssistantCreditEntry[] | null>(null);
   const [purchase, setPurchase] = useState<AssistantCreditPurchase | null>(null);
@@ -112,7 +112,7 @@ export function CreditsPanel({ locale, word, budget, onChange, active }: { local
   const freeUsed = credits?.free.used ?? 0;
   const balance = credits?.balance ?? 0;
   /*
-   * Read once per opening and again after each question (the figures moved), never on every render. AI-06b: a read
+   * Read once per opening and again after each question (the figures moved), never on every render. A read
    * that failed is tried once more, then said with «Спробувати ще» — never an empty tab behind «Поповнити», and never
    * «Ще нічого не витрачено» for a history that was not read.
    */
@@ -168,7 +168,7 @@ export function CreditsPanel({ locale, word, budget, onChange, active }: { local
   const visible = (entries ?? []).filter(shown).slice(0, 8);
   const freeDaily = credits.prices.question > 0 ? Math.floor(credits.free.daily / credits.prices.question) : 0;
 
-  /* AI-06b: the balance is at the top of the page; the tab opens with buying, then what was added and spent, then the prices. */
+  /* The balance is at the top of the page; the tab opens with buying, then what was added and spent, then the prices. */
   return (
     <div className={styles.panelBody}>
       <p className={styles.panelLead}>

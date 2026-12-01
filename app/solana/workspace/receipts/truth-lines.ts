@@ -1,5 +1,5 @@
 /**
- * The lines of a receipt's execution truth (SOL-X1), in order: what arrived, the same route without Ryntra's fee,
+ * The lines of a receipt's execution truth, in order: what arrived, the same route without Ryntra's fee,
  * the quote against the fill, Ryntra's fee, the protocol's part, the network, the priority, a tip, the cashback.
  * Pure — every figure from the receipt's own facts (`lib/solana/receipt-truth.ts`) and the ledger's cashback row;
  * a figure the facts do not carry says so instead of showing a number.

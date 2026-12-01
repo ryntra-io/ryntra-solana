@@ -780,7 +780,7 @@
  * also `receiptHash` (the trade's Outcome Receipt, once the chain answered in
  * time; null otherwise) and `shareLink` (the token's short address
  * `/t/<8>/<code>` with the person's own referral code — it previews the
- * token's card and sends a person on to its page, SOL-L1e — for «Поділитися
+ * token's card and sends a person on to its page — for «Поділитися
  * угодою»; null when it could not be made). `POST /api/v1/launch/{mint}/trade/receipt` with `{ wallet,
  * signature }` — the trade's issuer-signed Outcome Receipt
  * (`LaunchTradeReceiptResponseSchema`): its facts are chunked JSON under
@@ -891,7 +891,7 @@
  * is closed, true only for an operator's own wallet that the request proved it signs for (a wallet sign-in) — a named
  * address alone never tells whose it is. A client that skips unknown keys needs no release.
  *
- * **1.43.0 — the assistant's core v2 (AI-02, 2026-10-17).** Additive. `POST /api/v1/agent/session` takes `fresh`
+ * **1.43.0 — the assistant's core v2.** Additive. `POST /api/v1/agent/session` takes `fresh`
  * («Нова розмова»: a new conversation even where one for the same context exists). `GET /api/v1/agent/sessions` lists
  * the proven wallet's conversations — the first question, the turn count, the dates and `expiresAt`: a conversation
  * lives `AGENT_SESSION_RETENTION_DAYS` (90) days from its last turn and is then neither read back nor listed.
@@ -919,7 +919,7 @@
  * waiting for the check, when it ends) and the inviter's window (share and days from a friend's first trade). The
  * field is absent until rules 2.1.0 are in force. A client that does not read it needs no release.
  *
- * **1.46.0 — «Ранковий огляд» (the assistant line, AI-10, 2026-10-18).** Additive. `GET /api/v1/assistant/brief` reads
+ * **1.46.0 — «Ранковий огляд».** Additive. `GET /api/v1/assistant/brief` reads
  * the proven wallet's morning brief — whether it is on, its time and zone (09:00 Europe/Kyiv unless the person chose
  * another quarter hour), when the next one comes (after the quiet hours of Нагляд when the time falls inside them),
  * where it goes (the inbox always; Telegram and push as Нагляд's preferences say) and the latest brief: «Сьогодні на
@@ -930,13 +930,13 @@
  * day's brief open (`/app/ryn?brief=<day>`). `priceCredits` says what the brief will cost once credits exist; until
  * then `charged` is false. A client that skips an unknown note kind needs no release.
  *
- * **1.47.0 — whether Ryntra's executor acts, not read (line A, SOL-L1a, 2026-10-18).** Additive. A market's health
+ * **1.47.0 — whether Ryntra's executor acts, not read.** Additive. A market's health
  * `engine.actsUnread` is `true` when the executor's switch or its passes could not be read now and no recent read stands
  * in: `engine.acts` is then false by not knowing, not because the executor stopped — a client says «not read», never
  * that Ryntra's collector or executor does not run. Absent when it was read. A client that does not read it needs no
  * release.
  *
- * **1.50.0 — the price of a launch before the signature (line A, SOL-L1b, 2026-10-19).** Additive. A pool trade's quote
+ * **1.50.0 — the price of a launch before the signature.** Additive. A pool trade's quote
  * `fee.liquidity` splits `fee.liquidityRaw`: the creator's and Ryntra's locked positions of the move to the DEX (half
  * each of the pool's permanently locked liquidity, by the pool's liquidity read with the quote), every other position,
  * and the share compounded back into the pool (it grows all of the pool's liquidity); null on the curve, or when the
@@ -949,7 +949,7 @@
  * in `X-Ryntra-API-Version`, and `LAUNCH_PAUSED` as before to any other. A client that does not read them needs no
  * release.
  *
- * **1.52.0 — the assistant's credits (the assistant line, AI-04, 2026-10-20).** Additive. A question that reaches the
+ * **1.52.0 — the assistant's credits.** Additive. A question that reaches the
  * model is paid in credits, not counted against a call allowance: the day's free credits first (20 a UTC day, not
  * carried over), then the welcome and the bought ones. `budget.credits` (`AssistantCredits`) says what there is — the
  * free credits of the day, the balance, what is held, the day's cap, every action's price — and `budget.reason` says why
@@ -962,7 +962,7 @@
  * service's own units, never a token, never paid out. A client that does not read them needs no release; a client that
  * does not send `acceptCredits` gets the free credits of every day.
  *
- * **1.54.0 — buying credits for USDC (the assistant line, AI-12, 2026-10-20).** Additive. `GET /api/v1/assistant/credits`
+ * **1.54.0 — buying credits for USDC.** Additive. `GET /api/v1/assistant/credits`
  * carries `purchase` — whether credits are sold on this deployment, the packages ($2 → 2 000, $5 → 5 250, $10 → 11 000,
  * $25 → 28 750) and the treasury they are paid to. `POST /api/v1/assistant/credits/orders` opens an order for one
  * package: a payment request to the treasury with its own Solana Pay reference, valid 15 minutes, paid on the page the
@@ -972,7 +972,7 @@
  * each signature counts for one order. Less than the package is credited at 1 000 for 1 USDC without the bonus, more —
  * the package and the rest at that rate; another token is not credited (`wrongToken`). `CREDIT_ORDER_NOT_FOUND` (404).
  *
- * **1.55.0 — Proof-of-Launch (line A, SOL-L3, 2026-10-20).** Additive. `GET /api/v1/launch/survival`: the survival of
+ * **1.55.0 — Proof-of-Launch.** Additive. `GET /api/v1/launch/survival`: the survival of
  * every market launched on Ryntra on this network at 7, 30 and 90 days — alive at day N when someone other than its
  * creator and Ryntra's own wallets traded it in the week up to day N, each proven by that trade's transaction, quiet when
  * that week was read whole without one, not read otherwise (a client gives no rate while any market at that age is not
@@ -980,7 +980,7 @@
  * `GET /api/v1/launch/{mint}` carries `storage`: its metadata and picture by sha256, their IPFS address and their pinned
  * IPFS copy. A client that does not read them needs no release.
  *
- * **1.56.0 — Формати запуску 2 (line A, SOL-L5, 2026-10-20).** Additive. `GET /api/v1/launch/presets` carries
+ * **1.56.0 — Формати запуску 2.** Additive. `GET /api/v1/launch/presets` carries
  * `communities` — «Спільнота»'s community tokens, each with the operator's own config — and `formats`, the formats of
  * «Розширені параметри» with their bounds, each null where it is not offered (on mainnet until the operator gives its
  * bounds; early access also until his word). The preset `advanced` — «Розширений»: a config of one launch from the
@@ -999,7 +999,7 @@
  * WITHDRAW a Pro Rata deposit while deposits are open, FILL the vault's permissionless purchase. A client that does not
  * read them needs no release.
  *
- * **1.57.0 — «Стежити за токеном» (the assistant line, AI-05, 2026-10-20).** Additive. `GET /api/v1/assistant/watches`
+ * **1.57.0 — «Стежити за токеном».** Additive. `GET /api/v1/assistant/watches`
  * lists the proven wallet's token watches — each its token by mint, its rule (`price` — the price crossed a level,
  * with a 1 % band so a price on the line rings once; `move` — ±N % over 5 min, 1 h or 24 h; `volume` — the hour traded
  * N times the day's hourly average; `liquidity` — the depth of the token's pools against USDC, USDT or SOL, or of one
@@ -1014,7 +1014,7 @@
  * may be `token-watch`, `id` the watch: its link is the assistant's page with the watch open (`/app/ryn?watch=<id>`). A
  * client that skips an unknown note kind needs no release.
  *
- * **1.58.0 — «Знайомство» (the assistant line, AI-06, 2026-10-20).** Additive. `GET /api/v1/assistant/profile` reads
+ * **1.58.0 — «Знайомство».** Additive. `GET /api/v1/assistant/profile` reads
  * the proven wallet's five answers — the goal (`learn`, `trade`, `hold`), the experience (`new`, `some`, `pro`), the
  * risk per trade (0.5, 1 or 2 %), the horizon (`hours`, `days`, `weeks`) — or that the person skipped them, and where
  * notes go (Нагляд's preferences: Telegram, push, quiet hours). `PUT` writes the four answers or `{ "skipped": true }`
@@ -1022,13 +1022,13 @@
  * answer (plainer for a newcomer, the horizon's window first); they never become a buy or a sell. A client that does not
  * read them needs no release.
  *
- * **1.60.0 — execution truth (line A, SOL-X1, 2026-10-21).** Additive. `POST /api/solana/activity` answers `cashback`
+ * **1.60.0 — execution truth.** Additive. `POST /api/solana/activity` answers `cashback`
  * beside `rewards`, behind the same wallet proof: the cashback each trade earned, by the trade's signature (the
  * wallet's CASHBACK accruals summed per operation, every trade that has one; `usdMicros` null while unvalued, `held` while part
  * waits on «First $10 back»'s check). A receipt's execution truth states it beside its own facts. Read-only over the
  * Rewards ledger — no rate, route or receipt changed. A client that does not read it needs no release.
  *
- * **1.61.0 — «План угоди й критик» (the assistant line, AI-11, 2026-10-21).** Additive. `POST /api/v1/assistant/plans`
+ * **1.61.0 — «План угоди й критик».** Additive. `POST /api/v1/assistant/plans`
  * composes a trade plan with the strong model from the person's idea, their loss limit and budget and any level they
  * know (or a conversation's draft, `draftId`) — a structure: the thesis, the entry and its bound, the invalidation, up to
  * three targets, the fees and the size the plan engine computes, every assumption with who made it, the sources read —
@@ -1051,14 +1051,14 @@
  * EVM proof is refused by the handler with UNAUTHORIZED 401. No described route's answer changed. A client that does
  * not call the funding routes needs no release.
  *
- * **1.63.0 — a followed wallet's note (SOL-R4, line A, 2026-10-21).** Additive. A note's subject may be `wallet-watch`,
+ * **1.63.0 — a followed wallet's note.** Additive. A note's subject may be `wallet-watch`,
  * `id` the followed wallet's address: a trade that wallet made, read from the chain — bought or sold a token, or «the
  * creator of a token sells» — written by «Стеження за гаманцями» («Ринки» → «Гаманці», `/app/markets?tab=wallets`).
  * The note opens the wallet there; it has no monitor and no «Чому?». The wallets a person follows are served outside
  * v1 (`/api/wallet-watch`), not described here yet. A client that does not read the notes' subject needs no release;
  * one that switches on it treats an unknown kind as a plain note.
  *
- * **1.64.0 — «Голос у вебі» (the assistant line, AI-08, 2026-10-21).** Additive. `POST /api/v1/assistant/voice` hears a
+ * **1.64.0 — «Голос у вебі».** Additive. `POST /api/v1/assistant/voice` hears a
  * recording on the server where the browser's own recognition is missing or failed: the recording's own `id` (a UUID
  * the client makes when it stops — the same id is heard once and answered again with its words, never charged twice),
  * the audio (base64, at most two minutes, its length read from its own WebM, MP4 or Ogg container before anything is
@@ -1073,7 +1073,7 @@
  * `CREDITS_DAY_CAP` (429 — the holder's day's spending cap is reached). A client that does not call the route needs no
  * release.
  *
- * **1.65.0 — «Імена .skr» (line A, SKR-4, 2026-10-22).** Additive. `GET /api/v1/research/skr-name` reads a Seeker
+ * **1.65.0 — «Імена .skr».** Additive. `GET /api/v1/research/skr-name` reads a Seeker
  * owner's `.skr` name on mainnet through Solana Mobile's `@solana-mobile/skr-domain`: `?name=alice.skr` answers the
  * address that owns the name now — read from the chain every time, never cached, because it is where money goes (a
  * client asks again right before a signature and shows the whole address in Review); `?address=` answers the wallet's
@@ -1083,7 +1083,7 @@
  * label of ASCII letters, digits, `-` and `_` before `.skr`. `capabilities.research.skrName` names the route. A client
  * that does not call it needs no release.
  *
- * **1.66.0 — «Перевірено Seeker» (SKR-3, line A, 2026-10-22).** Additive. `GET /api/v1/auth/seeker` says whether the
+ * **1.66.0 — «Перевірено Seeker».** Additive. `GET /api/v1/auth/seeker` says whether the
  * wallet the session proved by signature (the web's cookie or the phone's bearer — `requireWalletProof`, a read)
  * holds a Seeker Genesis Token: `address`, `verified`, `tokens` (each `mint` and its `memberNumber` in the SGT group,
  * as a string), `network` and `checkedAt`. The server reads it on mainnet with Solana Mobile's
@@ -1092,7 +1092,7 @@
  * No new error codes. It is a mark, not a permission: nothing is paid or unlocked by it. A client that does not call
  * the route needs no release.
  *
- * **1.66.0, words only (the assistant line, AI-21, 2026-10-24).** No shape changed, no version moves. (1) A recording
+ * **1.66.0, words only.** No shape changed, no version moves. (1) A recording
  * heard as nothing but the recogniser's own word list («Ryntra, SOL, Solana, BONK, …» — what silence came back as) is
  * `VOICE_NOT_HEARD` with nothing charged, on `POST /api/v1/assistant/voice` and for a voice in Telegram alike — a
  * recording of a single ticker alone («SOL») included; the seconds the provider billed still count in the deployment's
@@ -1103,12 +1103,12 @@
  * token's catalogue change and candles' day move are not said beside it, by the composer or by the model. A client
  * needs no release.
  *
- * **1.67.0 — «Матриця можливостей і повноважень» (EXE-1, line A, 2026-10-24).** Additive. `capabilities.authority`: one
+ * **1.67.0 — «Матриця можливостей і повноважень».** Additive. `capabilities.authority`: one
  * row per venue × action on Solana — its honest state on the deployment that answers, who holds the bound when the
  * person is not signing, the mode, the signer and what runs alone; `automatic` is false on every row. No new route, no
  * new error code. A client that does not read the field needs no release.
  *
- * **1.68.0 — «Події ринку» (DSC-1, line A, 2026-10-24).** Additive. `GET /api/v1/events` is one public feed of what
+ * **1.68.0 — «Події ринку».** Additive. `GET /api/v1/events` is one public feed of what
  * happened on Solana's markets — a new token, a token out to a DEX (DBC → DAMM v2 for a launch on Ryntra), an Alpha
  * Vault opened, a pool's liquidity changed, a mint or freeze right still on, a creator's lock opening, a creator's sale,
  * an act of a launch's flight log — each with its type, `happenedAt` and `observedAt`, its `sources`, its `signature`
@@ -1119,7 +1119,7 @@
  * part or not yet; `logs` how many launches' flight logs were read. No wallet; no advice, no «signal», no trade. No new error codes. A
  * client that does not call it needs no release.
  *
- * **1.69.0 — «Частка творця за його вибором» (line A, SOL-L2b, 2026-10-24).** Additive. `GET /api/v1/launch/{mint}/split`
+ * **1.69.0 — «Частка творця за його вибором».** Additive. `GET /api/v1/launch/{mint}/split`
  * — the creator's division of their own share of the fees, собі · глибина · спільнота · холдерам: the rule in force and
  * its lines (the token's page shows them before a purchase), what it owes by the chain's count of the creator's claims
  * and what was done, the creator's depth steps in the token's DLMM pool as the chain holds them, each payout round with
@@ -1133,7 +1133,7 @@
  * error codes. A client that does not read
  * them needs no release.
  *
- * **1.70.0 — Ryntra Launch: the curve's surplus in «Мої лаунчі» (SOL-L1d, line A, 2026-10-24).** Additive. The creator's
+ * **1.70.0 — Ryntra Launch: the curve's surplus in «Мої лаунчі».** Additive. The creator's
  * side of a launch earns a fourth source, `surplus` — once the curve is full, the creator's part of what the last
  * purchase raised above the threshold (Meteora's formula: 80 % of it to the partner and the creator, the creator's part
  * by its trading share), withdrawn or not by the curve's own flag: `LaunchEarnings.role.surplus`, the claim's
@@ -1143,7 +1143,7 @@
  * index lists for the wallet). No new routes, no new error codes. A client that reads `role` by its named sources needs
  * no release; one that adds up `paid` should add `surplus`.
  *
- * **1.71.0 — Ryntra Launch: a safe launch (MC-1, line A, 2026-10-25).** Additive. On Micro and the demo market a
+ * **1.71.0 — Ryntra Launch: a safe launch.** Additive. On Micro and the demo market a
  * creator's first purchase and its lock are one v1 transaction: `POST /api/v1/launch/build` takes `format: "v1"`, and
  * then answers the creation with the lock inside it and `lockUnsignedWireBase64: null`; without it a first purchase there
  * is refused `LAUNCH_WALLET_V1_REQUIRED` (422) — a launch without one is built as before. The token's picture is checked
@@ -1152,8 +1152,8 @@
  * token whose details Ryntra took down reads with no picture, no description, no links and no IPFS copies. No new routes. A client that
  * launches Micro with a first purchase sends `format: "v1"` where its wallet signs v1.
  *
- * **1.72.0 — «Комісія за переказ» (SOL-L10, line A, 2026-10-25).** Additive. Where the format is offered (its flag
- * `RYNTRA_LAUNCH_TRANSFER_FEE=open` on DBC SDK 2.0.0 — opened after devnet and the operator's canary), «Розширений»'s bounds carry
+ * **1.72.0 — «Комісія за переказ».** Additive. Where the format is offered (its flag
+ * DBC SDK 2.0.0; since 1.114.0 `RYNTRA_LAUNCH_TRANSFER_FEE=closed` is its emergency stop), «Розширений»'s bounds carry
  * `transferFeeMaxBps` (2 %) and its choice may carry `transferFeeBps`: the config is made by `createConfig2` with the
  * token's `TransferFeeConfig` — RevokeZeroFee (the rate works on the curve; the move to the DEX sets 0 % two epochs on and
  * revokes the authority), the creator withdraws what is withheld. Without `transferFeeBps` nothing changes and the token
@@ -1164,7 +1164,7 @@
  * `POST /api/v1/launch/{mint}/transfer-fee/build|submit` (the creator's harvest or withdraw, signed by the wallet alone).
  * New error code `LAUNCH_NO_TRANSFER_FEE` (404). A client that draws marks by code should draw the new one by its words.
  *
- * **1.73.0 — Ryntra Launch: the pair-currency watch and «Забрати все» (SOL-L12, line A, 2026-10-25).** Additive. One
+ * **1.73.0 — Ryntra Launch: the pair-currency watch and «Забрати все».** Additive. One
  * new route, `GET /api/v1/launch/{mint}/claim/review?wallet=` — the Review before «Забрати»: every pocket of the
  * creator's side (the curve's fee, the DEX exit's fee, the surplus, the locked position's fees, the curve's leftover,
  * a transfer fee) with what it holds and whether this claim takes it, the transactions the wallet will sign and what
@@ -1174,7 +1174,7 @@
  * extension. One new error code: a launch on a changed pair is refused `LAUNCH_QUOTE_PAUSED` (503) — to a client naming
  * 1.73.0 or later; an older one gets `LAUNCH_PAUSED`. A note of kind `launch-creator` may now say the pair changed.
  *
- * **1.74.0 — Ryntra Launch: launch windows and crews (MC-2, line A, 2026-10-25).** Additive: five routes and one field.
+ * **1.74.0 — Ryntra Launch: launch windows and crews.** Additive: five routes and one field.
  * `GET /api/v1/launch/windows` — the windows' schedule (a small one at the top of every hour UTC, a big one every
  * evening), the one open now and the next ones. `POST /api/v1/launch/crews` — the creator's proven wallet invites one to
  * four people by X handle, each with a part of the creator's fees; `GET /api/v1/launch/crews/{id}` — the crew as anyone
@@ -1186,8 +1186,7 @@
  * **1.75.0 — a team's roles and rights (TEAM-1, line A, 2026-10-25).** Additive: eight routes and seven error codes.
  * `GET /api/v1/teams/roles` — the matrix: nine roles (Owner · Admin · Finance · Launch Operator · Market Operator ·
  * Developer · Analyst · Viewer · Agent) × the nine rights of spec §9.2 and `members`, each `ALLOW`, `MULTISIG` or `DENY`;
- * a high-risk right (sign, deploy, payouts, withdraw, change rules) is never `ALLOW` — only a proposal on the team's
- * Squads treasury, through an EXE-1 row signed by the multisig. `GET`/`POST /api/v1/teams` — the proven wallet's teams
+ * a high-risk right (sign, deploy, payouts, withdraw, change rules) is never `ALLOW`. `GET`/`POST /api/v1/teams` — the proven wallet's teams
  * (one wallet, many teams) and a new one, its maker the first Owner; `GET /api/v1/teams/{id}` — the team as the wallet
  * may read it: the list to an active member, the journal to one who reads receipts, the treasury's signers on chain
  * beside the list; `POST /api/v1/teams/{id}/members` — an invitation; `POST /api/v1/teams/{id}/members/{wallet}` — the
@@ -1197,13 +1196,12 @@
  * read). New codes: `TEAM_NOT_FOUND` 404, `TEAM_FORBIDDEN` 403, `TEAM_LIMIT` · `TEAM_MEMBER_EXISTS` · `TEAM_LAST_OWNER`
  * · `TEAM_CHANGED` 409, `TEAM_TREASURY_REFUSED` 422. A client that does not show teams needs no release.
  *
- * **1.76.0 — Perps: the market's data and its life, and the ticket's margin by Phoenix's SDK (PERP-4, line A,
- * 2026-10-25).** Additive, outside `/api/v1` (the routes the clients consume, as 1.11.0 describes them): the markets'
+ * **1.76.0 — Perps: the market's data and its life, and the ticket's margin by Phoenix's SDK.** Additive, outside `/api/v1` (the routes the clients consume, as 1.11.0 describes them): the markets'
  * rows carry `state`, `group`, `name`, `aliases`, `fundingIntervalSeconds` and `nextFundingAt`;
  * `GET /api/solana/futures/funding?symbol=` — the funding rate now; `GET /api/solana/futures/ticket` — the margin, the
  * most, the account's health and the estimated liquidation by the SDK's margin calculator. No new error codes.
  *
- * **1.78.0 — /pay counts only money that arrived (FIX-PAY-1, SEC-1, line A, 2026-10-25).** Additive: one field. A payment
+ * **1.78.0 — /pay counts only money that arrived.** Additive: one field. A payment
  * link's state is decided by what reached the recipient in the requested token, summed over every transaction that
  * carried the reference: a transaction that moved nothing is no payment (an open request is no longer «Paid» by it, two
  * of them are no overpayment), a top-up after a short payment completes it, and another token arriving first no longer
@@ -1221,18 +1219,18 @@
  * **1.81.0 — Team Launch (MOS-2, line A, 2026-10-26).** Additive: two routes and one error code.
  * `GET /api/v1/launch/team/plan` — the eight steps of the wizard, the rights each one needs, the bounds the steps obey
  * and, with `team=`, the proven wallet's own decision for every step; `POST /api/v1/launch/team/step` — one step
- * committed, answering with the `actionId` the EXE-2 journal recorded and, on step 08, the review the signature is
+ * committed, answering with the `actionId` the journal recorded and, on step 08, the review the signature is
  * made over (the simulation, every fee as its own row, the market's budget, the Constitution's fields and the
  * chronicle). `LAUNCH_TEAM_CLOSED` — Team Launch is not open on this deployment, or not to this wallet. Nothing is
  * built, signed or sent by either route.
  *
- * **1.82.0 — Perps: the deal's core (PERP-5, line A, 2026-10-26).** Additive, outside `/api/v1`:
+ * **1.82.0 — Perps: the deal's core.** Additive, outside `/api/v1`:
  * `GET /api/solana/futures/history?wallet=&kind=trades|orders|funding[&symbol=]` — one wallet's own fills, orders and
  * funding settlements from Phoenix's public reads; the order routes take a time in force (`tif`) and the kinds
  * `cancelAll` and `cancelConditional`, and a Review carries `tif`, `impact`, `book`, `cancelAll`, `conditional` and
  * `fees.venueLiquidity`. New refusals of the order routes: `POST_ONLY_CROSS` 422, `NO_ORDERS` · `NO_CONDITIONAL` 409.
  *
- * **1.83.0 — Ryntra Launch: a launch in a pair with a checked pair currency (SOL-L11, line A, 2026-10-26).** Additive.
+ * **1.83.0 — Ryntra Launch: a launch in a pair with a checked pair currency.** Additive.
  * One new route, `GET /api/v1/launch/quote-assets` — the pair currencies this deployment checked, each as any pair is
  * said (the mint, the symbol, the decimals), with whether a launch in it is open now, the DBC version its own transfer
  * fee needs (0.2.1, or 0.2.2 and `createConfig2`), the rate a transfer of it pays now, its price with the moment it was
@@ -1411,6 +1409,32 @@
  * share, its coins, its days and, from the supply's step, its window —; the view adds the reward's state (WAITING ·
  * PAYING · ENDED). The honest-launch check holds the slot to it. No new error code. A client that does not show it
  * needs no release.
+ *
+ * **1.114.0 — «Launches on Ryntra» without an end, and Launch open by default.** Additive.
+ * `GET /api/v1/launch/markets` lists every market, a page at a time: `?offset=` and `?limit=` cut the page (500 rows at
+ * most, and by default — an answer without them is the first page, as before), `total` counts every row the ask
+ * reaches and `next` is the offset of the page after this one (null on the last); `?creator=<wallet>` is one creator's
+ * markets alone; a malformed query answers `VALIDATION_ERROR`. `formats.advanced`, `formats.boost` and
+ * `formats.earlyAccess` of `GET /api/v1/launch/presets` are named on mainnet without a deployment's variable, inside the
+ * programs' own bounds (the creator's share of the curve's fee, the move's fee and the first-purchase cap unchanged; a
+ * boost's least hold of a day unchanged); crews (`/api/v1/launch/crews`), a launch paired with a stock
+ * (`/api/v1/launch/stock-pair`) and the pairs of the checked register answer on mainnet unless a deployment says
+ * `closed`. `GET /api/v1/launch/early-access?creator=<wallet>` lists a creator's own early-access launches from
+ * Ryntra's records (the coin, its state, when its people get in and when everyone trades), newest first, so the link
+ * for their people can be found again. The authority matrix's row `ryntra.team-launch` reads its switch as an emergency stop — the gate kind `STOP`:
+ * open unless the deployment says `closed`. No new error code. A client that does not show it needs no release.
+ *
+ * **1.113.0 — a pool's coin and the market's word before new money.** Additive. A pier of
+ * `GET /api/v1/earn/pro/piers` also answers `hold` — what its other coin's own mint holds a new deposit back with:
+ * `COIN_HOOK` (a program of its issuer's runs on every transfer: no deposit is built through it), `COIN_PAUSED` (its
+ * issuer paused it), `COIN_STEP_HOLD` (a scheduled step of its units — a dividend, a split — and `until`, when new money
+ * may go in again); null — nothing. Such a pier says `takesDeposits` false. The bins of `GET /api/v1/earn/pools/bins`
+ * and `GET /api/v1/earn/pro/bins` also answer `market.seen` — `read` (both coins priced), `unread` (the market priced
+ * neither now), `unpriced` (one coin only) or `none` (no market to ask, devnet). A pool with nothing at its price takes no
+ * opening while the market is `unread` (`POST /api/v1/earn/pro/review` answers `UNAVAILABLE`, try again) or the coin
+ * `unpriced` (`EARN_PRO_PIER_NOT_OPEN`). Every pool of SOL is a pier unless a deployment closes «any pool» with its
+ * emergency switch, and an opening takes any amount above zero — the pool itself refuses one too small for both sides of
+ * the price (`EARN_PRO_AMOUNT_LOW`). No new error code. A client that does not show it needs no release.
  *
  * **1.112.0 — a ladder's send, settled from the chain.** Additive, on «Conviction Pool».
  * `POST /api/v1/launch/{mint}/conviction/build` also answers `position` and `nftMint` — the ladder these bytes make —
@@ -1662,8 +1686,22 @@ import {
 import { EXIT_ACTIONS, EXIT_MODES, EXIT_TARGETS } from "../../portfolio/exit/model.ts";
 import { EXIT_RELAY_STATES, EXIT_SKIP_REASONS, EXIT_STEP_KINDS } from "../../portfolio/exit/steps.ts";
 
+/**
+ * **1.117.0 — Solana v1 swaps and DFlow primary Spot lane (2026-11-30).** Additive relaxation.
+ * `SwapOrderRequestSchema` accepts optional `format: "v0" | "v1"` so wallets advertising Solana v1 (SIMD-0385) receive
+ * v1 transactions with explicit message-config limits and Lighthouse headroom; `SwapInspectionSchema.version` accepts
+ * `0 | 1`.
+ *
+ * **1.116.0 — DFlow Spot swap provider (2026-11-30).** Additive relaxation.
+ * `SwapJupiterOrderShape.provider` and `SwapReviewQuoteSchema.provider` accept `"dflow"` alongside `"jupiter"` so
+ * Spot swaps priced or built via DFlow (`BUILD_SUBMIT`, 0% DFlow protocol fee) state their true provider.
+ *
+ * **1.115.0 — Market depth lists past 50 coins (2026-11-30).** Additive relaxation.
+ * `MarketDepthResponseSchema.shape.coins` widens its ceiling from 50 to 250 so merged market lists (`trending`,
+ * `gainers`, `losers`, `traded`, `stocks`, `saved`) validate cleanly against the runtime response.
+ */
 export const API_MAJOR = 1;
-export const API_CONTRACT_VERSION = "1.112.0";
+export const API_CONTRACT_VERSION = "1.117.0";
 export const API_HEADER = "X-Ryntra-API";
 export const API_VERSION_HEADER = "X-Ryntra-API-Version";
 export const NETWORK = "solana:mainnet";
@@ -1729,11 +1767,11 @@ export const ERROR_CODES = [
   "WATCH_LIMIT_REACHED",
   /** `ifVersion` is not the watch's current version: it changed meanwhile; read again and decide again. */
   "WATCH_VERSION_CONFLICT",
-  /* 1.59.0: «Забути» a note this wallet's memory does not hold (AI-18). */
+  /* 1.59.0: «Забути» a note this wallet's memory does not hold. */
   "MEMORY_NOTE_NOT_FOUND",
   /** A note or «Про мене» that looks like a key, a password or a recovery phrase: never kept. */
   "MEMORY_SECRET_REFUSED",
-  /* 1.59.0 — «Доручення» (AI-19) */
+  /* 1.59.0 — «Доручення» */
   /** No task of the proven wallet has that id. */
   "TASK_NOT_FOUND",
   /** Five tasks a wallet: remove one first (pause is not remove). */
@@ -1751,7 +1789,7 @@ export const ERROR_CODES = [
   "ASSISTANT_PLAN_VERSION_CONFLICT",
   /** The plan's state refuses the action — a plan already approved is changed on its own page, an ended one not at all. */
   "ASSISTANT_PLAN_STATE_REFUSED",
-  /* 1.64.0 — voice heard on the server (AI-08) */
+  /* 1.64.0 — voice heard on the server */
   /** Over two minutes, heavier than its length allows, or longer than it says: not heard, nothing charged. */
   "VOICE_TOO_LONG",
   /** No words were heard in the recording; nothing was charged. */
@@ -1800,7 +1838,7 @@ export const ERROR_CODES = [
   "LAUNCH_PAUSED",
   /** 1.50.0 — too many launches went out on the network this hour; nothing was sent; try again later. */
   "LAUNCH_BUSY",
-  /** 1.73.0 (SOL-L12) — the pair currency's issuer changed its token's rules since Ryntra first read it; launches on it wait for Ryntra's check; nothing was built. */
+  /** 1.73.0 — the pair currency's issuer changed its token's rules since Ryntra first read it; launches on it wait for Ryntra's check; nothing was built. */
   "LAUNCH_QUOTE_PAUSED",
   /** The first purchase would receive more than the preset's cap. */
   "LAUNCH_FIRST_BUY_ABOVE_CAP",
@@ -1826,7 +1864,7 @@ export const ERROR_CODES = [
   "LAUNCH_SHARES_INVALID",
   /** No source holds a fee for this wallet now; nothing was built. */
   "LAUNCH_NOTHING_TO_CLAIM",
-  /** 1.72.0 (SOL-L10): the launch's token takes no fee on transfers. */
+  /** 1.72.0: the launch's token takes no fee on transfers. */
   "LAUNCH_NO_TRANSFER_FEE",
   /* 1.33.0 — a holder's position in the pool */
   /** Entering the pool is not open to this wallet yet; nothing was built. */
@@ -2192,7 +2230,7 @@ export const SIGNING_MODES = [
 export type SigningMode = (typeof SIGNING_MODES)[number];
 
 /**
- * 1.67.0 — the capability and authority matrix (EXE-1; spec §5.3, §6.1, §13.4): one row per venue × action, resolved
+ * 1.67.0 — the capability and authority matrix: one row per venue × action, resolved
  * on this deployment. `state` is one of the seven honest states, said as a word on every surface; `automatic` is true
  * only with all seven elements of spec §6.1 — false on every row today.
  */
@@ -2376,9 +2414,9 @@ export const CapabilitiesSchema = z
           .optional(),
         /** 1.6.0: the recipient check before a transfer. */
         addressEvidence: z.literal("/api/v1/research/address-evidence").optional(),
-        /** 1.65.0: a `.skr` name to its address and an address to its name (SKR-4). */
+        /** 1.65.0: a `.skr` name to its address and an address to its name. */
         skrName: z.literal("/api/v1/research/skr-name").optional(),
-        /** 1.68.0: «Події ринку» — one feed of what happened on Solana's markets, each event with its source and its transaction (DSC-1). */
+        /** 1.68.0: «Події ринку» — one feed of what happened on Solana's markets, each event with its source and its transaction. */
         events: z.literal("/api/v1/events").optional(),
       })
       .strict(),
@@ -2494,20 +2532,20 @@ export const CapabilitiesSchema = z
         /* 1.49.0 — a launch's figures for its creator's cabinet and the creator's public profile; absent on a deployment before it. */
         stats: z.literal("/api/v1/launch/{mint}/stats").optional(),
         profile: z.literal("/api/v1/launch/creators/{address}/profile").optional(),
-        /** 1.55.0 — the survival of the markets launched on Ryntra at 7, 30 and 90 days (SOL-L3). */
+        /** 1.55.0 — the survival of the markets launched on Ryntra at 7, 30 and 90 days. */
         survival: z.literal("/api/v1/launch/survival").optional(),
         /** 1.89.0 — a launch's flow: the launch slot, the bundles, the creator's strip, the independent buyers (L3). */
         flow: z.literal("/api/v1/launch/{mint}/flow").optional(),
-        /** 1.56.0 — «Розширений»: the launch's own config, built and sent (SOL-L5). */
+        /** 1.56.0 — «Розширений»: the launch's own config, built and sent. */
         advancedConfigBuild: z.literal("/api/v1/launch/advanced/config/build").optional(),
         advancedConfigSubmit: z.literal("/api/v1/launch/advanced/config/submit").optional(),
-        /** 1.56.0 — Launch Boost: a token's creator campaign, its commitment and its payout (SOL-L5). */
+        /** 1.56.0 — Launch Boost: a token's creator campaign, its commitment and its payout. */
         boost: z.literal("/api/v1/launch/{mint}/boost").optional(),
         boostBuild: z.literal("/api/v1/launch/{mint}/boost/build").optional(),
         boostSubmit: z.literal("/api/v1/launch/{mint}/boost/submit").optional(),
         boostPayoutBuild: z.literal("/api/v1/launch/{mint}/boost/payout/build").optional(),
         boostPayoutSubmit: z.literal("/api/v1/launch/{mint}/boost/payout/submit").optional(),
-        /** 1.69.0 — the creator's split: the rule, the depth steps and the payout (SOL-L2b). */
+        /** 1.69.0 — the creator's split: the rule, the depth steps and the payout. */
         split: z.literal("/api/v1/launch/{mint}/split").optional(),
         splitRuleBuild: z.literal("/api/v1/launch/{mint}/split/rule/build").optional(),
         splitRuleSubmit: z.literal("/api/v1/launch/{mint}/split/rule/submit").optional(),
@@ -2515,7 +2553,7 @@ export const CapabilitiesSchema = z
         splitDepthSubmit: z.literal("/api/v1/launch/{mint}/split/depth/submit").optional(),
         splitPayoutBuild: z.literal("/api/v1/launch/{mint}/split/payout/build").optional(),
         splitPayoutSubmit: z.literal("/api/v1/launch/{mint}/split/payout/submit").optional(),
-        /** 1.56.0 — early access: the launch built and sent, its read and a deposit (SOL-L5). */
+        /** 1.56.0 — early access: the launch built and sent, its read and a deposit. */
         earlyAccessBuild: z.literal("/api/v1/launch/early-access/build").optional(),
         earlyAccessSubmit: z.literal("/api/v1/launch/early-access/submit").optional(),
         earlyAccess: z.literal("/api/v1/launch/{mint}/early-access").optional(),
@@ -2526,7 +2564,7 @@ export const CapabilitiesSchema = z
       })
       .strict()
       .optional(),
-    /** 1.67.0 — the capability and authority matrix (EXE-1); absent on a deployment before it. */
+    /** 1.67.0 — the capability and authority matrix; absent on a deployment before it. */
     authority: AuthorityMatrixV1Schema.optional(),
     observedAt: Iso,
   })
@@ -2655,7 +2693,7 @@ export const AddressEvidenceReadSchema = z
 export type AddressEvidenceReadDto = z.infer<typeof AddressEvidenceReadSchema>;
 
 /**
- * 1.65.0 — a `.skr` name (`GET /api/v1/research/skr-name`, SKR-4). With `name`: the address that owns it now, read
+ * 1.65.0 — a `.skr` name (`GET /api/v1/research/skr-name`). With `name`: the address that owns it now, read
  * from the chain every time — never cached. With `address`: the wallet's primary name, cached an hour; with `self`
  * also the first name it holds when it chose none. `UNAVAILABLE` is «the chain did not answer», never «no name».
  */
@@ -2770,7 +2808,7 @@ export type VerifyResponse = z.infer<typeof VerifyResponseSchema>;
 export const SessionResponseSchema = z.object({ session: SessionSchema }).strict();
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 
-/* ---- 1.66.0 — «Перевірено Seeker» (SKR-3, line A) */
+/* ---- 1.66.0 — «Перевірено Seeker» */
 
 /** One Seeker Genesis Token the proven wallet holds. */
 export const SeekerTokenSchema = z
@@ -3891,7 +3929,7 @@ const AppHref = z.string().regex(/^\/app\/[A-Za-z0-9\-_./?=&%:+]{1,400}$/);
 
 /** Where a conversation was opened from; the agent reads it as context, never as authority. */
 export const AGENT_CONTEXT_KINDS = ["asset", "plan", "portfolio", "note", "page"] as const;
-/* 1.59.0: `tasks` — the conversation «Доручення» write their runs into (AI-19), never a person's own. */
+/* 1.59.0: `tasks` — the conversation «Доручення» write their runs into, never a person's own. */
 export const AGENT_PAGES = ["spot", "stocks", "swap", "trends", "strategies", "results", "activity", "predictions", "tasks"] as const;
 export const AgentContextSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("asset"), mint: Address, symbol: z.string().min(1).max(32).optional() }).strict(),
@@ -3928,11 +3966,11 @@ export type AgentQuestionClass = (typeof AGENT_QUESTION_CLASSES)[number];
 export const AGENT_STATES = ["current", "stale", "unavailable", "unknown"] as const;
 export type AgentState = (typeof AGENT_STATES)[number];
 
-/** 1.44.0 (AI-09): what kind of news an item is — a fixed list; the labeller chooses one, it never names one. */
+/** 1.44.0: what kind of news an item is — a fixed list; the labeller chooses one, it never names one. */
 export const AGENT_NEWS_TOPICS = ["security", "etf", "regulation", "listing", "funding", "partnership", "upgrade", "launch", "macro", "market", "other"] as const;
 export type AgentNewsTopic = (typeof AGENT_NEWS_TOPICS)[number];
 
-/** 1.44.0 (AI-09): the mark on each line of «What moved the price?» — a stated figure, a publication's report, Ryntra's reading, or what no source says. */
+/** 1.44.0: the mark on each line of «What moved the price?» — a stated figure, a publication's report, Ryntra's reading, or what no source says. */
 export const AGENT_MOVE_MARKS = ["fact", "unverified", "inference", "unknown"] as const;
 export type AgentMoveMark = (typeof AGENT_MOVE_MARKS)[number];
 
@@ -4176,7 +4214,7 @@ export const AgentCardSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   /*
-   * 1.44.0 (AI-09): the news a token — or the market — carries: the stories
+   * 1.44.0: the news a token — or the market — carries: the stories
    * Ryntra collected from its allow-listed feeds in the last 48 h, each with
    * its publisher, its time and the publisher's own link, newest first. A
    * headline is what a publisher reports, never a verified fact.
@@ -4213,7 +4251,7 @@ export const AgentCardSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   /*
-   * 1.44.0 (AI-09): «What moved the price?» — the move as read, and each line
+   * 1.44.0: «What moved the price?» — the move as read, and each line
    * of the explanation marked: a fact (a figure a source stated), unverified
    * (what a publication reports), an inference (Ryntra's reading of the two —
    * a coincidence in time is no proof of cause) or unknown (what no source
@@ -4442,7 +4480,7 @@ export const AssistantCreditEntrySchema = z
   .strict();
 export type AssistantCreditEntry = z.infer<typeof AssistantCreditEntrySchema>;
 
-/** 1.54.0: one package of credits for USDC (AI-12). */
+/** 1.54.0: one package of credits for USDC. */
 export const AssistantCreditPackageSchema = z
   .object({
     id: z.enum(["usdc-2", "usdc-5", "usdc-10", "usdc-25"]),
@@ -4620,7 +4658,7 @@ export const AgentGuestResponseSchema = z
   .strict();
 export type AgentGuestResponse = z.infer<typeof AgentGuestResponseSchema>;
 
-/* ---- 1.46.0: «Ранковий огляд» (AI-10) */
+/* ---- 1.46.0: «Ранковий огляд» */
 
 /** A brief's time: a quarter hour on the person's clock. */
 const BriefClock = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/);
@@ -4701,7 +4739,7 @@ export const AssistantBriefUpdateSchema = z
   .strict();
 export type AssistantBriefUpdate = z.input<typeof AssistantBriefUpdateSchema>;
 
-/* ---- 1.57.0 — «Стежити за токеном» (AI-05) */
+/* ---- 1.57.0 — «Стежити за токеном» */
 
 /** A watch's rule — the person's own threshold, judged without a model (`lib/assistant/watch/rules.ts`). */
 export const AssistantWatchRuleSchema = WatchRuleSchema;
@@ -4784,7 +4822,7 @@ export const AssistantWatchUpdateSchema = z
   .strict();
 export type AssistantWatchUpdate = z.infer<typeof AssistantWatchUpdateSchema>;
 
-/* ---- 1.58.0 — «Знайомство» (AI-06) */
+/* ---- 1.58.0 — «Знайомство» */
 
 export const ASSISTANT_GOALS = ["learn", "trade", "hold"] as const;
 export const ASSISTANT_EXPERIENCE = ["new", "some", "pro"] as const;
@@ -4835,7 +4873,7 @@ export const AssistantProfileUpdateSchema = z.union([
 ]);
 export type AssistantProfileUpdate = z.infer<typeof AssistantProfileUpdateSchema>;
 
-/* ---- 1.59.0 — what Ryntra knows about the person (AI-18) */
+/* ---- 1.59.0 — what Ryntra knows about the person */
 
 export const ASSISTANT_MEMORY_NOTES_MAX = 30;
 export const ASSISTANT_MEMORY_NOTE_MAX = 160;
@@ -4888,7 +4926,7 @@ export const AssistantMemoryUpdateSchema = z
   .refine((body) => body.about !== undefined || body.noticing !== undefined || body.note !== undefined, { message: "Nothing to change." });
 export type AssistantMemoryUpdate = z.infer<typeof AssistantMemoryUpdateSchema>;
 
-/* ---- 1.59.0 — «Доручення» (AI-19): a question the server asks on a schedule, its answer to the inbox, Telegram and push */
+/* ---- 1.59.0 — «Доручення»: a question the server asks on a schedule, its answer to the inbox, Telegram and push */
 
 export const ASSISTANT_TASK_EVERY = ["10m", "30m", "1h", "1d"] as const;
 export const ASSISTANT_TASKS_MAX = 5;
@@ -4995,7 +5033,7 @@ export const AssistantTaskUpdateSchema = z
   .strict();
 export type AssistantTaskUpdate = z.infer<typeof AssistantTaskUpdateSchema>;
 
-/* ---- 1.59.0 — push to a computer's browser (AI-19, Web Push without a payload) */
+/* ---- 1.59.0 — push to a computer's browser (Web Push without a payload) */
 
 export const AssistantPushStateSchema = z
   .object({
@@ -5026,7 +5064,7 @@ export const AssistantPushLatestSchema = z
   .strict();
 export type AssistantPushLatest = z.infer<typeof AssistantPushLatestSchema>;
 
-/* ---- 1.64.0 — «Голос у вебі» (AI-08) */
+/* ---- 1.64.0 — «Голос у вебі» */
 
 /** The longest recording heard on the server, in seconds — and the most one may weigh: 24 KB a second of it. */
 export const ASSISTANT_VOICE_MAX_SECONDS = 120;
@@ -5064,7 +5102,7 @@ export const AssistantVoiceResponseSchema = z
   })
   .strict();
 export type AssistantVoiceResponse = z.infer<typeof AssistantVoiceResponseSchema>;
-/* ---- 1.61.0 — «План угоди й критик» (AI-11) */
+/* ---- 1.61.0 — «План угоди й критик» */
 
 /**
  * A trade plan Ryntra composes with the person and a critic argues with
@@ -5353,7 +5391,7 @@ export const AgentMessageRequestSchema = z
     locale: z.enum(["en", "uk"]).default("en"),
     /** 1.52.0: the price in credits the client showed before the question; absent, only the day's free credits are spent. */
     acceptCredits: z.number().int().min(0).max(100_000).optional(),
-    /** 1.59.0: the person typed these words in the field — only typed words may be kept in the memory (AI-18), never a link's or a starter's. */
+    /** 1.59.0: the person typed these words in the field — only typed words may be kept in the memory, never a link's or a starter's. */
     typed: z.boolean().optional(),
   })
   .strict();
@@ -5667,7 +5705,7 @@ export const SpotMarketsResponseSchema = z
     rows: z.array(SpotMarketListRowSchema).max(300),
     observedAt: Iso,
     stale: z.boolean(),
-    /** 1.53.0, additive (SOL-D1): the oldest read behind the rows shown, present when `stale` — the list's last good time. */
+    /** 1.53.0, additive: the oldest read behind the rows shown, present when `stale` — the list's last good time. */
     lastGoodAt: Iso.optional(),
     partial: z.boolean().optional(),
     source: z.object({ label: z.string().min(1).max(128), tier: z.enum(["lite", "pro"]) }).strict().optional(),
@@ -6293,7 +6331,7 @@ export const ActivityResponseSchema = z
         actions: z.array(ActivityActionSchema).max(100_000),
         rewards: z.array(RewardsRowSchema).max(25).nullable(),
         /**
-         * Since 1.60.0 (SOL-X1): the cashback each trade earned, by the trade's signature — the wallet's CASHBACK
+         * Since 1.60.0: the cashback each trade earned, by the trade's signature — the wallet's CASHBACK
          * accruals summed per operation, every trade that has one; `usdMicros` null while a row is unvalued, `held` when part
          * waits on the wallet's «First $10 back» check. The same proof as `rewards`, null on the same terms. A
          * receipt's execution truth reads its own signature here.
@@ -6957,6 +6995,8 @@ export const SwapOrderRequestSchema = z
       .strict()
       .superRefine(swapDistinctMints),
     origin: SwapOriginRequestSchema.optional(),
+    /** 1.117.0: optional Solana wire format (`"v1"` for wallets advertising SIMD-0385, `"v0"` otherwise). */
+    format: z.enum(["v0", "v1"]).optional(),
   })
   .strict();
 export type SwapOrderRequest = z.infer<typeof SwapOrderRequestSchema>;
@@ -7020,7 +7060,8 @@ export type SwapJupiterRouteHop = z.infer<typeof SwapJupiterRouteHopSchema>;
 /** Jupiter's `/order`, normalized (`quotes.ts`): every text bounded by the normalizer, the mints and input amount equal to the request's. */
 const SwapJupiterOrderShape = {
   schemaVersion: z.literal("1.0.0"),
-  provider: z.literal("jupiter"),
+  /** 1.116.0: `"dflow"` added alongside `"jupiter"` for the second independent Spot swap venue. */
+  provider: z.enum(["jupiter", "dflow"]),
   /** 1.24.0: `BUILD_SUBMIT` — Jupiter's `/build` instructions, assembled and sent by Ryntra. */
   path: z.enum(["ORDER_EXECUTE", "BUILD_SUBMIT"]),
   access: z.enum(["production", "degraded"]),
@@ -7109,7 +7150,8 @@ const SwapReviewQuoteSchema = z
   .object({
     schema: z.literal("ryntra.solana.jupiter-order-quote"),
     schemaVersion: z.literal("1.0.0"),
-    provider: z.literal("jupiter"),
+    /** 1.116.0: `"dflow"` added alongside `"jupiter"`. */
+    provider: z.enum(["jupiter", "dflow"]),
     path: z.enum(["ORDER_EXECUTE", "BUILD_SUBMIT"]),
     access: z.enum(["production", "degraded"]),
     tier: z.enum(["pro", "lite"]),
@@ -7442,7 +7484,8 @@ export type SwapQuoteResponse = z.infer<typeof SwapQuoteResponseSchema>;
 export const SwapInspectionSchema = z
   .object({
     messageHashHex: z.string().regex(/^[0-9a-f]{64}$/),
-    version: z.literal(0),
+    /** 1.117.0: accepts `0` (v0) and `1` (Solana v1 / SIMD-0385). */
+    version: z.union([z.literal(0), z.literal(1)]),
     feePayer: z.string().min(32).max(44),
     signerAddresses: z.array(z.string().min(32).max(44)).min(1).max(8),
     providerPresignedCount: z.number().int().min(0).max(8),
@@ -7720,7 +7763,7 @@ const SwapPreSignRefusalSchema = z
  * sold into it. It reserves the wallet's durable owner lock and never
  * submits. Fails `SwapOrderErrorSchema` (statuses on the error schema).
  */
-/** Milliseconds a build's bytes stay signable from arriving (AG-1, `lib/solana/blockhash-life.ts`). */
+/** Milliseconds a build's bytes stay signable from arriving (`lib/solana/blockhash-life.ts`). */
 const SignableMs = z.number().int().min(0).max(120_000);
 
 export const SwapOrderResponseSchema = z
@@ -7737,7 +7780,7 @@ export const SwapOrderResponseSchema = z
     proof: SwapSignedProofSchema,
     preSign: SwapPreSignSchema,
     expiresAt: Iso,
-    /** AG-1 (17.10): how long from arriving these exact bytes may still be signed — their blockhash's life less a margin. Inside the Review's reading window; past it, fresh bytes are fetched at the moment of signing. */
+    /** How long from arriving these exact bytes may still be signed — their blockhash's life less a margin. Inside the Review's reading window; past it, fresh bytes are fetched at the moment of signing. */
     signableMs: SignableMs.optional(),
     planReview: PlanReviewSchema.nullable(),
     /** 1.20.0: «Перевірка» on this order — the four lines and the proven reserve; null unless a company is bought with USDC or sold into it. */
@@ -8196,6 +8239,9 @@ export const SWAP_QUOTE_ERROR_CODES_V1 = [
   ...SWAP_BODY_ERROR_CODES_V1,
   "VALIDATION_ERROR",
   "ASSET_NOT_OFFERED",
+  "ASSET_PAUSED",
+  "ASSET_HALTED",
+  "ASSET_ACTIVATION_WINDOW",
   "PROVIDER_KEY_MISSING",
   "MINT_UNREADABLE",
   "PASSPORT_REFUSED",
@@ -8235,6 +8281,9 @@ export const SWAP_ORDER_ERROR_CODES_V1 = [
   "VALIDATION_ERROR",
   "WALLET_MISMATCH",
   "ASSET_NOT_OFFERED",
+  "ASSET_PAUSED",
+  "ASSET_HALTED",
+  "ASSET_ACTIVATION_WINDOW",
   "PLAN_NOT_FOUND",
   /* 1.12.0 — an order under a rule's reminder: no such rule for the proven wallet, a reminder that is not open, an order that is not the rule's purchase. */
   "RULE_NOT_FOUND",
@@ -8304,9 +8353,7 @@ export const SWAP_ORDER_ERROR_CODES_V1 = [
  * `ASSET_NOT_OFFERED`; under a plan 401 `UNAUTHORIZED` (no proven wallet),
  * 404 `PLAN_NOT_FOUND`; 503 `STORE_NOT_DURABLE`; the owner lock — 409
  * `OWNER_SWAP_LOCKED` (with `ownerLock`) only while the wallet holds a
- * signature the server claimed (since SOL-S1, 2026-10-19: an unsigned Review
- * is replaced by the new order at once, and `execute` of the replaced bundle
- * answers 409 `OWNER_SWAP_LOCK_MISMATCH` before any send), 503
+ * signature the server claimed, 503
  * `OWNER_SWAP_LOCK_UNAVAILABLE` on the read and on the reservation, 409 on a
  * lost reservation (with `ownerLock`, null when no record); 503
  * `PROVIDER_KEY_MISSING` · `PROOF_NOT_SIGNED`; 422 `MINT_UNREADABLE` ·
@@ -11768,7 +11815,7 @@ export const PayTransactionResponseSchema = z
         simulated: z.object({ succeeded: z.boolean(), error: z.string().max(4_096).nullable() }).strict().nullable(),
         createsRecipientAccount: z.boolean(),
         networkFeeLamports: RawAmount,
-        /** AG-1 (17.10): how long from arriving the payer may still sign — the bytes' life on the chain (~30 s on 200 ms slots) less a margin to land. Past it, prepare again rather than sign. */
+        /** How long from arriving the payer may still sign — the bytes' life on the chain (~30 s on 200 ms slots) less a margin to land. Past it, prepare again rather than sign. */
         signableMs: SignableMs,
       })
       .strict(),
@@ -11873,7 +11920,7 @@ const LaunchRaw = z.string().regex(/^[0-9]{1,30}$/);
 const LaunchWords = z.object({ uk: z.string().min(1).max(64), en: z.string().min(1).max(64) }).strict();
 const LaunchNetworkId = z.enum(["solana:devnet", "solana:mainnet"]);
 const LaunchBuildId = z.string().regex(/^[0-9a-f]{32}$/);
-/** 1.74.0 (MC-2): a mission's crew. */
+/** 1.74.0: a mission's crew. */
 const LaunchCrewId = z.string().regex(/^[0-9a-f]{24}$/);
 
 const LaunchBpsShare = z.number().int().min(0).max(10_000);
@@ -11883,7 +11930,7 @@ const LaunchFeeSharesSchema = z.object({ creatorBps: LaunchBpsShare, ryntraBps: 
 const LaunchCurveRuleRange = z.object({ min: z.number().int().nonnegative(), max: z.number().int().positive() }).strict();
 
 /**
- * 1.80.0 — «Правила на кривій» (SOL-L8, `lib/core/launch/curve-rules.ts`): the four rules Ryntra allows on a curve with
+ * 1.80.0 — «Правила на кривій» (`lib/core/launch/curve-rules.ts`): the four rules Ryntra allows on a curve with
  * their bounds, the rules that lock a buyer in with the reason each is refused for, the scope the rules run in
  * (`UNTIL_DEX`) and the side they act on (`PURCHASE`), and the audited program that keeps them with who may change it.
  */
@@ -11928,7 +11975,7 @@ export const LaunchPresetSchema = z
     /** Every share of the graduated pool's liquidity locked for ever. */
     lpLockedForeverPct: z.literal(100),
     /**
-     * 1.80.0 — «Правила на кривій» (SOL-L8): this preset's token runs Ryntra's verified transfer-hook rules until the
+     * 1.80.0 — «Правила на кривій»: this preset's token runs Ryntra's verified transfer-hook rules until the
      * DEX, so no mark says «no rule on transfers» on it. Absent on every other preset.
      */
     curveRules: z.literal(true).optional(),
@@ -11960,7 +12007,7 @@ export const LaunchPresetSchema = z
   .strict();
 export type LaunchPresetView = z.infer<typeof LaunchPresetSchema>;
 
-/** 1.56.0 (SOL-L5) — «Розширений»: what the creator chooses in «Розширені параметри». */
+/** 1.56.0 — «Розширений»: what the creator chooses in «Розширені параметри». */
 export const LaunchAdvancedChoiceSchema = z
   .object({
     /** Whole tokens, one of the bounds' supplies. */
@@ -11973,12 +12020,12 @@ export const LaunchAdvancedChoiceSchema = z
     poolStartFeeBps: z.number().int().min(0).max(10_000),
     poolEndFeeBps: z.number().int().min(0).max(10_000),
     /**
-     * 1.72.0 (SOL-L10) — «Комісія за переказ»: the token's fee on every transfer until the DEX, basis points; absent — none
+     * 1.72.0 — «Комісія за переказ»: the token's fee on every transfer until the DEX, basis points; absent — none
      * (no extension on the token). Taken only where the bounds carry `transferFeeMaxBps`; RevokeZeroFee, the creator collects.
      */
     transferFeeBps: z.number().int().min(1).max(TRANSFER_FEE_MAX_BPS).optional(),
     /**
-     * 1.83.0 (SOL-L11) — the pair currency the curve runs in: a mint of the register this deployment checked
+     * 1.83.0 — the pair currency the curve runs in: a mint of the register this deployment checked
      * (`GET /api/v1/launch/quote-assets`); absent — the network's own pair. The mint is read again before anything is
      * built, and a difference from what was checked refuses the build.
      */
@@ -12002,7 +12049,7 @@ export const LaunchAdvancedBoundsSchema = z
     poolEndFeeBps: LaunchRange,
     graduationFee: LaunchGraduationFeeSchema,
     firstBuyCapBps: z.number().int().positive().max(10_000),
-    /** 1.72.0 (SOL-L10): the ceiling of «Комісія за переказ» where it is offered here; absent — not offered. */
+    /** 1.72.0: the ceiling of «Комісія за переказ» where it is offered here; absent — not offered. */
     transferFeeMaxBps: z.number().int().positive().max(TRANSFER_FEE_MAX_BPS).optional(),
   })
   .strict();
@@ -12048,12 +12095,12 @@ export const LaunchPresetsResponseSchema = z
     network: LaunchNetworkId,
     presets: z.array(LaunchPresetSchema).min(1),
     /**
-     * 1.56.0 (SOL-L5): «Спільнота»'s community tokens, each with its own config; absent or empty — one pair, the
+     * 1.56.0: «Спільнота»'s community tokens, each with its own config; absent or empty — one pair, the
      * preset's own.
      */
     communities: z.array(z.object({ config: Address, mint: Address, symbol: z.string().min(1).max(12), decimals: z.number().int().min(0).max(18) }).strict()).optional(),
     /**
-     * 1.56.0 (SOL-L5): the formats of «Розширені параметри» offered here — each null where it is not (on mainnet until
+     * 1.56.0: the formats of «Розширені параметри» offered here — each null where it is not (on mainnet until
      * the operator gives its bounds).
      */
     formats: z
@@ -12061,7 +12108,7 @@ export const LaunchPresetsResponseSchema = z
         advanced: z.object({ bounds: LaunchAdvancedBoundsSchema }).strict().nullable(),
         boost: z.object({ bounds: LaunchBoostBoundsSchema }).strict().nullable().optional(),
         earlyAccess: z.object({ bounds: LaunchEarlyAccessBoundsSchema }).strict().nullable().optional(),
-        /** 1.80.0 — «Правила на кривій» (SOL-L8): null until the operator opens the format after the independent audit of its rule program. */
+        /** 1.80.0 — «Правила на кривій»: null until the operator opens the format after the independent audit of its rule program. */
         curveRules: LaunchCurveRulesFormatSchema.nullable().optional(),
       })
       .strict()
@@ -12141,18 +12188,18 @@ export const LaunchBuildRequestSchema = z
      * Bound to the pool once the launch is signed, never after.
      */
     partner: z.union([z.literal("offered"), z.literal("none"), z.object({ code: z.string().min(1).max(200) }).strict()]).optional(),
-    /** 1.56.0 (SOL-L5), «Спільнота» only: the community token to pair against; may be absent where one is offered. */
+    /** 1.56.0, «Спільнота» only: the community token to pair against; may be absent where one is offered. */
     pairMint: Address.optional(),
-    /** 1.56.0 (SOL-L5), «Розширений» only, and always: the config the creator made for this launch (`/api/v1/launch/advanced/config/*`). */
+    /** 1.56.0, «Розширений» only, and always: the config the creator made for this launch (`/api/v1/launch/advanced/config/*`). */
     advancedConfig: Address.optional(),
     /**
-     * 1.71.0 (MC-1): "v1" — the creator's wallet signs v1 transactions (SIMD-0385). On Micro and the demo market a first
+     * 1.71.0: "v1" — the creator's wallet signs v1 transactions (SIMD-0385). On Micro and the demo market a first
      * purchase is built only so: the purchase and its lock are one v1 transaction, `lockUnsignedWireBase64` is null.
      * Absent — legacy bytes as before; a first purchase there is refused `LAUNCH_WALLET_V1_REQUIRED`.
      */
     format: z.literal("v1").optional(),
     /**
-     * 1.74.0 (MC-2), Classic and Protected: the crew (`/api/v1/launch/crews`) that shares the creator's fees — the vault's
+     * 1.74.0, Classic and Protected: the crew (`/api/v1/launch/crews`) that shares the creator's fees — the vault's
      * rows are the creator and every member who said yes, read from the crew, never sent; with it, no `feeShares`.
      */
     crew: LaunchCrewId.optional(),
@@ -12161,7 +12208,7 @@ export const LaunchBuildRequestSchema = z
 export type LaunchBuildRequest = z.infer<typeof LaunchBuildRequestSchema>;
 
 /**
- * 1.83.0 (SOL-L11) — a checked pair currency: the pair as any pair is said, and beside it whether a launch in it is open
+ * 1.83.0 — a checked pair currency: the pair as any pair is said, and beside it whether a launch in it is open
  * now, the DBC version its own transfer fee needs, the rate a transfer of it pays, its price with the moment of the read
  * and — where it is closed — the register's own reasons. Nothing of what stands behind the pair currency is said here.
  */
@@ -12192,7 +12239,7 @@ export type LaunchQuoteAssetsResponse = z.infer<typeof LaunchQuoteAssetsResponse
 const LaunchQuoteAmountSchema = z.object({ raw: LaunchRaw, units: z.string().min(1).max(40), usd: z.number().nonnegative().nullable() }).strict();
 
 /**
- * 1.83.0 (SOL-L11) — what a launch in a checked pair raises and what of it reaches the DEX: the threshold of this very
+ * 1.83.0 — what a launch in a checked pair raises and what of it reaches the DEX: the threshold of this very
  * config, the fee of the move itself, what the pair's mint withholds on the transfer into the pool, and the liquidity
  * left after both.
  */
@@ -12209,7 +12256,7 @@ export const LaunchQuoteFiguresSchema = z
 export type LaunchQuoteFigures = z.infer<typeof LaunchQuoteFiguresSchema>;
 
 /**
- * 1.56.0 (SOL-L5) — «Розширений»: the launch's own config, the creator's transaction before the launch's. The creator
+ * 1.56.0 — «Розширений»: the launch's own config, the creator's transaction before the launch's. The creator
  * pays its rent; its fresh key signs after the creator's signature; its fee claimer is Ryntra's partner vault.
  */
 export const LaunchAdvancedConfigBuildRequestSchema = z.object({ creator: Address, choice: LaunchAdvancedChoiceSchema }).strict();
@@ -12223,7 +12270,7 @@ export const LaunchAdvancedConfigBuildResponseSchema = z
     terms: LaunchAdvancedTermsSchema,
     /** The creator's SOL the config takes as simulated — its rent and fee; null when the network would not say. */
     creatorCostLamports: LaunchRaw.nullable(),
-    /** 1.83.0 (SOL-L11) — where the choice named a checked pair currency: the pair, the version its fee made this config, and its figures. */
+    /** 1.83.0 — where the choice named a checked pair currency: the pair, the version its fee made this config, and its figures. */
     quote: z
       .object({
         mint: Address,
@@ -12351,7 +12398,7 @@ export const LaunchBuildResponseSchema = z
     /** The creator's SOL both transactions take, simulated before the signature: what is handed to the pool payer, the creator's own token accounts, the lock's rent and fee. */
     creatorCostLamports: LaunchRaw,
     expiresAt: Iso,
-    /** AG-1 (17.10): how long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
+    /** How long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
     signableMs: SignableMs.optional(),
     /** 1.29.0: the sharing of the creator's fees, when asked — signed already by the new mint; the creator signs it too. */
     splitUnsignedWireBase64: z.string().min(1).nullable().optional(),
@@ -12408,7 +12455,7 @@ export const LaunchSubmitResponseSchema = z
   .strict();
 export type LaunchSubmitResponse = z.infer<typeof LaunchSubmitResponseSchema>;
 
-/** 1.55.0 (SOL-L3): a file Ryntra keeps for a launch — its sha256, its IPFS address, and its pinned IPFS copy (null until pinned). */
+/** 1.55.0: a file Ryntra keeps for a launch — its sha256, its IPFS address, and its pinned IPFS copy (null until pinned). */
 export const LaunchStoredFileSchema = z
   .object({
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
@@ -12418,7 +12465,7 @@ export const LaunchStoredFileSchema = z
   .strict();
 export type LaunchStoredFile = z.infer<typeof LaunchStoredFileSchema>;
 
-/** 1.73.0 (SOL-L12): a pair currency's watch — what its issuer changed, and since when. */
+/** 1.73.0: a pair currency's watch — what its issuer changed, and since when. */
 export const LaunchPairWatchSchema = z
   .object({
     mint: Address,
@@ -12568,20 +12615,20 @@ export const LaunchTokenResponseSchema = z
     /** The link the creator shares — their referral code, landing on this token. */
     shareLink: z.string().url(),
     /**
-     * 1.55.0 (SOL-L3): where the token's metadata and picture are kept — by Ryntra under the sha256 of their bytes, which
+     * 1.55.0: where the token's metadata and picture are kept — by Ryntra under the sha256 of their bytes, which
      * is their IPFS address (`cid`, CID v1 raw) in other letters, and their IPFS copy once pinned. Absent or null when the
      * mint's metadata is not one Ryntra keeps; `image` null when the metadata names no picture of Ryntra's.
      */
     storage: z.object({ metadata: LaunchStoredFileSchema, image: LaunchStoredFileSchema.nullable() }).strict().nullable().optional(),
     /**
-     * 1.56.0 (SOL-L5): «Розширений» — the launch's own numbers and what makes its tokenomics unusual («Незвична
+     * 1.56.0: «Розширений» — the launch's own numbers and what makes its tokenomics unusual («Незвична
      * токеноміка»); absent or null on a preset's launch.
      */
     advanced: z.object({ terms: LaunchAdvancedTermsSchema, unusual: z.array(z.enum(UNUSUAL_REASONS)) }).strict().nullable().optional(),
-    /** 1.56.0 (SOL-L5): «Спільнота» — the community token the curve pairs against; absent on another preset. */
+    /** 1.56.0: «Спільнота» — the community token the curve pairs against; absent on another preset. */
     pair: z.object({ mint: Address, symbol: z.string().min(1).max(12), decimals: z.number().int().min(0).max(18) }).strict().optional(),
     /**
-     * 1.73.0 (SOL-L12): the pair currency's mint as Ryntra watches it — `CHANGED` when its issuer changed the transfer
+     * 1.73.0: the pair currency's mint as Ryntra watches it — `CHANGED` when its issuer changed the transfer
      * fee, an authority or an extension since Ryntra first read it (`changes` names what, `since` when it was first read
      * so); new launches on it wait. Absent or null while the pair has not been read.
      */
@@ -12596,7 +12643,7 @@ export const LaunchTokenResponseSchema = z
   .strict();
 export type LaunchTokenResponse = z.infer<typeof LaunchTokenResponseSchema>;
 
-/* ------------------------------------------------------------ Ryntra Launch — Launch Boost (1.56.0, SOL-L5) */
+/* ------------------------------------------------------------ Ryntra Launch — Launch Boost */
 
 /*
  * `GET /api/v1/launch/{mint}/boost` and `POST /api/v1/launch/{mint}/boost/{build,submit,payout/build,payout/submit}`: a
@@ -12737,10 +12784,10 @@ export const LaunchBoostViewSchema = z
   .strict();
 export type LaunchBoostView = z.infer<typeof LaunchBoostViewSchema>;
 
-/* ------------------------------------------------------------ Ryntra Launch — the creator's split (1.69.0, SOL-L2b) */
+/* ------------------------------------------------------------ Ryntra Launch — the creator's split */
 
 /*
- * 1.69.0 — «Частка творця за його вибором» (SOL-L2b). `GET /api/v1/launch/{mint}/split` and `POST
+ * 1.69.0 — «Частка творця за його вибором». `GET /api/v1/launch/{mint}/split` and `POST
  * /api/v1/launch/{mint}/split/{rule,depth,payout}/{build,submit}`: the creator divides their own share of the fees —
  * собі · глибина · спільнота · холдерам — by a rule the creator signs on chain (a memo), shown on the token's page
  * before a purchase; depth is the creator's buy steps in the token's DLMM pool, holders are paid by a snapshot of the
@@ -13216,7 +13263,7 @@ export const LaunchDistributionRecoverSubmitResponseSchema = z
 export type LaunchDistributionRecoverSubmitResponse = z.infer<typeof LaunchDistributionRecoverSubmitResponseSchema>;
 
 
-/* ------------------------------------------------------------ Ryntra Launch — early access (1.56.0, SOL-L5) */
+/* ------------------------------------------------------------ Ryntra Launch — early access */
 
 /*
  * «Пресейл і ранній доступ»: a kind of launch of its own on Meteora — an honest Token-2022 mint, a DAMM v2 pool whose
@@ -13297,6 +13344,34 @@ export const LaunchEarlyAccessSubmitResponseSchema = z
   .object({ mint: EaAddress, pool: EaAddress, vault: EaAddress, state: z.enum(["PENDING", "OPEN", "PARTIAL"]), steps: EaStepsSchema, tokenPath: z.string() })
   .strict();
 export type LaunchEarlyAccessSubmitResponse = z.infer<typeof LaunchEarlyAccessSubmitResponseSchema>;
+
+/**
+ * `GET /api/v1/launch/early-access?creator=<wallet>` (1.114.0) — a creator's own early-access launches as Ryntra keeps
+ * them, newest first: the coin, whether its three steps are on chain, when its people get in and when everyone trades.
+ * The records only — a launch's live figures are its own read (`GET /api/v1/launch/{mint}/early-access`).
+ */
+export const LaunchEarlyAccessListResponseSchema = z
+  .object({
+    network: LaunchNetworkId,
+    launches: z
+      .array(
+        z
+          .object({
+            mint: EaAddress,
+            name: z.string().max(64),
+            symbol: z.string().max(16),
+            state: z.enum(["PENDING", "OPEN", "PARTIAL"]),
+            /** Unix seconds: the creator's people get in. */
+            opensAt: z.number().int().nonnegative(),
+            /** Unix seconds: trading opens for everyone. */
+            publicAt: z.number().int().nonnegative(),
+            createdAt: Iso,
+          })
+          .strict(),
+      ),
+  })
+  .strict();
+export type LaunchEarlyAccessListResponse = z.infer<typeof LaunchEarlyAccessListResponseSchema>;
 
 /* ------------------------------------------------------------ a launch straight into a pool */
 
@@ -13777,7 +13852,7 @@ export const LaunchTradeBuildResponseSchema = z
     unsignedWireBase64: z.string().min(1),
     quote: LaunchTradeQuoteResponseSchema,
     expiresAt: Iso,
-    /** AG-1 (17.10): how long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
+    /** How long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
     signableMs: SignableMs.optional(),
   })
   .strict();
@@ -13908,7 +13983,7 @@ export const LaunchCreatorCabinetResponseSchema = z
   .strict();
 export type LaunchCreatorCabinetResponse = z.infer<typeof LaunchCreatorCabinetResponseSchema>;
 
-/* ------------------------------------------------------------ Ryntra Launch — the creator's cabinet in figures and the public profile (1.49.0, SOL-L2) */
+/* ------------------------------------------------------------ Ryntra Launch — the creator's cabinet in figures and the public profile */
 
 /** A figure over a window, raw in the pair currency: exact, a floor (`atLeast`), or not read (`raw: null`) — never a zero on a guess. */
 const LaunchWindowFigure = z.object({ raw: LaunchRaw.nullable(), atLeast: z.boolean() }).strict();
@@ -14014,14 +14089,14 @@ export const LaunchClaimBuildResponseSchema = z
     networkCostLamports: LaunchRaw.nullable(),
     pair: LaunchPairView,
     expiresAt: Iso,
-    /** AG-1 (17.10): how long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
+    /** How long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
     signableMs: SignableMs.optional(),
   })
   .strict();
 export type LaunchClaimBuildResponse = z.infer<typeof LaunchClaimBuildResponseSchema>;
 
 /**
- * `GET /api/v1/launch/{mint}/claim/review?wallet=` (1.73.0, SOL-L12) — «Забрати все»: the Review before the signature.
+ * `GET /api/v1/launch/{mint}/claim/review?wallet=` — «Забрати все»: the Review before the signature.
  * Every pocket of the creator's side, the transactions the wallet will sign, the exit position as an NFT, the surplus as
  * Meteora splits it, the creator's lock. Built from the same claim `…/claim/build` then builds; public data.
  */
@@ -14033,7 +14108,7 @@ export const LaunchClaimReviewResponseSchema = z
     pair: LaunchPairView,
     /** The creator's fees are shared («Спільнота»): the claim funds the vault and the last transaction pays the wallet its share. */
     shared: z.boolean(),
-    /** Whether SOL-L1d's claims are open here; closed, the surplus is said (`CLOSED`) and not taken. */
+    /** Whether the claims are open here; closed, the surplus is said (`CLOSED`) and not taken. */
     claimsV2: z.boolean(),
     pockets: z
       .array(
@@ -14107,7 +14182,7 @@ export const LaunchClaimSubmitResponseSchema = z
   .strict();
 export type LaunchClaimSubmitResponse = z.infer<typeof LaunchClaimSubmitResponseSchema>;
 
-/* ------------------------------------------------------------ «Комісія за переказ» (1.72.0, SOL-L10) */
+/* ------------------------------------------------------------ «Комісія за переказ» */
 
 /** A step of the withheld cycle the creator takes: harvest — holders' accounts to the mint; withdraw — the mint to the creator. */
 export const LaunchTransferFeeStepSchema = z.enum(["HARVEST", "WITHDRAW"]);
@@ -14439,7 +14514,7 @@ export const LaunchHolderBuildResponseSchema = z
     position: Address,
     quote: LaunchHolderQuoteSchema,
     expiresAt: Iso,
-    /** AG-1 (17.10): how long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
+    /** How long from arriving the bytes may still be signed — their blockhash's life on the chain (~30 s on 200 ms slots) less a margin to send and land. Relative, so a device counts it on its own clock; past it, build again rather than sign. */
     signableMs: SignableMs.optional(),
   })
   .strict();
@@ -14545,7 +14620,7 @@ const MarketStateView = z
  * never the market's; `inPoolRaw` — the budget's part still waiting in Meteora's pools; `exhausted` — the steps hold
  * none of the pair currency and the reserve is below one step (5 USDC). Absent before 1.39.0 and on `NOT_COUNTED`.
  *
- * 1.51.0, additive (SOL-L6): `claims` — Ryntra's executor claims this market's budget and keeps its ladder: on a market
+ * 1.51.0, additive: `claims` — Ryntra's executor claims this market's budget and keeps its ladder: on a market
  * Ryntra launched, and on a person's Micro market while Ryntra's operator keeps people's markets open; false — what it
  * earned waits in Meteora's pools. Absent before 1.51.0 and on `NOT_COUNTED`.
  */
@@ -14631,7 +14706,7 @@ export const LaunchMarketRowSchema = z
     /** Whether the creator sold any of the token; null when their trades were not read whole and no sale was seen. */
     creatorSold: z.boolean().nullable(),
     /**
-     * 1.87.0 — Ryntra took the token's picture, description and links down (MC-1, `takedown.server.ts`): they
+     * 1.87.0 — Ryntra took the token's picture, description and links down (`takedown.server.ts`): they
      * are not served, the name and the ticker stay, and the chain keeps the token and its trading. Absent when not.
      */
     hidden: z.literal(true).optional(),
@@ -14644,10 +14719,15 @@ export type LaunchMarketRow = z.infer<typeof LaunchMarketRowSchema>;
 export const LaunchMarketsResponseSchema = z
   .object({
     network: LaunchNetworkId,
+    /** One page of the list: 500 rows at most. */
     markets: z.array(LaunchMarketRowSchema).max(500),
     /** Every market's chain was read for this answer. */
     complete: z.boolean(),
     observedAt: Iso,
+    /** 1.114.0: every market the ask reaches — the whole list, or one creator's — whatever the page. */
+    total: z.number().int().nonnegative().optional(),
+    /** 1.114.0: the offset of the page after this one (`?offset=`); null on the last page. */
+    next: z.number().int().positive().nullable().optional(),
   })
   .strict();
 export type LaunchMarketsResponse = z.infer<typeof LaunchMarketsResponseSchema>;
@@ -14668,7 +14748,7 @@ const LaunchSurvivalTallySchema = z
   .strict();
 
 /**
- * `GET /api/v1/launch/survival` (1.55.0, SOL-L3) — the survival of every market launched on Ryntra on this network at
+ * `GET /api/v1/launch/survival` — the survival of every market launched on Ryntra on this network at
  * 7, 30 and 90 days, from the chain: alive at day N when someone other than its creator and Ryntra's own wallets traded
  * it in the `windowDays` up to day N, each proven by that trade's transaction; people's markets and Ryntra's own apart.
  */
@@ -14848,7 +14928,7 @@ export const LaunchFlowResponseSchema = z
   .strict();
 export type LaunchFlowResponse = z.infer<typeof LaunchFlowResponseSchema>;
 
-/* ---------------------------------------------------------------- 1.74.0 (MC-2): launch windows and crews */
+/* ---------------------------------------------------------------- 1.74.0: launch windows and crews */
 
 const LaunchWindowId = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/);
 const LaunchWindowSchema = z
@@ -14862,7 +14942,7 @@ const LaunchWindowSchema = z
   .strict();
 
 /**
- * `GET /api/v1/launch/windows` (1.74.0, MC-2) — the launch windows' published schedule: a small window at the top of
+ * `GET /api/v1/launch/windows` — the launch windows' published schedule: a small window at the top of
  * every hour UTC, a big one every evening; the one open now, the next and the next evening. A window is a time only:
  * a launch whose launch time (taken when its creation is sent) falls while one is open is in it. The equal start inside it is each curve's own
  * anti-sniper fee. Public; no read of the chain.
@@ -14887,7 +14967,7 @@ export type LaunchWindowsResponse = z.infer<typeof LaunchWindowsResponseSchema>;
 /** X's own handle rule, without the «@». Ryntra does not read X: a handle is the person's word, confirmed by their wallet. */
 const XHandle = z.string().regex(/^[A-Za-z0-9_]{1,15}$/);
 
-/** `POST /api/v1/launch/crews` (1.74.0, MC-2) — the creator's proven wallet invites one to four people by X handle. */
+/** `POST /api/v1/launch/crews` — the creator's proven wallet invites one to four people by X handle. */
 export const LaunchCrewCreateRequestSchema = z
   .object({
     creator: Address,
@@ -15122,7 +15202,7 @@ export const LaunchMarketHealthResponseSchema = z
   .strict();
 export type LaunchMarketHealthResponse = z.infer<typeof LaunchMarketHealthResponseSchema>;
 
-/* ------------------------------------------------------------ «Події ринку» (1.68.0, DSC-1) */
+/* ------------------------------------------------------------ «Події ринку» */
 
 const EventSignature = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/);
 const EventRaw = z.string().regex(/^\d{1,40}$/);
@@ -15212,7 +15292,7 @@ const TeamGrantsSchema = z.record(z.enum(TEAM_PERMISSIONS), z.enum(TEAM_GRANTS))
 
 /**
  * `GET /api/v1/teams/roles` (1.75.0, TEAM-1) — the matrix every team check runs on: nine roles × the nine rights of spec
- * §9.2 and `members`, each `ALLOW`, `MULTISIG` (only as a proposal on the team's Squads treasury, through the EXE-1
+ * §9.2 and `members`, each `ALLOW`, `MULTISIG` (only as a proposal on the team's Squads treasury, through the
  * rows named) or `DENY`. Public; the same on every deployment.
  */
 export const TeamRolesResponseSchema = z
@@ -15225,7 +15305,7 @@ export const TeamRolesResponseSchema = z
           .object({
             id: z.enum(TEAM_PERMISSIONS),
             risk: z.enum(TEAM_RISKS),
-            /** The EXE-1 rows a high-risk right runs through — each signed by the multisig; empty for a lower right, and for a high-risk one no team can use yet. */
+            /** The rows a high-risk right runs through — each signed by the multisig; empty for a lower right, and for a high-risk one no team can use yet. */
             authority: z.array(z.string().max(64)).max(8),
             /** The Squads permission the acting wallet must hold on the treasury; null for a lower right. */
             squadsPermission: z.enum(["initiate", "vote"]).nullable(),
@@ -15355,7 +15435,7 @@ export type TeamTreasuryRequest = z.infer<typeof TeamTreasuryRequestSchema>;
 
 /**
  * `GET /api/v1/teams/{id}/check?permission=&authority=` (1.75.0) — the server's decision for the proven wallet, the
- * same one every team action takes before anything is built: role, membership, treasury, the EXE-1 row's state on this
+ * same one every team action takes before anything is built: role, membership, treasury, the row's state on this
  * deployment and, for a high-risk right, the wallet's Squads permission on the treasury read on chain.
  */
 export const TeamCheckResponseSchema = z
@@ -15395,7 +15475,7 @@ export const TeamLaunchPlanResponseSchema = z
     open: z.boolean(),
     network: z.enum(["devnet", "mainnet"]),
     /**
-     * Whether Ryntra's executor claims the market's budget on people's markets on this network now (SOL-L6). False —
+     * Whether Ryntra's executor claims the market's budget on people's markets on this network now. False —
      * the fees wait in Meteora's pool, so the review's `budget.fundable` is false and no ladder is promised.
      */
     peopleServed: z.boolean(),
@@ -15429,7 +15509,7 @@ export const TeamLaunchPlanResponseSchema = z
         feeShareMinBps: z.literal(FEE_SHARE_MIN_BPS),
       })
       .strict(),
-    /** The EXE-1 row every step of Team Launch runs through, resolved on this deployment. */
+    /** The row every step of Team Launch runs through, resolved on this deployment. */
     authority: z.object({ id: z.string().max(64), state: z.enum(HONEST_STATES), enforcement: z.enum(ENFORCEMENT_LEVELS), signer: z.enum(SIGNERS) }).strict(),
   })
   .strict();
@@ -15572,7 +15652,7 @@ export const TeamLaunchReviewSchema = z
 export type TeamLaunchReviewBody = z.infer<typeof TeamLaunchReviewSchema>;
 
 /**
- * The answer to a committed step: the one `actionId` the EXE-2 journal recorded for it, whether that row already held
+ * The answer to a committed step: the one `actionId` the journal recorded for it, whether that row already held
  * these fields (`replay` — nothing was written a second time), the decision for every right the step needed, and on
  * step 08 the review. Nothing is built, signed or sent: `LAUNCH_TEAM_CLOSED` while the owner has not said the word.
  */
@@ -16336,6 +16416,13 @@ export const EarnProPierSchema = z
      * opening: `POST /api/v1/earn/pro/review` answers `EARN_PRO_PIER_NOT_OPEN`.
      */
     market: z.object({ price: z.number().positive(), gapPct: z.number(), steps: z.number(), far: z.boolean() }).strict().nullable().optional(),
+    /**
+     * 1.113.0, additive: what the other coin's own mint holds a new deposit back with — `COIN_HOOK` (a program
+     * of its issuer's runs on every transfer of it), `COIN_PAUSED` (its issuer paused it), `COIN_STEP_HOLD` (a scheduled
+     * step of its units, a dividend or a split; `until` — when new money may go in again); null or absent — nothing. Such
+     * a pier says `takesDeposits` false; taking out is never held by it.
+     */
+    hold: z.object({ code: z.enum(["COIN_HOOK", "COIN_PAUSED", "COIN_STEP_HOLD"]), until: Iso.nullable() }).strict().nullable().optional(),
   })
   .strict();
 export type EarnProPier = z.infer<typeof EarnProPierSchema>;
@@ -16646,7 +16733,8 @@ export const EarnBinsResponseSchema = z
     activeId: z.number().int(),
     price: z.number().positive(),
     bins: z.array(EarnBinSchema).min(1).max(141),
-    market: z.object({ price: z.number().positive().nullable(), gapPct: z.number().finite().nullable() }).strict(),
+    /** 1.113.0, additive: `seen` — the market priced both coins, neither now, one only, or there is no market to ask. */
+    market: z.object({ price: z.number().positive().nullable(), gapPct: z.number().finite().nullable(), seen: z.enum(["read", "unread", "unpriced", "none"]).optional() }).strict(),
     rent: z
       .object({ positionLamports: BinUnits, ledgerLamports: BinUnits, ledgers: z.array(EarnBinLedgerSchema).max(8) })
       .strict()
@@ -16705,7 +16793,8 @@ export const MarketDepthResponseSchema = z
     /** 1.102.0: the kind the list was read for; «all» is the memes and the crypto together. */
     kind: z.enum(["all", "meme", "crypto", "stock", "preipo"]),
     window: z.enum(["5m", "1h", "6h", "24h"]),
-    coins: z.array(MarketDepthCoinSchema).max(50),
+    /** 1.115.0: widened from 50 to 250 for full merged market lists and stock shelves. */
+    coins: z.array(MarketDepthCoinSchema).max(250),
     readAt: Iso,
   })
   .strict();

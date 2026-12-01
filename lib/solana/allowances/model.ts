@@ -1,6 +1,5 @@
 /**
- * Ryntra on Solana's spending limits on the Subscriptions program (SOL-7, decision 58; Solana Foundation, audited by
- * Cantina, `@solana/subscriptions`): the rules a draft must keep before a byte is built, and what a limit read from the
+ * Ryntra on Solana's spending limits on the Subscriptions program: the rules a draft must keep before a byte is built, and what a limit read from the
  * chain means today. No I/O and no `@solana/web3.js` here: the page, the routes, the tests and the devnet pass read the
  * same rules.
  *
@@ -44,7 +43,7 @@ export const ALLOWANCE_CHAIN: Readonly<Record<AllowanceNetwork, AllowanceChain>>
 
 /**
  * Where the limits are served: the deployment names the network (`NEXT_PUBLIC_RYNTRA_ALLOWANCES_NETWORK`), else they
- * are not served at all. Devnet first; mainnet is the operator's canary (the registry's SOL-7 row) — one variable, set by
+ * are not served at all. Devnet first; mainnet is the operator's canary — one variable, set by
  * the operator, and the same one draws the menu's row.
  */
 export function allowanceNetworkFrom(value: string | undefined | null): AllowanceNetwork | null {

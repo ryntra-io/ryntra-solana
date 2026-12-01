@@ -77,10 +77,10 @@ test('«Торгівля»: Ринки · Обмін · Ф’ючерси · П�
     all.map((value) => SHEET_COPY.en.segments[value]),
     ['Markets', 'Swap', 'Perps', 'Predictions'],
   )
-  // Прогнози are a section of Ryntra on Solana (decisions 57, 58, M12), never a door to predict.ryntra.io.
+  // Прогнози are a section of Ryntra on Solana, never a door to predict.ryntra.io.
   assert.equal(segmentOf('predictions', all), 'predictions')
   assert.equal(segmentOf('swap'), 'swap')
-  // Ф'ючерси are Phoenix's on Solana (decision 56, C4); no other word opens a segment.
+  // Ф'ючерси are Phoenix's on Solana; no other word opens a segment.
   assert.equal(segmentOf(['futures']), 'futures')
   assert.equal(segmentOf('perps'), null)
   const place = code('screens/trade-place/index.tsx')
@@ -175,7 +175,7 @@ test('a kept Review comes back only onto the same ticket: its kind and both of i
   assert.match(code('screens/trade/limit-panel.tsx'), /onLocked\?\.\(signingNow\)/)
 })
 
-test('ST-5: an estimate says a dollar to the cent and any other token to six significant digits', async () => {
+test('an estimate says a dollar to the cent and any other token to six significant digits', async () => {
   const { shortUnits, USDC_ASSET, SOL_ASSET } = await import('./trade-model.ts')
   assert.equal(shortUnits('2079061', 6, USDC_ASSET.mint, 'en'), '2.07')
   assert.equal(shortUnits('2810072', 6, USDC_ASSET.mint, 'uk'), '2,81')
@@ -185,7 +185,7 @@ test('ST-5: an estimate says a dollar to the cent and any other token to six sig
   assert.equal(shortUnits('x', 9, SOL_ASSET.mint, 'en'), '—')
 })
 
-test('ST-5: a non-zero dollar estimate under a cent is «< 0,01», never «≈ 0» nor «≈ < 0,01»', async () => {
+test('a non-zero dollar estimate under a cent is «< 0,01», never «≈ 0» nor «≈ < 0,01»', async () => {
   const { approxFigure, shortUnits, USDC_ASSET } = await import('./trade-model.ts')
   // 0,042682418 PUMP at 0,004475 USDC ≈ 0,00019 USDC.
   assert.equal(shortUnits('191', 6, USDC_ASSET.mint, 'uk'), '< 0,01')
@@ -196,7 +196,7 @@ test('ST-5: a non-zero dollar estimate under a cent is «< 0,01», never «≈ 0
   assert.equal(approxFigure('2,81'), '≈ 2,81')
 })
 
-test('ST-5: a price that could not be had never says «Nothing was sent», in either language', async () => {
+test('a price that could not be had never says «Nothing was sent», in either language', async () => {
   const { quoteFailureLine, TRADE_COPY } = await import('./copy.ts')
   for (const words of [TRADE_COPY.en, TRADE_COPY.uk]) {
     for (const key of ['offline', 'tooLong', 'providerDown', 'providerRefused']) {
@@ -208,13 +208,13 @@ test('ST-5: a price that could not be had never says «Nothing was sent», in ei
   assert.equal(quoteFailureLine(TRADE_COPY.uk, 'offline'), 'Не вдалося отримати ціну — перевір з’єднання.')
 })
 
-test('ST-5: a disabled primary is no dimmed orange — its own quiet surface with muted words', () => {
+test('a disabled primary is no dimmed orange — its own quiet surface with muted words', () => {
   const button = code('components/button.tsx')
   assert.match(button, /DISABLED_PRIMARY[^=]*=\s*\{\s*classes: 'bg-hover border border-line', tone: 'muted' \}/)
   assert.match(button, /inactive && !refused && 'opacity-50'/)
 })
 
-test('a sum typed in one language reads in the other’s shape after the switch, the same amount (ST-5 r8)', () => {
+test('a sum typed in one language reads in the other’s shape after the switch, the same amount', () => {
   assert.equal(withMark('0,00001', '.'), '0.00001')
   assert.equal(withMark('0.5', ','), '0,5')
   assert.equal(withMark('25', '.'), '25')
@@ -229,7 +229,7 @@ test('a sum typed in one language reads in the other’s shape after the switch,
   assert.match(screen, /setAmountText\(\(text\) => withMark\(text, fieldMark\)\)/)
 })
 
-test('ST-5 r9: a dollar sum takes cents only and reads grouped; a swap names a price loss over 1 %', () => {
+test('a swap names a price loss over 1 %', () => {
   const type = (keys, places) => keys.reduce((text, key) => pressKey(text, key, ',', places), '')
   // «$5,222» is not taken: the third decimal of a dollar sum is refused.
   assert.equal(DOLLAR_PLACES, 2)

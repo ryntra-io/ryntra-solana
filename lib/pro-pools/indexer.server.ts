@@ -112,7 +112,7 @@ export const INDEXER_LIMITS: IndexerLimits = Object.freeze({
   activeS: 3_600,
   quietEvery: 10 * 60_000,
   idleEvery: 30 * 60_000,
-  tapeMin: 100,
+  tapeMin: 30,
   freshShare: 20,
   firstShare: 3,
   readsPerStep: TAPE_LIMITS.readsPerMinute * 2,
@@ -133,7 +133,7 @@ export const INDEXER_LIMITS: IndexerLimits = Object.freeze({
   recount: 10 * 60_000,
   countEvery: 5 * 60_000,
   countConcurrency: 2,
-  keepDays: 3,
+  keepDays: 2,
   batch: 60,
   listBatch: 100,
 });
@@ -414,17 +414,23 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
     works.forEach(settle);
     await putStates(works.map((work) => stateOf(work, work.summary)));
 
-    /* 5. The broom. */
-    /* The broom, while the step's time allows one more call: a step that ran long leaves it to the next. */
-    if (clock() < deadline + limits.countTime) {
+    /* 5. The broom — run up to three bounded passes while old rows remain and budget allows. */
+    const PURGE_PASS_CEILING = 2_000;
+    const MAX_PURGE_PASSES = 3;
+    let totalPurged = 0;
+    for (let pass = 0; pass < MAX_PURGE_PASSES && clock() < deadline + limits.countTime; pass += 1) {
       try {
-        report.purged = await store.purge(network, holder, limits.keepDays, limits.tapeMin);
+        const deleted = await store.purge(network, holder, limits.keepDays, limits.tapeMin);
+        totalPurged += deleted;
+        if (deleted < PURGE_PASS_CEILING) break;
       } catch (error) {
         /* The days are written; a broom the database cut short is the next step's to try. */
         if (!(error instanceof ProStoreUnavailable)) throw error;
         report.failed ??= failedIn(error);
+        break;
       }
     }
+    report.purged = totalPurged;
     report.ran = true;
     return done();
   } catch (error) {
@@ -518,7 +524,10 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
         }
       }
       // Its last rows went in with the write just made: it is written; else with the next one.
-      if (!stopped) (batch.length === 0 ? written.add(work) : ready.push(work));
+      if (!stopped) {
+        if (batch.length === 0) written.add(work);
+        else ready.push(work);
+      }
     }
     if (!stopped) await flush();
     for (const work of works) {

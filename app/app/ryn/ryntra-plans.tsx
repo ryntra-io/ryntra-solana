@@ -12,7 +12,7 @@ import { tradePlanWordsFor, type TradePlanWord } from "./trade-plan-words";
 import styles from "./trade-plan.module.css";
 
 /**
- * The plans Ryntra composed with the person (AI-11), as «Плани» and «Боти» read them (AI-20). A small module of its
+ * The plans Ryntra composed with the person, as «Плани» and «Боти» read them. A small module of its
  * own: «Боти» lists them without carrying the composer and the plan's page in its bundle.
  */
 
@@ -68,7 +68,7 @@ export function criticCounts(findings: readonly AssistantPlanFinding[], w: W): s
 }
 
 /**
- * AI-20 (UX-704): «Боти» is the one home of a trade plan. A plan the person approved is their own plan there already,
+ * «Боти» is the one home of a trade plan. A plan the person approved is their own plan there already,
  * and one quiet line beside the plans opens its critic and «План проти реальності» on Ryntra's page; the ones Ryntra
  * composed that still wait for the person's word are rows above the person's own. Nothing is drawn when there are none,
  * or when they cannot be read — the plans' own block says the rest.

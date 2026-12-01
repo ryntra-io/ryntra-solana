@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { proveWallet, type ProofOutcome } from '../../city/lib/trade/proof.ts';
 import { COPY_PATH, copiesOf, moneyOf, typedSol, type CopyForm, type CopyRow, type MoneyRow } from './copy-view.ts';
-import type { MoneyFailure, MoneySign, MoneyStart, MoneyStop, Stuck } from './copy-money.ts';
+import type { MoneyFailure, MoneySign, MoneyStart, MoneyStop, StopMoney, Stuck } from './copy-money.ts';
 
 /**
  * «Copy a wallet» — the person's copies where the engine keeps them (`/api/wallet-watch/copy`): with her wallet
@@ -13,14 +13,18 @@ import type { MoneyFailure, MoneySign, MoneyStart, MoneyStop, Stuck } from './co
  */
 
 export type CopyStatus = 'idle' | 'reading' | 'ready' | 'proof' | 'proving' | 'failed';
-export type CopyNote = 'started' | 'declined' | 'failed' | 'full' | 'money' | 'noCoins' | 'already' | 'partial' | null;
+export type CopyNote = 'started' | 'declined' | 'failed' | 'full' | 'money' | 'noCoins' | 'already' | 'partial' | 'stopping' | null;
 
 /**
  * What her last stop of a copy with money came to: the coins it left in her vault, named, and those her next stop takes.
  * `rest` — something still stands in her vault (her row keeps «Take the rest» after a reload too); `review` —
- * her unfinished start's, stopped from the server's record of it.
+ * her unfinished start's, stopped from the server's record of it. What of her budget came home (`back`) and what
+ * of the copy stays in her vault beside her other bots (`kept`), as her stop's answer said it (`./copy-money.ts` `StopMoney`).
  */
-export type StopNote = Readonly<{ policy: string; review: string | null; kind: 'stopped' | 'nothing' | 'declined' | 'failed'; stuck: readonly Stuck[]; left: number; failed: number; rest: boolean }>;
+export type StopNote = Readonly<{ policy: string; review: string | null; kind: 'stopped' | 'nothing' | 'declined' | 'failed'; stuck: readonly Stuck[]; left: number; failed: number; rest: boolean }> & StopMoney;
+
+/* The money module loads on the tap: its empty answer is written here, not imported. */
+const NO_STOP_MONEY: StopMoney = Object.freeze({ back: null, kept: null, held: false, mixed: false, spent: false });
 
 type Connection = Readonly<{ wallet: string; address: string }>;
 type Answer = Readonly<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
@@ -82,10 +86,10 @@ function moneyNote(outcome: Exclude<MoneyStart, { kind: 'started' }>): CopyNote 
 }
 
 /** A stop's outcome, as «My bots» says it. */
-function stopNoteOf(policy: string, review: string | null, outcome: MoneyStop): StopNote {
-  if (outcome.kind === 'stopped') return { policy, review, kind: 'stopped', stuck: outcome.stuck, left: outcome.left, failed: outcome.failed, rest: outcome.rest };
-  if (outcome.kind === 'nothing') return { policy, review, kind: 'nothing', stuck: outcome.stuck, left: 0, failed: 0, rest: outcome.stuck.length > 0 };
-  return { policy, review, kind: (outcome as MoneyFailure).kind === 'declined' ? 'declined' : 'failed', stuck: [], left: 0, failed: 0, rest: false };
+export function stopNoteOf(policy: string, review: string | null, outcome: MoneyStop): StopNote {
+  if (outcome.kind === 'stopped') return { policy, review, kind: 'stopped', stuck: outcome.stuck, left: outcome.left, failed: outcome.failed, rest: outcome.rest, back: outcome.back, kept: outcome.kept, held: outcome.held, mixed: outcome.mixed, spent: outcome.spent };
+  if (outcome.kind === 'nothing') return { policy, review, kind: 'nothing', stuck: outcome.stuck, left: 0, failed: 0, rest: outcome.stuck.length > 0, ...NO_STOP_MONEY };
+  return { policy, review, kind: (outcome as MoneyFailure).kind === 'declined' ? 'declined' : 'failed', stuck: [], left: 0, failed: 0, rest: false, ...NO_STOP_MONEY };
 }
 
 
@@ -266,7 +270,8 @@ export const useCopies = create<Store>((set, get) => {
           if (!(await get().prove(connection))) return;
           outcome = await money.freezeWithMoney(connection, policy, frozen, { fetch: env.fetch });
         }
-        if (outcome.kind !== 'done') set({ note: 'failed' });
+        /* Her stop on its way holds «Resume» a few minutes — said so, not as a failure. */
+        if (outcome.kind !== 'done') set({ note: outcome.kind === 'refused' && outcome.code === 'STOPPING' ? 'stopping' : 'failed' });
         await get().follow(connection.address);
       } finally {
         set({ moneyBusy: null });

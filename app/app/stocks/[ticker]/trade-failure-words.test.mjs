@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { tradeFailureLine } from "./trade-failure-words.ts";
 
-/* A stock sheet's failure in the words of a purchase, a sale or a swap of a company (SOL-K1): never the router's
+/* A stock sheet's failure in the words of a purchase, a sale or a swap of a company: never the router's
    «маршрут», «пара» or «провайдер обміну», always the sheets' «ти». */
 
 const CODES = [

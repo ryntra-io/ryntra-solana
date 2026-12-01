@@ -105,7 +105,7 @@ export function liveOf(input: Readonly<{ ticks: boolean; candlesFresh: boolean; 
   const at = input.newestTradeAt;
   const t = at ? Date.parse(at) : Number.NaN;
   const known = at !== null && Number.isFinite(t);
-  const tradesLive = known && !input.tradesStale && input.now - t <= LIVE_TRADE_MS;
+  const tradesLive = known && input.now > 0 && !input.tradesStale && input.now - t <= LIVE_TRADE_MS;
   const fed = input.ticks || input.candlesFresh;
   if (fed && (input.ticks ? tradesLive : tradesLive || !known)) return { kind: 'live' };
   if (fed && known) return { kind: 'trade', at: at! };
@@ -127,7 +127,7 @@ export const shortAddress = (address: string): string => (address.length > 12 ? 
 /** How long ago, short: «12s», «4m», «3h», «2d» — the units the screen's words write. */
 export function agoOf(at: string, now: number): Readonly<{ unit: 's' | 'm' | 'h' | 'd'; n: number }> | null {
   const t = Date.parse(at);
-  if (!Number.isFinite(t)) return null;
+  if (!Number.isFinite(t) || now <= 0) return null;
   const s = Math.max(0, Math.round((now - t) / 1000));
   if (s < 60) return { unit: 's', n: s };
   if (s < 3_600) return { unit: 'm', n: Math.floor(s / 60) };

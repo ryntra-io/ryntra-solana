@@ -91,7 +91,7 @@
   color: var(--ry-caution);
 }
 
-/* UX-700: where a rule's reminder arrives — a quiet line under the rules, its link to Telegram on «Акаунт». */
+/* Where a rule's reminder arrives — a quiet line under the rules, its link to Telegram on «Акаунт». */
 .where {
   margin: 0;
   font-size: var(--ry-fs-dense);
@@ -104,7 +104,7 @@
   font-weight: 600;
 }
 
-/* One bot a row (B10: three live types): a wide card lays its words at a reading measure beside its actions. */
+/* One bot a row (three live types): a wide card lays its words at a reading measure beside its actions. */
 .catalog {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -197,7 +197,7 @@
   gap: var(--ry-s2);
 }
 
-/* A guest's two paths (B16): what each does, by an example, side by side where the page is wide. */
+/* A guest's two paths: what each does, by an example, side by side where the page is wide. */
 .paths {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
@@ -222,7 +222,7 @@
   color: var(--ry-muted);
 }
 
-/* UX-716: an example reads as one — the size of a line, not of a hero figure the person might take for their own rule. */
+/* An example reads as one — the size of a line, not of a hero figure the person might take for their own rule. */
 .pathExample {
   margin: 0;
   font-size: var(--ry-fs-copy);
@@ -272,7 +272,7 @@
   }
 }
 
-/* ------------------------------------------------------------------ B10: the grid on DLMM */
+/* ------------------------------------------------------------------ The grid on DLMM */
 
 .back {
   justify-self: start;
@@ -567,7 +567,7 @@
   gap: var(--ry-s2);
 }
 
-/* EXE-1 «Що бот робить сам»: one row a bot — its name and state, what it does alone, what waits, its bound. A wide
+/* «Що бот робить сам»: one row a bot — its name and state, what it does alone, what waits, its bound. A wide
    block lays the four side by side; a phone reads them as a short card each. */
 .truthLead {
   margin: 0;

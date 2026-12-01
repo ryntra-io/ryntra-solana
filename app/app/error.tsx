@@ -18,7 +18,7 @@ const WORDS = {
 } as const;
 
 /**
- * A page of the cabinet that failed while it was drawn (B15): inside the frame — the menu, the search and the wallet
+ * A page of the cabinet that failed while it was drawn: inside the frame — the menu, the search and the wallet
  * stay around it — with one sentence and one way out, never the framework's bare error page. It catches every page of
  * the cabinet, an action's page after a signature too, so it claims nothing it cannot know: what the wallet did is in
  * «Історія».

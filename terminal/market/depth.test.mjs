@@ -63,7 +63,7 @@ const coin = (over = {}) => ({
 const view = (over = {}) => ({ filters: DEFAULT_FILTERS, window: "1h", sort: DEFAULT_SORT, query: "", now: NOW, ...over });
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 
-test("decision 109: «Hide risky» stands on and «Verified only» off by default", () => {
+test("«Hide risky» stands on and «Verified only» off by default", () => {
   assert.equal(DEFAULT_FILTERS.hideRisky, true);
   assert.equal(DEFAULT_FILTERS.verified, false);
   assert.equal(filtersOn(DEFAULT_FILTERS), 0);
@@ -224,7 +224,7 @@ test("the words stand in both languages with the same keys, short; Ukrainian cou
   assert.equal(DEPTH.uk.quickLine("0,1"), "Купівля в один дотик: 0,1 SOL");
 });
 
-test("decision 109: no side form — a row is its coin's page, the pointer resting on it changes nothing", () => {
+test("no side form — a row is its coin's page, the pointer resting on it changes nothing", () => {
   const screen = read("./DepthMarket.tsx");
   assert.ok(!/<Split\b|<Ticket\b/.test(screen), "no side ticket on the Market");
   assert.ok(!/onPointerMove|onPointerEnter|PICK_REST_MS/.test(screen), "hovering a row picks nothing");
@@ -233,7 +233,7 @@ test("decision 109: no side form — a row is its coin's page, the pointer resti
   assert.ok(!/data-pro/.test(screen), "no second look");
   const store = read("./depth.ts");
   assert.match(store, /\/api\/v1\/market\/depth\?/);
-  assert.match(store, /market\.depth\.v2/, "the filters of decision 109 are not read back from v1");
+  assert.match(store, /market\.depth\.v2/, "the current filters are not read back from v1");
 });
 
 test("a quick buy goes through the trade card every ticket uses — no logic of its own", () => {
@@ -249,7 +249,7 @@ test("a quick buy goes through the trade card every ticket uses — no logic of 
   assert.match(quick, /PAID_WITH\.has\(coin\.id\)\) return null/);
 });
 
-test("decision 108: the Market names no coin to buy in its own words; the tiles lead to the sections", () => {
+test("the Market names no coin to buy in its own words; the tiles lead to the sections", () => {
   for (const file of ["./HomeHero.tsx", "./Tiles.tsx", "./Pulse.tsx", "./DepthMarket.tsx", "./MarketScreen.tsx"]) {
     const source = read(file);
     assert.ok(!/BONK|WIF|PUMP|'TRUMP'/.test(source), `${file}: no promoted coin`);
@@ -305,4 +305,20 @@ test("one tap never buys a copy or a crude name, in the table as in the Pulse", 
   const screen = readFileSync(new URL("./DepthMarket.tsx", import.meta.url), "utf8");
   assert.ok(!/<ZapButton coin=\{quickOf\(coin\)\} \/> \}/.test(screen));
   assert.equal(screen.match(/oneTapOk\(coin\) \? <ZapButton/g)?.length, 2, "the desk's row and the phone's row");
+});
+
+test("the market table searches by ticker, name, or address and loads saved coins past 50 in batches", () => {
+  const screen = read("./DepthMarket.tsx");
+  assert.match(screen, /<Search value=\{query\} onChange=\{setQuery\} placeholder=\{w\.search\} \/>/);
+  assert.ok(!screen.includes(".slice(0, 50)"), "saved coins are not capped at 50");
+  const store = read("./depth.ts");
+  assert.ok(!store.includes("mints.slice(0, 50)"), "saved fetches chunk in DEPTH_LIMIT batches");
+  assert.match(store, /i \+= DEPTH_LIMIT/);
+  const list = [
+    coin({ id: "So11111111111111111111111111111111111111112", symbol: "SOL", name: "Solana" }),
+    coin({ id: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", name: "Jupiter" }),
+  ];
+  assert.deepEqual(depthRows(list, view({ query: "jup" })).map((c) => c.symbol), ["JUP"]);
+  assert.deepEqual(depthRows(list, view({ query: "So11111111111111111111111111111111111111112" })).map((c) => c.symbol), ["SOL"]);
+  assert.deepEqual(depthRows(list, view({ query: "missing" })), []);
 });

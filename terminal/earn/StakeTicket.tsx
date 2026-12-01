@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { RISK } from '@/city/lib/earn/flag';
-import { lamportsOf, lstOf, percentText, SOL_MINT, solText } from '@/city/lib/earn/lst';
+import { lamportsOf, lstCatalogOf, lstOf, LSTS, percentText, SOL_MINT, solText } from '@/city/lib/earn/lst';
 import { entryCostPct, exitSpreadPct, lamportsFromText, saverLine } from '@/city/lib/earn/saver';
 import { SAVER_BUSY, saverChoice, useSaver } from '@/city/lib/earn/saver-store';
 import { useEarnData } from '@/city/lib/earn/store';
@@ -42,8 +42,9 @@ export function StakeTicket({ onConnect }: { onConnect: () => void }) {
   const connection = useWallet((st) => st.connection);
   const holdings = useWallet((st) => st.holdings);
   const feed = useEarnData((st) => st.feed);
-  const row = feed.status === 'ready' ? (feed.value.lsts.find((entry) => entry.id === lst) ?? null) : null;
-  const token = lstOf(lst)!;
+  const catalog = useMemo(() => (feed.status === 'ready' ? lstCatalogOf(feed.value.lsts) : LSTS), [feed]);
+  const token = lstOf(lst, catalog) ?? LSTS[0]!;
+  const row = feed.status === 'ready' ? (feed.value.lsts.find((entry) => entry.id === token.id || entry.mint === token.mint) ?? null) : null;
   const choice = useMemo(() => saverChoice(lst, typed, holdings), [lst, typed, holdings]);
   const key = choice.key ? `${lst}:${choice.key}` : null;
   const busy = SAVER_BUSY.has(phase) || phase === 'preparing';

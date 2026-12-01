@@ -180,6 +180,20 @@ const RefusalSchema = z.object({ error: z.string().min(1).max(64), message: z.st
 
 const notRead = (mint: string, why: string, readAt: string): TokenRiskReading => ({ state: "NOT_READ", mint, why, readAt });
 
+/** The reading of a gateway that did not answer within the wait a Review allows it — in the reader's own words. */
+export function riskFactsLate(mint: string, readAt: string): TokenRiskReading {
+  return notRead(mint, "The market-data gateway did not answer in time, so the token's chain facts were not read.", readAt);
+}
+
+/**
+ * The reading a quote carries while the token's facts are still on their way. A quote no longer waits for
+ * them: its price goes at once, and the order the wallet would sign — the Review — waits for the facts and carries the
+ * verdict over them. So a quote's verdict without them says so, and why, instead of holding the figure.
+ */
+export function riskFactsPending(mint: string, readAt: string): TokenRiskReading {
+  return notRead(mint, "The token's chain facts are still being read; the Review waits for them before anything can be signed.", readAt);
+}
+
 /**
  * Read one token's facts. Never throws and never guesses: every path that does
  * not end in a parsed answer ends in `NOT_READ` with the reason.
@@ -217,8 +231,8 @@ export async function readTokenRiskFacts(
       signal: AbortSignal.timeout(args.timeoutMs ?? RISK_READ_TIMEOUT_MS),
     });
   } catch (cause) {
-    const reason = cause instanceof Error && cause.name === "TimeoutError" ? "did not answer in time" : "could not be reached";
-    return notRead(args.mint, `The market-data gateway ${reason}, so the token's chain facts were not read.`, readAt);
+    if (cause instanceof Error && cause.name === "TimeoutError") return riskFactsLate(args.mint, readAt);
+    return notRead(args.mint, "The market-data gateway could not be reached, so the token's chain facts were not read.", readAt);
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {

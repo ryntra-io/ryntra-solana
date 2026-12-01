@@ -57,7 +57,7 @@ export function sinceText(at: string, word: Word, locale: WorkspaceLocale, now: 
 export function shortDate(at: string | number, locale: WorkspaceLocale, now: number = Date.now(), timeZone?: string): string {
   const date = new Date(at);
   const sameYear = timeZone === "UTC" ? date.getUTCFullYear() === new Date(now).getUTCFullYear() : date.getFullYear() === new Date(now).getFullYear();
-  /* A date never breaks across lines in a narrow cell: its own spaces do not wrap. `timeZone`: the server's draw, in UTC (SOL-P1). */
+  /* A date never breaks across lines in a narrow cell: its own spaces do not wrap. `timeZone`: the server's draw, in UTC. */
   return new Intl.DateTimeFormat(locale === "uk" ? "uk-UA" : "en-US", { ...(sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }), ...(timeZone ? { timeZone } : {}) } as Intl.DateTimeFormatOptions)
     .format(date)
     .replace(/ /g, "\u00a0");
@@ -122,7 +122,7 @@ export function ruleText(rule: LaunchMarketRuleView, pair: Pair, word: Word, loc
       return word(`mark_${rule.code}`);
     case "TRANSFER_FEE_UNTIL_DEX":
       return word("mark_TRANSFER_FEE_UNTIL_DEX", { pct: pct(Number(value("bps") ?? 0), locale) });
-    /* «Правила на кривій» (SOL-L8): the rules the program keeps, each named, never «Без правил на переказах». */
+    /* «Правила на кривій»: the rules the program keeps, each named, never «Без правил на переказах». */
     case "CURVE_RULES_UNTIL_DEX":
       return word("mark_CURVE_RULES_UNTIL_DEX", { rules: curveRuleNames(String(value("rules") ?? ""), word) });
     case "CURVE_RULES_PROGRAM_GOVERNED":

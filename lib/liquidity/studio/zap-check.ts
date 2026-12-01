@@ -20,6 +20,11 @@
  *   swaps the difference. Here it must be the wallet's own account of a coin of the pier, the very account the inner
  *   swap spends from; the inner swap pays the wallet's own account of the other coin, signed by the wallet.
  *
+ * A coin of the pier may be of Token-2022. Every account the rules above call «the wallet's own» is the
+ * associated account under the token program that coin's mint names (`programX`, `programY`), and where an instruction
+ * names a coin's token program — the Zap's deposit, the pool's `swap2` — it must be that very program: a build that
+ * hands a coin to another program is refused.
+ *
  * Pure: no network, no clock.
  */
 
@@ -39,7 +44,7 @@ const SYSTEM = "11111111111111111111111111111111";
 const TOKEN = TOKEN_PROGRAM_ID.toBase58();
 const TOKEN_2022 = TOKEN_2022_PROGRAM_ID.toBase58();
 const ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
-const MEMO = new Set(["MemoSq4gqABAXKb96qnH8TyNMKSDgWgN2ub7ZM4eE6h", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
+const MEMO = new Set(["MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
 
 const anchor = (name: string): Buffer => createHash("sha256").update(`global:${name}`).digest().subarray(0, 8);
 
@@ -58,6 +63,31 @@ export const ROUTE_V2 = anchor("route_v2");
 export const SHARED_ACCOUNTS_ROUTE_V2 = anchor("shared_accounts_route_v2");
 export const DLMM_SWAP2 = anchor("swap2");
 export const DLMM_INIT_BIN_ARRAY = anchor("initialize_bin_array");
+const DLMM_INIT_BITMAP = anchor("initialize_bin_array_bitmap_extension");
+const DLMM_EXIT_IXS: readonly Buffer[] = [
+  anchor("remove_liquidity"),
+  anchor("remove_liquidity2"),
+  anchor("remove_liquidity_by_range"),
+  anchor("remove_liquidity_by_range2"),
+  anchor("claim_fee"),
+  anchor("claim_fee2"),
+  anchor("claim_reward"),
+  anchor("claim_reward2"),
+];
+const DLMM_CLOSE_IXS: readonly Buffer[] = [
+  anchor("close_position"),
+  anchor("close_position2"),
+  anchor("close_position_if_empty"),
+];
+const DLMM_OPEN_IXS: readonly Buffer[] = [
+  anchor("initialize_position"),
+  anchor("initialize_position_pda"),
+  anchor("add_liquidity"),
+  anchor("add_liquidity2"),
+  anchor("add_liquidity_by_strategy"),
+  anchor("add_liquidity_by_strategy2"),
+  anchor("add_liquidity_by_weight"),
+];
 
 /**
  * Where each route keeps what is checked (Jupiter's on-chain IDL; the same layout the agent's mandate pins,
@@ -68,8 +98,17 @@ const ROUTE = Object.freeze({
   v2: { authority: 0, source: 1, destination: 2, receiver: 7, own: 10, inAmount: 8, quotedOut: 16, slippage: 24, platformFee: 26, positiveSlippage: 28 },
   shared: { authority: 1, source: 2, destination: 5, receiver: 5, own: 12, inAmount: 9, quotedOut: 17, slippage: 25, platformFee: 27, positiveSlippage: 29 },
 });
-/** DLMM `swap2`'s accounts (its IDL, EXE-0 §3.1) and data. */
-const SWAP2 = Object.freeze({ pool: 0, source: 4, receiver: 5, hostFee: 9, user: 10, inAmount: 8, minOut: 16 });
+/** DLMM `swap2`'s accounts and data. */
+const SWAP2 = Object.freeze({ pool: 0, source: 4, receiver: 5, mintX: 6, mintY: 7, hostFee: 9, user: 10, programX: 11, programY: 12, own: 16, inAmount: 8, minOut: 16 });
+
+/**
+ * `swap2`'s accounts past its own sixteen: the pool's bin arrays, and before them whatever a Token-2022
+ * coin's transfer hook asks for — accounts its issuer names. None of them may be the wallet or a signer: the wallet
+ * signs the swap as its user (slot 10) and nowhere else, so an issuer's program is never handed the wallet's signature.
+ */
+function tailReachesWallet(instruction: TransactionInstruction, from: number, ctx: ZapCheckContext): boolean {
+  return instruction.keys.slice(from).some((meta) => meta.isSigner || meta.pubkey.toBase58() === ctx.owner);
+}
 
 export type ZapCheckContext = Readonly<{
   owner: string;
@@ -79,10 +118,12 @@ export type ZapCheckContext = Readonly<{
   mintY: string;
   programX: string;
   programY: string;
-  /** zap_in: opens the fresh position; zap_rest: swaps back what a half-landed Zap left, closes the ledger, unwraps. */
-  action: "zap_in" | "zap_rest";
-  /** The fresh position key a zap_in opens. */
+  /** zap_in: opens fresh position; zap_rest: swaps back partial Zap; zap_out: exits position to SOL; reposition: exits old range and opens new range. */
+  action: "zap_in" | "zap_rest" | "zap_out" | "reposition";
+  /** The fresh position key a zap_in or reposition opens; null for zap_rest/zap_out. */
   position: string | null;
+  /** The existing position key a zap_out or reposition withdraws from. */
+  oldPosition?: string | null;
   /** Ryntra's fee on a Jupiter swap leg: the rate and the fee wallet's account; null — no fee asked. */
   fee: Readonly<{ bps: number; account: string }> | null;
   /** The swap leg: at most this much in, at least this much out, base units; null — the build swaps nothing. */
@@ -146,6 +187,9 @@ function poolSwap(keys: readonly string[], data: Uint8Array, ctx: ZapCheckContex
   const receiver = keys[SWAP2.receiver];
   if (!source || !own.all.has(source) || !receiver || !own.all.has(receiver) || source === receiver) return "the swap moves money outside the wallet's own accounts";
   if (keys[SWAP2.hostFee] !== DLMM_PROGRAM) return "the swap pays a host fee";
+  /* The pier's own two coins, each under the token program its mint names. */
+  if (keys[SWAP2.mintX] !== ctx.mintX || keys[SWAP2.mintY] !== ctx.mintY) return "the swap is of other coins";
+  if (keys[SWAP2.programX] !== ctx.programX || keys[SWAP2.programY] !== ctx.programY) return "the swap hands a coin to another token program";
   const inAmount = u64At(data, SWAP2.inAmount);
   const minOut = u64At(data, SWAP2.minOut);
   if (inAmount === null || minOut === null) return "the swap's terms cannot be read";
@@ -207,13 +251,32 @@ export function zapCallsOnly(instructions: readonly TransactionInstruction[], pa
       continue;
     }
     if (program === DLMM_PROGRAM) {
-      if (startsWith(data, DLMM_INIT_BIN_ARRAY)) {
+      if (startsWith(data, DLMM_INIT_BIN_ARRAY) || startsWith(data, DLMM_INIT_BITMAP)) {
+        /* A bin array's rent stays with the pool: only a deposit or reposition opens one — never a way out. */
+        if (ctx.action !== "zap_in" && ctx.action !== "reposition") return refuse("a bin array opened outside the deposit");
         if (keys[0] !== ctx.pool || keys[2] !== ctx.owner) return refuse("a bin array of another pool, or paid by someone else");
+        continue;
+      }
+      if ((ctx.action === "zap_out" || ctx.action === "reposition") && DLMM_EXIT_IXS.some((disc) => startsWith(data, disc))) {
+        if (!keys.includes(ctx.owner) || !keys.includes(ctx.pool)) return refuse("a DLMM exit instruction outside this pool or wallet");
+        if (ctx.oldPosition && !keys.includes(ctx.oldPosition)) return refuse("a DLMM exit instruction on another position");
+        continue;
+      }
+      if ((ctx.action === "zap_out" || ctx.action === "reposition") && DLMM_CLOSE_IXS.some((disc) => startsWith(data, disc))) {
+        if (keys[0] !== ctx.oldPosition || keys[1] !== ctx.owner || keys[2] !== ctx.owner) {
+          return refuse("a DLMM close instruction on another position or returning rent elsewhere");
+        }
+        continue;
+      }
+      if (ctx.action === "reposition" && DLMM_OPEN_IXS.some((disc) => startsWith(data, disc))) {
+        if (!keys.includes(ctx.owner) || !keys.includes(ctx.pool)) return refuse("a DLMM open instruction outside this pool or wallet");
+        if (ctx.position && !keys.includes(ctx.position)) return refuse("a DLMM open instruction on another position");
         continue;
       }
       if (ctx.action !== "zap_in") return refuse("a DLMM instruction outside the deposit");
       const swap = poolSwap(keys, data, ctx, own);
       if (typeof swap === "string") return refuse(swap);
+      if (tailReachesWallet(instruction, SWAP2.own, ctx)) return refuse("a swap that hands the wallet to an account outside the pool's own");
       const off = withinReview(swap, ctx, false);
       if (off) return refuse(off);
       swaps += 1;
@@ -232,13 +295,14 @@ export function zapCallsOnly(instructions: readonly TransactionInstruction[], pa
       if (!keys[1] || !own.all.has(keys[1])) return refuse("a ledger counted from an account that is not the wallet's");
     } else if (startsWith(data, ZAP_IX.zapInDlmmNew)) {
       if (ctx.action !== "zap_in") return refuse("a deposit outside the Zap in");
-      /* ledger, lbPair, position, bitmap?, userTokenX, userTokenY, reserveX, reserveY, mintX, mintY, dlmm, owner, rentPayer, … */
+      /* ledger, lbPair, position, bitmap?, userTokenX, userTokenY, reserveX, reserveY, mintX, mintY, dlmm, owner, rentPayer, tokenXProgram, tokenYProgram, … */
       if (keys[0] !== ledger || keys[1] !== ctx.pool || keys[2] !== ctx.position || !instruction.keys[2]?.isSigner) return refuse("a deposit into another pool or position");
       if (keys[4] !== own.x || keys[5] !== own.y) return refuse("a deposit from accounts that are not the wallet's");
       if (keys[8] !== ctx.mintX || keys[9] !== ctx.mintY || keys[10] !== DLMM_PROGRAM) return refuse("a deposit of other coins");
       if (keys[11] !== ctx.owner || keys[12] !== ctx.owner) return refuse("a deposit owned or paid by someone else");
+      if (keys[13] !== ctx.programX || keys[14] !== ctx.programY) return refuse("a deposit that hands a coin to another token program");
     } else if (startsWith(data, ZAP_IX.zapOut)) {
-      if (ctx.action !== "zap_rest") return refuse("a Zap Out inside the deposit");
+      if (ctx.action !== "zap_rest" && ctx.action !== "zap_out" && ctx.action !== "reposition") return refuse("a Zap Out inside the deposit");
       const out = zapOutTerms(instruction, ctx, own);
       if (typeof out === "string") return refuse(out);
       swaps += 1;
@@ -270,8 +334,10 @@ function zapOutTerms(instruction: TransactionInstruction, ctx: ZapCheckContext, 
   if (!ctx.swap || maxSwap > ctx.swap.maxIn) return "a Zap Out larger than the Review showed";
   const inner = keys.slice(2);
   let swap: Swap | string;
-  if (amm === DLMM_PROGRAM) swap = poolSwap(inner, payload, ctx, own);
-  else if (amm === JUPITER_PROGRAM) swap = jupiterRoute(inner, payload, ctx, own);
+  if (amm === DLMM_PROGRAM) {
+    swap = poolSwap(inner, payload, ctx, own);
+    if (typeof swap !== "string" && tailReachesWallet(instruction, 2 + SWAP2.own, ctx)) return "a Zap Out that hands the wallet to an account outside the pool's own";
+  } else if (amm === JUPITER_PROGRAM) swap = jupiterRoute(inner, payload, ctx, own);
   else return "a Zap Out through another program";
   if (typeof swap === "string") return swap;
   if (swap.source !== tokenIn) return "a Zap Out that counts one account and spends another";
@@ -284,6 +350,11 @@ function zapOutTerms(instruction: TransactionInstruction, ctx: ZapCheckContext, 
  * route's slippage bounds the fill against that quote only. The least the swap accepts must stand within the fee, the
  * slippage and one per cent of what the venue's dollar prices say the input is worth in the output coin. A leg without
  * a price on both sides is refused, never guessed.
+ *
+ * A coin that takes its own fee on every transfer takes it from the swap too — from what goes into the pool
+ * (`feeIn`) or from what comes out of it to the wallet (`feeOut`), each the coin's own count of an amount. The reference
+ * is what the input is worth after that fee, so the bound stays the same one per cent for a coin with a fee as for one
+ * without: the coin's fee is neither mistaken for a bad price nor a cover for one.
  */
 export const ZAP_REFERENCE_MARGIN_BPS = 100;
 
@@ -292,13 +363,28 @@ export type ReferenceCheck =
   | Readonly<{ ok: false; code: "ZAP_UNPRICED" | "ZAP_PRICE"; referenceOut: bigint | null; shortBps: number | null }>;
 
 export function againstReference(
-  leg: Readonly<{ inAmount: bigint; inDecimals: number; inUsd: number | null; floor: bigint; outDecimals: number; outUsd: number | null; feeBps: number; slippageBps: number }>,
+  leg: Readonly<{
+    inAmount: bigint;
+    inDecimals: number;
+    inUsd: number | null;
+    floor: bigint;
+    outDecimals: number;
+    outUsd: number | null;
+    feeBps: number;
+    slippageBps: number;
+    /** What the input coin's own fee withholds from an amount of it on the way into the pool; none when not given. */
+    feeIn?: (units: bigint) => bigint;
+    /** What the output coin's own fee withholds from an amount of it on the way to the wallet; none when not given. */
+    feeOut?: (units: bigint) => bigint;
+  }>,
 ): ReferenceCheck {
   const { inUsd, outUsd } = leg;
   if (inUsd === null || outUsd === null || !(inUsd > 0) || !(outUsd > 0) || !Number.isFinite(inUsd) || !Number.isFinite(outUsd)) return { ok: false, code: "ZAP_UNPRICED", referenceOut: null, shortBps: null };
   if (leg.inAmount <= 0n) return { ok: true, referenceOut: 0n, shortBps: 0 };
-  const worth = (Number(leg.inAmount) / 10 ** leg.inDecimals) * inUsd;
-  const referenceOut = BigInt(Math.floor((worth / outUsd) * 10 ** leg.outDecimals));
+  const reaches = leg.inAmount - (leg.feeIn?.(leg.inAmount) ?? 0n);
+  const worth = (Number(reaches > 0n ? reaches : 0n) / 10 ** leg.inDecimals) * inUsd;
+  const gross = BigInt(Math.floor((worth / outUsd) * 10 ** leg.outDecimals));
+  const referenceOut = gross - (leg.feeOut?.(gross) ?? 0n);
   if (referenceOut <= 0n) return { ok: false, code: "ZAP_UNPRICED", referenceOut, shortBps: null };
   const shortBps = Number(((referenceOut - leg.floor) * 10_000n) / referenceOut);
   const allowed = leg.feeBps + leg.slippageBps + ZAP_REFERENCE_MARGIN_BPS;

@@ -10,6 +10,7 @@ import { SOL, type EarnEnd } from '@/lib/privacy/earn/flow';
 import { WSOL, addPlan, type AddPlan, type Coin } from '@/lib/privacy/earn/plan';
 import { placesOf } from '@/lib/privacy/earn/read';
 import { PRIVATE_CHAIN, RING_SOL } from '@/lib/privacy/network';
+import { useSeenNow } from '@/lib/privacy/seen-now';
 import { usePrivate } from '@/lib/privacy/usePrivate';
 import { failureText, useStageLabel } from '@/terminal/portfolio/private/stage';
 import { PRIVATE } from '@/terminal/portfolio/private/words';
@@ -189,6 +190,8 @@ export function PrivateAddPart({ pool, plan, name, shown }: { pool: string; plan
   const w = useWords(PRIVATE_EARN);
   const lang = useLang();
   useFollow();
+  // «the rest isn't seen» is said only once a private transfer has blurred the balance.
+  const blurred = useSeenNow((st) => st.balance) === 'blurred';
   const owner = useWallet((st) => st.connection?.address ?? null);
   const live = usePrivateEarn((st) => (st.on === pool && st.flow === 'add' && st.owner === owner ? st.end : null));
   // `shown` — a stand's end in place of the live one.
@@ -208,7 +211,7 @@ export function PrivateAddPart({ pool, plan, name, shown }: { pool: string; plan
       <PrivacyBand action="return" />
       <div className={x.line}>
         <span className={e.note} data-tone="plain">
-          {w.addSeen}
+          {blurred ? w.addSeenRest : w.addSeen}
         </span>
         <Info label={w.addLabel}>
           <span className={x.how}>
@@ -237,6 +240,8 @@ export function PrivateAddPart({ pool, plan, name, shown }: { pool: string; plan
 export function PrivateBackPart({ position, name, band = true, shown }: { position: Pick<PositionView, 'address'>; name: CoinName; band?: boolean; shown?: EarnEnd | null }) {
   const w = useWords(PRIVATE_EARN);
   useFollow();
+  // «the rest isn't seen» is said only once a private transfer has blurred the balance.
+  const blurred = useSeenNow((st) => st.balance) === 'blurred';
   const owner = useWallet((st) => st.connection?.address ?? null);
   const live = usePrivateEarn((st) => (st.on === position.address && st.flow !== 'add' && st.owner === owner ? st.end : null));
   const end = shown === undefined ? live : shown;
@@ -249,7 +254,7 @@ export function PrivateBackPart({ position, name, band = true, shown }: { positi
           <PrivacyBand action="hide" />
           <div className={x.line}>
             <span className={e.note} data-tone="plain">
-              {w.backSeen}
+              {blurred ? w.backSeenRest : w.backSeen}
             </span>
             <Info label={w.backLabel}>
               <span className={x.how}>

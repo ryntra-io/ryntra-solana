@@ -1,5 +1,5 @@
 /**
- * Registering Seeker Connect, once, in the browser (SKR-1).
+ * Registering Seeker Connect, once, in the browser.
  *
  * `wallet.client.ts` already listens to the Wallet Standard registry, so the
  * whole integration is one `registerSeekerConnect` call: after it "Seeker

@@ -2,8 +2,7 @@
 //
 // The machine with no network: the entry a machine runs, the backend that sends it jobs, the two drivers.
 // The entry is run for real, as a process, over the made-up engine (no LiteSVM on this computer needed); Vercel's API
-// is a fake that keeps the files it is sent. The same entry on LiteSVM in a real network namespace is the stand
-// (`docs/research/city-238-hack-open/stand.mjs`).
+// is a fake that keeps the files it is sent. The same entry on LiteSVM in a real network namespace is the stand.
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";

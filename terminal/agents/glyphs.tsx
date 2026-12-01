@@ -3,7 +3,7 @@ import { MenuIcon, type MenuIconName } from '@/terminal/shell/menu-icons';
 import a from './agents.module.css';
 
 /**
- * A worker's mark — the menu's own line icon for it (decision 109): Recurring buys and the money autopilot are bots on
+ * A worker's mark — the menu's own line icon for it: Recurring buys and the money autopilot are bots on
  * «Bots», the pool keeper too; the launcher is Launch's.
  */
 export function RoleIcon({ role }: { role: Role }) {

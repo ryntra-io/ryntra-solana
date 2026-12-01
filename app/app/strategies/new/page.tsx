@@ -6,7 +6,7 @@ import { PlanBuilder } from "../plans/plan-builder";
 import { PLAN_WORDS } from "../plans/plan-words";
 
 export const dynamic = "force-dynamic";
-/* The tab names the plan as the menu's «Боти» does — «План угоди» (SOL-C15, UX-708). */
+/* The tab names the plan as the menu's «Боти» does — «План угоди». */
 export async function generateMetadata() {
   const locale = await solanaServerLocale();
   return { title: PLAN_WORDS.builderTitle[locale] };

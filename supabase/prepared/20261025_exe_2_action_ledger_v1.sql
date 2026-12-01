@@ -1,4 +1,4 @@
--- EXE-2 — the action and budget ledger. PREPARED ONLY; the operator applies it (a production database migration).
+-- The action and budget ledger. PREPARED ONLY; the operator applies it (a production database migration).
 --
 -- Where: the Postgres the Guard store's DATABASE_URL names — the database that holds public.guard_objects.
 -- Not a new table: the ledger's six collections live in guard_objects like every other Guard collection

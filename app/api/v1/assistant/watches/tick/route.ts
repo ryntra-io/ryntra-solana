@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * «Стежити за токеном»'s cron (AI-05), every minute: every token watched is
+ * «Стежити за токеном»'s cron, every minute: every token watched is
  * read once for everyone, every watch judged without a model, a note written
  * for each that rang and its deliveries queued for the monitoring cron to
  * send. Internal — the cron's bearer only, not part of the public contract.
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   if (decision !== "authorized") return NextResponse.json({ ok: false }, { status: 401 });
   const guard = getGuardRuntime();
   if (!guard.writes.allowed) return NextResponse.json({ ok: true, skipped: "read-only" });
-  /* AI-07: once per instance, the bot's profile and commands made right by the bot itself — bounded, never the pass's failure. */
+  /* Once per instance, the bot's profile and commands made right by the bot itself — bounded, never the pass's failure. */
   if (process.env.TELEGRAM_BOT_TOKEN && (process.env.VERCEL_ENV === "production" || !process.env.VERCEL)) await Promise.race([ensureBotProfileOnce(tg), new Promise((settle) => setTimeout(settle, 12_000))]).catch(() => undefined);
   try {
     const run = await runWatches(guard.store);

@@ -1,11 +1,11 @@
 /**
- * Perps' telemetry (PERP-4, spec §18 «Сигнали телеметрії»): the moments the spec names, sent through the site's one
+ * Perps' telemetry: the moments the spec names, sent through the site's one
  * channel (`sendEvent` → `/api/track`) with nothing about a person — no wallet, no address, no signature, no amount,
  * no price, no order id: the event's name, the market's public symbol and one word of a fixed set saying which kind.
  * The core chart's own health (`ChartTelemetry`: the data's age, gaps) comes in as `market_stream_stale` too.
  *
  * Not sent, on purpose: `wallet_connection_failure` — the wallet's connection is the shell's, not Perps'; and
- * `emergency_stop_triggered` — Perps has no emergency stop yet (the Risk Guardian is PERP-7).
+ * `emergency_stop_triggered` — Perps has no emergency stop yet.
  */
 
 export const PERPS_EVENT_NAMES = [

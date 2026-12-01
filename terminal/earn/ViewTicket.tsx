@@ -21,6 +21,8 @@ export function ViewTicket({ row, nowMs }: { row: ChooseRow; nowMs: number }) {
   const w = useWords(EARN);
   const lang = useLang();
   const router = useRouter();
+  // Where the deposit opens on the pool's own page, the card leads there alone — no page at the venue beside it.
+  const adds = addsOnPage(row);
   // DAMM v2 has no price step: its line says the kind and the fee only.
   const caption = [TYPE_NAME[row.type], row.step === null ? null : w.stepOf(digits(String(row.step), lang)), w.feeOf(feeText(row.feePct, lang))].filter(Boolean).join(' · ');
   return (
@@ -48,7 +50,7 @@ export function ViewTicket({ row, nowMs }: { row: ChooseRow; nowMs: number }) {
         <dt>{w.cAge}</dt>
         <dd>{ageText(row.createdAt, lang, nowMs)}</dd>
       </dl>
-      {addsOnPage(row) ? (
+      {adds ? (
         <Action onClick={() => router.push(`${poolPage(row)}?tab=position`)} data-earn-act="add-on-pool">
           {w.addOnPool}
         </Action>
@@ -57,7 +59,7 @@ export function ViewTicket({ row, nowMs }: { row: ChooseRow; nowMs: number }) {
           {w.openPool}
         </Action>
       )}
-      {row.page ? (
+      {row.page && !adds ? (
         <a className={e.venue} href={row.page} target="_blank" rel="noopener noreferrer">
           {w.openVenue}
           <Icon name="arrow" size="s" />

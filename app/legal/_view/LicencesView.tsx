@@ -8,8 +8,7 @@ import l from "./legal.module.css";
 import { LEGAL_WORDS, publishedDoors } from "./words";
 
 /**
- * `/legal/licenses` in the terminal's frame: the notices the charts' open-source libraries ask to be shown
- * (CH-17), word for word as the charts' core gives them, in the reader's language. The page renders both on the server
+ * `/legal/licenses` in the terminal's frame: the notices the charts' open-source libraries ask to be shown, word for word as the charts' core gives them, in the reader's language. The page renders both on the server
  * and shows the reader's.
  */
 export function LicencesView({ en, uk }: { en: ReactNode; uk: ReactNode }) {

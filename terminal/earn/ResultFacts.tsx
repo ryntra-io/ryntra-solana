@@ -3,7 +3,8 @@
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { Lang } from '@/city/lib/i18n/langs';
-import { solUsd, type PoolResult } from '@/lib/portfolio/pool-result';
+import type { PositionResult } from '@/lib/liquidity/catalog/track';
+import { solUsd, type PoolResult, type ResultUnknown } from '@/lib/portfolio/pool-result';
 import { Info } from '@/terminal/ui';
 import { resultTone, sumText } from './rows';
 import { EARN } from './words';
@@ -56,6 +57,62 @@ export function ResultFacts({ result, solPriceUsd }: { result: PoolResult; solPr
           </Info>
         </span>
         <b data-tone={resultTone(net)}>{sumText(net, lang, true)}</b>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A classic DLMM or DAMM v2 position's result against simply holding the coins that went in (USD): fees earned,
+ * price-move divergence, and comparison vs holding — or one honest line explaining why it is unread, never fabricated zeros.
+ */
+export function PoolResultFacts({
+  result,
+  investedUsd,
+  sinceMs,
+  unknown,
+}: {
+  result: PositionResult | null;
+  investedUsd: number | null;
+  sinceMs: number | null;
+  unknown: ResultUnknown | null;
+}) {
+  const w = useWords(EARN);
+  const lang = useLang();
+  if (!result || unknown !== null) {
+    const why = unknown ?? 'entry';
+    const line = why === 'entry' ? w.resultEntry : why === 'changed' ? w.resultChanged : why === 'lost' ? w.resultLost : w.resultPrice;
+    return (
+      <p className={`${e.cap} ${e.capWrap}`} data-earn-result="unknown">
+        {line}
+      </p>
+    );
+  }
+  return (
+    <div className={e.resultBox} data-earn-result="">
+      <dl className={e.kv}>
+        {investedUsd !== null ? (
+          <>
+            <dt>{w.putIn}</dt>
+            <dd>{sumText(investedUsd, lang)}</dd>
+          </>
+        ) : null}
+        <dt>{w.feesAll}</dt>
+        <dd className={e.up}>{sumText(result.fees, lang, true)}</dd>
+        <dt>{w.priceMove}</dt>
+        <dd data-tone={resultTone(result.divergence)}>{sumText(result.divergence, lang, true)}</dd>
+      </dl>
+      <div className={e.resultNet}>
+        <span className={e.headInfo}>
+          {w.vsHold}
+          <Info label={w.vsHoldTitle}>
+            <span className={e.resultWhy}>
+              <span>{w.vsHoldWhyPool}</span>
+              {sinceMs !== null && sinceMs > 0 ? <span>{w.since(dayText(sinceMs, lang))}</span> : null}
+            </span>
+          </Info>
+        </span>
+        <b data-tone={resultTone(result.net)}>{sumText(result.net, lang, true)}</b>
       </div>
     </div>
   );

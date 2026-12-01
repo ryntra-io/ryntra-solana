@@ -25,6 +25,40 @@
   gap: 16px;
 }
 
+/* Three ways: a card each across a desk — its sign and its mark above, its words under them at the card's
+   whole width, so no name breaks. A phone keeps them one under another, as rows. */
+@media (min-width: 768px) {
+  .formats[data-count='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .formats[data-count='3'] .format {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'sign . check'
+      'words words words';
+    align-items: center;
+    row-gap: 12px;
+    padding: 16px;
+  }
+
+  .formats[data-count='3'] .formatSign {
+    grid-area: sign;
+    width: 40px;
+    height: 40px;
+  }
+
+  .formats[data-count='3'] .formatWords {
+    grid-area: words;
+  }
+
+  .formats[data-count='3'] .formatCheck {
+    grid-area: check;
+  }
+}
+
 .format {
   display: flex;
   align-items: center;
@@ -42,10 +76,8 @@
 }
 
 .format[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--amber) 70%, transparent);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--amber) 16%, transparent), color-mix(in srgb, var(--amber) 4%, transparent) 70%),
-    var(--panel);
+  border-color: var(--chosen-edge);
+  background: var(--chosen);
 }
 
 .format:disabled {
@@ -65,8 +97,8 @@
 }
 
 .format[aria-pressed='true'] .formatSign {
-  color: var(--on-amber);
-  background: var(--amber);
+  color: var(--ice);
+  background: color-mix(in srgb, var(--ice) 12%, transparent);
 }
 
 .formatCheck {
@@ -77,8 +109,8 @@
   width: 24px;
   height: 24px;
   margin-left: auto;
-  color: var(--on-amber);
-  background: var(--amber);
+  color: var(--ice);
+  background: color-mix(in srgb, var(--ice) 14%, transparent);
   opacity: 0;
 }
 
@@ -132,27 +164,25 @@
   overflow: hidden;
   padding: 12px;
   text-align: center;
-  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
-  background:
-    radial-gradient(closest-side at 50% 36%, color-mix(in srgb, var(--amber) 16%, transparent), transparent),
-    radial-gradient(closest-side at 50% 110%, color-mix(in srgb, var(--violet) 26%, transparent), transparent),
-    var(--well);
+  border: 1px solid var(--glass-edge);
+  background: var(--well);
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
 }
 
 .drop:hover,
 .drop[data-over] {
-  border-color: var(--amber);
+  border-color: var(--chosen-edge);
+  background: var(--chosen);
 }
 
 .drop:focus-within {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--chosen-edge);
   outline-offset: 2px;
 }
 
 .drop[data-bad] {
-  border-color: var(--amber);
+  border-color: var(--flare);
 }
 
 .drop[data-has] {
@@ -166,9 +196,8 @@
   width: 48px;
   height: 48px;
   margin-bottom: 6px;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
-  box-shadow: 0 0 28px color-mix(in srgb, var(--amber) 28%, transparent);
+  color: var(--soft);
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
 }
 
 .dropTitle,
@@ -186,7 +215,7 @@
 .dropOr {
   font-size: var(--type-small);
   font-weight: 600;
-  color: var(--amber-hi);
+  color: var(--soft);
 }
 
 .dropImage {
@@ -445,19 +474,146 @@
 
 .openChip,
 .format,
-.drop {
+.drop,
+.teamDrop {
   border-radius: var(--r-ctl);
 }
 
 .openChip[aria-checked='true'] {
   color: var(--ice);
-  border-color: var(--act-edge);
-  background: color-mix(in srgb, var(--amber) 12%, transparent);
+  border-color: var(--chosen-edge);
+  background: var(--chosen);
 }
 
 .openChip:disabled {
   cursor: default;
   opacity: 0.6;
+}
+
+/* «Your people first»: when the people get in and when everyone trades, as the launch's own row of figures. */
+.earlyTimes {
+  display: flex;
+  gap: 24px;
+  padding: 12px 16px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+/* The creator's own sum beside the three offered: a field of the row's height, lit while it is the goal. */
+.earlyOwn {
+  min-width: 0;
+}
+
+.earlyOwn[data-chosen] {
+  border-color: var(--chosen-edge);
+}
+
+/* The link for the creator's people: the address itself in a field, and the press that copies it. */
+.earlyLink {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.earlyLinkText {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--type-small);
+  color: var(--soft);
+  background: var(--well);
+  border: 1px solid var(--line);
+  text-overflow: ellipsis;
+}
+
+.earlyLinkText:focus-visible {
+  outline: none;
+  border-color: var(--chosen-edge);
+}
+
+.earlyRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* In a list the link and its press share a row: the address takes the room, the press its own width. */
+.earlyRow .earlyLink {
+  flex-direction: row;
+  align-items: center;
+}
+
+.earlyRow .earlyLinkText {
+  flex: 1 1 0;
+}
+
+/* The team: a wallet and its whole per cent to a row, as the links' own fields. */
+.teamRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teamRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A field's own least width is its sample's; the share's field is as wide as three digits and its sign, no wider. */
+.teamPart {
+  flex: 0 0 96px;
+  min-width: 0;
+}
+
+.teamPart .linkText {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.teamDrop {
+  display: inline-flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.teamDrop:hover:not(:disabled),
+.teamDrop:focus-visible {
+  color: var(--ice);
+  border-color: var(--chosen-edge);
+}
+
+.teamDrop:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.teamKept {
+  font-size: var(--type-small);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.teamNote {
+  margin: 0;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--amber);
+}
+
+.teamAdd {
+  align-self: flex-start;
 }
 
 /* The launch in one row: its price and the creator's share, the rest behind «i». */

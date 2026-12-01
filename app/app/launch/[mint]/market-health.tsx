@@ -170,12 +170,12 @@ export function MarketEngine({
 /**
  * The engine's first sentence says only what runs on this market: a budget and its ladder where Ryntra keeps one; on a
  * market whose budget the executor claims but has not yet (a person's Micro market while Ryntra keeps people's markets
- * open — SOL-L6), the watch, the move and the budget to be claimed; on a market of a person's otherwise the watch and the
+ * open), the watch, the move and the budget to be claimed; on a market of a person's otherwise the watch and the
  * move to the DEX, the budget waiting in Meteora's pool where the preset keeps one; elsewhere the watch and
  * the move alone.
  */
 function engineLedeKey(health: Health): LaunchWordKey {
-  /* A person's market the executor kept while people's markets were open: what it did stands, and nothing more is done (SOL-L6). */
+  /* A person's market the executor kept while people's markets were open: what it did stands, and nothing more is done. */
   if (health.budget.claims === false && (health.budget.ladder !== "NONE" || health.budget.state === "COUNTED")) return "engineLedeHeld";
   if (health.budget.ladder !== "NONE" || health.budget.state === "COUNTED") return "engineLede";
   /* After the DEX the move is done: said as done, not as still to send. */
@@ -458,7 +458,7 @@ export function RiskHealth({
               )}
             </li>
           </ul>
-          {/* Every trade of the creator's wallet is at its account (SOL-L3): the tile's words with their link. */}
+          {/* Every trade of the creator's wallet is at its account: the tile's words with their link. */}
           <ChainLink network={health.network} kind="account" id={health.creator.address} label={word("proofWhat_creator")} />
         </Block>
 
@@ -548,7 +548,7 @@ export function RiskHealth({
   );
 }
 
-/** Where a tile's figure is checked on chain (SOL-L3): the account that holds it, one link under the figure. */
+/** Where a tile's figure is checked on chain: the account that holds it, one link under the figure. */
 function ChainLink({ network, kind, id, label }: { network: Health["network"]; kind: "tx" | "account"; id: string; label: string }) {
   return (
     <p className={styles.tileLink}>

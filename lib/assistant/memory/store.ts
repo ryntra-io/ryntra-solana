@@ -1,5 +1,5 @@
 /**
- * The assistant's memory of a person (AI-18) — in the Guard collection
+ * The assistant's memory of a person — in the Guard collection
  * `assistantProfiles` beside «Знайомство», under its own key, no DDL:
  *
  * - `memory:solana:mainnet:<wallet>` — «Про мене» in the person's own words

@@ -1,6 +1,5 @@
 /**
- * The shell as a value — pure. «Місто» first (decision 70: Ryntra City is Ryntra's face — the page
- * `https://ryntra.io` in a WebView, the app's own wallet behind it), then the phone's bar of Menu 3, the core's own `PHONE_BAR` with C1's glyphs and brand bar: Головна · Торгівля · Гроші ·
+ * The shell as a value — pure. «Місто» first, then the phone's bar of Menu 3, the core's own `PHONE_BAR` with C1's glyphs and brand bar: Головна · Торгівля · Гроші ·
  * Портфель · Меню. The app opens on «Місто».
  * «Торгівля» opens on Ринки, the screener; Buy, Sell and Swap open over the bar as `/trade` from an asset, Home's
  * «Обмін» or a link. «Гроші» holds the four large actions Поповнити · Надіслати · Отримати · Між мережами. «Меню»
@@ -82,7 +81,7 @@ export const PORTFOLIO_ORDERS_PATH = '/(tabs)/portfolio?open=orders'
 export const PORTFOLIO_HISTORY_PATH = '/(tabs)/portfolio?open=history'
 /**
  * The statement as a screen over the bar — what a row of «Меню» or «Гроші» opens, so Back returns to the row it was
- * opened from, never to Home as a switch of the bar's place would (ST-5). The same statement as «Портфель · Історія».
+ * opened from, never to Home as a switch of the bar's place would. The same statement as «Портфель · Історія».
  */
 export const HISTORY_PATH = '/history'
 /** The older address of the wallet's limit orders; a link to it opens «Портфель · Ордери». */

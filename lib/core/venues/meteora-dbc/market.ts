@@ -354,7 +354,7 @@ export function launchRiskFacts(
     /** DBC curves this creator opened anywhere, this one included; null when it could not be read. */
     creatorCurves: number | null;
     /**
-     * Whether the creator's own trades were read whole (SOL-P1): a share sold counted from a part of them is a guess —
+     * Whether the creator's own trades were read whole: a share sold counted from a part of them is a guess —
      * not said; the page says the creator's sales were not read. Absent means whole, as every read before said.
      */
     creatorTradesWhole?: boolean;

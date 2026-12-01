@@ -118,8 +118,8 @@ export const PRODUCT_ROUTES: readonly PageRoute[] = [
     id: "perps",
     href: `${BASE}/perps`,
     icon: "perps",
-    /* Planned as the registered page of trading from Ryntra (B6b); its address is the row Perps' own already — Phoenix
-       inside Solana, view only and collateral (B7, PERP-1) — so the not-yet surface is drawn nowhere. */
+    /* Planned as the registered page of trading from Ryntra; its address is the row Perps' own already — Phoenix
+       inside Solana, view only and collateral — so the not-yet surface is drawn nowhere. */
     readiness: "planned",
     match: [`${BASE}/perps`],
   },

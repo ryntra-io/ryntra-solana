@@ -17,7 +17,7 @@ import {
   shareWorthUsd,
 } from './pool-warning.ts'
 
-test('a pool far from the share, nearly empty: one plain line, which way and how far (ST-5 r7, SGOVx)', () => {
+test('a pool far from the share, nearly empty: one plain line, which way and how far', () => {
   const warning = poolWarningOf({ deviationPct: 1978.27, referencePerShare: 100.59, liquidityUsd: 0.2 })
   assert.deepEqual(warning, { farPct: 1978.27, liveUsd: null, empty: true, fairFrom: null })
   assert.equal(
@@ -45,7 +45,7 @@ test('with no reference no distance is claimed; a near price in a deep pool says
   assert.equal(poolWarningText(empty, 'en', INVEST_COPY.en), INVEST_COPY.en.poolEmpty)
 })
 
-test('the freshest figure wins: a live quote near the share silences the stale pool price; the empty pool stays (ST-5 r8)', () => {
+test('the freshest figure wins: a live quote near the share silences the stale pool price; the empty pool stays', () => {
   // 13 minutes on, the route quotes SGOVx fairly — $100.81 a share — while the pool's listed price still says +1 978%.
   const fair = poolWarningOf({
     deviationPct: 1978.27,
@@ -111,7 +111,7 @@ test('a quote far from the reference', () => {
   assert.equal(quoteFar(4_689_447.28, null), false)
 })
 
-test('the warning over «Купити» is judged at the sum about to be bought, never by another sum (ST-5 r9, SGOVx)', () => {
+test('the warning over «Купити» is judged at the sum about to be bought, never by another sum', () => {
   const now = Date.parse('2026-10-19T11:56:00Z')
   const reference = 100.59
   // The purchase's own engine: $1 000 fair at $100.81 (a route with depth); its default $10 through the empty pool, $48 077 a share.
@@ -198,7 +198,7 @@ test('a fair larger sum is said only as seen: none seen, none said; a larger sum
   assert.equal(poolWarningText(warning, 'en', INVEST_COPY.en), 'The pool price is 1,978% above the share — the pool is nearly empty')
 })
 
-test('only the engine the purchase buys through judges its warning (ST-5 r10, SGOVx: the quote card said «from $1 000 close» while the purchase at $1 000 was far)', () => {
+test('only the engine the purchase buys through judges its warning', () => {
   const now = Date.parse('2026-10-19T19:15:00Z')
   const reference = 100.59
   // The quote card's engine: $1 000 fair. The purchase's own engine: $10 far.

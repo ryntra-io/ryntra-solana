@@ -1,6 +1,6 @@
 /**
- * The look and the language have one home since B1: the core's «Налаштування» at the foot of the menu — the theme, the
- * density, the menu's place and the language (UX-013, SOL-C2). This opens it from anywhere — the account's page and the
+ * The look and the language have one home: the core's «Налаштування» at the foot of the menu — the theme, the
+ * density, the menu's place and the language. This opens it from anywhere — the account's page and the
  * search: the menu's own row, in the rail on a desk and in the bottom sheet on a phone. A menu put away (`[`) or a
  * phone's closed sheet is opened first, then its row is pressed.
  */

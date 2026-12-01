@@ -14,14 +14,14 @@ export type LimitCopy = Readonly<{
   market: string
   pricedIn: string
   fromMarket: (distance: string) => string
-  /** The presets stand on the share's reference, not on a pool far from it (ST-5 r9): «−1 % від акції». */
+  /** The presets stand on the share's reference, not on a pool far from it: «−1 % від акції». */
   fromShare: (distance: string) => string
-  /** A typed price far from the share's reference (ST-5 r9): «≈ 1 978 % вище за акцію». */
+  /** A typed price far from the share's reference: «≈ 1 978 % вище за акцію». */
   shareFar: (pct: string, above: boolean) => string
   distanceLabel: string
   spend: string
   amount: string
-  /** What the order can use of what it pays with — for SOL less the trade's reserve, never «Available» (ST-5). */
+  /** What the order can use of what it pays with — for SOL less the trade's reserve, never «Available». */
   canUse: (amount: string) => string
   youGet: string
   youReceive: string
@@ -29,7 +29,7 @@ export type LimitCopy = Readonly<{
   /** «Перевірка»'s row (NEW-LOOK §3, dictionary §8) and its touch to the other venue. */
   whereWaits: string
   changeVenue: (venue: string) => string
-  /** Behind «?» beside «Де чекає ордер» (ST-4): what each place takes — never a line under an option. */
+  /** Behind «?» beside «Де чекає ордер»: what each place takes — never a line under an option. */
   venueTrigger: string
   venueDlmm: string
   checkingPools: string
@@ -51,7 +51,7 @@ export type LimitCopy = Readonly<{
   rentDlmm: string
   rentTrigger: string
   ofWhatYouGet: string
-  /** Behind «?» beside «Де чекає» (ST-4): where the amount waits, in plain words. */
+  /** Behind «?» beside «Де чекає»: where the amount waits, in plain words. */
   whatTrigger: string
   whatDlmm: string
   risk: string

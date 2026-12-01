@@ -18,7 +18,7 @@ const PROGRESS_LIMIT = 240;
 /**
  * Top up: money comes to this wallet's own address. On Solana it is the address itself, whole and as a QR — always
  * open, it only shows the address. From another network or an exchange that has no Solana, it is an address there
- * that pays USDC here (SOL-W1): money moving in through Relay, so it waits behind the money switch with Send and
+ * that pays USDC here: money moving in through Relay, so it waits behind the money switch with Send and
  * Bridge. Nothing on this tab signs or sends.
  */
 export function TopUp({ owner }: { owner: string }) {

@@ -45,7 +45,7 @@ export function launchStatus(observedAt: string, stale = false, now: number = Da
  * The market cap of a launch over time — one point a trade, from the curve's opening price to the price now — held
  * between trades (a step: the price moves only with a trade), on a log scale (a launch's cap spans orders of magnitude),
  * with the creator's own trades marked, the connected wallet's, and the moment it graduated to the DEX. The core's
- * compact area chart (`@ryntra/core/chart/compact`, CH-17): its readout, its high and low, its source and age.
+ * compact area chart (`@ryntra/core/chart/compact`): its readout, its high and low, its source and age.
  */
 export function LaunchChart({
   chart,
@@ -91,7 +91,7 @@ export function LaunchChart({
     [chart.markers, own, creatorWord, ownWord, dexWord],
   );
   const status = useMemo(() => launchStatus(observedAt, stale), [observedAt, stale]);
-  /* The chart's age to a tenth of a second and its axis in the reader's time zone are the browser's: the server holds its box (SOL-P1). */
+  /* The chart's age to a tenth of a second and its axis in the reader's time zone are the browser's: the server holds its box. */
   const hydrated = useHydrated();
   if (!hydrated) {
     return (

@@ -32,8 +32,7 @@ export function crewGatesNow(): CrewGates {
 }
 
 /**
- * The Autopilot's starter plan — its parts, never its sum: the sum in it only marks where the person's own goes (the
- * terminal's card asks her for it, decision 108). Nothing is planned or signed with this sum.
+ * The Autopilot's starter plan — its parts, never its sum: the sum in it only marks where the person's own goes. Nothing is planned or signed with this sum.
  */
 export const PILOT_STARTER = { en: 'Work with my 0.2 SOL: some into savings, some trade, some into pools', uk: 'Працюй з моїми 0,2 SOL: частину в скарбничку, частину торгуй, частину в пули' } as const;
 
@@ -72,8 +71,7 @@ export function hire(role: Role | null): void {
     useCrew.getState().point(null);
     return useAutopilot.getState().show({ kind: 'launch', said: '', name: null, symbol: null });
   }
-  // The Autopilot working already: its card on what it did. Else the plan's sum is hers to say — never one of Ryntra's
-  // (decision 108): the terminal's Autopilot page asks her for it; without the terminal, the line does, and the plan
+  // The Autopilot working already: its card on what it did. Else the plan's sum is hers to say — never one of Ryntra's: the terminal's Autopilot page asks her for it; without the terminal, the line does, and the plan
   // card opens with the sum she said.
   const pilot = usePilot.getState();
   const way = pilotHireWay(pilot.view?.status === 'working', terminalOpen());

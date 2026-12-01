@@ -166,7 +166,7 @@ function WeekBudget({ solUsd }: { solUsd: number | null }) {
  * exchange's hours do to the bot, where the issuer does not offer it, and its terms behind «i». Ryntra blocks no country:
  * the issuer's terms are shown, never enforced.
  */
-export function StockTerms({ mint, hours, onHours }: { mint: string; hours: boolean; onHours: (on: boolean) => void }) {
+export function StockTerms({ mint, hours, onHours, sell, onSell }: { mint: string; hours: boolean; onHours: (on: boolean) => void; sell?: boolean; onSell?: (on: boolean) => void }) {
   const w = useWords(RECURRING_STOCKS);
   const p = useWords(STOCK_POSITION);
   const d = useWords(STOCK_FACTS);
@@ -176,6 +176,8 @@ export function StockTerms({ mint, hours, onHours }: { mint: string; hours: bool
   const closed = facts?.isStock === true && facts.session !== 'open';
   return (
     <div className={b.stockTerms} data-bot-stock-terms="" data-hours={hours ? '' : undefined}>
+      {/* The agent's own stop on a stock is hers to turn on — off, the stock lands in her wallet and is only bought, as before. */}
+      {onSell ? <SwitchRow label={w.sellOnStop} on={sell !== false} onChange={onSell} /> : null}
       <SwitchRow label={w.hoursOnly} on={hours} onChange={onHours} />
       {closed ? (
         <span className={b.warnCap} data-bot-stock-closed="">

@@ -5,14 +5,14 @@ import { FEED_KINDS, type FeedKind } from '../feed/settings.ts';
 import { SPOT_OPEN, STOPS_ENGINE } from '../trade/gates.ts';
 
 /**
- * The notification centre's kinds (`docs/research/ryntra-city-helm-2026-10-29/SPEC.md` §10): every kind of
+ * The notification centre's kinds: every kind of
  * note the city can tell, where each may go and where it starts. A kind is listed only where something real says it:
  *
  * - the market's five (the live feed) — the city reads them itself;
  * - your trades (the trade window), your stops and your beacons — the city sees them;
  * - Earn's four (`../earn/notes.ts`): a pool position out of range, the stock exchange's weekend, a dividend
  *   date — and a loan's health, Guard's like the liquidation risk — listed where Earn is open;
- * - the liquidation risk of a futures position (Phoenix's margin view, the Exchange) — Guard's (decision 88): never off,
+ * - the liquidation risk of a futures position (Phoenix's margin view, the Exchange) — Guard's: never off,
  *   listed where the Exchange stands at all.
  *
  * Telegram is not a place the page chooses: Ryntra's server itself tells a connected Telegram about a reached stop it
@@ -49,7 +49,7 @@ export type KindSpec = Readonly<{
   start: Place;
   /** How often it may speak until the person chooses. */
   cap: Cap;
-  /** Never off, never muted, never held by quiet hours or a cap: the liquidation risk (decision 88). */
+  /** Never off, never muted, never held by quiet hours or a cap: the liquidation risk. */
   locked: boolean;
   /** «In the city» for a market kind is the live feed, whose switch keeps whether it shows at all. */
   feed: FeedKind | null;

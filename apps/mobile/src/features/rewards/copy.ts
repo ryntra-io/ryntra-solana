@@ -20,7 +20,7 @@ const EN = {
   nextLevelAt: (at: string) => `Next level at ${at} points`,
   readAt: (at: string) => `Read ${at}`,
   topLevel: 'top level',
-  /* The leaderboard's place, said as such — beside «Level 1» a bare «Not ranked yet» read as a contradiction (ST-5). */
+  /* The leaderboard's place, said as such — beside «Level 1» a bare «Not ranked yet» read as a contradiction. */
   rank: (rank: number, of: number) => `#${rank} of ${of} on the leaderboard`,
   notRanked: 'No leaderboard place yet',
   volume: 'Traded volume',

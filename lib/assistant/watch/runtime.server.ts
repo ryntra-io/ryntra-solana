@@ -1,5 +1,5 @@
 /**
- * The production side of «Стежити за токеном» (AI-05): Jupiter's catalogue
+ * The production side of «Стежити за токеном»: Jupiter's catalogue
  * for a mint's ticker, Jupiter Price v3 (the key only where the deployment
  * set one) and DexScreener for the pass, and the price of «Чому?» from the
  * credits' settings. Reads only.

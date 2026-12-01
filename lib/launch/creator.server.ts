@@ -80,7 +80,7 @@ const buildKey = (cluster: string, id: string) => `${cluster}:${id}`;
  */
 export async function creatorFeesOf(deps: CabinetDeps, record: Pick<LaunchRecord, "token" | "pool">): Promise<CreatorFeesObservation> {
   const observation = await creatorFeesAsReadOf(deps, record);
-  /* SOL-L1d's claims closed here (mainnet without the operator's switch): the curve's surplus is not counted — «Забрати» does not take it. */
+  /* The claims closed here (mainnet without the operator's switch): the curve's surplus is not counted — «Забрати» does not take it. */
   return launchClaimsV2Open(deps.network) ? observation : withoutSurplusRead(observation);
 }
 
@@ -239,10 +239,10 @@ async function sweep(deps: CabinetDeps): Promise<void> {
 /**
  * The claim this wallet would sign now, from the read given — the bytes «Забрати» builds and the Review counts.
  *
- * Open (SOL-L1d) — the same read the page's figures come from: after the DEX the locked LP's fee is taken from the creator
+ * Open — the same read the page's figures come from: after the DEX the locked LP's fee is taken from the creator
  * role's exit position the move to the DEX opened — never from the first position a node's index lists for the wallet,
  * which the public node refuses (403) and an entry of the creator's own into the pool makes ambiguous.
- * SOL-L1d's claims closed here (`launchClaimsV2Open`: mainnet without the operator's switch): the claim to sign is built
+ * The claims closed here (`launchClaimsV2Open`: mainnet without the operator's switch): the claim to sign is built
  * from the read it always was, as it always was — no surplus, the LP's position from the node's index.
  */
 async function claimOf(deps: CabinetDeps, record: LaunchRecord, wallet: string) {
@@ -253,7 +253,7 @@ async function claimOf(deps: CabinetDeps, record: LaunchRecord, wallet: string) 
 }
 
 /**
- * «Забрати все» — the Review before the signature (SOL-L12): every pocket of the creator's side of a launch, what each
+ * «Забрати все» — the Review before the signature: every pocket of the creator's side of a launch, what each
  * holds and whether this claim takes it; the transactions the wallet will sign and what each takes; the creator role's
  * exit position as the NFT it is — who holds it, locked for ever; the surplus as Meteora splits it; and when the
  * creator's own tokens unlock. Built from the same claim «Забрати» then builds — the client checks that the bytes it is

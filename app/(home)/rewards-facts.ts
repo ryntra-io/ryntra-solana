@@ -9,7 +9,7 @@
  * two in agreement, so a changed rate cannot leave the page saying the old one.
  *
  * The rank is here for the same reason, and it replaced something else
- * (UX-751, following Ріст 19). This file used to carry `POINTS_EXAMPLE` —
+ * (following Ріст 19). This file used to carry `POINTS_EXAMPLE` —
  * «12,480 PTS · LEVEL 03» — a preview of the Points V1 programme, levels and
  * all. The server counts that programme; no screen a person can open draws it.
  * So the landing was selling a balance and a level nobody could go and find,

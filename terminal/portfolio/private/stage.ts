@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { digits } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { usePrivate, type PrivateFailure } from '@/lib/privacy/usePrivate';
+import { ringRefusalKind } from './coins-view';
 import type { PRIVATE } from './words';
 
 /**
@@ -24,6 +25,12 @@ export function failureText(failure: PrivateFailure, w: Words): string {
   if (failure.code === 'GATE_BACK_ONLY') return w.gateBackOnly;
   if (failure.code === 'GATE_PAUSED') return w.gatePaused;
   if (failure.code === 'GATE_UNCHECKED') return w.gateUnchecked;
+  if (failure.code === 'GATE_STALE') return w.gateStale;
+  if (failure.code === 'RELAY_BUDGET') return w.relayBudget;
+  if (failure.code === 'COIN_NOT_ADMITTED') {
+    const kind = ringRefusalKind(failure.detail.split(',').filter(Boolean));
+    return kind === 'freezeOrPause' ? w.ringFreezeOrPause : kind === 'hook' ? w.ringHook : w.ringNotAdmitted;
+  }
   if (failure.code === 'GATE_OVER_CAP') return w.gateOverCap(failure.detail);
   if (failure.code === 'KEYS_ELSEWHERE') return failure.detail === 'another wallet' || failure.detail === 'not these keys' || failure.detail === 'not a key copy' ? w.wrongCopy : w.elsewhere;
   return w.failed;

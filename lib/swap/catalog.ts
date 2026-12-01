@@ -170,7 +170,7 @@ export const BNB_USDC_CONTRACT = "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d";
 export const BNB_USDC_DECIMALS = 18;
 
 /*
- * USDC on Arc (B9, 2026-10-15), from Relay's own `/chains` for chain 5042.
+ * USDC on Arc, from Relay's own `/chains` for chain 5042.
  *
  * Arc pays its gas in USDC, and that one balance has two faces: the native coin
  * at eighteen decimals and the ERC-20 at `0x3600…` with six. They are the same

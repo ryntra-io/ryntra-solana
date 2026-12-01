@@ -1,4 +1,4 @@
-/* The bots window (B4): dark glass, fine violet edges, one amber action per screen, mint only for value that grew,
+/* The bots window: dark glass, fine violet edges, one amber action per screen, mint only for value that grew,
    flare only for a loss. The frame brings the glass, the head and the moving; the contents lay out for the
    window's own width (`@container window`), the same on a computer and in the phone's bottom sheet. Tokens and the
    type scale from city/styles/city.module.css. */

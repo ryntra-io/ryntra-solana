@@ -16,11 +16,10 @@
  *   than the list's (`mixed` — one payout, one coin), the person's own wallet (`self`), too little for a link or an open
  *   payment to land (`small`), an address that looks like one paid before and is not it, until the person says it is
  *   the one (`lookalike`), a name beside an address the name does not stand for — a `.skr` name the engine points
- *   elsewhere, or a contact of another address (`nameMismatch`), a coin other than SOL to someone without a private
- *   balance (`onlyPrivate`);
+ *   elsewhere, or a contact of another address (`nameMismatch`);
  * - asks to look again, pays as it is: the same recipient twice (`duplicate`);
  * - only says: an address never paid before, once the person has paid anyone (`new`); no private balance — the
- *   payment goes by a link or in the open (`noPrivate`).
+ *   payment goes by a link or in the open (`noPrivate`), in SOL or any other ring coin.
  */
 
 import { lookalikeOf, skrNameOf } from '../../solana/skr-name.ts';
@@ -275,10 +274,8 @@ export function checkList(input: CheckInput): CheckedRow[] {
     if (has === false) {
       route = input.way;
       issues.push('noPrivate');
-      // A link carries SOL only (the private balance's own links), and an open payment of another coin would have to
-      // know its token program: a coin other than SOL goes only to a private balance.
-      if (coin && coin.mint !== RING_SOL) issues.push('onlyPrivate');
       // A link or an open payment of SOL lands in a wallet of its own: it must at least cover that wallet's rent.
+      // Other ring coins ride in links (with SOL covering link fees) or open withdrawals (token program read on chain).
       if (units !== null && (!coin || coin.mint === RING_SOL) && units < LINK_MIN_LAMPORTS) issues.push('small');
     }
     return { ...row, coin: coin?.symbol ?? row.coin.toUpperCase(), id: `${i}:${row.line}:${address ?? row.name ?? ''}:${row.amount ?? ''}`, address: valid ? address : null, units, issues, route };

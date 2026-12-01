@@ -1,9 +1,9 @@
 /**
- * «Реальність послідовника» (SOL-R3, порада ззовні 18.10) — the pure half: what a person copying a wallet would
+ * «Реальність послідовника» (порада ззовні 18.10) — the pure half: what a person copying a wallet would
  * have kept of its result, after the delay of their entry, the pool's depth, the network's and Ryntra's fees, the
  * transactions that do not land the first time and the price slipping while one lands — not «the wallet made 400 %».
  *
- * The leader's own trades are the ones «Стеження за гаманцями» (SOL-R4) reads from the chain (`trades.ts`); the price
+ * The leader's own trades are the ones «Стеження за гаманцями» reads from the chain (`trades.ts`); the price
  * between them is a pool's own bars (GeckoTerminal OHLCV, `paths.server.ts`), so a delay is priced by what the market
  * actually did in those seconds — a ratio of the pool's price then to its price at the leader's trade, applied to the
  * leader's own fill. Everything else is a stated assumption (`COPY_ASSUMPTIONS`), printed under the figure:

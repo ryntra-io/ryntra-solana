@@ -55,7 +55,7 @@ export function CreditsMeter({ locale }: { locale: WorkspaceLocale }) {
             {proof.state.status === "signing" ? word("confirming") : word("confirmWallet")}
           </button>
         ) : (
-          /* B14 (UX-705): the header's own wallet panel, not a fold; secondary — «Спитати» is the page's orange action. */
+          /* The header's own wallet panel, not a fold; secondary — «Спитати» is the page's orange action. */
           <ConnectWalletButton className={styles.meterAction} variant="secondary" />
         )}
       </aside>

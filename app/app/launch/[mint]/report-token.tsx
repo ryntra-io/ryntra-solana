@@ -9,7 +9,7 @@ import type { WorkspaceLocale } from "@/app/shell/locale";
 import { launchWords, type LaunchWordKey } from "../launch-words";
 
 /**
- * «Поскаржитися на токен» (MC-1): a report on a launched token from its own page, into the inbox the team already reads
+ * «Поскаржитися на токен»: a report on a launched token from its own page, into the inbox the team already reads
  * (`/api/feedback`, topic `report`, read first as security is). The token's address and page travel with it; what
  * Ryntra does with a report is the takedown the terms name (`app/legal/terms/launch.ts`). Nothing here hides anything.
  */

@@ -2,21 +2,34 @@
  * The recipient's private invoices, for «Money → Invoices» in its private mode: the invoices this wallet
  * made in this browser, each one's state, «waiting for …», and a new one.
  *
- * States come from two places only: the clock (waiting, expired) and the recipient's own private history (paid —
- * `status.ts`). A read that fails changes nothing: every invoice keeps the state it had, and a payment once found stays.
+ * States come from three places only: the clock (waiting, expired), the recipient's own private history (a sum that
+ * came — `status.ts`) and the payer's mark (paid — `mark.ts`, never the sum alone). A read that fails changes
+ * nothing: every invoice keeps the state it had, and a payment once sealed stays.
  * Making an invoice signs nothing and sends nothing: it reads the slot, seals the invoice here and gives the link.
  */
 
 import { create } from 'zustand';
 import { loadPrivate } from '../sdk.client.ts';
-import { dropBook, invoiceSlot, readInbound, takesPrivate } from './chain.client.ts';
+import { PRIVATE_NET } from '../network.ts';
+import { dropBook, invoiceSlot, payerOf, readInbound, takesPrivate } from './chain.client.ts';
 import { encodeInvoice, payUrl } from './code.ts';
+import { checkMark, decideMark, findMarked, type MarkRefusal } from './mark.ts';
 import { makeInvoice, type NewInvoice } from './model.ts';
-import { newlyPaid, settle, type Settled } from './status.ts';
+import { settle, type Paid, type Settled } from './status.ts';
 import { keepInvoice, keptInvoices, markPaid, type KeptInvoice } from './store.client.ts';
 
 /** How the private history was last read: not yet, now, fine, no keys in this browser, or it did not answer. */
 export type InboundRead = 'idle' | 'reading' | 'ready' | 'nokeys' | 'failed';
+
+/**
+ * What a payer's mark came to: sealed as paid; the invoice was paid already; this browser holds no keys to read the
+ * private history with; or it sealed nothing, and why (`mark.ts`).
+ */
+export type Confirmed =
+  | Readonly<{ state: 'paid'; paid: Paid }>
+  | Readonly<{ state: 'already'; paid: Paid | null }>
+  | Readonly<{ state: 'nokeys' }>
+  | Readonly<{ state: 'refused'; why: Exclude<MarkRefusal, 'already'> }>;
 
 export type Made = Readonly<{ ok: true; kept: KeptInvoice; url: string }> | Readonly<{ ok: false; reason: 'closed' | 'invalid' | 'failed' }>;
 
@@ -34,6 +47,11 @@ type Actions = Readonly<{
   follow: (owner: string | null) => void;
   /** Reads the private history again and settles what it can. */
   check: () => Promise<void>;
+  /**
+   * The payer's mark, brought by a link: held to the signature, this wallet's kept invoice, its own private history and
+   * the paying transaction on chain — and only then sealed as paid (`decideMark`). `invoiceId` — the link's own invoice.
+   */
+  confirm: (markText: string, invoiceId: string) => Promise<Confirmed>;
   make: (form: Omit<NewInvoice, 'to'>) => Promise<Made>;
 }>;
 
@@ -76,16 +94,48 @@ export const usePrivateInvoices = create<State & Actions>((set, get) => {
         const inbound = await readInbound(ctx, owner);
         if (mine !== ticket) return;
         if (inbound === null) return set({ read: 'nokeys' });
-        const kept = get().kept;
-        const settled = settle(kept, inbound, Date.now());
-        // A payment found for the first time is sealed, so the next read never moves it.
-        const found = newlyPaid(kept, settled);
-        for (const { id, paid } of found) await markPaid(owner, id, paid).catch(() => undefined);
-        if (mine !== ticket) return;
-        const byId = new Map(found.map((f) => [f.id, f.paid]));
-        set({ kept: kept.map((k) => (byId.has(k.invoice.id) ? { ...k, paid: byId.get(k.invoice.id)! } : k)), settled, read: 'ready' });
+        // A sum that came is shown as come; nothing is sealed as paid here — that is the mark's alone (`confirm`).
+        set({ settled: settle(get().kept, inbound, Date.now()), read: 'ready' });
       } catch {
         if (mine === ticket) set({ read: 'failed', settled: settle(get().kept, [], Date.now()) });
+      }
+    },
+
+    confirm: async (markText, invoiceId) => {
+      const owner = get().owner;
+      if (!owner) return { state: 'refused', why: 'notMine' };
+      const mine = ticket;
+      try {
+        // The signature first: a text that is not a signed mark asks nothing of the ring or the chain.
+        const check = await checkMark(markText);
+        if (check.state === 'broken') return { state: 'refused', why: 'broken' };
+        if (check.state === 'unchecked') return { state: 'refused', why: 'unchecked' };
+        // The kept invoices as the browser has them now, not as the list last showed them.
+        const kept = await keptInvoices(owner);
+        const before = kept.find((k) => k.invoice.id === check.mark.id);
+        if (check.mark.id === invoiceId && before?.paid) return { state: 'already', paid: before.paid };
+        const ctx = await loadPrivate();
+        const inbound = await readInbound(ctx, owner);
+        if (inbound === null) return { state: 'nokeys' };
+        const input = { check, net: PRIVATE_NET, invoiceId, kept, inbound };
+        const found = findMarked(input);
+        if (!found.ok) return found.why === 'already' ? { state: 'already', paid: null } : { state: 'refused', why: found.why };
+        // Who paid that transaction, as the chain has it: a read that fails or finds nothing seals nothing.
+        const chainPayer = await payerOf(ctx, found.mark.tx).catch(() => null);
+        const decided = decideMark({ ...input, chainPayer });
+        if (!decided.ok) return decided.why === 'already' ? { state: 'already', paid: null } : { state: 'refused', why: decided.why };
+        // Sealed against the invoices as they are kept at this very moment: a payment another invoice took meanwhile seals nothing.
+        if (!(await markPaid(owner, decided.id, decided.paid))) {
+          const now = (await keptInvoices(owner)).find((k) => k.invoice.id === decided.id);
+          return now?.paid ? { state: 'already', paid: now.paid } : { state: 'refused', why: 'taken' };
+        }
+        if (mine === ticket) {
+          const next = kept.map((k) => (k.invoice.id === decided.id ? { ...k, paid: decided.paid } : k));
+          set({ loaded: true, kept: next, settled: settle(next, inbound, Date.now()), read: 'ready' });
+        }
+        return { state: 'paid', paid: decided.paid };
+      } catch {
+        return { state: 'refused', why: 'unread' };
       }
     },
 

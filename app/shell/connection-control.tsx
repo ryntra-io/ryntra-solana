@@ -70,7 +70,7 @@ export function ConnectionControl({
   unavailable?: ReactNode;
   /**
    * A wallet the workspace puts first, as its own button above the list —
-   * Solana's «Connect with Seeker» on Android (SKR-1). With nothing else to
+   * Solana's «Connect with Seeker» on Android. With nothing else to
    * choose it stands alone: no second button for the same wallet, so the
    * panel keeps one main action. Optional.
    */
@@ -409,7 +409,7 @@ function ConnectAction({
     );
   }
 
-  /* One wallet in the browser: the button names it, so the person knows which wallet will open (B14). */
+  /* One wallet in the browser: the button names it, so the person knows which wallet will open. */
   const only = adapter.choices?.length === 1 ? adapter.choices[0] : null;
   const named = only && copy.continueWith && !busy && !retry;
   return (
@@ -475,7 +475,7 @@ export type ConnectionCopy = Readonly<{
    * sentence does not. Omitted, `connect` is used at both widths.
    */
   connectShort?: string;
-  /** With exactly one wallet in the browser: «Продовжити з» before its name (B14). Absent — the plain `connect`. */
+  /** With exactly one wallet in the browser: «Продовжити з» before its name. Absent — the plain `connect`. */
   continueWith?: string;
   connecting: string;
   waiting: string;

@@ -1,5 +1,5 @@
 /**
- * The news collector on the server (AI-09) — what the two crons run.
+ * The news collector on the server — what the two crons run.
  *
  * Every ten minutes `runNewsCollection` reads the feeds and labels the new
  * items with the everyday model, when the deployment switched the model on

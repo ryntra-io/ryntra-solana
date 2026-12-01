@@ -114,7 +114,7 @@ function useChartLook(): [ChartLook | null, (next: Partial<ChartLook>) => void] 
 const indicatorWorker = () => new Worker(new URL("./indicator-worker.ts", import.meta.url), { type: "module" });
 
 /**
- * The price chart — the core's chart (`@ryntra/core/chart`, CH-17) on the candles Solana already reads: GeckoTerminal's
+ * The price chart — the core's chart (`@ryntra/core/chart`) on the candles Solana already reads: GeckoTerminal's
  * pool candles, the last bar closed at the page's one live price (`SpotChartFeed`). A market with no pool says so in
  * the frame; a source that stopped answering keeps the last read, and the chart says it is stale.
  *
@@ -160,7 +160,7 @@ export function SpotChart({
   holdings?: HoldingsState | null;
   /** The page's one last price — the header's and the ticket's — while it is fresh; the chart's last bar closes at it. */
   livePrice?: number | null;
-  /** The full-screen control; off where the chart already is the whole screen (the phone's WebView, CH-21). */
+  /** The full-screen control; off where the chart already is the whole screen (the phone's WebView). */
   fullScreen?: boolean;
 }) {
   const { text, locale } = useSolanaI18n();
@@ -213,7 +213,7 @@ export function SpotChart({
     return legacyIndicators();
   });
 
-  /* The source and the age in one line (SOL-C12): the sources' attribution stands at the end of the chart's own line of
+  /* The source and the age in one line: the sources' attribution stands at the end of the chart's own line of
      its source and age, which gives it that much room. Measured, so it holds in either language. */
   useEffect(() => {
     const root = section.current;
@@ -304,7 +304,7 @@ export function SpotChart({
     );
   }
 
-  /* The chart's tools in one row (SOL-C12): the strip above names the market, so the head carries no symbol of its own;
+  /* The chart's tools in one row: the strip above names the market, so the head carries no symbol of its own;
      the candles' type and the scale stand in «Вигляд графіка» beside the palette and the clock, and the core's own
      controls for them are put away in the stylesheet. The interval is the core's row — the one interval switch. */
   const coreWords = chartWords(lang);

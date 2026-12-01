@@ -16,7 +16,7 @@
  * no seed, no secret of any kind passes through here; a wallet returns signed
  * bytes and that is the entire surface.
  *
- * Seeker Connect (SKR-1) is one more wallet in the same registry, registered
+ * Seeker Connect is one more wallet in the same registry, registered
  * here before discovery on Android; the only things this file knows about it
  * are the ones it needs to keep that boundary — its network is the one it was
  * registered with, its failures carry codes, and forgetting it is local.
@@ -400,7 +400,7 @@ function classifyFailure(failure: unknown): { state: WalletState; reason: string
  */
 export async function connectWallet(name: string): Promise<ConnectResult> {
   const result = await askToConnect(name);
-  /* Seeker Connect's count (SKR-1): every connect the person asked for, by outcome. A silent restore is not counted. */
+  /* Seeker Connect's count: every connect the person asked for, by outcome. A silent restore is not counted. */
   if (name === SEEKER_CONNECT_WALLET) countSeekerConnect(result.ok ? { ok: true } : result);
   return result;
 }

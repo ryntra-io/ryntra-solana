@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { cx } from './cx';
+import { scaleOf } from './scale';
 import s from './ui.module.css';
 
 /** Before paint in the browser, so the row never shows the wrong part first; on the server, nothing to measure. */
@@ -13,8 +14,10 @@ function keepInView(box: HTMLElement | null, selector: string, at: number) {
   if (!box || !item || box.scrollWidth <= box.clientWidth) return;
   const row = box.getBoundingClientRect();
   const it = item.getBoundingClientRect();
-  if (it.left < row.left) box.scrollLeft += it.left - row.left - 16;
-  else if (it.right > row.right) box.scrollLeft += it.right - row.right + 16;
+  // A box is in the window's pixels, a scroll in the frame's own (its scale on a big screen).
+  const z = scaleOf(box);
+  if (it.left < row.left) box.scrollLeft += (it.left - row.left) / z - 16;
+  else if (it.right > row.right) box.scrollLeft += (it.right - row.right) / z + 16;
 }
 
 /**

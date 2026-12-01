@@ -140,8 +140,7 @@ export function TradePanel({
     BigInt(raw) > 0n && BigInt(raw) < 10n ** BigInt(pair.decimals - places)
       ? `< ${formatNumber(10 ** -places, locale, places)} ${pair.symbol}`
       : `${formatRaw(raw, pair.decimals, locale, places)} ${pair.symbol}`
-  /* An estimate of a sum: «≈ 1,24 USDC», but a crumb keeps its own bound alone — «< 0,01 USDC», never «≈ < 0,01 USDC»
-     (ST-5). The sign of a crumb steps aside too: the title above already says which way it went. */
+  /* An estimate of a sum: «≈ 1,24 USDC», but a crumb keeps its own bound alone — «< 0,01 USDC», never «≈ < 0,01 USDC». The sign of a crumb steps aside too: the title above already says which way it went. */
   const approxMoney = (raw: string, sign = '') => {
     const text = money(raw)
     return text.startsWith('<') ? text : `≈ ${sign}${text}`

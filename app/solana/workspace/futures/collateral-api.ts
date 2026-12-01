@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The collateral panel's calls, typed (B6): what the wallet may do now, the Review, the wallet's signature between the
+ * The collateral panel's calls, typed: what the wallet may do now, the Review, the wallet's signature between the
  * Review and the relay, and the chain's word on a relay whose answer was lost — the pools' carrier
  * (`app/app/markets/pools/liquidity-api.ts`) for one transaction. The routes decide; this file only carries.
  */

@@ -16,17 +16,23 @@ export function track(name: string, placement: string, locale: string) {
 }
 
 /* The one way an event reaches `/api/track`, for the CTA clicks above and for
-   rows a caller has already shaped itself (Seeker Connect's count, SKR-1). */
+   rows a caller has already shaped itself (Seeker Connect's count). */
 export function sendEvent(event: Readonly<Record<string, string | null>>) {
   try {
     const payload = JSON.stringify(event);
-    if (navigator.sendBeacon?.("/api/track", new Blob([payload], { type: "application/json" }))) return;
-    void fetch("/api/track", {
-      method: "POST",
-      body: payload,
-      keepalive: true,
-      headers: { "Content-Type": "application/json" },
-    }).catch(() => undefined);
+    const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+    if (hidden && navigator.sendBeacon?.("/api/track", new Blob([payload], { type: "application/json" }))) return;
+    if (typeof fetch === "function") {
+      void fetch("/api/track", {
+        method: "POST",
+        body: payload,
+        keepalive: true,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+      }).catch(() => undefined);
+      return;
+    }
+    navigator.sendBeacon?.("/api/track", new Blob([payload], { type: "application/json" }));
   } catch {
     // analytics must never break the page
   }

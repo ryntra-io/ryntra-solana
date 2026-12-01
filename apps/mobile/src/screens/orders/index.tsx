@@ -289,7 +289,7 @@ export function OrderRow({
           <Txt variant="ui" tone="muted">
             {order.state === 'FILLED' ? words.receipt : words.explorer}
           </Txt>
-          {/* The link says what it opens, never the transaction's id (ST-4). */}
+          {/* The link says what it opens, never the transaction's id. */}
           <Icon name="open-outline" size={16} color="fgMuted" />
         </Pressable>
       ) : null}

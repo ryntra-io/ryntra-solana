@@ -7,7 +7,7 @@ import { agentCoins, type Book, type Coin } from '../command/parse.ts';
  * (⌘K, «Ask Ryntra», the first screen's action) and «Your agents» in the bots window.
  *
  * Each is an ordinary sentence the agent's own reader takes (`../autopilot/read.ts` `readAsk`) — the chip is the person
- * saying it, never a second way in: a sentence the reader does not take is not offered. Decision 108: no sum in an example — the budget is the person's, and the card asks her for it — and no coin
+ * saying it, never a second way in: a sentence the reader does not take is not offered. No sum in an example — the budget is the person's, and the card asks her for it — and no coin
  * advertised: only Jupiter's JUP and Meteora's MET, whose data and routes the agent stands on.
  * Pure: the line, the bots window and the tests read it as it is. No promise of a result is in any of them.
  */
@@ -15,7 +15,7 @@ import { agentCoins, type Book, type Coin } from '../command/parse.ts';
 export type SayKey = 'trade' | 'dip' | 'launch';
 export type Say = Readonly<{ key: SayKey; text: string; ask: AgentAsk }>;
 
-/** The only coins an example or a default names (decision 108): Jupiter's and Meteora's — never the market's best. */
+/** The only coins an example or a default names: Jupiter's and Meteora's — never the market's best. */
 export const SAY_COINS = ['JUP', 'MET'] as const;
 
 /** The coins of `SAY_COINS` the city's book has, in that order. */
@@ -36,7 +36,7 @@ const TEXT: Readonly<Record<'en' | 'uk', Readonly<Record<SayKey, (coin: string |
     launch: () => 'Launch me a token',
   },
   uk: {
-    // Short enough for a phone's row; the sum is hers to say (decision 108).
+    // Short enough for a phone's row; the sum is hers to say.
     trade: (coin) => (coin ? `Торгуй ${coin} за мене щодня` : 'Торгуй за мене щодня'),
     dip: (coin) => (coin ? `Купуй ${coin} на просіданнях за мене` : 'Купуй на просіданнях за мене'),
     launch: () => 'Запусти мені токен',

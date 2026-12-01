@@ -284,7 +284,7 @@ export const LAUNCH_WORDS = {
   ),
   showAgain: bi('Show again', 'Показати знову'),
   receipt: bi('Launch receipt', 'Квитанція лаунчу'),
-  // The row's value is the creation's signature, not a date (ST-5): the word names the transaction.
+  // The row's value is the creation's signature, not a date: the word names the transaction.
   receiptCreated: bi('Creation transaction', 'Транзакція створення'),
   receiptConfig: bi('Preset config', 'Умови запуску'),
   receiptCurve: bi('Curve', 'Крива'),

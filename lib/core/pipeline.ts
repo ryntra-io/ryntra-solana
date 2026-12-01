@@ -55,7 +55,7 @@ export type PipelineDefinition<Context, Stop> = Readonly<{
   steps: readonly PipelineStep<Context, Stop>[];
 }>;
 
-/** How long one step took, in milliseconds — what a route's `Server-Timing` names (SOL-S1). */
+/** How long one step took, in milliseconds — what a route's `Server-Timing` names. */
 export type StepTiming = Readonly<{ name: string; ms: number }>;
 
 export type PipelineRun<Stop> =

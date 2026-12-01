@@ -19,7 +19,7 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([promise.catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
 
-/* The crews in flight (MC-2), as `GET /api/v1/launch/crews` answers them: Ryntra's records joined to each launch's vault. */
+/* The crews in flight, as `GET /api/v1/launch/crews` answers them: Ryntra's records joined to each launch's vault. */
 async function readCrews(deps: NonNullable<ReturnType<typeof launchHealthDeps>>): Promise<LaunchCrewsResponse> {
   const crews = await readFlyingCrews({ store: deps.store, cluster: deps.network.cluster });
   return { network: deps.network.chain, crews: crews.map((crew) => ({ ...crew, members: [...crew.members] })), observedAt: new Date().toISOString() };

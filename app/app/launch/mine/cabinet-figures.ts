@@ -5,7 +5,7 @@ import { partOfFigure, type WindowFigure } from "../../../../lib/core/launch/cre
 import { formatCountShort, formatMoneyShort, formatRaw, fromRaw } from "../launch-format.ts";
 
 /**
- * The cabinet's figures in words (SOL-L2): a window's figure in its currency — «$12,40», «≥ $3,10» where some of the
+ * The cabinet's figures in words: a window's figure in its currency — «$12,40», «≥ $3,10» where some of the
  * period was not read, or «not read» —, a count the same way, and a period's earnings over every launch, each currency
  * apart. Client-safe.
  */

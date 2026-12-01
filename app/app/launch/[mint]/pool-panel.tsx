@@ -120,7 +120,7 @@ export function PoolPanel({
   const spendable = held ? BigInt(side === "pair" ? held.pairRaw : held.tokenRaw) : null;
   const over = amountRaw !== null && spendable !== null && amountRaw > spendable;
   const busy = phase === "prepare" || phase === "sign" || phase === "send";
-  /* The bytes were built a second time: the first signature came back after they had aged (AG-1). */
+  /* The bytes were built a second time: the first signature came back after they had aged. */
   const [again, setAgain] = useState(false);
 
   /* The entry counted as the amount is typed. */
@@ -579,7 +579,7 @@ function PositionRow({
 }) {
   const { connection } = useSolanaConnection();
   const [state, setState] = useState<{ phase: "idle" | "busy" | "done" | "error"; text: string | null }>({ phase: "idle", text: null });
-  /* «Увімкнути» and «Відкликати» open the core's Review first (SOL-C14); only its «Підписати в гаманці» builds the permission. */
+  /* «Увімкнути» and «Відкликати» open the core's Review first; only its «Підписати в гаманці» builds the permission. */
   const [review, setReviewState] = useState<"grant" | "revoke" | null>(null);
   /* A Review opens clean: no line of an earlier permission's outcome stays under it. */
   const setReview = (next: "grant" | "revoke" | null) => {

@@ -1,5 +1,5 @@
 /**
- * The receipt check — does this Outcome Receipt prove *this* action (EXE-2; spec §3.2 «Outcome Receipt», §14.6)?
+ * The receipt check — does this Outcome Receipt prove *this* action?
  *
  * The receipt's own four axes come from the offline verifier every Solana receipt already has
  * (`lib/solana/receipt.ts`); nothing of it is re-implemented. On top of them the ledger asks what only it can: is the

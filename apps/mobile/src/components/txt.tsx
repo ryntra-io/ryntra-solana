@@ -65,8 +65,7 @@ export function Txt({ variant = 'body', tone = 'fg', caps, tabular, className, s
      text was given when the prop is dropped (`BaseViewManager.updateViewContentDescription` sets nothing when the
      label is gone), so a «—» that fills in with a figure would go on being read as «невідомо». */
   const shown = props.accessibilityLabel === undefined ? shownText(props.children) : null
-  /* Always a string: a label dropped to undefined leaves Android reading the last one («06:02 · 2 хв тому» in a line
-     that went empty, ST-5 r5). An empty text says nothing and is not a stop for a screen reader; a text drawn from other
+  /* Always a string: a label dropped to undefined leaves Android reading the last one. An empty text says nothing and is not a stop for a screen reader; a text drawn from other
      parts (null) gets the empty label, which Android reads past to the text itself. */
   const empty = shown === ''
   const label = props.accessibilityLabel ?? (shown ? spokenText(shown, locale) : '')

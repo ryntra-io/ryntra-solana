@@ -178,7 +178,7 @@ export function shortEventLine(event: WatchedEvent, lang: Lang, nowMs: number): 
 }
 
 /**
- * The deadline beside a purchase in Spot (UX-504): one red line under the
+ * The deadline beside a purchase in Spot: one red line under the
  * action — «Обміняти до 12.03.2027, інакше токен згорить · не акція» — for
  * a token whose issuer opened a swap window, or the closed window's few
  * words once the cut-off has passed. Where the rights line already says «not

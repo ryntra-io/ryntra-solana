@@ -301,7 +301,7 @@ test("the terminal receipt write records the direction it has just proved", () =
 test("the History screen can represent a transfer arriving on Solana", () => {
   const card = read("app/solana/workspace/history/history-card.tsx");
   assert.match(card, /import type \{ SolanaWalletAction \} from "@\/lib\/solana\/action-ledger"/, "History must use the shared direction-aware action contract.");
-  /* A row's words live in `history-lines.ts` since B2b, shared with Home's «Останні операції». */
+  /* A row's words live in `history-lines.ts`, shared with Home's «Останні операції». */
   assert.match(card, /describeAction\(action, text\)/);
   const source = read("app/solana/workspace/history/history-lines.ts");
   assert.match(read("lib/solana/action-ledger.ts"), /destination[^;]*"BASE"[^;]*"SOLANA"/);

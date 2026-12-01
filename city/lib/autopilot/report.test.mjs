@@ -12,8 +12,11 @@ import { agentCard } from "../launch/cards.ts";
 import { cardFace, postText } from "../launch/card-words.ts";
 import { readOpenAsk } from "../open/address.ts";
 import {
+  AGENT_REPORT,
   agentReportOpen,
   agentReportSends,
+  botLines,
+  BOTS_REPORT_HREF,
   clockOf,
   dayDetail,
   daySummary,
@@ -28,7 +31,7 @@ import {
 } from "./report.ts";
 import { askSince, AWAY_MIN_MS, keepSeen, readSeen, readSwitch } from "./report-client.ts";
 import { pressReport } from "./report-telegram.ts";
-import { entryFor, keepReport, readReport, reportKey, reportsOf, runReportPass } from "./report-watch.ts";
+import { entriesFor, entryFor, keepReport, readReport, reportKey, reportNote, reportsOf, runReportPass, sumReads } from "./report-watch.ts";
 
 /* The agent's day — «3 trades, +0.012 SOL» — from its own book, in the city, in Telegram and on the phone. */
 
@@ -214,6 +217,150 @@ test("the mandate a report speaks of: her newest at work", () => {
   assert.equal(entryFor([a, b, entry(OTHER)], OWNER), b);
   assert.equal(entryFor([a], OWNER), a);
   assert.equal(entryFor([entry(OTHER)], OWNER), null);
+});
+
+/* ---------------------------------------------------------------- All her agents and her bots, one message */
+
+const COIN_B = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
+const POLICY_B = "HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH";
+const second = (extra = {}) => entry(OWNER, { record: { ...entry().record, policy: POLICY_B }, receiveMint: COIN_B, updatedAt: T0 - H, ...extra });
+const BOTS_DAY = { copy: { buys: 2, sells: 1 }, grid: { levels: 3 }, keeper: null };
+const readNamed = async (row, since, until) => ({ day: dayOf(row.trades, { since, until }, HOLDING), symbol: row.receiveMint === COIN_B ? "JUP" : "BONK", solUsd: 150 });
+
+async function standTwo(locale = "en") {
+  const store = createMemoryGuardStore();
+  for (const row of [entry(), second()]) await store.collection("agentMandates").set(`m:mainnet:${row.record.policy}`, row);
+  await keepReport(store, { owner: OWNER, timezone: "Europe/Kyiv", locale }, T0 - DAY_MS);
+  return store;
+}
+
+test("the mandates a report speaks of: every one of hers that traded in the day — none traded, her newest as before", () => {
+  const a = entry();
+  const b = second();
+  const idle = entry(OWNER, { record: { ...entry().record, policy: OTHER }, trades: [trade(T0 - 3 * DAY_MS, 1, 1)], updatedAt: T0 });
+  const stoppedToday = second({ status: "stopped" });
+  assert.deepEqual(entriesFor([a, b, idle, entry(OTHER)], OWNER, T0 - DAY_MS), [b, a], "newest first; a mandate that did not trade is not read");
+  assert.deepEqual(entriesFor([a, stoppedToday], OWNER, T0 - DAY_MS), [stoppedToday, a], "one stopped since its trade still tells its day");
+  assert.deepEqual(entriesFor([idle], OWNER, T0 - DAY_MS), [idle], "a quiet day: her newest, as ever");
+  assert.deepEqual(entriesFor([entry(OTHER)], OWNER, T0 - DAY_MS), []);
+});
+
+test("several mandates as one day: trades and spend summed; a result only when every one was read", () => {
+  const span = { since: T0 - DAY_MS, until: T0 };
+  const day = dayOf(TRADES, span, HOLDING);
+  const one = { day, symbol: "BONK", solUsd: 150, total: { netRaw: "5" } };
+  assert.equal(sumReads([]), null);
+  /* One mandate reads exactly as it did. */
+  assert.deepEqual(sumReads([one]), { ...one, pilot: null, agents: 1 });
+  const sum = sumReads([one, { day, symbol: "JUP", solUsd: null }]);
+  assert.deepEqual({ trades: sum.day.trades, spentRaw: sum.day.spentRaw, worthRaw: sum.day.worthRaw, earnedRaw: sum.day.earnedRaw, symbol: sum.symbol, solUsd: sum.solUsd, total: sum.total, agents: sum.agents }, { trades: 6, spentRaw: "60000000", worthRaw: "84000000", earnedRaw: "24000000", symbol: "BONK, JUP", solUsd: 150, total: null, agents: 2 });
+  assert.equal("netRaw" in sum.day, false, "fees not counted by every mandate: never shown as after fees");
+  /* One mandate's worth unread: the day's result is unread, never the other's alone. */
+  const unread = sumReads([one, { day: { ...day, worthRaw: null, earnedRaw: null }, symbol: "JUP", solUsd: 150 }]);
+  assert.deepEqual([unread.day.trades, unread.day.earnedRaw, unread.day.worthRaw], [6, null, null]);
+  /* After every fee only when each counted its fees; a coin not named leaves the names out. */
+  const net = sumReads([{ day: { ...day, netRaw: "10000000", holdRaw: "1000000" }, symbol: "BONK", solUsd: 150 }, { day: { ...day, netRaw: "-4000000", holdRaw: "2000000" }, symbol: null, solUsd: 150 }]);
+  assert.deepEqual([net.day.netRaw, net.day.holdRaw, net.symbol], ["6000000", "3000000", null]);
+  assert.equal(sumReads([{ day: { ...day, netRaw: "1" }, symbol: "A", solUsd: 1 }, { day: { ...day, netRaw: null }, symbol: "B", solUsd: 1 }]).day.netRaw, null);
+  /* A mandate that did not trade adds nothing — and never unreads the day; the autopilot's week rides along. */
+  const quietOne = { day: dayOf([], span, null), symbol: null, solUsd: 150, pilot: { weekUsd: 1.5, held: null } };
+  const withQuiet = sumReads([quietOne, one]);
+  assert.deepEqual([withQuiet.day.trades, withQuiet.day.earnedRaw, withQuiet.total, withQuiet.pilot, withQuiet.agents], [3, "12000000", { netRaw: "5" }, { weekUsd: 1.5, held: null }, 1]);
+});
+
+test("her bots' day in words: a part for each bot that did something, in both languages", () => {
+  assert.deepEqual(botLines(BOTS_DAY, "en"), ["Copy: 2 buys, 1 sale", "Grid: 3 levels"]);
+  assert.deepEqual(botLines(BOTS_DAY, "uk"), ["Копія: 2 купівлі, 1 продаж", "Сітка: 3 рівні"]);
+  assert.deepEqual(botLines({ copy: { buys: 1, sells: 0 }, grid: { levels: 1 }, keeper: { moves: 1, outs: 0, fees: 0 } }, "en"), ["Copy: 1 buy", "Grid: 1 level", "Pool keeper: moved the range"]);
+  assert.deepEqual(botLines({ copy: { buys: 0, sells: 5 }, grid: null, keeper: { moves: 2, outs: 1, fees: 3 } }, "uk"), ["Копія: 5 продажів", "Доглядач пулу: пересунув діапазон 2 рази, вивів гроші, зібрав комісії"]);
+  assert.deepEqual(botLines({ copy: null, grid: null, keeper: { moves: 0, outs: 0, fees: 1 } }, "en"), ["Pool keeper: collected fees"]);
+  for (const nothing of [null, undefined, { copy: null, grid: null, keeper: null }, { copy: { buys: 0, sells: 0 }, grid: { levels: 0 }, keeper: { moves: 0, outs: 0, fees: 0 } }]) assert.deepEqual(botLines(nothing, "en"), []);
+  /* The same keys in both halves, and no promise in either. */
+  assert.deepEqual(Object.keys(AGENT_REPORT.uk).sort(), Object.keys(AGENT_REPORT.en).sort());
+  const said = [...botLines({ copy: { buys: 2, sells: 2 }, grid: { levels: 2 }, keeper: { moves: 2, outs: 1, fees: 1 } }, "en"), ...botLines({ copy: { buys: 2, sells: 2 }, grid: { levels: 2 }, keeper: { moves: 2, outs: 1, fees: 1 } }, "uk"), AGENT_REPORT.en.botsMore, AGENT_REPORT.uk.botsMore].join("\n");
+  assert.doesNotMatch(said, /profit|guarantee|policy|mandate|DLMM|прибут|гарант|мандат/iu);
+});
+
+test("the pass: two mandates, a copy and a grid — one message for all of hers", async () => {
+  const store = await standTwo();
+  const asked = [];
+  const pass = await runReportPass({
+    store,
+    cluster: "mainnet",
+    clock: () => T0 + H,
+    read: async (row, since, until) => {
+      asked.push(row.record.policy);
+      return readNamed(row, since, until);
+    },
+    bots: async (owner, since, until) => {
+      assert.deepEqual([owner, since, until], [OWNER, T0 + H - DAY_MS, T0 + H]);
+      return BOTS_DAY;
+    },
+  });
+  assert.deepEqual({ due: pass.due, told: pass.told, queued: pass.queued }, { due: 1, told: 1, queued: 2 });
+  assert.deepEqual(asked.sort(), [POLICY, POLICY_B].sort(), "each mandate that traded is read");
+  const notes = await listInbox(store, OWNER);
+  assert.equal(notes.length, 1, "one message — never one a bot");
+  const [note] = notes;
+  assert.equal(note.title, "Your agents today: 6 trades, +0.024 SOL (+$3.60)");
+  assert.equal(note.reason, "Spent 0.06 SOL · bought JUP, BONK · worth 0.084 SOL now · Copy: 2 buys, 1 sale · Grid: 3 levels");
+  assert.equal(note.text.uk.title, "Твої агенти сьогодні: 6 угод, +0,024 SOL (+$3,60)");
+  assert.equal(note.text.uk.reason, "Витрачено 0,06 SOL · куплено JUP, BONK · зараз 0,084 SOL · Копія: 2 купівлі, 1 продаж · Сітка: 3 рівні");
+  assert.equal(note.href, "/?open=agent");
+  assert.ok(isAgentReportNote(note));
+  /* The day is claimed: the next pass tells nothing more. */
+  assert.equal((await runReportPass({ store, cluster: "mainnet", clock: () => T0 + 2 * H, read: readNamed, bots: async () => BOTS_DAY })).told, 0);
+
+  /* One of the two not read: she stays due, nothing half-told. */
+  const blink = await standTwo();
+  const half = await runReportPass({ store: blink, cluster: "mainnet", clock: () => T0 + H, read: async (row, since, until) => (row.record.policy === POLICY ? null : readNamed(row, since, until)), bots: async () => BOTS_DAY });
+  assert.deepEqual({ failed: half.failed, told: half.told }, { failed: 1, told: 0 });
+  assert.equal((await readReport(blink, OWNER)).toldDay, null);
+
+  /* Her bots not read: the agents' day is told without them — never held back for them. */
+  for (const bots of [async () => Promise.reject(new Error("down")), () => { throw new Error("down"); }, async () => null]) {
+    const noBots = await standTwo();
+    assert.equal((await runReportPass({ store: noBots, cluster: "mainnet", clock: () => T0 + H, read: readNamed, bots })).told, 1);
+    assert.equal((await listInbox(noBots, OWNER))[0].reason, "Spent 0.06 SOL · bought JUP, BONK · worth 0.084 SOL now");
+  }
+});
+
+test("the pass: a day only her bots worked is told as her bots' day — with no mandate at all, or none that traded", async () => {
+  /* A wallet with a copy and a grid and no agent's mandate. */
+  const store = createMemoryGuardStore();
+  await keepReport(store, { owner: OWNER, timezone: "Europe/Kyiv", locale: "uk" }, T0 - DAY_MS);
+  const pass = await runReportPass({ store, cluster: "mainnet", clock: () => T0 + H, read: async () => assert.fail("no mandate to read"), bots: async () => BOTS_DAY });
+  assert.deepEqual({ due: pass.due, told: pass.told, quiet: pass.quiet, queued: pass.queued }, { due: 1, told: 1, quiet: 0, queued: 2 });
+  const [note] = await listInbox(store, OWNER);
+  assert.equal(note.title, "Твої боти сьогодні: Копія: 2 купівлі, 1 продаж · Сітка: 3 рівні");
+  assert.equal(note.reason, "Кожен із них — у «Мої боти»");
+  assert.equal(note.text.en.title, "Your bots today: Copy: 2 buys, 1 sale · Grid: 3 levels");
+  assert.equal(note.text.en.reason, "Each of them is in My bots");
+  assert.deepEqual([note.href, note.cta], [BOTS_REPORT_HREF, "Відкрити ботів"]);
+  assert.equal(BOTS_REPORT_HREF, "/bots");
+  assert.equal(await resolveInboxLink(store, OWNER, note.id), "/bots");
+
+  /* A mandate that did not trade today, and a keeper that moved the range. */
+  const idle = await stand();
+  const quietRead = async (row, since, until) => ({ day: dayOf([], { since, until }, HOLDING), symbol: null, solUsd: null });
+  const told = await runReportPass({ store: idle, cluster: "mainnet", clock: () => T0 + H, read: quietRead, bots: async () => ({ copy: null, grid: null, keeper: { moves: 1, outs: 0, fees: 0 } }) });
+  assert.deepEqual({ told: told.told, quiet: told.quiet }, { told: 1, quiet: 0 });
+  assert.equal((await listInbox(idle, OWNER))[0].text.en.title, "Your bots today: Pool keeper: moved the range");
+
+  /* Nothing traded and no bot did anything: quiet, as ever. */
+  const still = await stand();
+  const nothing = await runReportPass({ store: still, cluster: "mainnet", clock: () => T0 + H, read: quietRead, bots: async () => ({ copy: null, grid: null, keeper: null }) });
+  assert.deepEqual({ told: nothing.told, quiet: nothing.quiet }, { told: 0, quiet: 1 });
+  const empty = createMemoryGuardStore();
+  await keepReport(empty, { owner: OWNER, timezone: "Europe/Kyiv", locale: "uk" }, T0 - DAY_MS);
+  assert.deepEqual((({ told: t, quiet }) => ({ told: t, quiet }))(await runReportPass({ store: empty, cluster: "mainnet", clock: () => T0 + H, read, bots: async () => null })), { told: 0, quiet: 1 });
+
+  /* Her autopilot's week on a day without a trade stays the title; her bots ride under it. */
+  const day = dayOf([], { since: T0 - DAY_MS, until: T0 }, null);
+  const week = reportNote(OWNER, "id", { day, symbol: null, solUsd: 150, pilot: { weekUsd: 1.24, held: "market" } }, "en", T0, BOTS_DAY);
+  assert.equal(week.title, "Your agent today: Autopilot this week +$1.24");
+  assert.equal(week.reason, "trading paused: market fell · Copy: 2 buys, 1 sale · Grid: 3 levels");
+  assert.equal(week.href, "/?open=agent");
 });
 
 /* ---------------------------------------------------------------- Telegram */

@@ -15,26 +15,31 @@ const BETA_APP_SECRET = process.env.BETA_APP_SECRET;
 
 type Raw = { kind: "ok"; text: string } | { kind: "http"; status: number; text: string } | { kind: "infra"; error: string };
 
+export type RpcTarget = Readonly<{ url: string; anonKey: string; secret: string }>;
+
 /**
  * `quiet` marks a call whose failure is an expected state rather than an incident — today
  * that is the acquisition path, whose schema is a deliberately unapplied migration. Without
  * it every bot start would emit an unsampled log line about a function we know is absent.
  * Quiet callers are responsible for their own sampled reporting.
  */
-async function call(scope: string, fn: string, args: Record<string, unknown>, quiet = false, timeoutMs = 8000): Promise<Raw> {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !BETA_APP_SECRET) {
+async function call(scope: string, fn: string, args: Record<string, unknown>, quiet = false, timeoutMs = 8000, target?: RpcTarget): Promise<Raw> {
+  const url = target?.url ?? SUPABASE_URL;
+  const anonKey = target?.anonKey ?? SUPABASE_ANON_KEY;
+  const secret = target?.secret ?? BETA_APP_SECRET;
+  if (!url || !anonKey || !secret) {
     if (!quiet) void reportError(`${scope}-rpc:env`, new Error(`rpc ${fn}: env not configured`));
     return { kind: "infra", error: "not configured" };
   }
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
       headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ p_secret: BETA_APP_SECRET, ...args }),
+      body: JSON.stringify({ p_secret: secret, ...args }),
       signal: AbortSignal.timeout(timeoutMs),
     });
     const text = await res.text();
@@ -51,8 +56,13 @@ async function call(scope: string, fn: string, args: Record<string, unknown>, qu
  * paper/live shape: business errors (PostgREST `raise exception`) surface their message. `timeoutMs` — a caller whose
  * function is known to take longer than a request's eight seconds (a background job's write or count) waits that long.
  */
-export async function rpcResult<T>(scope: string, fn: string, args: Record<string, unknown>, options?: { timeoutMs?: number }): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
-  const r = await call(scope, fn, args, false, options?.timeoutMs);
+export async function rpcResult<T>(
+  scope: string,
+  fn: string,
+  args: Record<string, unknown>,
+  options?: { timeoutMs?: number; target?: RpcTarget },
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  const r = await call(scope, fn, args, false, options?.timeoutMs, options?.target);
   if (r.kind === "infra") return { ok: false, error: r.error };
   if (r.kind === "http") {
     // PostgREST wraps `raise exception` messages as {"message": "..."}

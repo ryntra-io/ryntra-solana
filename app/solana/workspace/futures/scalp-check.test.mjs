@@ -1,6 +1,6 @@
 // Run from repo root: node --test app/solana/workspace/futures/scalp-check.test.mjs
 //
-// PERP-7 — Scalp Check (spec §8): the cost of one round trip counted by walking the book that is on screen, and the
+// Scalp Check (spec §8): the cost of one round trip counted by walking the book that is on screen, and the
 // break-even move that follows from it. Every figure here is checked against the levels by hand: the walk is the
 // product's one walk, so a test that agreed with its own arithmetic instead of the book's would prove nothing.
 import assert from "node:assert/strict";

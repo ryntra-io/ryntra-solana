@@ -1,5 +1,5 @@
 /*
- * The assistant's side panel (AI-06a): a column at the right under the
+ * The assistant's side panel: a column at the right under the
  * header. On a desk of 1280 px or more the page steps aside for it, so the
  * chart and the ticket stay whole; on a narrower desk it lies over the
  * page's right edge; on a phone it is a sheet over the page under the
@@ -127,7 +127,7 @@
 }
 
 /*
- * AI-06b: the credits on the header's button — a quiet figure after «Ryntra» on a desk, a small orange count on the
+ * The credits on the header's button — a quiet figure after «Ryntra» on a desk, a small orange count on the
  * corner of the round button on a phone. Geist Mono, tabular: it is a number, read at a glance.
  */
 .badge {

@@ -293,8 +293,8 @@ test("only a signature holds the card: an order built by the card itself, or a r
 test("the Swap screen is one form: no tabs, no limit, no chart, no transfer and no bridge drawn on it; beside it the pair and «Recent»", () => {
   const strip = (text) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   const screen = strip(readFileSync(new URL("./SwapScreen.tsx", import.meta.url), "utf8"));
-  assert.doesNotMatch(screen, /CoinChart|PairChart|CoinLine|chart\.module/, "a chart on the Swap screen (decision 107)");
-  assert.doesNotMatch(screen, /<Tabs|LimitTab|<SendPanel|<BridgePanel|AgentCard/, "the Swap screen draws only its form (decision 109)");
+  assert.doesNotMatch(screen, /CoinChart|PairChart|CoinLine|chart\.module/, "a chart on the Swap screen");
+  assert.doesNotMatch(screen, /<Tabs|LimitTab|<SendPanel|<BridgePanel|AgentCard/, "the Swap screen draws only its form");
   assert.match(screen, /<SwapTicket /);
   // One page for every section: the page's side column holds the pair's coins and the recent swaps, nothing else.
   assert.match(screen, /side=\{\s*<>\s*<Pair \/>\s*\{owner \? <Recent title=\{w\.recent\} edge \/> : null\}\s*<\/>\s*\}/, "«Recent» only with a wallet: no line of text in its place");

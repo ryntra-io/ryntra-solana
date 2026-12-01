@@ -1,5 +1,5 @@
 /**
- * «Ранковий огляд» in the Guard store (AI-10) — one collection,
+ * «Ранковий огляд» in the Guard store — one collection,
  * `assistantBriefs`, no DDL.
  *
  * - `settings:solana:mainnet:<wallet>` — whether the brief is on, its time,
@@ -122,7 +122,7 @@ export const BriefRecordSchema = z
       .nullable(),
     /** The zone the brief's times are said in — the person's own. */
     zone: z.string().min(1).max(64),
-    /** The brief's price in credits, as the plan sets it — `charged` stays false until credits exist (AI-04). */
+    /** The brief's price in credits, as the plan sets it — `charged` stays false until credits exist. */
     priceCredits: z.number().int().min(0),
     charged: z.literal(false),
     spend: Spend.nullable(),

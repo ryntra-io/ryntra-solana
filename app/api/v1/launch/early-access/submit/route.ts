@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * `POST /api/v1/launch/early-access/submit` (SOL-L5) — the three transactions the creator's wallet signed, each the
+ * `POST /api/v1/launch/early-access/submit` — the three transactions the creator's wallet signed, each the
  * built message (or the same instructions with what a wallet adds on signing). The fresh keys then sign over the exact
  * message, and the mint, the pool and the vault go one after the other, each once; a step the route had no time for, or
  * whose answer did not come, is said as such, and the token's page settles it from the chain.

@@ -144,7 +144,7 @@ test("«Go live · sign once»: every part built by its own door, one wallet pro
   };
   /* The mandate's own check reads its bytes: a stand-in that reads none is handed in by the mandate's test; here its bytes are a fixture. */
   const check = await import("../bots/mandate-check.ts");
-  const result = await goLive({ wallet: "w", owner: "OWNER" }, { split, plan, coin: { mint: JUP, symbol: "JUP", icon: null }, tradePlan: { id: "steady", exit: null, pace: 1 }, said: "put my money to work", network: "mainnet" }, { fetch: fetcher, sign, sleep: async () => undefined, check: { unsigned: () => ({ ok: true }), same: (a, b) => a === b } }).catch((error) => ({ error }));
+  const result = await goLive({ wallet: "w", owner: "OWNER" }, { split, plan, coin: { mint: JUP, symbol: "JUP", icon: null }, tradePlan: { id: "steady", exit: null, pace: 1 }, said: "put my money to work", network: "mainnet" }, { fetch: fetcher, sign, sleep: async () => undefined, prove: async () => ({ ok: true }), check: { unsigned: () => ({ ok: true }), same: (a, b) => a === b } }).catch((error) => ({ error }));
   void check;
   assert.equal(result.kind, "on", JSON.stringify(result));
   assert.equal(result.partial, false);
@@ -173,11 +173,11 @@ test("a part that could not be built stays in the wallet; the rest goes, the car
     return json({ signatures: ["s"], status: "working" });
   };
   const sign = async (args) => ({ ok: true, signedWireBase64: args.unsignedWireBase64 });
-  const result = await goLive({ wallet: "w", owner: "OWNER" }, { split, plan, coin: { mint: JUP, symbol: "JUP", icon: null }, tradePlan: { id: "steady", exit: null }, said: "x", network: "mainnet" }, { fetch: fetcher, sign, sleep: async () => undefined, check: { unsigned: () => ({ ok: true }), same: (a, b) => a === b } });
+  const result = await goLive({ wallet: "w", owner: "OWNER" }, { split, plan, coin: { mint: JUP, symbol: "JUP", icon: null }, tradePlan: { id: "steady", exit: null }, said: "x", network: "mainnet" }, { fetch: fetcher, sign, sleep: async () => undefined, prove: async () => ({ ok: true }), check: { unsigned: () => ({ ok: true }), same: (a, b) => a === b } });
   assert.equal(result.kind, "on");
   assert.equal(result.partial, true);
   /* The wallet said no: nothing goes. */
-  const refused = await goLive({ wallet: "w", owner: "OWNER" }, { split, plan, coin: null, tradePlan: { id: "steady", exit: null }, said: "x", network: "mainnet" }, { fetch: fetcher, sign: async () => ({ ok: false, reason: "no" }), sleep: async () => undefined, check: { unsigned: () => ({ ok: true }), same: (a, b) => a === b } });
+  const refused = await goLive({ wallet: "w", owner: "OWNER" }, { split, plan, coin: null, tradePlan: { id: "steady", exit: null }, said: "x", network: "mainnet" }, { fetch: fetcher, sign: async () => ({ ok: false, reason: "no" }), sleep: async () => undefined, prove: async () => ({ ok: true }), check: { unsigned: () => ({ ok: true }), same: (a, b) => a === b } });
   assert.equal(refused.kind, "walletNo");
 });
 

@@ -57,7 +57,7 @@ const NO_RELAY: LiquidityRelay = { results: [], settled: false };
 const SIDE_WORD: Readonly<Record<GridSide, BotsWord>> = { buy: "sideBuy", sell: "sideSell", both: "sideBoth" };
 
 /**
- * The grid's form (B10): a side, a number of levels and a budget; the plan it makes at the pool's price — the range,
+ * The grid's form: a side, a number of levels and a budget; the plan it makes at the pool's price — the range,
  * the step between levels, about what each level holds — and the pools' own Review with every cost on its line, one
  * signature and a receipt. The levels are DLMM's bins and the shape is `spot`, so each level holds the same; the
  * server counts the bins from the active bin it reads at the Review, so a price that moved since keeps the grid on the
@@ -87,7 +87,7 @@ export function GridForm({ locale, pool, x, y, price, activeBin, binStepBps, ena
   /*
    * The relay as the chain sees it: an answer still unread when the relay returned may land later. The grid and what
    * went in are recorded once, when the placement has landed — never before — and the receipt then reads the new
-   * position, whose own amounts settle the entry the Review only capped (SOL-2b).
+   * position, whose own amounts settle the entry the Review only capped.
    */
   const followed = useFollowedRelay(phase.kind === "done" ? phase.relay : NO_RELAY);
   const recorded = useRef(false);

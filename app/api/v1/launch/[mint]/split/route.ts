@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `GET /api/v1/launch/{mint}/split` — the creator's division of their own share (SOL-L2b): the rule in force and its
+ * `GET /api/v1/launch/{mint}/split` — the creator's division of their own share: the rule in force and its
  * lines as the token's page shows them before a purchase, what it owes and what was done, the creator's depth steps and
  * each payout round with its rows and root; for a launch with no rule, the empty split. Public; read while Launch is
  * paused too. A read that fails says «not read», never zero.

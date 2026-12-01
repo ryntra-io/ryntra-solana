@@ -2,8 +2,7 @@
  * Whether Meteora DLMM Pro is open to people in Ryntra: it is not.
  *
  * The venue is in the engine — it reads pools, quotes and builds unsigned transactions, and its whole path was
- * rehearsed on the program's own binary without touching mainnet
- * (docs/research/meteora-dlmm-pro-2026-11-14/results/REHEARSAL.md). Nothing reaches it but its own rehearsal and the
+ * rehearsed on the program's own binary without touching mainnet. Nothing reaches it but its own rehearsal and the
  * surfaces that stand on it, each a folder of the engine behind a gate of its own: ./sdk.test.mjs names them and
  * holds that no route, no window of the city and no agent tool imports the venue any other way.
  *

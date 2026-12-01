@@ -40,7 +40,7 @@ const UNIVERSE_TTL_MS = 4 * 60_000;
 const RANKED_TTL_MS = 60_000;
 /**
  * A market list is stale only past this: the oldest read behind the rows it
- * shows is older than five minutes (SOL-D1). Measured on 2026-10-19: the coin
+ * shows is older than five minutes. Measured on 2026-10-19: the coin
  * list said `stale: true` while its prices moved from read to read, because
  * every read past its minute was called stale while its refresh ran.
  */
@@ -383,7 +383,7 @@ export function spotListRefreshes(): Promise<void> | null {
 /**
  * How long the edge may keep a fresh list: its thirty seconds and its
  * revalidation window, both inside what is left of the five minutes after the
- * oldest read behind the rows (SOL-D1: the edge never serves a list as fresh
+ * oldest read behind the rows (the edge never serves a list as fresh
  * past the moment the server would call it stale). Null when too little is
  * left to keep it at all.
  */
@@ -735,7 +735,7 @@ export async function readSpotTokenFacts(mint: string): Promise<{ ok: true; mark
 
 /**
  * Up to a hundred mints with the token page's facts of each (creator, creation) — one search, as
- * `readSpotMarketsByMint`; «Стеження за гаманцями» (SOL-R4) labels a wallet's trades by them. The same set asked at
+ * `readSpotMarketsByMint`; «Стеження за гаманцями» labels a wallet's trades by them. The same set asked at
  * once is one read; never a held copy.
  */
 export async function readSpotFactsByMint(mints: readonly string[], timeoutMs = 8_000): Promise<{ ok: true; byMint: ReadonlyMap<string, SpotMarket>; facts: ReadonlyMap<string, TokenFacts>; observedAt: string } | SpotSourceFailure> {

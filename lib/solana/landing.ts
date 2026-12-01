@@ -1,5 +1,5 @@
 /**
- * SOL-S1 — the same signed bytes, sent again until the chain shows them.
+ * The same signed bytes, sent again until the chain shows them.
  *
  * «дуже швидко робиться обмін. Не з 5 разу».
  * A transaction this deployment broadcasts itself (`/build`'s bytes, or a

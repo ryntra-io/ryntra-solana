@@ -95,7 +95,7 @@ test("the words, in both languages: the reserve apart, the company's own minimum
   assert.equal(reserveLine("en", "≈ $0.24"), "≈ $0.24 in SOL, once — it stays in your wallet, on the token's account");
   assert.equal(reserveFirstLine("uk", "≈ $1,20", "$1"), "Разовий резерв ≈ $1,20 у SOL більший за саму покупку ($1). Він лишиться в гаманці на рахунку токена — це не витрата.");
   assert.match(reserveFirstLine("en", "≈ $1.20", "$1"), /^The one-time reserve, ≈ \$1\.20 in SOL, is more than the purchase itself \(\$1\)\. It stays in your wallet/);
-  /* A purchase's words, not the router's (SOL-K1): the sum is too little for the company, and from what it buys. */
+  /* A purchase's words, not the router's: the sum is too little for the company, and from what it buys. */
   assert.equal(routeMinimumLine("uk", "$1", "IREN", "$5"), "$1 — замало для IREN зараз. Купується від $5.");
   assert.equal(routeMinimumLine("en", "$1", "IREN", "$5"), "$1 is too little for IREN right now. It can be bought from $5.");
   assert.equal(setMinimumWord("uk", "$5"), "Поставити $5");

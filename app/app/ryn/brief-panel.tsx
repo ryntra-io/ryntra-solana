@@ -10,7 +10,7 @@ import styles from "./ryn.module.css";
 import type { RynWord } from "./ryn-words";
 
 /**
- * «Ранковий огляд» on the assistant's page (AI-10): since AI-06b a tab of the
+ * «Ранковий огляд» on the assistant's page: a tab of the
  * page, not a fold — on or off and its time on top (and beside the tab's
  * name), where the brief goes and when the next one comes, then the latest
  * brief itself: the market's part for everyone, then the person's own

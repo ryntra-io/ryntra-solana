@@ -1,9 +1,9 @@
 import type { WorkspaceLocale } from "@/app/shell/locale";
 
 /**
- * Market Radar's meme mode (SOL-R1) in both languages: its six feeds, what
+ * Market Radar's meme mode in both languages: its six feeds, what
  * each one is, and the token's card — the chart, the facts against it and the
- * total fees of a buy before its Review. One term for the DEX (B17): «Майже на
+ * total fees of a buy before its Review. One term for the DEX: «Майже на
  * DEX», «Вийшли на DEX».
  */
 const bi = (en: string, uk: string) => ({ en, uk }) as const;

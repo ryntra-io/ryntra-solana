@@ -1,4 +1,4 @@
-/* The creator's cabinet in figures (SOL-L2): only what launch.module.css does not already draw. */
+/* The creator's cabinet in figures: only what launch.module.css does not already draw. */
 
 /* What the launches earned by source: the core's table, a line under it when a period is a floor. */
 .sources {
@@ -129,7 +129,7 @@
   }
 }
 
-/* «Забрати все» (SOL-L12): the core's Review inside a launch's card, and its details a press deeper. */
+/* «Забрати все»: the core's Review inside a launch's card, and its details a press deeper. */
 .claimReview {
   min-width: 0;
 }

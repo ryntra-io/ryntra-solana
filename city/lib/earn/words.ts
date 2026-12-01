@@ -194,8 +194,10 @@ export type Words = Readonly<{
     restBack: (sol: string) => string;
     restDone: string;
     restLine: string;
+    /** The rest came back as SOL, the coin could not be swapped back and stays in the wallet. */
+    restLineKept: (symbol: string) => string;
     problem: Readonly<Record<'format' | 'min' | 'ceiling' | 'sol', (figure: string) => string>>;
-    failures: Readonly<Record<'PIER_CLOSED' | 'PIER_STOPPED' | 'PIER_CEILING' | 'PIER_UNPRICED' | 'PIER_PAIR' | 'PIER_VENUE' | 'ZAP_PRICE' | 'ZAP_UNPRICED' | 'ZAP_NO_ROUTE' | 'NOTHING_TO_WITHDRAW' | 'PIER_PRICE_STALE', string>>;
+    failures: Readonly<Record<'PIER_CLOSED' | 'PIER_STOPPED' | 'PIER_CEILING' | 'PIER_UNPRICED' | 'PIER_PAIR' | 'PIER_VENUE' | 'ZAP_PRICE' | 'ZAP_UNPRICED' | 'ZAP_NO_ROUTE' | 'NOTHING_TO_WITHDRAW' | 'PIER_PRICE_STALE' | 'PIER_MARKET_UNREAD' | 'PIER_MARKET_UNPRICED' | 'COIN_HOOK' | 'COIN_PAUSED' | 'COIN_STEP_HOLD' | 'COIN_UNREAD' | 'COIN_FEE', string>>;
   }>;
   /** The piers of Meteora DLMM Pro: one position of a whole shape, a reward as the second line, an agent's care by one approval. */
   pro: Readonly<{
@@ -502,6 +504,7 @@ const EN: Words = {
     restBack: (sol) => `≈ ${sol} SOL back to your wallet`,
     restDone: 'Back in your wallet',
     restLine: 'What the Zap left is SOL again.',
+    restLineKept: (symbol) => `The SOL is back. ${symbol} can’t be swapped back right now and stays in your wallet.`,
     problem: {
       format: () => 'Type an amount of SOL.',
       min: (figure) => `At least ${figure} SOL.`,
@@ -513,6 +516,13 @@ const EN: Words = {
       PIER_STOPPED: 'New deposits are paused right now.',
       PIER_CEILING: 'More than the Harbor takes in one go for now.',
       PIER_PRICE_STALE: 'The pool’s price lags the market and nothing is at it: no deposit until it meets the market.',
+      PIER_MARKET_UNREAD: 'The market price isn’t read right now. Try again in a moment.',
+      PIER_MARKET_UNPRICED: 'Nobody prices this coin now and the pool is empty at its price. Pick a pool with liquidity.',
+      COIN_HOOK: 'This coin runs its issuer’s program on every transfer: no deposit is built through it.',
+      COIN_PAUSED: 'The issuer paused this coin. Deposits open once the pause is lifted.',
+      COIN_STEP_HOLD: 'The issuer is stepping this coin’s units. New deposits wait until it has passed.',
+      COIN_UNREAD: 'The coin could not be read right now. Try again in a moment.',
+      COIN_FEE: 'This coin’s own fee takes the whole transfer: nothing would reach the position.',
       PIER_UNPRICED: 'Meteora gives no price for this pool right now.',
       PIER_PAIR: 'Only SOL piers open from here.',
       PIER_VENUE: 'Only SOL piers open from here.',
@@ -938,6 +948,7 @@ const UK: Words = {
     restBack: (sol) => `≈ ${sol} SOL повернеться в гаманець`,
     restDone: 'Повернуто в гаманець',
     restLine: 'Те, що лишилось від Zap, знову в SOL.',
+    restLineKept: (symbol) => `SOL повернувся. ${symbol} зараз не обміняти назад — монета лишається у твоєму гаманці.`,
     problem: {
       format: () => 'Введи суму в SOL.',
       min: (figure) => `Щонайменше ${figure} SOL.`,
@@ -949,6 +960,13 @@ const UK: Words = {
       PIER_STOPPED: 'Нові внески зараз призупинено.',
       PIER_CEILING: 'Більше, ніж Гавань поки приймає за раз.',
       PIER_PRICE_STALE: 'Ціна пулу відстає від ринку, а біля неї порожньо: внесок — щойно ціна дожене ринок.',
+      PIER_MARKET_UNREAD: 'Ціну ринку зараз не прочитано. Спробуй за мить.',
+      PIER_MARKET_UNPRICED: 'Цю монету зараз ніхто не оцінює, а біля ціни пулу порожньо. Обери пул із ліквідністю.',
+      COIN_HOOK: 'На кожному переказі цієї монети працює програма емітента: внесок через неї не будуємо.',
+      COIN_PAUSED: 'Емітент призупинив монету. Внести можна, щойно пауза мине.',
+      COIN_STEP_HOLD: 'Емітент змінює одиниці монети. Нові внески чекають, доки крок мине.',
+      COIN_UNREAD: 'Монету зараз не прочитано. Спробуй за мить.',
+      COIN_FEE: 'Комісія цієї монети забирає весь переказ: у позицію нічого не дійде.',
       PIER_UNPRICED: 'Meteora зараз не дає ціни цього пулу.',
       PIER_PAIR: 'Звідси відкриваються лише SOL-причали.',
       PIER_VENUE: 'Звідси відкриваються лише SOL-причали.',

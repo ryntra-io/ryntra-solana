@@ -1,5 +1,5 @@
 /**
- * Whether Ryntra's bot tools spend assistant credits (AI-04) — an OPEN
+ * Whether Ryntra's bot tools spend assistant credits — an OPEN
  * QUESTION of the bots spec («Відкрите питання: чи коштує це кредитів
  * помічника»), left to the owner. Nothing is decided here.
  *

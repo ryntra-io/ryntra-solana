@@ -248,7 +248,7 @@ export async function claimSwapOwnerSignature(args: {
     store: args.store,
     owner: args.owner,
     decide: (record) => {
-      /* Another order for this wallet replaced the Review these bytes came from (SOL-S1): nothing is sent, and a fresh Review is the way on. */
+      /* Another order for this wallet replaced the Review these bytes came from: nothing is sent, and a fresh Review is the way on. */
       if (record.requestId !== args.requestId) {
         return { ok: false, code: "OWNER_SWAP_LOCK_MISMATCH", reason: "A newer Review for this wallet replaced the one these bytes came from. Nothing was sent; sign the fresh Review.", record };
       }

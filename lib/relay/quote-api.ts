@@ -397,7 +397,7 @@ function objectAt(value: unknown, key: string): Record<string, unknown> | null {
 
 /**
  * Relay's answer, read back against the question before anything is built
- * from it (FIX-XSWAP-1, SEC-1 P2).
+ * from it.
  *
  * On a Solana origin the deposit goes into Relay's depository program, and
  * where the solver pays out lives only in Relay's own record of the request —

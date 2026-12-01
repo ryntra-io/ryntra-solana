@@ -9,6 +9,8 @@
  * and the tests read it alike.
  */
 
+import type { MarketSeen } from "./first-deposit.ts";
+
 export type EarnBinsVenue = "dlmm" | "pro";
 
 /** Steps read on each side of the price when the caller names none, and the most one answer carries a side. */
@@ -57,8 +59,12 @@ export type EarnBinsAnswer = Readonly<{
   price: number;
   /** Ascending by `offset`; a step nothing lies on is carried with zeros. */
   bins: readonly EarnBin[];
-  /** Where the market prices the pair (Jupiter), and how far the pool stands from it, per cent; null — not read. */
-  market: Readonly<{ price: number | null; gapPct: number | null }>;
+  /**
+   * Where the market prices the pair (Jupiter), and how far the pool stands from it, per cent; null — not read.
+   * `seen` — what the market said of the pair: both coins priced, neither (it did not answer), one only (the
+   * other unpriced), or no market to ask; absent in an answer of before it.
+   */
+  market: Readonly<{ price: number | null; gapPct: number | null; seen?: MarketSeen }>;
   /** What a new position's accounts cost; null where the venue's Review alone says it. */
   rent: EarnBinsRent | null;
   /** When the chain was read, ISO. */

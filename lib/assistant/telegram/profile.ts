@@ -1,5 +1,5 @@
 /**
- * The bot's profile in Telegram (AI-07) — its name, the description shown
+ * The bot's profile in Telegram — its name, the description shown
  * before Start, the short one on its page and the list of commands, in
  * English (the default) and Ukrainian — set by the bot itself through the Bot
  * API with its own token from the server's environment. Nothing to do by hand in BotFather.

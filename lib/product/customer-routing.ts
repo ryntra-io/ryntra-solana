@@ -54,7 +54,7 @@ const settled: readonly (readonly [string, string])[] = [
   /* The last two workspace pages still served in their own old shell: the same Spot and the same
      Rewards the product has, at their product addresses. */
   ["/solana/workspace/spot", "/app/spot"], ["/solana/workspace/rewards", "/app/rewards"],
-  /* Perps, Phoenix inside Solana (B7), at the address of their row (SOL-C2, UX-952): the old workspace address drew
+  /* Perps, Phoenix inside Solana, at the address of their row: the old workspace address drew
      them in the old shell. A row here, not a `redirect()` in the page — `/app/perps` re-exports that page, so the
      page cannot tell its two addresses apart and would send itself round in a loop. Straight to `/app/perps`, one hop. */
   ["/solana/workspace/futures", "/app/perps"],
@@ -191,7 +191,7 @@ const moved: readonly (readonly [string, string])[] = [
   ["/app/ideas", "/app/ryn"],
   ["/app/research", "/app/ryn"],
   ["/app/adviser", "/app/ryn"],
-  /* Predictions is a section of the Solana cabinet (decision 58, NAV-6c): its
+  /* Predictions is a section of the Solana cabinet: its
      pages answer here, and predict.ryntra.io leads into them
      (`lib/predictions/predict-host.ts`). Its documentation page answers
      itself since F3 (24.10). */
@@ -208,7 +208,7 @@ const moved: readonly (readonly [string, string])[] = [
      menu by its own flag. */
   ["/app/strategy-lab", "/app/bots"],
 
-  /* Old addresses by their content (B18, the B13 review's table `critics/money.md` §5 «Старі адреси»): the journal of
+  /* Old addresses by their content (the review's table `critics/money.md` §5 «Старі адреси»): the journal of
      trades and the records of decisions are History; the daily brief is Home; the coverage of the data sources is the
      documentation. Until B18 all four led to the recurring-buy rules. The old Bridge address of the Solana workspace
      leads to «Між мережами» — the page is back since 2026-09-10 and the row still sent it to «Обмін». `/app/agents`

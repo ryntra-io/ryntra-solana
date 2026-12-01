@@ -113,7 +113,7 @@ test("«Пули»: one row of choices, the catalogue's own width decides its co
   assert.match(CATALOG, /new ResizeObserver\(read\)/, "the side column takes part of a desk: the columns follow the catalogue, not the window");
   assert.match(CATALOG, /\{word\("unverifiedShort"\)\}/, "an unverified token is said in words, not a bare «!»");
   assert.match(CATALOG_PAGE, /className=\{styles\.catalogPage\}/);
-  /* SOL-C17, «Реєстр зайвого» M9-money: the rule now holds on a pool's own
+  /* «Реєстр зайвого» M9-money: the rule now holds on a pool's own
      page too. It kept the card «as the place its positions will stand» — a
      place for nothing beside a column of real figures, and a second
      «Підключити гаманець» under the page's first one. */

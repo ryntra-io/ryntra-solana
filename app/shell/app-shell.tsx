@@ -1063,7 +1063,7 @@ function ShellFrame({
      and no cookie decides it: the menu v6.2, «+ Запустити токен» on top and
      three groups of sections with their captions, nothing behind «Ще» on a
      desk; on a phone the bar's five and «Ще» opening the rows the bar does not
-     hold. Since Menu 3 (NAV-1) every place is a row: no tabs above a page. */
+     hold. Since Menu 3 every place is a row: no tabs above a page. */
   const menu = product ? menuNavigation(product.routes, product.locale) : null;
   const workspaceGroups = navGroupsFor?.(prefs.mode) ?? navGroups ?? navigationFor(workspace.id);
 

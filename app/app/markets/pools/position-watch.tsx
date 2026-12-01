@@ -27,12 +27,11 @@ function missingWord(position: PositionView, entry: PositionEntry | null): "watc
 }
 
 export function adviceOf(position: PositionView): RebalanceAdvice {
-  /* A position read before SOL-2b carried no price: it still says out of range, without the distance. */
   return rebalanceAdvice({ rangeState: position.rangeState, lower: position.lower, upper: position.upper, price: position.price ?? null });
 }
 
 /**
- * Under a position in a list (SOL-2b): its divergence loss and net result against the entry, or the one line that says
+ * Under a position in a list: its divergence loss and net result against the entry, or the one line that says
  * the entry is missing; then, when the price nears an edge or has left the range, what that asks of the person.
  */
 export function WatchLines({ position, entry, locale, numberLocale }: { position: PositionView; entry: PositionEntry | null; locale: WorkspaceLocale; numberLocale: string }) {
@@ -88,7 +87,7 @@ export function WatchLines({ position, entry, locale, numberLocale }: { position
 }
 
 /**
- * A position's own page (SOL-2b): the result against the entry, the entry itself — recorded by Ryntra or typed here —
+ * A position's own page: the result against the entry, the entry itself — recorded by Ryntra or typed here —
  * and, out of range, the rebalance as two signed steps: withdraw here, then open the same width around the price.
  */
 export function PositionWatch({

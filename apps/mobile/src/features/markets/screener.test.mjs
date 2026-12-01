@@ -199,13 +199,13 @@ test('«Крипто» lists the coins without the memes; «Меми» the memes
   assert.match(screen, /rows: rows\.filter\(\(row\) => kinds\.includes\(row\.kind\)\)/)
   // The meme's risk under «Меми» only; where kinds are mixed («Усі», «Обране») a meme's row says «Мем».
   assert.match(screen, /const line = tab === 'memes' \? words\.memesRisk : null/)
-  // What a tokenized stock is sits behind «?» in the head under «Акції» — never a line on the list (ST-4).
+  // What a tokenized stock is sits behind «?» in the head under «Акції» — never a line on the list.
   assert.match(
     screen,
     /\{tab === 'stocks' \? <HelpDot title=\{sheet\.stocksTitle\} body=\{sheet\.stocksNote\} \/> : null\}/,
   )
   assert.match(screen, /rowOf\(row, locale, words, tab === 'all' \|\| tab === 'watchlist', sharedPeriod\)/)
-  // One session for every stock is said once in the head, not on each row (ST-4).
+  // One session for every stock is said once in the head, not on each row.
   assert.match(screen, /row\.period && row\.period !== sharedPeriod/)
   assert.match(screen, /if \(mixed && row\.kind === 'meme'\) notes\.push\(words\.memeMark\)/)
   assert.equal(MARKETS_COPY.uk.memeMark, 'Мем')
@@ -217,7 +217,7 @@ test('«Крипто» lists the coins without the memes; «Меми» the memes
   )
   assert.equal(MARKETS_COPY.uk.cryptoDown, 'Крипто зараз не відповідає.')
   assert.equal(MARKETS_COPY.uk.coinsDown, 'Крипто й меми зараз не відповідають.')
-  // No list draws «Ціни (монет) не оновлюються» — its prices stand and are read again quietly (ST-7).
+  // No list draws «Ціни (монет) не оновлюються» — its prices stand and are read again quietly.
   assert.doesNotMatch(screen, /list\.stale|words\.stale|words\.coinsStale|words\.refreshFailed|words\.partial/)
   // An empty «Обране» has nothing to order.
   assert.match(screen, /\{tab === 'launches' \|\| emptyWatchlist \? null : \(/)
@@ -389,7 +389,7 @@ test('a coin whose symbol or name carries a blocked word is not a row of Markets
   assert.notEqual(marketScreenerRow(coin({ category: 'meme', symbol: 'SPICY', name: 'Spicy Raccoon' })), null)
 })
 
-test('a stock row carries whether its pool price stands far from the share; a venue row never claims it (ST-5 r8)', () => {
+test('a stock row carries whether its pool price stands far from the share; a venue row never claims it', () => {
   assert.equal(stockScreenerRow(stock({ reference: 100.59, deviation: 1978.2 })).poolFar, true)
   assert.equal(stockScreenerRow(stock({ reference: null, deviation: 1978.2 })).poolFar, false)
   assert.equal(stockScreenerRow(stock({ deviation: -0.04 })).poolFar, false)

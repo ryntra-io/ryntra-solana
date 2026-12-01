@@ -94,7 +94,7 @@ export type LimitReview = Readonly<{
   makerFeeShare: boolean;
   builtAt: string;
   /**
-   * AG-1: how long from arriving the person may still sign — the bytes live ~150 blocks ≈ 30 s on 200 ms slots
+   * How long from arriving the person may still sign — the bytes live ~150 blocks ≈ 30 s on 200 ms slots
    * (`lib/solana/blockhash-life.ts`). Signed later, the ticket builds the Review again instead of a refusal.
    */
   signableMs: number;

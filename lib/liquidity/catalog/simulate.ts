@@ -154,7 +154,7 @@ export function binsSpanPct(binStepBps: number, bins: number): Readonly<{ up: nu
   return { up: (step ** bins - 1) * 100, down: (1 - step ** -bins) * 100 };
 }
 
-/* ------------------------------------------------------------------ net of an LP position (SOL-2b) */
+/* ------------------------------------------------------------------ net of an LP position */
 
 /** The standard normal's distribution function (Abramowitz–Stegun 7.1.26: within 1.5e-7, plenty for a picture). */
 export function normalCdf(z: number): number {

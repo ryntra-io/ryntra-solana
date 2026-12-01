@@ -4,15 +4,16 @@ import { useEffect, useMemo } from 'react';
 import type { ProBoat } from '@/city/lib/earn/pro';
 import { useProPier } from '@/city/lib/earn/pro-store';
 import type { PositionView } from '@/lib/liquidity/catalog/positions';
+import { entriesOf } from '@/city/lib/earn/device';
 import { rangeMark } from '@/city/lib/earn/pier';
 import { useEarnData } from '@/city/lib/earn/store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
-import { engineEntriesOf, proEntryFor } from '@/terminal/earn/entries';
+import { engineEntriesOf, poolEntryFor, proEntryFor } from '@/terminal/earn/entries';
 import { ledgersOf, useLedgerTurn, watchLedger } from '@/terminal/earn/ledger';
 import { useEntryAsk } from '@/terminal/earn/useReads';
-import { dayText, ResultFacts } from '@/terminal/earn/ResultFacts';
+import { dayText, PoolResultFacts, ResultFacts } from '@/terminal/earn/ResultFacts';
 import { lamportsUsd, proPositionRow, resultTone, sumText } from '@/terminal/earn/rows';
 import { EARN } from '@/terminal/earn/words';
 import { Info } from '@/terminal/ui';
@@ -42,7 +43,9 @@ export function useMineHere(pool: DeskPool, solUsd: number | null): readonly Min
   // opened anywhere; this device's own entry is the spare.
   const boats = pro && owner && boatsFor?.owner === owner && boatsFor.value.status === 'ready' ? boatsFor.value.value : NO_BOATS;
   const mineBoats = useMemo(() => boats.filter((boat) => boat.pool === pool.address), [boats, pool.address]);
-  const engineTurn = useEntryAsk(owner, mineBoats, NO_VIEWS);
+  const views = !pro && owner && positions?.owner === owner && positions.value.status === 'ready' ? positions.value.value : NO_VIEWS;
+  const mineViews = useMemo(() => views.filter((view) => view.pool === pool.address), [views, pool.address]);
+  const engineTurn = useEntryAsk(owner, mineBoats, mineViews);
   const listReady = list.status === 'ready';
   useEffect(() => {
     if (!owner) return;
@@ -65,7 +68,15 @@ export function useMineHere(pool: DeskPool, solUsd: number | null): readonly Min
         });
     }
     if (positions?.owner !== owner || positions.value.status !== 'ready') return [];
-    return positions.value.value.filter((view) => view.pool === pool.address).map((view) => mineEntryOfView(view, rangeMark));
+    const device = entriesOf(owner);
+    const engine = engineEntriesOf(owner);
+    return positions.value.value
+      .filter((view) => view.pool === pool.address)
+      .map((view) => {
+        if (view.kind !== 'dlmm') return mineEntryOfView(view, rangeMark, device.get(view.address) ?? null, null);
+        const { entry, status } = poolEntryFor(view.address, engine, device);
+        return mineEntryOfView(view, rangeMark, entry, status);
+      });
     // `turn` — an entry moved on this device; `engineTurn` — the engine read what went in: the result is read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, pro, list, boatsFor, positions, pool.address, solUsd, turn, engineTurn]);
@@ -117,7 +128,11 @@ export function MineHere({ entries, solUsd }: { entries: readonly MineEntry[]; s
             <dt>{q.unclaimed}</dt>
             <dd data-tone={resultTone(entry.unclaimedUsd)}>{sumText(entry.unclaimedUsd, lang, true)}</dd>
           </dl>
-          {entry.result ? <ResultFacts result={entry.result} solPriceUsd={solUsd} /> : null}
+          {entry.result ? (
+            <ResultFacts result={entry.result} solPriceUsd={solUsd} />
+          ) : entry.poolResult || entry.unknown ? (
+            <PoolResultFacts result={entry.poolResult ?? null} investedUsd={entry.investedUsd ?? null} sinceMs={entry.sinceMs ?? null} unknown={entry.unknown ?? null} />
+          ) : null}
         </section>
       ))}
     </>

@@ -14,6 +14,7 @@ import { blockedLine, confirmSend, reviewSend, signable, type SendBundle, type S
 import { createEngine, type Engine, type OrderBody, type QuoteBody } from '../trade/engine.ts';
 import { orderMatchesQuote } from '../trade/figures.ts';
 import { confirmTrade, prepareOrder, recoverTrade, RECOVERY_DEADLINE_MS, RECOVERY_INTERVAL_MS, type AttemptStore, type FlowDeps, type Intent as TradeIntent, type TradeOutcome } from '../trade/flow.ts';
+import { walletSignsV1 } from '../../../lib/solana/wallet.client.ts';
 import { quoteLine } from '../trade/quote-copy.ts';
 import { useWallet } from '../trade/wallet.ts';
 import * as api from './api.ts';
@@ -355,12 +356,21 @@ export const useIntent = create<IntentState & Actions>((set, get) => {
     clear: () => env.attempts.clear(),
   });
 
+  const swapFormatFor = (walletName: string): 'v1' | undefined => {
+    try {
+      return walletSignsV1(walletName) ? 'v1' : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   const flowDeps = (connection: Readonly<{ wallet: string; address: string }>, press: Press): FlowDeps => ({
     engine: env.engine,
     sign: (wire) => signWith(connection, wire),
     attempts: attemptsFor(),
     now: env.now,
     sleep: env.sleep,
+    format: swapFormatFor(connection.wallet),
     onPhase: (phase) => set({ phase }),
     beforeSend: (signed) => markBeforeSend(press, connection.address, signed),
   });

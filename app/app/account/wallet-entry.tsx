@@ -40,7 +40,7 @@ export function WalletEntry({ mode = "signin", onSuccess }: { mode?: "signin" | 
   return <div className="ry-wallet-entry">
     <p className="ry-login-lead">{mode === "link" ? c.linkConsent : c.consent}</p>
     {(!connection || choose) ? <div className="ry-account-actions" aria-label={c.choose}>
-      {/* No wallet in this browser: the one button (B14) — the header's panel to install one, Phantom's browser on a phone. */}
+      {/* No wallet in this browser: the one button — the header's panel to install one, Phantom's browser on a phone. */}
       {wallets.length === 0 ? <><p className="ry-muted">{c.absent}</p><ConnectWalletButton /></> : wallets.map((wallet) =>
         <button key={wallet.name} type="button" className="rw-btn" disabled={working} onClick={async () => { await connect(wallet.name); setChoose(false); }}>
           {connecting ? c.connecting : `${c.connect} · ${wallet.name}`}

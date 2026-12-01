@@ -14,7 +14,7 @@ export const maxDuration = 60;
 
 /**
  * `GET /api/portfolio/pnl?owner=` — the Portfolio's result: the wallet's trades on Solana, any venue, by the
- * honest standard (DSC-2) — 7 · 30 · 90 days, each coin's entry price, the calendar's days, and what the read does not
+ * honest standard — 7 · 30 · 90 days, each coin's entry price, the calendar's days, and what the read does not
  * know (`lib/portfolio/pnl.ts`). Public, no wallet needed: a wallet's trades are on the chain for anyone, as the wallet's
  * page reads them (`/api/wallet-watch/wallet`) — the same record, read once for everyone, only what is new asked again.
  * Reads only: nothing here builds, signs or sends a transaction.

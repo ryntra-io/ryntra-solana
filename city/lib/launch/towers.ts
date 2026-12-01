@@ -38,7 +38,7 @@ export type LaunchTower = Readonly<{
   network: Network;
   /** Launched from this browser just now: kept until the engine's list carries it. */
   mine: boolean;
-  /** Ryntra took its picture, description and links down (MC-1): the tower stands without them; the chain keeps the coin. */
+  /** Ryntra took its picture, description and links down: the tower stands without them; the chain keeps the coin. */
   hidden: boolean;
   /** The flow's facts the silhouette and the crown's rings rest on (L3, L7), as the feed last read them; null — not read. */
   flow: TowerFlow | null;

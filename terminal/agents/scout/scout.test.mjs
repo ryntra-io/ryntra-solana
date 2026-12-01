@@ -118,3 +118,39 @@ test("the Scout stands on the Agents shelf: its menu item, its address, its tab 
   assert.equal((screen.match(/<Action[\s>]/g) ?? []).length, 1, "one amber action");
   assert.ok(!/signTransaction|signMessage|signature|sendTransaction|useWallet/i.test(screen.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "the screen never signs or reaches a wallet");
 });
+
+test("with money — «With money» beside a coin the Scout holds opens the trader's card on that coin with the Scout's exits; the words promise no more than that", async () => {
+  const { scoutMoneyOpen, SCOUT_MONEY_DAYS } = await import("../../../lib/scout/flag.ts");
+  const { exitRulesOf } = await import("../../../lib/bots/money/gates.ts");
+  const { SCOUT_EXIT: ENGINE_EXIT, TRADER_EXIT, STOCK_EXIT, exitText, exitRefusal } = await import("../../../lib/mandate/exit.ts");
+  /* Open unless the switch says closed: the variable is the emergency switch only. */
+  assert.deepEqual([undefined, "", "open", "on", "CLOSED", " closed "].map(scoutMoneyOpen), [true, true, true, true, false, false]);
+  /* The ticket's rules: the Scout's own — a stop that sells, half at 2x, the fade, a day — and they are rules the engine runs. */
+  assert.deepEqual(exitRulesOf(null, false, true), ENGINE_EXIT);
+  assert.equal(exitText(exitRulesOf(null, false, true)), "exit:3500:20000:2000:24");
+  assert.equal(exitRefusal(ENGINE_EXIT), null);
+  /* Any other ticket is what it was; a stock stays a stock whoever opened the card. */
+  assert.deepEqual(exitRulesOf(null), TRADER_EXIT);
+  assert.deepEqual(exitRulesOf(null, true, true), STOCK_EXIT);
+  /* The term outlives the Scout's clock, so the sale by the clock still has its policy. */
+  assert.ok(SCOUT_MONEY_DAYS * 24 > ENGINE_EXIT.holdH);
+  /* The screen: the action only beside a coin held now, only where the agent sells by itself on mainnet; it signs nothing. */
+  const screen = read("./ScoutScreen.tsx");
+  assert.match(screen, /const MONEY_OPEN = scoutMoneyOpen\(process\.env\.NEXT_PUBLIC_RYNTRA_SCOUT_MONEY\) && MANDATE_NET === 'mainnet' && MANDATE_EXIT;/);
+  assert.match(screen, /MONEY_OPEN && position\.closedAt === null \?/);
+  assert.match(screen, /show\(\{ kind: 'trade', said: w\.moneySaid\(position\.symbol\), by: 'scout', perDaySol: trade, perTradeSol: trade, days: SCOUT_MONEY_DAYS, coin:/);
+  assert.match(screen, /router\.push\('\/agent\?ai=trader'\)/);
+  assert.doesNotMatch(screen, /signTrade|tapEnable|signTransactions/);
+  /* The card: the Scout's ask shows, and signs, the Scout's rules. */
+  const card = read("../NewAgent.tsx");
+  assert.match(card, /const scout = useAutopilot\(\(st\) => st\.ask\?\.kind === 'trade' && st\.ask\.by === 'scout' && st\.ask\.coin\?\.mint === coin\?\.mint\);/, "the Scout's exits for the Scout's coin only");
+  assert.match(card, /<ExitLine rules=\{exitRulesOf\(plan, stock, scout\)\}/);
+  assert.match(card, /void signTrade\(who, \{ exit: sells, stock, scout \}\);/);
+  /* The words: one signature a coin — never «the budget you sign once» for every coin it will ever find. */
+  for (const lang of ["en", "uk"]) {
+    assert.ok(SCOUT[lang].withMoney);
+    assert.doesNotMatch(SCOUT[lang].howMoney, /works on the budget you sign once|працює на бюджеті, який ти раз підписуєш/);
+  }
+  assert.match(SCOUT.en.howMoney, /that coin’s budget once/);
+  assert.match(SCOUT.uk.howMoney, /бюджет цієї монети/);
+});

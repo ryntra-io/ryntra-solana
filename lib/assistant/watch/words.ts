@@ -1,5 +1,5 @@
 /**
- * A token watch's note in words (AI-05): the fact and its number in the
+ * A token watch's note in words: the fact and its number in the
  * title, then where it was read, when (UTC) and the person's own threshold —
  * one short block, both languages, so the inbox, Telegram and the phone say
  * the same thing. A note is never advice: it says what was measured against

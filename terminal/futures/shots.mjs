@@ -14,6 +14,7 @@ import path from "node:path";
 import { NO_ACCOUNT, OWNER, account, figures, margin, orderReview } from "../../city/lib/exchange/test-fixtures.mjs";
 import { PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { tickUsd } from "../../lib/phoenix/market-data.ts";
+import { base58 } from "./delegate-key.ts";
 
 const out = path.resolve(process.argv[2] ?? "docs/shots/city-461");
 const base = process.argv[3] ?? "http://localhost:3461";
@@ -35,11 +36,24 @@ const report = [];
 const NEW = process.env.SCENE === "new";
 /** SCENE=margin — the account's free collateral does not carry the order, the wallet's USDC does: one signature brings both. */
 const MARGIN = process.env.SCENE === "margin";
+/**
+ * SCENE=onetap — trades in one tap: the row off with what it takes once, on with the fees the key has left,
+ * a trade sent by the device's key with no wallet window (a real WebCrypto key in this browser signs the stand's bytes;
+ * the relay is recorded — nothing reaches Solana), the fees running low, and «off» waiting on the wallet.
+ */
+const ONETAP = process.env.SCENE === "onetap";
 /** What the wallet would be asked to sign: never signed here — the stand's wallet never answers. */
 const UNSIGNED = new Transaction({ feePayer: new PublicKey(OWNER), recentBlockhash: "11111111111111111111111111111111" })
   .add(new TransactionInstruction({ programId: new PublicKey("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"), keys: [{ pubkey: new PublicKey(OWNER), isSigner: true, isWritable: true }], data: Buffer.from([1]) }))
   .serialize({ requireAllSignatures: false, verifySignatures: false })
   .toString("base64");
+
+/** The bytes a delegate's Review carries: paid for and signed by the device's key alone. Never sent. */
+const unsignedFor = (signer) =>
+  new Transaction({ feePayer: new PublicKey(signer), recentBlockhash: "11111111111111111111111111111111" })
+    .add(new TransactionInstruction({ programId: new PublicKey("EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"), keys: [{ pubkey: new PublicKey(signer), isSigner: true, isWritable: true }], data: Buffer.from("5a76c0fcc0632791", "hex") }))
+    .serialize({ requireAllSignatures: false, verifySignatures: false })
+    .toString("base64");
 
 /** Today's SOL mark, so the fixtures stand beside the live chart. */
 const markets = await (await fetch(`${source}/api/solana/futures/markets`)).json();
@@ -113,20 +127,46 @@ for (const size of SIZES) {
         ? json({ open: true, costLamports: 8_381_840 })(route)
         : json({ there: false, transaction: UNSIGNED, ticket: "stand", costLamports: 8_381_840 })(route),
     );
-    await context.route(`**/api/solana/futures/orders?owner=${OWNER}*`, json({ open: true, maxNotionalUsd: null, builder: true, builderBps: 2 }));
+    await context.route(`**/api/solana/futures/orders?owner=${OWNER}*`, json({ open: true, maxNotionalUsd: null, builder: true, builderBps: 2, delegate: ONETAP }));
+    // The delegate's status and moves as the engine answers them: off → on by a build with nothing left to sign (the key
+    // made in this browser), «off» built and waiting on the wallet, which never signs here.
+    let oneTap = "off";
+    await context.route("**/api/solana/futures/delegate", (route) => {
+      const asked = JSON.parse(route.request().postData() ?? "{}");
+      if (asked.action === "enable") {
+        oneTap = "on";
+        return json({ nothing: true })(route);
+      }
+      if (asked.action === "stop") return json({ nothing: false, transaction: UNSIGNED, ticket: "stand", payer: OWNER, steps: ["delegate"], costLamports: 8_000, signableMs: 60_000, expiresAt: Date.now() + 60_000 })(route);
+      const active = oneTap !== "off" && Boolean(asked.key);
+      return json({ open: true, account: true, active, elsewhere: false, keyLamports: active ? (oneTap === "low" ? 610_000 : 7_240_000) : asked.key ? 0 : null, low: active && oneTap === "low", floatLamports: 10_000_000, enableLamports: 29_359_640 })(route);
+    });
     await context.route(`**/api/solana/futures/collateral?owner=${OWNER}*`, json({ deposit: true, withdraw: true, maxMicro: null, maxDeposit: null, walletUsdc: "250000000" }));
     await context.route(`**/api/solana/futures/ticket?wallet=${OWNER}*`, json(FIGURES));
     await context.route(`**/api/solana/futures/history?wallet=${OWNER}*`, json({ wallet: OWNER, symbol: null, trades: [], realizedPnlUsd: 0, feesUsd: 0, observedAt: Date.now() }));
-    // The recorded Review, with the stop the request asked for (the Guard's, or the person's) at the market's tick.
+    // The recorded Review, with the stop the request asked for (the Guard's, or the person's) at the market's tick. A
+    // delegate's Review carries bytes the device's key pays for, as the engine builds them.
     await context.route("**/api/solana/futures/orders/review", (route) => {
       const asked = JSON.parse(route.request().postData() ?? "{}");
       const slUsd = asked.sl ? Math.round(Number(asked.sl) * SOL_TICK * 1e6) / 1e6 : null;
-      return json({ ...REVIEW, slUsd, tpUsd: asked.tp ? Math.round(Number(asked.tp) * SOL_TICK * 1e6) / 1e6 : null })(route);
+      const transaction = asked.signer ? { wireBase64: unsignedFor(asked.signer) } : REVIEW.transaction;
+      return json({ ...REVIEW, transaction, slUsd, tpUsd: asked.tp ? Math.round(Number(asked.tp) * SOL_TICK * 1e6) / 1e6 : null })(route);
+    });
+    // The relay, recorded: the signed bytes are read for their signature and nothing is sent anywhere.
+    await context.route("**/api/solana/futures/orders/submit", (route) => {
+      const asked = JSON.parse(route.request().postData() ?? "{}");
+      const wire = Buffer.from(asked.signed?.[0] ?? "", "base64");
+      const signature = base58(wire.subarray(1, 65));
+      report.push(`relay-${size.name}-${lang}: signed by the device key, ${wire.length} bytes`);
+      return json({ results: [{ signature, state: "LANDED", reason: null, fills: [{ sizeUnits: 0.2, priceUsd: at(150.62), feeUsd: 0.0112, realizedPnlUsd: 0, liquidity: "taker" }] }], settled: true })(route);
     });
 
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(`console: ${message.text().slice(0, process.env.FULL_CONSOLE ? 4000 : 300)}`);
+    });
     await page.addInitScript(({ owner, v1 }) => {
       const icon = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" fill="#AB9FF2"/></svg>')}`;
       const account = { address: owner, publicKey: new Uint8Array(32), chains: ["solana:mainnet"], features: ["solana:signTransaction", "solana:signMessage"], label: "Phantom" };
@@ -160,6 +200,8 @@ for (const size of SIZES) {
       await page.goto(`${base}${where}?lang=${lang}`, { waitUntil: "domcontentloaded", timeout: 300_000 });
       await page.waitForFunction(() => document.fonts.status === "loaded" && !document.documentElement.classList.contains("city-lang-wait"), null, { timeout: 60_000 }).catch(() => {});
       await page.waitForSelector(".ryntra-chart canvas", { timeout: 90_000 }).catch(() => {});
+      // The dev server's own badge is not the product: hidden from the shots.
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" }).catch(() => {});
       await page.waitForTimeout(5_000);
     };
     const tap = (locator) => (size.mobile ? locator.tap() : locator.click());
@@ -172,7 +214,37 @@ for (const size of SIZES) {
       await page.waitForTimeout(4_000);
     };
 
-    if (MARGIN && !size.mobile) {
+    if (ONETAP) {
+      const one = lang === "uk" ? "Одним дотиком" : "One tap";
+      const inTicket = size.mobile ? '[role="dialog"] ' : "";
+      await open("/futures/SOL");
+      if (size.mobile) {
+        await tap(page.locator('button[data-side="buy"]').first());
+        await page.waitForTimeout(1_500);
+      }
+      await connect();
+      await page.locator(`${inTicket}input[inputmode="decimal"]`).first().fill("50").catch(() => {});
+      await page.waitForTimeout(2_500);
+      await shot("onetap-off");
+      await tap(page.locator(`${inTicket}[role="switch"][aria-label="${one}"]`).first());
+      await page.waitForTimeout(3_000);
+      await shot("onetap-on");
+      await tap(page.locator(`${inTicket}button[data-side="long"]`).last());
+      await page.waitForTimeout(4_000);
+      await shot("onetap-filled");
+      oneTap = "low";
+      await open("/futures/SOL");
+      if (size.mobile) {
+        await tap(page.locator('button[data-side="buy"]').first());
+        await page.waitForTimeout(1_500);
+      }
+      await connect();
+      await page.waitForTimeout(2_500);
+      await shot("onetap-low");
+      await tap(page.locator(`${inTicket}[role="switch"][aria-label="${one}"]`).first());
+      await page.waitForTimeout(2_000);
+      await shot("onetap-stop");
+    } else if (MARGIN && !size.mobile) {
       await open("/futures/SOL");
       await connect();
       await page.locator('input[inputmode="decimal"]').nth(0).fill("50");

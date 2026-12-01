@@ -10,6 +10,9 @@ import { antMintData, paused } from "../../lib/mandate/fixtures/stock-mint.mjs";
 import { ALLOWED_MINT_EXTENSIONS, STOCK_MINT_EXTENSIONS, TOKEN_2022_PROGRAM_ID, mintExtensions, readCoin } from "../../lib/mandate/token-2022.ts";
 import { DAY_STEP_LAMPORTS, ENGINE_BUYS_STOCKS, STOCKS_READ, STOCK_MINT_FEATURES, WEEKS_MAX, planWithHours, stockCoinsOf, stockPartsOn, stocksShown, unitOnCoin, weekBudget, weekOf } from "./stock-buys.ts";
 import { RECURRING_STOCKS } from "./words.ts";
+import { AGENTS } from "../agents/words.ts";
+import { exitRulesOf } from "../../lib/bots/money/gates.ts";
+import { STOCK_EXIT, TRADER_EXIT } from "../../lib/mandate/exit.ts";
 
 /* «Recurring buys» of a tokenized stock, on the bot as it is: the stocks engine's verified companies, a budget a week,
    «only while the exchange is open» as a wait in the plan — and a coin that is no stock keeps the card it had. */
@@ -151,6 +154,61 @@ test("the words say it in both languages, with nothing technical and no promise"
   assert.match(uk.closedLine, /лише в пулах/u);
   assert.equal(en.weeksUnit("1"), "week");
   assert.equal(uk.weeksUnit("5"), "тижнів");
+});
+
+test("a stock's budget is signed with the sale: the three gates that kept the agent from selling a stock are gone", () => {
+  const budget = source("./Budget.tsx");
+  const card = source("../agents/NewAgent.tsx");
+  const exit = source("../agents/Exit.tsx");
+  /* 1 · The bot's card no longer says «this one only holds» for a stock. */
+  /* The gate is gone; what stands in its place is her own switch — hers to turn on. */
+  assert.doesNotMatch(budget, /exit: !isStock,/u);
+  assert.match(budget, /exit: !isStock \|\| stockSell,/u);
+  /* Hers to turn on: until a stock's sale from her vault has run on a fork of mainnet, a stock's budget starts as it always was. */
+  assert.match(budget, /const \[stockSell, setStockSell\] = useState\(false\);/u);
+  assert.doesNotMatch(budget.slice(budget.indexOf("coins: <StockPicks")), /\bexit: false\b/u);
+  /* 2 · The shelf's mints group the stocks and name the ticket a stock's — they hold back no sale. */
+  assert.match(budget, /apart: stockMints,/u);
+  assert.match(card, /const sells = sellsOnItsOwn\(parts\?\.exit\);/u);
+  assert.doesNotMatch(card, /sells = [^;]*apart/u, "the shelf is no reason not to sell");
+  /* 3 · «Sells on its own» asks the deployment and the card — never whether the coin is a stock. */
+  assert.match(exit, /export function sellsOnItsOwn\(chosen\?: boolean\): boolean \{\s*return MANDATE_EXIT && chosen !== false;\s*\}/u);
+  /* The ticket of a stock: the stock's rules on the line, and the very same word to the signature — one figure for both. */
+  assert.match(card, /const stock = stockTicket\(coin\?\.mint \?\? null, parts\?\.apart\) \|\| plan\?\.hours === true;/u);
+  assert.match(card, /\{sells \? <ExitLine rules=\{exitRulesOf\(plan, stock, scout\)\} stock=\{stock \? \{ hours: plan\?\.hours === true \} : null\} \/> : null\}/u);
+  assert.match(card, /void signTrade\(who, \{ exit: sells, stock, scout \}\);/u);
+  assert.ok(card.indexOf("<ExitLine ") < card.indexOf("void signTrade(who, { exit: sells, stock, scout })"), "the exit is read before the signature");
+  assert.match(exit, /return coin !== null && \(STOCKS\.has\(coin\) \|\| shelf\?\.has\(coin\) === true\);/u, "a stock by the book of known stocks, or by the card's own shelf");
+  /* The word reaches the book's rules through the mandate's own flow. */
+  const store = source("../../city/lib/autopilot/store.ts");
+  assert.match(store, /exit: options\.exit === true, \.\.\.\(options\.stock === true \? \{ stock: true \} : \{\}\), \.\.\.\(options\.scout === true \? \{ scout: true \} : \{\}\) \}\)/u);
+  assert.match(source("../../city/lib/bots/mandate-sign.ts"), /exitText\(exitRulesOf\(ask\.plan \? planFrom\(ask\.plan\) : null, ask\.stock === true, ask\.scout === true\)\)/u);
+  /* The hours she buys in are the hours the agent sells in: the switch's plan is the one the rules and the engine read. */
+  assert.equal(exitRulesOf(planWithHours(STEADY, true)), STOCK_EXIT);
+  assert.equal(exitRulesOf(planWithHours(STEADY, false), true), STOCK_EXIT, "the switch off, a stock keeps the stock's rules");
+  assert.equal(exitRulesOf(planWithHours(STEADY, false)), TRADER_EXIT, "a coin that is no stock keeps the Trader's");
+});
+
+test("the stock's exit on the ticket: one short line, the stop alone, the hours named — no half at 2x, no fade", () => {
+  const exit = source("../agents/Exit.tsx");
+  assert.match(exit, /\.\.\.\(stock\?\.hours \? \[w\.exitHours\] : \[\]\),/u, "the hours on the line only for a stock bought in them");
+  assert.match(exit, /\{stock\?\.hours \? <span>\{w\.exitHowHours\}<\/span> : null\}/u);
+  assert.match(exit, /\{stock \? <span>\{w\.exitHowIssuer\}<\/span> : null\}/u, "the issuer's pause, behind the «i», for every stock");
+  assert.ok(exit.indexOf("w.exitHowHours") > exit.indexOf("<Info label={w.exitHow}>"), "why it waits is behind the «i», not on the ticket");
+  for (const [lang, w] of [["en", AGENTS.en], ["uk", AGENTS.uk]]) {
+    /* The line as the card builds it from the stock's rules: the stop, then the hours. */
+    const parts = [w.exitStop("15"), ...(STOCK_EXIT.halfAtBps !== null ? [w.exitHalf("2")] : []), ...(STOCK_EXIT.fadeBps !== null ? [w.exitFade] : []), w.exitHours];
+    const line = w.exitLine(parts.join(" · "));
+    assert.equal(line, lang === "en" ? "Sells on its own: stop −15% · in exchange hours" : "Продає сам: стоп −15% · у години біржі");
+    assert.doesNotMatch(line, /2x|half|fade|половин|згаса/iu, line);
+    assert.ok(line.length <= 50, `one short line: ${line}`);
+    for (const text of [w.exitHours, w.exitHowHours, w.exitHowIssuer]) assert.doesNotMatch(text, /CITY-|API|engine|route|mint|session|сесі|x1000|guarant|гарант|profit|прибут/iu, text);
+    /* Her own button, by the name it has on the agent's card. */
+    assert.match(w.exitHowHours, lang === "en" ? /«Stop» works at any hour/u : /«Зупинити» працює будь-коли/u, "her own Stop is never held by the hours");
+    assert.ok(w.exitHowHours.includes(`«${w.stop}»`), "the button's own word");
+    assert.match(w.exitHowIssuer, lang === "en" ? /tries again and tells you/u : /пробує знову й каже тобі/u, "a sale that cannot go is never silent");
+  }
+  assert.deepEqual(Object.keys(AGENTS.en).sort(), Object.keys(AGENTS.uk).sort());
 });
 
 test("the stocks' group stands behind the build's switch: closed, the card, the picker and the chart are the ones they always were", () => {

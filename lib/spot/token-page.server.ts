@@ -186,6 +186,10 @@ export function readTokenTrades(mint: string): Promise<TokenTradesRead | TokenPa
   return once(`trades:${mint}`, async () => {
     const eventsOpen = !isNativeToken(mint) && tokenEventsEndpoint() !== null && !fresh(eventsResting, mint, EVENTS_REST_MS);
     /* With the chain's events open the busiest pools' trades are read only when the events fail or leave swaps without a price. */
+    /* SOL's price and the coin's pools are asked beside its facts and its events, not one after another. */
+    const solPrice = eventsOpen ? solPriceUsd().catch(() => null) : null;
+    /* Never left rejected: a read that threw is asked again where it is needed, as before. */
+    const poolsRead = eventsOpen ? readTokenPools(mint).catch(() => null) : null;
     const [facts, first] = await Promise.all([readFacts(mint), eventsOpen ? Promise.resolve(null) : readMarketTrades(mint, "page")]);
     let early = first;
     const kept = fresh(trades, mint, STALE_GRACE_MS);
@@ -197,7 +201,7 @@ export function readTokenTrades(mint: string): Promise<TokenTradesRead | TokenPa
     /* The chain's events over every pool, where the deployment opens them; else — or when they fail — the busiest pools' trades. */
     if (eventsOpen) {
       const known = kept?.value.source === "helius" ? { trades: kept.value.trades, whole: kept.value.whole === true } : null;
-      const events = await readMintTradeEvents(mint, { capSupply, multiplier, solPriceUsd: await solPriceUsd(), isWallet: isWalletAddress }, known);
+      const events = await readMintTradeEvents(mint, { capSupply, multiplier, solPriceUsd: solPrice ? await solPrice : await solPriceUsd(), isWallet: isWalletAddress }, known);
       if (events) {
         let list = events.trades;
         /* A refresh adds to what the list already left out — each swap once: the share is of the whole tape, not of one read. */
@@ -217,7 +221,7 @@ export function readTokenTrades(mint: string): Promise<TokenTradesRead | TokenPa
         const filled = tally.filled.size;
         const hidden = tally.hidden.size;
         if (hidden <= (list.length + hidden) * EVENTS_HIDDEN_MOST) {
-          const read = await readTokenPools(mint);
+          const read = (poolsRead ? await poolsRead : null) ?? (await readTokenPools(mint));
           const pool = read.ok ? tradesPoolOf(read.pools) : null;
           const pools = pool ? [pool] : [];
           const value: TokenTradesRead = { ok: true, trades: list, pool, pools, span: tradesSpan(list), capCounted: capSupply !== null, topHolders: [], observedAt: new Date().toISOString(), stale: false, source: "helius", whole: events.whole && hidden === 0, events: { filled, hidden }, creator };

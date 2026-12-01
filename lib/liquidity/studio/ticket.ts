@@ -46,12 +46,12 @@ export const TICKET_KEY_ENV = "BETA_TOKEN_SECRET";
 export const TICKET_TTL_MS = BLOCKHASH_LIFE_MS;
 const PURPOSE = "liquidity.review.v1";
 
-/** A Zap (`zap.ts`): SOL into a pier in one approval, or what a half-landed one left taken back as SOL. */
-export type ZapAction = "zap_in" | "zap_rest";
+/** A Zap (`zap.ts`): SOL into a pier in one approval, taking the rest back, single-position Zap Out to SOL, or one-ticket Reposition. */
+export type ZapAction = "zap_in" | "zap_rest" | "zap_out" | "reposition";
 
 /** What a ticket seals: a pool action, a limit order (`limit-orders.ts`), or a Zap (`zap.ts`). */
 export type TicketAction = GatedAction | LimitAction | ZapAction;
-const TICKET_ACTIONS: ReadonlySet<string> = new Set<TicketAction>(["add", "remove", "claim", "limit_place", "limit_cancel", "limit_roll", "zap_in", "zap_rest"]);
+const TICKET_ACTIONS: ReadonlySet<string> = new Set<TicketAction>(["add", "remove", "claim", "limit_place", "limit_cancel", "limit_roll", "zap_in", "zap_rest", "zap_out", "reposition"]);
 /** The most address lookup tables one sealed build may name. */
 export const MAX_TICKET_LOOKUPS = 8;
 
@@ -346,7 +346,7 @@ const SYSTEM = "11111111111111111111111111111111";
 const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 const ATA = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
-const MEMO = new Set(["MemoSq4gqABAXKb96qnH8TyNMKSDgWgN2ub7ZM4eE6h", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
+const MEMO = new Set(["MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo"]);
 
 /**
  * What a pool action may do besides the venue's own instructions, and nothing else: open the wallet's own token

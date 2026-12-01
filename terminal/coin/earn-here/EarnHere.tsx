@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useEarnData } from '@/city/lib/earn/store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
@@ -21,8 +21,7 @@ import { openPanel } from '@/terminal/shell/frame';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { Cell, Icon, Quiet, Table, TableHead, TableRow } from '@/terminal/ui';
-import { readPools } from '../usePoolLayer';
-import { adds, bestPool, coinPools, coinPositions, hasPool, positionTicket, rowTicket } from './earn-here';
+import { adds, bestPool, coinPools, coinPositions, positionTicket, rowTicket } from './earn-here';
 import { closeDrawer, openTicket, useEarnHere, useEarnNeed } from './store';
 import { EARN_HERE } from './words';
 import h from './earn-here.module.css';
@@ -39,7 +38,7 @@ const POOL_COLUMNS = 'minmax(170px, 1.6fr) minmax(64px, 0.6fr) repeat(3, minmax(
 const MINE_COLUMNS = 'minmax(170px, 1.6fr) repeat(2, minmax(96px, 1fr)) minmax(92px, auto)';
 
 /** Earn's reads live in a module of their own, without the tickets: the pool's page mounts them in its first code. */
-export { EarnHereReads } from './EarnHereReads';
+export { EarnHereReads, useCoinHasPool } from './EarnHereReads';
 
 type CoinEarn = Readonly<{
   owner: string | null;
@@ -292,25 +291,6 @@ export function CoinPositions({ mint, sym, onPools, phone = false }: { mint: str
 /** The ticket Earn has in front, as the drawer shows it. */
 function useFront(): Ticket | null {
   return useTicket((st) => st.picked);
-}
-
-/**
- * Whether the catalogue of pools names a pool of the coin: «Earn on it» after a buy stands only then. The same read the
- * chart's liquidity takes (`readPools`, kept two minutes for the page).
- */
-export function useCoinHasPool(mint: string): boolean {
-  const [there, setThere] = useState(false);
-  useEffect(() => {
-    let live = true;
-    setThere(false);
-    void readPools().then((pools) => {
-      if (live) setThere(hasPool(pools, mint));
-    });
-    return () => {
-      live = false;
-    };
-  }, [mint]);
-  return there;
 }
 
 /**

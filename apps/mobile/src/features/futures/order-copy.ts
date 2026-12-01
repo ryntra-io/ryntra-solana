@@ -33,7 +33,7 @@ export type OrderCopy = Readonly<{
   stopSlip: (share: string) => string
   review: (side: PerpSide) => string
   preparing: string
-  /* the ticket's own (C4c, the web's PERP-2 words) */
+  /* the ticket's own */
   cross: string
   crossHelp: string
   leverage: string

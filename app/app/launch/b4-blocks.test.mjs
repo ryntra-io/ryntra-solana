@@ -21,12 +21,12 @@ const PLACE = read("app/app/markets/markets-place.tsx");
 
 const SCREENS = { BOARD, TOKEN_PAGE, TOKEN, TRADE, HEALTH, LOG, POOL, FLOW, MINE, SCREENER };
 
-test("every screen of B4 is drawn by the core's page, blocks, table, number, review and receipt", () => {
+test("every screen is drawn by the core's page, blocks, table, number, review and receipt", () => {
   assert.match(BOARD, /<Page\s[\s\S]*kind="overview"/, "«Лаунчі на Ryntra» is the core's page");
   assert.match(BOARD, /<Table\s[\s\S]*columns=\{columns\}/, "its markets are the core's table");
   assert.match(TOKEN_PAGE, /<Page kind="overview"/, "a token's page is the core's page");
   assert.match(TOKEN, /<HeroNumber\s[\s\S]*label=\{word\("marketCap"\)\}/, "its one number is the core's");
-  /* SOL-T3: the trade is the core's ticket — its Review before the wallet, its receipt after. */
+  /* The trade is the core's ticket — its Review before the wallet, its receipt after. */
   assert.match(TRADE, /<TradeTicket\b/, "a trade passes through the core's ticket: its Review before the wallet");
   assert.match(TRADE, /receipt: settledReceipt\(/, "and ends in the core's receipt, on the chain's figures");
   assert.match(FLOW, /<Page\s[\s\S]*kind="action"/, "the launch form is the core's action page");
@@ -57,11 +57,11 @@ test("every check of an honest launch is still on the page where a person meets 
   assert.match(HEALTH, /enforce_\$\{rule\.enforcement\}/, "a rule is said as a rule or a policy");
   assert.match(HEALTH, /<CreatorLockLine /, "the creator's lock in the risk");
   /* The form: what a preset does to snipers, the creator's cap and lock, the numbers of the curve, what is fixed for ever. */
-  /* SOL-C10 (UX-406): the cards say what each preset is for; snipers, the cap, the creator's share and the lock of every preset sit side by side in «All numbers». */
+  /* The cards say what each preset is for; snipers, the cap, the creator's share and the lock of every preset sit side by side in «All numbers». */
   for (const key of ["compareSniper", "compareCap", "compareYourFee", "compareLock", "presetGraduation", "presetLp", "presetToken", "reviewFixed", "lockRequiredHint", "buyAboveCap"]) {
     assert.match(FLOW, new RegExp(`word\\("${key}"`), `the form says ${key}`);
   }
-  /* The board: the creator's lock, whether they sold, no price guaranteed; Ryntra's own launches off it (B15). */
+  /* The board: the creator's lock, whether they sold, no price guaranteed; Ryntra's own launches off it. */
   assert.match(BOARD, /publicLaunchMarkets\(list\?\.markets/, "the team's technical validations are kept off the public board");
   for (const key of ["creatorLockedUntil", "creatorSoldYes", "creatorSoldNo", "creatorSoldUnread", "noGuarantee", "notRead"]) {
     assert.match(BOARD, new RegExp(`word\\("${key}"`), `the board says ${key}`);
@@ -71,7 +71,7 @@ test("every check of an honest launch is still on the page where a person meets 
 test("the calls of MarketOS are the ones they were: the same routes, the same build, the same signature", () => {
   assert.match(FLOW, /api<LaunchMetadataResponse>\("\/api\/v1\/launch\/metadata"/);
   assert.match(FLOW, /api<LaunchBuildResponse>\("\/api\/v1\/launch\/build"/);
-  /* AG-1: the same signature over the same build — inside `signFreshBytes`, which builds once more only when the
+  /* The same signature over the same build — inside `signFreshBytes`, which builds once more only when the
      wallet answered after the bytes' ~30 s, so the build it signs is passed in as `data`. */
   assert.match(FLOW, /signTransactions\(\{ wallet: connection\.wallet, address: connection\.address, unsignedWireBase64: wires, chain: data\.network \}\)/);
   assert.match(FLOW, /signFreshBytes\(/);

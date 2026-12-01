@@ -223,7 +223,7 @@ export const REWARDS_PAGE: DocPage = {
         { en: rankRows("en"), uk: rankRows("uk") },
       ),
       /* The one sentence the merged «Points and levels» page carried that this
-         page did not (UX-751): what points are not. */
+         page did not: what points are not. */
       note(
         "Points have no cash value and cannot be transferred or exchanged. They carry no promise of a token, an airdrop or a conversion, and nothing about leverage, profit or loss changes them.",
         "Очки не мають грошової вартості, їх не можна передати чи обміняти. Вони не несуть обіцянки токена, airdrop чи конвертації, а плече, прибуток чи збиток на них не впливають.",

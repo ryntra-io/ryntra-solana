@@ -21,9 +21,7 @@ const FAILURE: Readonly<Record<TeamLaunchRefusal, ApiErrorCode>> = Object.freeze
 });
 
 /**
- * `POST /api/v1/launch/team/step` (contract 1.77.0, MOS-2) — one step of the Team Launch wizard, committed by the
- * proven wallet: the deployment's switch, then every TEAM-1 right the step needs, then the step's own rules, then one
- * EXE-2 action, whose `actionId` the answer carries. The same step with the same fields replays that one action
+ * `POST /api/v1/launch/team/step` (contract 1.77.0, MOS-2). The same step with the same fields replays that one action
  * (`replay: true`) rather than opening a second.
  *
  * Nothing here builds a transaction, signs, sends or deploys. Step 08 answers with the review the signature would be
@@ -44,7 +42,7 @@ export async function POST(request: Request) {
   const proof = await requireWalletProof(request, "mutation");
   if (!proof.ok) return proof.response;
 
-  /* Whether Ryntra's executor claims the market's budget on people's markets here now (SOL-L6); unread is «not now». */
+  /* Whether Ryntra's executor claims the market's budget on people's markets here now; unread is «not now». */
   const peopleServed = step.key === "review" ? await launchPeopleServed(served.deps.network, getGuardRuntime().store).catch(() => false) : false;
   const committed = await commitTeamLaunchStep({ ...served.deps, peopleServed }, { wallet: proof.address, step, draft: read.body.draft }).catch(() => null);
   if (!committed) return apiFailure("UNAVAILABLE", "The step could not be recorded; try again.");

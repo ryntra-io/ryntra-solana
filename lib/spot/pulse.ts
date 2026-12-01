@@ -2,8 +2,8 @@
  * Pulse — the five feeds of Home, the `pulse`
  * part of the `TokenData` adapter (plan §5.2): Нові · Майже на DEX · Вийшли на
  * DEX · Тренди · Рухи, each a list of rows with the same figures, and the
- * person's filters over them. Market Radar's meme mode (SOL-R1, «Ринки» →
- * «Меми») reads the same rows in six feeds — Нові · Ростуть · Майже на DEX ·
+ * person's filters over them. Market Radar's meme mode
+ * reads the same rows in six feeds — Нові · Ростуть · Майже на DEX ·
  * Вийшли на DEX · Тренди · Обране — cut to the tokens born on the three
  * launch programs it watches: Meteora DBC, pump.fun and Raydium LaunchLab.
  *
@@ -20,8 +20,8 @@
  * whose condition their own data meets.
  *
  * Nothing here is a verdict. A row carries the facts that count against a
- * token — a mint or freeze right still on, Jupiter's «suspicious» flag — and,
- * since SOL-C5, its card's risks past a threshold the same for every token
+ * token — a mint or freeze right still on, Jupiter's «suspicious» flag — and
+ *  its card's risks past a threshold the same for every token
  * (`pulseFlagsOf`), as a count and a list; a feed never calls a token safe.
  */
 
@@ -34,7 +34,7 @@ import { riskFactsOf, tokenFactsOf, type TokenWindow } from "./token-page.ts";
 /** Home's five feeds. */
 export const PULSE_FEEDS = ["new", "soon", "dex", "trending", "movers"] as const;
 export type HomePulseFeed = (typeof PULSE_FEEDS)[number];
-/** Market Radar's six (SOL-R1): New · Growing · Near Graduation · Graduated · Trending · Watchlist. */
+/** Market Radar's six: New · Growing · Near Graduation · Graduated · Trending · Watchlist. */
 export const RADAR_FEEDS = ["new", "growing", "soon", "dex", "trending", "watchlist"] as const;
 export type RadarFeed = (typeof RADAR_FEEDS)[number];
 /** Every feed the server answers. */
@@ -78,8 +78,31 @@ export function pulseWindowOf(feed: PulseFeed, value: unknown): TokenWindow {
   return typeof value === "string" && (PULSE_WINDOWS[feed] as readonly string[]).includes(value) ? (value as TokenWindow) : PULSE_DEFAULT_WINDOW[feed];
 }
 
+/**
+ * How long a feed's answer is fresh, in seconds, and how long past that the edge may still hand its copy out while it
+ * reads the next one behind it. The second figure was three times the first, so with little traffic every
+ * visitor met an expired copy and waited for the providers (2.6–5 s); now a copy stays servable ten minutes and the
+ * read behind it is the one that waits. The answer states its own time (`observedAt`).
+ */
+export const PULSE_CACHE: Readonly<Record<PulseFeed, readonly [fresh: number, stale: number]>> = {
+  new: [10, 600],
+  growing: [20, 600],
+  soon: [15, 600],
+  dex: [30, 600],
+  trending: [30, 600],
+  movers: [30, 600],
+  watchlist: [15, 45],
+};
+
+/** The feeds Home's Pulse opens with (`terminal/market/pulse-store.ts`): kept warm for every visitor. */
+export const HOME_PULSE: readonly Readonly<{ feed: Exclude<PulseFeed, "watchlist">; mode: PulseMode }>[] = [
+  { feed: "new", mode: "meme" },
+  { feed: "soon", mode: "meme" },
+  { feed: "dex", mode: "meme" },
+];
+
 /** The most rows one feed answers with. */
-export const PULSE_ROWS = 60;
+export const PULSE_ROWS = 150;
 /** «Майже на DEX»: a curve this far along or further; Ryntra's own markets on a curve stand first at any point. */
 export const SOON_MIN_PCT = 25;
 /** «Вийшли на DEX»: tokens that left their curve within this span. */
@@ -94,15 +117,15 @@ export const MOVERS_MIN_LIQUIDITY_USD = 10_000;
 export const GROWING_SPAN_MS = 24 * 60 * 60 * 1000;
 /** «Ростуть»: at least this much traded in the hour, so a handful of wallets is not a rise. */
 export const GROWING_MIN_VOLUME_USD = 1_000;
-/** «Обране»: the most watched tokens one answer reads (Jupiter's search answers a hundred mints at a time). */
-export const WATCHLIST_MAX = 100;
+/** «Обране»: the most watched tokens one answer reads (batched in Jupiter's 100-mint search chunks). */
+export const WATCHLIST_MAX = 500;
 
 export type PulseWindowFigures = Readonly<{
   changePct: number | null;
   volumeUsd: number | null;
   /** The change in the count of holders over the window, per cent, as Jupiter states it. */
   holdersChangePct: number | null;
-  /** The change of the token's liquidity over the window, per cent, as Jupiter states it (DSC-1); absent where not read. */
+  /** The change of the token's liquidity over the window, per cent, as Jupiter states it; absent where not read. */
   liquidityChangePct?: number | null;
 }>;
 
@@ -155,7 +178,7 @@ export type PulseRow = Readonly<{
   firstPoolAt: string | null;
   /** When the token left its curve for a DEX, as Jupiter states it. */
   graduatedAt: string | null;
-  /** The DEX pool it left its curve for, as Jupiter states it (DSC-1); absent where not read. */
+  /** The DEX pool it left its curve for, as Jupiter states it; absent where not read. */
   graduatedPool?: string | null;
   /** 0–100, Jupiter's scale; null where it states none. */
   top10Pct: number | null;
@@ -465,7 +488,7 @@ export function passesFilter(row: PulseRow, filter: PulseFilter, window: TokenWi
 /* ------------------------------------------------------------ risk flags */
 
 /**
- * A row's risk flags (SOL-C5; аудит UX 21.10: UX-101, UX-150): the token
+ * A row's risk flags: the token
  * page's facts against it (a right still on, Jupiter's flag), then its card's
  * risks past a threshold that is one rule for every token — a known brand's or
  * person's name on a token Jupiter has not verified, a creator who made many
@@ -536,7 +559,7 @@ export function pulseUnstatedOf(row: PulseRow, now: number): PulseUnstated[] {
 
 const nameKeyOf = (row: Pick<PulseRow, "symbol" | "name">) => `${row.symbol.trim().toLowerCase()}\u0000${row.name.trim().toLowerCase()}`;
 
-/** For each row whose ticker and name another row of the feed shares (UX-154): how many others share them. */
+/** For each row whose ticker and name another row of the feed shares: how many others share them. */
 export function twinsOf(rows: readonly Pick<PulseRow, "mint" | "symbol" | "name">[]): Map<string, number> {
   const byName = new Map<string, Set<string>>();
   for (const row of rows) {

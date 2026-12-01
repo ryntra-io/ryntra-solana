@@ -1,6 +1,6 @@
 import { AGENTS_OPEN } from '../agent/flag.ts';
 import { BEACONS } from '../beacon/switch.ts';
-import { CITY_LAUNCH_MAINNET, CITY_LAUNCH_SWITCH } from '../launch/gate.ts';
+import { CITY_LAUNCH_MAINNET, CITY_LAUNCH_SWITCH, openUnlessClosed } from '../launch/gate.ts';
 import { moneyOpen, MONEY_OPEN } from '../money/flag.ts';
 import { spotOpen, SPOT_OPEN, tradeOpen, TRADE_OPEN } from '../trade/gates.ts';
 import { beaconsMode } from '../../../lib/world/beacons/switch.ts';
@@ -16,9 +16,9 @@ import { FILMS, type Films, type GuideFilm } from './films.ts';
  */
 
 /**
- * The functions a lesson can teach, in the order the page shows them: the agent and the launch first (decision 91),
+ * The functions a lesson can teach, in the order the page shows them: the agent and the launch first,
  * then the city and what everyone can do in it, then what opens with a switch. Prediction markets and futures live on
- * RXN (decision 86): their lessons are not the city's.
+ * RXN: their lessons are not the city's.
  */
 export const GUIDE_IDS = ['agents', 'launch', 'trade', 'city', 'search', 'chart', 'assistant', 'quarter', 'spot', 'beacons', 'money'] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
@@ -99,7 +99,8 @@ export type CitySwitches = Readonly<{
 export function guideFlags(raw: CitySwitches, launchOnMainnet: boolean = CITY_LAUNCH_MAINNET): GuideFlags {
   return {
     agents: raw.agents === 'open',
-    launch: raw.launch === 'open' && launchOnMainnet,
+    /* Launch's switch is an emergency stop: open unless the deployment says `closed`. */
+    launch: openUnlessClosed(raw.launch) && launchOnMainnet,
     trade: tradeOpen(raw.trade),
     spot: spotOpen(raw.spot),
     beacons: beaconsMode(raw.beacons) !== 'closed',

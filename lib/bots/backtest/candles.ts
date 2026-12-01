@@ -1,6 +1,6 @@
 /**
  * Candles for the bots' weather and backtests, from Ryntra's market-data
- * gateway (CH-10): a page of `/v1/history` in the chart core's contract —
+ * gateway: a page of `/v1/history` in the chart core's contract —
  * bars oldest first, prices as decimal strings — turned into numbers for the
  * arithmetic. A pool is the instrument `solana:pool:<address>` the gateway
  * records from the chain's swaps; a perp market is `hyperliquid:<coin>`.

@@ -345,7 +345,7 @@
 
 /* The desk keeps its floor of 600 px; a phone has no desk. */
 .deskBox > div {
-  --desk-h: max(600px, calc(100dvh - var(--top) - 156px));
+  --desk-h: max(600px, calc(100dvh / var(--scale) - var(--top) - 156px));
 }
 
 /* A short desk (a laptop's 900 px or less): the ticket's rows a step closer, so the Limit's action and its line stand on
@@ -915,9 +915,9 @@ a.tapeWallet:focus-visible {
 
 /* As tall as the desk will stand (`.deskBox > div`, the same measure), so nothing moves when the pool comes. */
 .waitDesk {
-  --desk-h: max(600px, calc(100dvh - var(--top) - 156px));
+  --desk-h: max(600px, calc(100dvh / var(--scale) - var(--top) - 156px));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(220px, 20vw, 300px) clamp(300px, 24vw, 360px);
+  grid-template-columns: minmax(0, 1fr) clamp(220px, calc(20vw / var(--scale)), 300px) clamp(300px, calc(24vw / var(--scale)), 360px);
   gap: 8px;
   height: var(--desk-h);
 }
@@ -953,7 +953,7 @@ a.tapeWallet:focus-visible {
 
 @media (max-width: 1023px) {
   .waitDesk {
-    grid-template-columns: minmax(0, 1fr) clamp(280px, 34vw, 340px);
+    grid-template-columns: minmax(0, 1fr) clamp(280px, calc(34vw / var(--scale)), 340px);
   }
 
   .waitDesk > :nth-child(2) {
