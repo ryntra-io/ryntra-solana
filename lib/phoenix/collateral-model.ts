@@ -31,7 +31,7 @@ export function dollarsFromMicro(micro: bigint): string {
 
 /**
  * One position of the margin view (SDK `TraderView.positions`, the account's first subaccount): the price at which
- * Phoenix liquidates it — a mark price — and its leverage, the position's value over the margin it holds. Null where
+ * Phoenix liquidates it — a mark price — and its leverage, the position's value over what the subaccount is worth. Null where
  * Phoenix sent no figure: the page says so rather than counting one of its own.
  */
 export type PhoenixPositionRisk = Readonly<{ symbol: string; subaccount: number; liquidationPriceUsd: number | null; leverage: number | null }>;

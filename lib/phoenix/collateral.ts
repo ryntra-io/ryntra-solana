@@ -26,6 +26,7 @@ import { ed25519Valid, LIGHTHOUSE_FIRST_ASSERTION, MAX_PRIORITY_LAMPORTS } from 
 import { isV1Wire, legacyView, readV1, type TxView } from "../solana/v1-tx.ts";
 
 import { MAX_COLLATERAL_MICRO, MIN_COLLATERAL_MICRO, USDC_DECIMALS, type PhoenixMargin, type PhoenixPositionRisk } from "./collateral-model.ts";
+import { leverageOf } from "./orders-model.ts";
 import { computeBudgetRefusal } from "./scale-check.ts";
 
 export * from "./collateral-model.ts";
@@ -155,18 +156,20 @@ function capable(view: Json, name: string): boolean {
 
 /**
  * The view's positions as the page shows them beside the trader state's: where each is liquidated (a mark price) and
- * its leverage — the position's value over the initial margin it holds (SDK: initial margin = value / leverage). A
- * figure Phoenix did not send, or sent as zero, stays null.
+ * its leverage — the position's value over what the subaccount is worth (`portfolioValue`), the same figure the
+ * ticket's Review shows (`leverageOf`). Not over `positionInitialMargin`: Phoenix holds that at the market's top tier
+ * whatever leverage was picked, so it always read as the market's maximum (a 2× long shown as «25×»). A figure Phoenix
+ * did not send, or sent as zero, stays null.
  */
 function positionRisksOf(view: Json): PhoenixPositionRisk[] {
   const subaccount = typeof view.traderSubaccountIndex === "number" && Number.isInteger(view.traderSubaccountIndex) ? view.traderSubaccountIndex : 0;
+  const worth = usdOf(view.portfolioValue);
   const out: PhoenixPositionRisk[] = [];
   for (const position of Array.isArray(view.positions) ? view.positions : []) {
     if (!isObject(position) || typeof position.symbol !== "string" || position.symbol === "") continue;
     const liquidation = usdOf(position.liquidationPrice);
     const value = usdOf(position.positionValue);
-    const held = usdOf(position.positionInitialMargin);
-    const leverage = value !== null && held !== null && held > 0 && value !== 0 ? Math.abs(value) / held : null;
+    const leverage = value !== null && value !== 0 ? leverageOf(value, worth) : null;
     out.push({
       symbol: position.symbol,
       subaccount,

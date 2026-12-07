@@ -77,7 +77,7 @@ coin, and it prepares the launch for your one signature.
 
 The home screen above is the **Market**: new launches live and every coin — including 106 tokenized stocks — in one table, a buy in one tap.
 **Predictions** is a shelf of Yes / No markets on the pm-AMM program — buy a side, add liquidity, or open a market of
-your own in a minute — with the day's ladder of SOL, BTC and ETH price levels on top.
+your own in a minute — with a ladder of SOL price levels, for the day or for the week, on top.
 **Agents** holds the AI trader, which trades a coin by itself on your budget, and the Scout, which reads every new coin,
 screens out the traps and trades the ones it likes on paper with live prices. **Portfolio** shows everything a wallet
 holds across Solana — coins, pools, staking, deposits — and collects every fee or exits everything from one place.
@@ -99,8 +99,11 @@ Say *“long SOL 5x with $50 with a floor”* — or tick **With a floor** on th
 opens a Phoenix perpetual and buys a bet on a prediction market that pays if the price ends past the floor. The stake
 is sized so that what the bet pays makes the position whole at the floor.
 
-- **The floor is a market of the day's ladder.** *“SOL above $58 at 20:00 UTC?”* — Yes / No markets on SOL, BTC and
-  ETH at five price levels each, on the pm-AMM program, each opened at a fair chance around the live Phoenix price. A
+<p align="center"><img src="public/showcase/screen-floor.jpg" alt="A SOL-PERP short of $100 at 2× on ryntra.io with With a floor on: the ticket reads Floor $60.00 at 20:00, 15 Dec · $0.36 on Yes pays $0.73, Pays on the price at 20:00, 15 Dec, not on the path, and The bet moves its price by +5.5%; on the chart, the floor's dashed line at $60 among the ladder's odds — 18% over $70, 30% over $65, 66% over $55" width="100%"></p>
+<p align="center"><b>With a floor</b> — a $100 SOL short at 2×: $0.36 on <i>Yes</i> at $60 pays $0.73 if SOL ends over the floor at 20:00 UTC on 15 Dec; the floor and the ladder's odds stand on the chart.</p>
+
+- **The floor is a market of a price ladder.** *“SOL above $60 at 20:00 UTC?”* — Yes / No markets at five SOL price
+  levels, ending that day or a week out, on the pm-AMM program, each opened at a fair chance around the live Phoenix price. A
   long takes **No** on a level under its entry, a short takes **Yes** on a level over it.
 - **One price for both legs.** A ladder market resolves by the mark price of the coin's own Phoenix perpetual — the
   close of the one-minute bar that ends at the market's end. The rule is written into the market's creation memo
@@ -112,11 +115,14 @@ is sized so that what the bet pays makes the position whole at the floor.
   every path the price may take. A liquidation on the way, or a price back over the floor by the end, is not paid.
 - **One approval, two legs.** The perp goes first, the bet right after it lands. If the bet does not go, the terminal
   says so and places it again on your word.
-- **On the chart.** The floor is a line on the perp's chart — *Floor $58 at 20:00* — dashed while the ticket has it
-  on, solid while the position holds it. **Odds** draws the day's chance on each level, and the open position carries
+- **On the chart.** The floor is a line on the perp's chart — *Floor $60 at 20:00* — dashed while the ticket has it
+  on, solid while the position holds it. **Odds** draws the ladder's chance on each level, and the open position carries
   its floor as a badge that leads to the market.
-- **From the Predictions shelf.** *Today's ladder* shows each coin's levels with their chances and a way to **Long with
+- **From the Predictions shelf.** *Today's ladder* shows the levels with their chances and a way to **Long with
   a floor**; a price market's page offers **Perp with this floor**.
+
+<p align="center"><img src="public/showcase/screen-predictions.jpg" alt="The Predictions shelf on ryntra.io: Today's ladder over it — SOL until 15 Dec, 20:00 UTC, at $50 83%, $55 66%, $60 47%, $65 30%, $70 18%, and Long with a floor — then the shelf's open markets, each with its chance of Yes, its Yes and No prices and the USDC in its pool" width="100%"></p>
+<p align="center"><b>Predictions</b> — the SOL price ladder over the shelf, each level a pm-AMM market with its chance, and the way to a long with a floor.</p>
 
 Program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (pm-AMM, MIT) · collateral USDC · the pool's 2 % fee goes half to a
 market's creator, half to the protocol. **[LEARN.md](LEARN.md#predictions)** walks through the shelf and the floor with
@@ -227,7 +233,7 @@ yours stops it.
 - **Trading through DFlow and Jupiter** — [`lib/solana/dflow.ts`](lib/solana/dflow.ts), [`lib/core/venues/jupiter.ts`](lib/core/venues/jupiter.ts), [`city/lib/trade/`](city/lib/trade)
 - **Perpetual futures on Phoenix** — [`terminal/futures/`](terminal/futures), [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
 - **Predictions on pm-AMM** — [`terminal/predict/`](terminal/predict), [`lib/predictions/pm-amm/`](lib/predictions/pm-amm), [`lib/predictions/shelf/`](lib/predictions/shelf)
-- **A perp with a floor, and the day's ladder** — [`terminal/futures/hedge/`](terminal/futures/hedge), [`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts), [`lib/predictions/pm-amm/phoenix-rule.ts`](lib/predictions/pm-amm/phoenix-rule.ts), [`terminal/predict/ladder/`](terminal/predict/ladder)
+- **A perp with a floor, and the price ladder** — [`terminal/futures/hedge/`](terminal/futures/hedge), [`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts), [`lib/predictions/pm-amm/phoenix-rule.ts`](lib/predictions/pm-amm/phoenix-rule.ts), [`terminal/predict/ladder/`](terminal/predict/ladder)
 - **Private balances on Helius Privacy Rings** — [`lib/privacy/`](lib/privacy), [`app/api/v1/privacy/`](app/api/v1/privacy), [`terminal/portfolio/private/`](terminal/portfolio/private)
 - **A coin's pools under its chart** — [`terminal/coin/earn-here/`](terminal/coin/earn-here)
 - **Meteora DLMM Pro** — [`terminal/pool/`](terminal/pool), [`lib/core/venues/meteora-dlmm-pro/`](lib/core/venues/meteora-dlmm-pro), [`lib/earn-pro/`](lib/earn-pro), [`lib/pro-limits/`](lib/pro-limits), [`lib/grid/`](lib/grid), [`lib/launch-pool/`](lib/launch-pool)
@@ -250,7 +256,7 @@ yours stops it.
 | [`supabase/`](supabase) | The database schema, migration by migration |
 | [`public/`](public) | Static assets and these pictures |
 
-8,539 files, each test beside the code it tests. Every update of this repository is one commit named for what
+8,544 files, each test beside the code it tests. Every update of this repository is one commit named for what
 shipped; the latest is from 2026-12-07.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · DFlow · Jupiter · Meteora DLMM Pro, DLMM, DBC and

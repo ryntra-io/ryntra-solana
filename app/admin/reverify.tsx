@@ -67,7 +67,7 @@ export function ReverifyHost() {
       r.status === 422
         ? "Код не підійшов. Спробуйте наступний."
         : r.status === 401
-          ? "Вхід через посилання з бота не підтверджує дії з грошима. Увійдіть через ryntra.io/admin/login (email чи Google і код)."
+          ? "Сесія адмінки завершилась. Увійдіть гаманцем: ryntra.io/admin/login."
           : r.status === 409
             ? "Ця адмінка відкрита іншим акаунтом. Вийдіть і увійдіть знову через ryntra.io/admin/login."
             : "Сервер не зміг перевірити код. Спробуйте за хвилину.",
@@ -83,7 +83,7 @@ export function ReverifyHost() {
     <div className={styles.reverifyBackdrop} role="presentation">
       <form className={`${styles.card} ${styles.reverify}`} role="dialog" aria-modal="true" aria-labelledby="reverify-title" onSubmit={(event) => void submit(event)}>
         <h2 id="reverify-title" className={styles.cardTitle}>Підтвердьте другий фактор</h2>
-        <p className={styles.pageLead}>Ця дія потребує свіжого коду з застосунку-автентифікатора.</p>
+        <p className={styles.pageLead}>Ця дія потребує свіжого коду. Простіше — увійти гаманцем знову на /admin/login.</p>
         <label className={styles.field}>
           <span>Код</span>
           <input inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} autoFocus required />

@@ -72,7 +72,7 @@ export function LaunchExecutorPanel() {
       const response = await adminPost("/api/admin/launch-executor", { action: next.action, token: next.token });
       const json = (await response.json().catch(() => ({}))) as { changed?: boolean; marked?: string[]; status?: ExecutorStatus; error?: string };
       if (!response.ok) {
-        setMsg({ tone: "error", text: json.error === "reverify" ? "Потрібен свіжий код автентифікатора." : `Не вдалося: ${json.error ?? response.status}.` });
+        setMsg({ tone: "error", text: json.error === "reverify" ? "Сесія адмінки завершилась — увійди гаманцем знову." : `Не вдалося: ${json.error ?? response.status}.` });
         return;
       }
       if (json.status) setStatus(json.status);

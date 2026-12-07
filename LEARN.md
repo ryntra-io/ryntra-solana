@@ -108,14 +108,16 @@ ticket offers to earn on the coin where it has a pool.
 Beside the desk stand three views. **Today** reads Phoenix's markets and shows up to five worth a look, each with a plan sized from your risk per trade — or says plainly that it is better not to trade today. **Screener** sorts every Phoenix market, stocks and commodities among them, by its move, a burst of volume, volatility, funding a year, open interest and the slippage at your size. **Journal** builds itself from a wallet's own fills on Phoenix: the result after fees and funding, the days, each trade on its chart.
 
 **With a floor.** Tick *With a floor* on the ticket, or say *“long SOL 5x with $50 with a floor”*: the approval that
-opens the perp also buys a bet on a price market of the day's ladder — **No** on a level under a long's entry, **Yes**
+opens the perp also buys a bet on a market of the SOL price ladder — **No** on a level under a long's entry, **Yes**
 on a level over a short's — sized so that what it pays makes the position whole at that level if the price ends past
 it. Before you sign, the ticket shows the floor's price and time, the stake, what the bet pays and what it costs, how
 far the bet moves its market's price, and a picture of what the position comes to at each closing price, the perp alone
 and with the floor. The perp goes first, the bet right after it lands; if the bet does not go, the terminal says so and
 places it again on your word. On the chart the floor is a line — dashed while the ticket has it on, solid while the
-position holds it — **Odds** draws the day's chance on each level, and the open position carries its floor as a badge
+position holds it — **Odds** draws the ladder's chance on each level, and the open position carries its floor as a badge
 that leads to the market.
+
+![A SOL-PERP short of $100 at 2× on ryntra.io with With a floor on: the ticket reads Floor $60.00 at 20:00, 15 Dec · $0.36 on Yes pays $0.73, Pays on the price at 20:00, 15 Dec, not on the path, and The bet moves its price by +5.5%; on the chart, the floor's dashed line at $60 among the ladder's odds — 18% over $70, 30% over $65, 66% over $55](public/showcase/screen-floor.jpg)
 
 A floor is a bet with a fixed payout, and it says so: *Pays on the price at 20:00, not on the path.* A liquidation on
 the way, or a price back over the floor by the end, is not paid.
@@ -129,7 +131,7 @@ loss to your stop, with the outcomes at each price — the bet itself is signed 
 - The screen: [`terminal/futures/`](terminal/futures)
 - Phoenix engine, orders, collateral and delegate: [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
 - The floor — the count, the ticket's panel, the picture of the outcome: [`terminal/futures/hedge/`](terminal/futures/hedge) — `floor.ts`, `FloorPanel.tsx`, `PayoffChart.tsx`
-- The floor's line and the day's odds on the chart: [`terminal/futures/chart-floor.ts`](terminal/futures/chart-floor.ts)
+- The floor's line and the ladder's odds on the chart: [`terminal/futures/chart-floor.ts`](terminal/futures/chart-floor.ts)
 
 </details>
 
@@ -141,12 +143,14 @@ liquidity as the end comes closer. Buy a side with USDC, sell it back while the 
 market's creator, half to the protocol, and the creator names the result after the end — a market's page says who, and
 by what rule.
 
-**Today's ladder** stands over the shelf: SOL, BTC and ETH at five price levels each, all ending at 20:00 UTC. Each
-level is a market — *“SOL above $58 at 20:00 UTC?”* — opened at the chance a log-normal walk gives it from Phoenix's
+![The Predictions shelf on ryntra.io: Today's ladder over it — SOL until 15 Dec, 20:00 UTC, at $50 83%, $55 66%, $60 47%, $65 30%, $70 18%, and Long with a floor — then the shelf's open markets, each with its chance of Yes, its Yes and No prices and the USDC in its pool](public/showcase/screen-predictions.jpg)
+
+**Today's ladder** stands over the shelf: five SOL price levels, ending at 20:00 UTC that day or a week out. Each
+level is a market — *“SOL above $60 at 20:00 UTC?”* — opened at the chance a log-normal walk gives it from Phoenix's
 own volatility, and resolved by the mark price of the coin's Phoenix perpetual: the close of the one-minute bar that
 ends at the market's end. The rule rides in the market's creation memo on-chain, and the market's address comes from the hash
 of its question, its end and that memo — so the rule a market was opened with is the rule it resolves by, and anyone
-can check a result with one public request to Phoenix's market data. Each coin's row leads to **Long with a floor**,
+can check a result with one public request to Phoenix's market data. The ladder's row leads to **Long with a floor**,
 and a price market's page offers **Perp with this floor**.
 
 **Bets** are between people: stakes on Yes and No set the odds before the bet starts, a part of the bank then becomes
@@ -158,7 +162,7 @@ stake.
 
 - The shelf: [`terminal/predict/`](terminal/predict), [`app/(terminal)/predictions/`](app/(terminal)/predictions)
 - pm-AMM, instruction by instruction — the bytes, the curve, the check before a wallet: [`lib/predictions/pm-amm/`](lib/predictions/pm-amm) — `ix.ts`, `math.ts`, `check.ts`
-- The day's ladder and its rule: [`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts), [`lib/predictions/pm-amm/phoenix-rule.ts`](lib/predictions/pm-amm/phoenix-rule.ts), [`terminal/predict/ladder/`](terminal/predict/ladder)
+- The price ladder and its rule: [`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts), [`lib/predictions/pm-amm/phoenix-rule.ts`](lib/predictions/pm-amm/phoenix-rule.ts), [`terminal/predict/ladder/`](terminal/predict/ladder)
 - Bets: [`lib/predictions/pm-amm/bet/`](lib/predictions/pm-amm/bet), [`terminal/predict/pari/`](terminal/predict/pari)
 
 </details>

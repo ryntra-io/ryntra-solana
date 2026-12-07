@@ -55,7 +55,7 @@ flowchart LR
   confirms it. A perp that did not go takes the bet with it, unsent; a bet that does not go after a perp that did is
   said in one line with a way to place it again — the perp is never closed on its own
   ([`terminal/futures/hedge/floor-flow.ts`](terminal/futures/hedge/floor-flow.ts)).
-- **A market's rule is its address.** A market of the day's ladder resolves by the mark price of the coin's Phoenix
+- **A market's rule is its address.** A market of the price ladder resolves by the mark price of the coin's Phoenix
   perpetual — the close of the one-minute bar that ends at the market's end. The rule rides in the creation memo, and
   the market's address comes from the hash of its question, its end and that memo, so the record of a ladder market is read
   back from the chain alone ([`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts),
@@ -77,7 +77,7 @@ flowchart LR
 | **Lighthouse** | On-chain output and balance assertions for agent mandates and futures collateral | `L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95` | [Solscan](https://solscan.io/account/L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95) |
 | **Phoenix Perpetuals** | On-chain perpetual futures markets, margin and safety stops | `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih` | [Solscan](https://solscan.io/account/EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih) |
 | **Phoenix Flight** | Builder-code order routing proxy for Phoenix Perpetuals | `F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W` | [Solscan](https://solscan.io/account/F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W) |
-| **pm-AMM** | Yes / No prediction markets, the day's ladder, bets between people, the floor of a perp | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` | [Solscan](https://solscan.io/account/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y) |
+| **pm-AMM** | Yes / No prediction markets, the price ladder, bets between people, the floor of a perp | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` | [Solscan](https://solscan.io/account/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y) |
 | **Helius Privacy Rings (SPR)** | Shielded balances, private transfers, claim links and private payouts | `ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW` | [Solscan](https://solscan.io/account/ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW) |
 | **Helius SPR Address Registry** | On-chain SPL/Token-2022 asset registry paired with Privacy Rings | `regy3WAeRXMYuMYxr5iK3Bf9Arr3PcxGxyzAddbiqDQ` | [Solscan](https://solscan.io/account/regy3WAeRXMYuMYxr5iK3Bf9Arr3PcxGxyzAddbiqDQ) |
 

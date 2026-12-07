@@ -319,28 +319,48 @@ export type AdminSessionDetail = Readonly<{
   mfaVerifiedAt: string | null;
 }>;
 
+/**
+ * The privileged session, if any: the admin opens by the operator's wallet signature. A bot-link
+ * admin cookie, recorded or stateless, opens nothing here; it only vouches,
+ * once, for binding the operator's wallet (`getBotAdminBootstrap`).
+ */
 export async function getAdminSessionDetail(): Promise<AdminSessionDetail | null> {
+  const recorded = await readRecordedAdmin();
+  if (!recorded || recorded.method === "telegram_link") return null;
+  return recorded;
+}
+
+async function readRecordedAdmin(): Promise<AdminSessionDetail | null> {
   const jar = await cookies();
-  const token = jar.get("rta")?.value ?? "";
-  const parsed = verifySession(token);
+  const parsed = verifySession(jar.get("rta")?.value ?? "");
   /* A recorded admin session: the row says whether it is still live and the
      operator flag is read from `admin_operators` at resolve time, so a revoked
      role or a revoked session refuses on the next request. */
-  if (parsed?.admin && parsed.subject.kind === "session") {
-    const outcome = await sessionResolve(parsed.subject.sessionId);
-    if (outcome.status !== "ok") return null;
-    const s = outcome.session;
-    if (s.kind !== "admin" || !s.accountId || !s.account?.operator || !isBetaState(s.state)) return null;
-    const telegramId = s.state.user.telegram_id;
-    if (telegramId === null) return null;
-    return { telegramId, accountId: s.accountId, authUserId: s.account.authUserId, sessionId: s.id, method: s.method, mfaVerifiedAt: s.mfaVerifiedAt };
-  }
-  /* `parse` already refuses an admin payload with a wallet subject — there is
-     no wallet admin path — so this narrowing is the type catching up with a
-     rule the token layer enforces rather than a second check. */
+  if (!parsed?.admin || parsed.subject.kind !== "session") return null;
+  const outcome = await sessionResolve(parsed.subject.sessionId);
+  if (outcome.status !== "ok") return null;
+  const s = outcome.session;
+  if (s.kind !== "admin" || !s.accountId || !s.account?.operator || !isBetaState(s.state)) return null;
+  const telegramId = s.state.user.telegram_id;
+  if (telegramId === null) return null;
+  return { telegramId, accountId: s.accountId, authUserId: s.account.authUserId, sessionId: s.id, method: s.method, mfaVerifiedAt: s.mfaVerifiedAt };
+}
+
+/**
+ * The bot-link admin cookie of a live operator, read for one purpose only: to
+ * bind the operator's wallet to the operator's account the first time that
+ * wallet signs in. It opens no page and no action.
+ */
+export async function getBotAdminBootstrap(): Promise<Readonly<{ telegramId: number; accountId: string | null; sessionId: string | null }> | null> {
+  const recorded = await readRecordedAdmin();
+  if (recorded) return recorded.method === "telegram_link" ? { telegramId: recorded.telegramId, accountId: recorded.accountId, sessionId: recorded.sessionId } : null;
+  const jar = await cookies();
+  const token = jar.get("rta")?.value ?? "";
+  const parsed = verifySession(token);
   if (!parsed?.admin || parsed.subject.kind !== "telegram") return null;
   const telegramId = parsed.subject.telegramId;
   const operator = (await isAdminOperator(telegramId)) ? telegramId : null;
   if (operator === null) return null;
-  return { telegramId: operator, accountId: null, authUserId: null, sessionId: null, method: "telegram_link", mfaVerifiedAt: null };
+  const state = await getState(operator);
+  return { telegramId: operator, accountId: state ? accountIdOf(state) : null, sessionId: null };
 }

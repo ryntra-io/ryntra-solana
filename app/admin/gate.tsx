@@ -9,7 +9,7 @@ export function AdminUnauthorized({ surface }: { surface: string }) {
         <p className="bg-eyebrow">Admin</p>
         <h1 className="bg-status-name">401</h1>
         <p className="bg-hint">
-          {surface}. <Link href="/admin/login">Увійти як оператор</Link> або надішли /admin боту @RyntraBeta_bot, щоб отримати свіже посилання.
+          {surface}. <Link href="/admin/login">Увійти гаманцем</Link>
         </p>
       </section>
     </main>

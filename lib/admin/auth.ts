@@ -92,7 +92,35 @@ export async function openAdminSession(input: Readonly<{ accountId: string; meth
 }
 
 /**
- * The transitional Telegram admin path, and how it ends.
+ * The admin's daily door: the operator's
+ * own wallet (a Ledger through any Solana wallet) signs a memo transaction the
+ * server built and never sends (`lib/admin/wallet-login.ts`). The signature is
+ * the factor: the row is stamped verified when it opens, and the session lives
+ * `ADMIN_SESSION_TTL_S` with the `ADMIN_IDLE_S` idle limit — no code, no
+ * second prompt for money actions while it lives.
+ */
+export async function openWalletAdminSession(input: Readonly<{ accountId: string; address: string }>): Promise<{ token: string; maxAge: number; sessionId: string } | null> {
+  const opened = await sessionOpen({
+    kind: "admin",
+    method: "solana_siws",
+    accountId: input.accountId,
+    walletChain: "solana",
+    walletAddress: input.address,
+    ttlSeconds: ADMIN_SESSION_TTL_S,
+    idleSeconds: ADMIN_IDLE_S,
+    mfa: true,
+  });
+  if (!opened) return null;
+  const token = issueSessionRefToken(opened.id, Date.parse(opened.expiresAt), true);
+  if (!token) return null;
+  return { token, sessionId: opened.id, maxAge: Math.max(60, Math.floor((Date.parse(opened.expiresAt) - Date.now()) / 1000)) };
+}
+
+/**
+ * The transitional Telegram admin path — closed since 07.12.2026. The bot link
+ * opens no admin page and no action (`getAdminSessionDetail`); its cookie only
+ * vouches once for binding the operator's wallet. Kept for the record of how it
+ * ended.
  *
  * The bot link is the door the owner has today; it carries no second factor,
  * so while it is open it is also an unconditional exemption from the fresh-code
@@ -131,6 +159,9 @@ export type FreshnessDecision =
 export async function requireFreshMfa(): Promise<FreshnessDecision> {
   const admin = await getAdminSessionDetail();
   if (!admin) return { ok: false, reason: "unauthorized" };
+  /* The wallet's signature opened this session and stamped it; the session's
+     own absolute and idle limits bound it. */
+  if (admin.method === "solana_siws") return admin.mfaVerifiedAt ? { ok: true, admin } : { ok: false, reason: "unauthorized" };
   if (admin.method === "telegram_link") {
     const policy = adminBotPathPolicy();
     if (policy === "open") {

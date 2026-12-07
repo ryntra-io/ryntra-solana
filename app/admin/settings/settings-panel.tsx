@@ -26,13 +26,9 @@ export function SettingsPanel() {
         </p>
       </section>
       <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Вхід і другий фактор</h2>
+        <h2 className={styles.cardTitle}>Вхід</h2>
         <p className={styles.pageLead}>
-          Щоденний вхід оператора — через обліковий запис (email або Google) і код з
-          застосунку-автентифікатора на <Link href="/admin/login">/admin/login</Link>. Посилання з бота
-          лишається перехідним шляхом; з нього ж привʼязується перший спосіб входу. Секрет
-          автентифікатора зберігає власник, не Ryntra. Одноразових кодів відновлення тут немає:
-          резервний доступ — це другий підтверджений автентифікатор на іншому пристрої.
+          Оператор входить своїм гаманцем, з Ledger теж: <Link href="/admin/login">/admin/login</Link>.
         </p>
       </section>
       <section className={styles.card}>
