@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 
 import { guestKeyFor } from "@/lib/assistant/guest";
 import { getGuardRuntime } from "@/lib/guard/runtime";
-import { storeSupportsConcurrentInstances, type GuardStore } from "@/lib/guard/store";
 import { clientIp, FixedWindowLimiter } from "@/lib/http-control";
 import { DRAFT_IDEA_MAX, launchDraftOpen, type DraftLang } from "@/lib/launch/draft";
+import { reserveLaunchDraftPaidSlot } from "@/lib/launch/draft-meter";
 import { generateLaunchDraft } from "@/lib/launch/draft.server";
 import { mutationOriginAllowed } from "@/lib/security";
 
@@ -13,30 +13,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const MAX_BODY_BYTES = 1_024;
-const CALLER_DAILY_CAP = 8;
-const GLOBAL_DAILY_CAP = 150;
-const COLLECTION = "launchLimits" as const;
 
 const burst = new FixedWindowLimiter({ limit: 4, windowMs: 60_000, maxKeys: 5_000 });
-
-function dayKey(now: number): string {
-  return new Date(now).toISOString().slice(0, 10);
-}
-
-type DailyCount = Readonly<{ version: number; count: number }>;
-
-async function consumeDailySlot(store: GuardStore, key: string, cap: number): Promise<boolean> {
-  const col = store.versioned<DailyCount>(COLLECTION);
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const existing = await col.get(key);
-    const current = existing?.count ?? 0;
-    if (current >= cap) return false;
-    const next: DailyCount = { version: existing ? existing.version + 1 : 0, count: current + 1 };
-    const saved = await col.compareAndSet(key, existing ? existing.version : null, next);
-    if (saved) return true;
-  }
-  return false;
-}
 
 /**
  * `POST /api/launch/draft` — turns a one-sentence coin idea into a validated Launch draft
@@ -87,25 +65,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, code: "RATE_LIMITED" }, { status: 429 });
   }
 
-  // Fail closed for paid image generation when the durable daily meter is unavailable or errors out.
-  let allowImage = false;
+  // Fail closed for paid LLM & image generation when the durable daily meter is unavailable, errors out, or hits cap;
+  // callers always receive the free deterministic template rather than unbounded model spend or HTTP 429.
   const guard = getGuardRuntime();
-  if (guard.writes.allowed && storeSupportsConcurrentInstances(guard.store)) {
-    const day = dayKey(now);
-    let callerOk: boolean | null = null;
-    let allOk: boolean | null = null;
-    try {
-      callerOk = await consumeDailySlot(guard.store, `launch-draft:v1:c:${day}:${caller}`, CALLER_DAILY_CAP);
-      if (!callerOk) return NextResponse.json({ ok: false, code: "DAILY_LIMIT" }, { status: 429 });
-      allOk = await consumeDailySlot(guard.store, `launch-draft:v1:all:${day}`, GLOBAL_DAILY_CAP);
-      if (!allOk) return NextResponse.json({ ok: false, code: "DAILY_LIMIT" }, { status: 429 });
-      allowImage = callerOk && allOk;
-    } catch {
-      allowImage = false;
-    }
-  }
+  const budget = await reserveLaunchDraftPaidSlot({
+    writesAllowed: guard.writes.allowed,
+    store: guard.store,
+    caller,
+    now,
+  });
 
-  const draft = await generateLaunchDraft({ idea, lang, variant, allowImage }, process.env);
+  const draft = await generateLaunchDraft(
+    { idea, lang, variant, allowModel: budget.allowPaid, allowImage: budget.allowPaid },
+    process.env,
+  );
   if (!draft) {
     return NextResponse.json({ ok: false, code: "UNAVAILABLE" }, { status: 503 });
   }

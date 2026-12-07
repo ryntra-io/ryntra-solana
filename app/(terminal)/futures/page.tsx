@@ -5,7 +5,7 @@ import { FuturesScreen } from "@/terminal/futures/FuturesScreen";
 import { terminalMetadata } from "@/terminal/shell/metadata.server";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Futures", path: "/futures" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Perps", path: "/futures" });
 
 /* The Futures shelf: Phoenix's perpetuals on the desk of a chart, on the market last open (else SOL); a market's own
    address is `/futures/<SYMBOL>`. With the shelf's switch closed the address answers 404, as every address of the

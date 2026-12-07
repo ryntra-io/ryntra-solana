@@ -49,3 +49,40 @@ export function Chip({ tone = 'plain', dot = false, children }: { tone?: 'plain'
     </span>
   );
 }
+
+/** A compact native select in the kit's control form (`--r-ctl`, tabular figures). */
+export function Select({
+  id,
+  value,
+  options,
+  disabled = false,
+  onChange,
+  className,
+  ...rest
+}: {
+  id?: string;
+  value: string;
+  options: readonly Readonly<{ value: string; label: string }>[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+  className?: string;
+  'aria-label'?: string;
+  'data-watch-time'?: string;
+}) {
+  return (
+    <select
+      id={id}
+      className={cx(s.select, className)}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
+      {...rest}
+    >
+      {options.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
+  );
+}

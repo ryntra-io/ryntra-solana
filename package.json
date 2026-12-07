@@ -62,9 +62,6 @@
     "@vercel/analytics": "^2.0.1",
     "bn.js": "5.2.5",
     "csv-parse": "^7.0.2",
-    "dockview": "8.3.1",
-    "dockview-core": "8.3.1",
-    "dockview-react": "8.3.1",
     "lightweight-charts": "^5.2.0",
     "next": "^15.5.29",
     "openai": "^6.46.0",
@@ -118,6 +115,12 @@
     },
     "@agg-build/ui": {
       "zod": "$zod"
+    },
+    "ethers": {
+      "ws": "^8.23.0"
+    },
+    "viem": {
+      "ws": "^8.23.0"
     }
   }
 }

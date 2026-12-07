@@ -14,8 +14,6 @@ import {
   HOME_PAGE,
   HOME_PATH,
   KIT_PATH,
-  PHONE_CENTER,
-  PHONE_TABS,
   SHELF_IDS,
   SHELVES,
   coinHref,
@@ -73,10 +71,6 @@ test("eight shelves in the rail's order, each with an address of its own; the ph
   const paths = SHELF_IDS.map((id) => SHELVES[id].path);
   assert.equal(new Set(paths).size, paths.length, "no two shelves share an address");
   for (const path of [...paths, COIN_PATH, KIT_PATH]) assert.match(path, /^\/[a-z][a-z/-]*$/, path);
-  assert.equal(PHONE_TABS.length, 5);
-  assert.equal(PHONE_TABS[2], PHONE_CENTER, "the agent is the middle tab");
-  assert.equal(PHONE_CENTER, "agents");
-  assert.equal(new Set(PHONE_TABS).size, 5, "five shelves, each once; the rest of the menu stands in the sheet (menu.test.mjs)");
 });
 
 test("a shelf stands only once its screen is ready and the switch is open: no empty shelf, no «soon»", () => {

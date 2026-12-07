@@ -645,31 +645,42 @@ export const GUIDE: Guide = {
         [
          {
           "t": "s",
-          "v": "Memes and very new coins — 1 %"
+          "v": "New coins (first day) — 0.5 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Trending, verified coins — 0.5 %"
+          "v": "Every other coin, tokenised stocks — 0.1 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Tokenised stocks — 0.25 %"
+          "v": "Staked SOL to a dollar — 0.05 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Big coins (SOL, BTC, ETH…) — 0.1 %"
+          "v": "SOL to a dollar — 0.02 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Stablecoins — 0"
+          "v": "Dollar to dollar, SOL to staked SOL, SOL or a dollar into JUP — 0"
+         }
+        ]
+       ]
+      },
+      {
+       "k": "p",
+       "items": [
+        [
+         {
+          "t": "s",
+          "v": "The same rates as Jupiter's own app — never more."
          }
         ]
        ]
@@ -777,6 +788,14 @@ export const GUIDE: Guide = {
          },
          {
           "t": "c",
+          "v": "FEE_RATES_BPS"
+         },
+         {
+          "t": "s",
+          "v": " and "
+         },
+         {
+          "t": "c",
           "v": "FEE_POLICY_V2"
          },
          {
@@ -789,15 +808,7 @@ export const GUIDE: Guide = {
          },
          {
           "t": "s",
-          "v": ". A verified coin counts as "
-         },
-         {
-          "t": "i",
-          "v": "trending"
-         },
-         {
-          "t": "s",
-          "v": " once its first pool is 7 days old; younger or unverified coins count as memes."
+          "v": ". A coin counts as new for its first day (its first pool younger than 24 hours), verified or not; after that, the standard rate."
          }
         ],
         [
@@ -1377,7 +1388,7 @@ export const GUIDE: Guide = {
         [
          {
           "t": "s",
-          "v": "Ryntra's fee is the normal trade fee from chapter 3 (0.1–1 % a trade), inside your limits."
+          "v": "Ryntra's fee is the normal trade fee from chapter 3 (0.02–0.5 % a trade), inside your limits."
          }
         ]
        ]
@@ -4291,31 +4302,42 @@ export const GUIDE: Guide = {
         [
          {
           "t": "s",
-          "v": "Меми й зовсім нові монети — 1 %"
+          "v": "Нові монети (перша доба) — 0,5 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Популярні перевірені монети — 0,5 %"
+          "v": "Кожна інша монета, токенізовані акції — 0,1 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Токенізовані акції — 0,25 %"
+          "v": "Застейканий SOL на долар — 0,05 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Великі монети (SOL, BTC, ETH…) — 0,1 %"
+          "v": "SOL на долар — 0,02 %"
          }
         ],
         [
          {
           "t": "s",
-          "v": "Стейблкоїни — 0"
+          "v": "Долар на долар, SOL у застейканий SOL, SOL чи долар у JUP — 0"
+         }
+        ]
+       ]
+      },
+      {
+       "k": "p",
+       "items": [
+        [
+         {
+          "t": "s",
+          "v": "Ті самі ставки, що й у застосунку Jupiter, — ніколи не більше."
          }
         ]
        ]
@@ -4423,6 +4445,14 @@ export const GUIDE: Guide = {
          },
          {
           "t": "c",
+          "v": "FEE_RATES_BPS"
+         },
+         {
+          "t": "s",
+          "v": " і "
+         },
+         {
+          "t": "c",
           "v": "FEE_POLICY_V2"
          },
          {
@@ -4435,15 +4465,7 @@ export const GUIDE: Guide = {
          },
          {
           "t": "s",
-          "v": ". Перевірена монета вважається "
-         },
-         {
-          "t": "i",
-          "v": "популярною"
-         },
-         {
-          "t": "s",
-          "v": ", щойно її першому пулу виповнюється 7 днів; молодші чи неперевірені монети вважаються мемами."
+          "v": ". Монета вважається новою першу добу (її перший пул молодший за 24 години), перевірена чи ні; далі — звичайна ставка."
          }
         ],
         [
@@ -5023,7 +5045,7 @@ export const GUIDE: Guide = {
         [
          {
           "t": "s",
-          "v": "Комісія Ryntra — звичайна комісія за угоду з глави 3 (0,1–1 % за угоду), у межах твоїх лімітів."
+          "v": "Комісія Ryntra — звичайна комісія за угоду з глави 3 (0,02–0,5 % за угоду), у межах твоїх лімітів."
          }
         ]
        ]

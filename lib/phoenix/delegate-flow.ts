@@ -9,8 +9,8 @@ import { ComputeBudgetProgram, PublicKey, Transaction, type Connection } from "@
 import { networkFeeOf, redacted, signatureStates } from "../liquidity/studio/actions.ts";
 import { BLOCKHASH_LIFE_BLOCKS, BLOCKHASH_SUBMIT_MARGIN_MS, signableWindowMs, type BlockhashLife } from "../solana/blockhash-life.ts";
 
-import { PRIORITY_MICRO_LAMPORTS } from "./collateral-actions.ts";
-import { checkSigned, collateralDigest, PHOENIX_PROGRAM, TICKET_TTL_MS, traderAccountOf, type Env } from "./collateral.ts";
+import { PRIORITY_MICRO_LAMPORTS, TOKEN_ACCOUNT_RENT_LAMPORTS, tokenAmountOf } from "./collateral-actions.ts";
+import { admitCollateral, checkSigned, collateralDigest, ownAta, PHOENIX_PROGRAM, PHOENIX_USD_MINT, TICKET_TTL_MS, traderAccountOf, USDC_MINT, web3Instruction, type Env, type KitInstruction } from "./collateral.ts";
 import {
   CONDITIONAL_ACCOUNT_BYTES,
   DELEGATE_FLOAT_LAMPORTS,
@@ -28,6 +28,7 @@ import {
   type DelegateStep,
 } from "./delegate.ts";
 import { admitDelegate, conditionalOrdersOf } from "./orders.ts";
+import { sendSigned } from "./send.ts";
 
 export type DelegateFailure = Readonly<{ ok: false; status: number; code: string; message: string }>;
 
@@ -51,11 +52,13 @@ export type DelegateStatus = Readonly<{
   floatLamports: number;
   /** What an enable would take from the wallet now, about: the key's top-up, the TP/SL account's rent if it is not there, the fee. */
   enableLamports: number;
+  /** And on top of it when the enable brings collateral: the rent of the wallet's Phoenix dollar account the deposit opens, 0 when it is there. */
+  depositRentLamports: number;
 }>;
 
 export type DelegateBuild =
   | Readonly<{ ok: true; nothing: true }>
-  | Readonly<{ ok: true; nothing: false; transaction: string; ticket: string; payer: string; steps: readonly DelegateStep["ix"][]; costLamports: number; signableMs: number; expiresAt: number }>
+  | Readonly<{ ok: true; nothing: false; transaction: string; ticket: string; payer: string; steps: readonly DelegateStep["ix"][]; costLamports: number; depositMicro: string | null; signableMs: number; expiresAt: number }>
   | DelegateFailure;
 
 export type DelegateSent = Readonly<{ ok: true; signature: string; state: "LANDED" | "FAILED" | "UNKNOWN"; reason: string | null }> | DelegateFailure;
@@ -70,6 +73,8 @@ export type DelegateDeps = Readonly<{
   readSwapLocked: (owner: string, connection: Connection) => Promise<boolean | null>;
   blockhashLife: (connection: Connection, lastValidBlockHeight: number) => Promise<BlockhashLife>;
   sleep: (ms: number) => Promise<void>;
+  /** Phoenix's SDK: a deposit of the wallet's USDC into its own account (Ember, then Phoenix) — the collateral an enable brings. */
+  buildDeposit?: (owner: string, amountMicro: bigint) => Promise<readonly KitInstruction[]>;
 }>;
 
 const READ_MS = 8_000;
@@ -118,9 +123,9 @@ export async function readDelegate(body: unknown, deps: DelegateDeps): Promise<D
   if (!request || request.action !== "status") return fail(400, "BAD_REQUEST", "A wallet and, if there is one, this device's key.");
   const open = admitDelegate(request.owner, deps.env).ok;
   const read = await first(deps.connections, async (connection) => {
-    const facts = await factsOn(connection, request.owner, request.key, deps);
+    const [facts, dollars] = await Promise.all([factsOn(connection, request.owner, request.key, deps), connection.getAccountInfo(new PublicKey(ownAta(request.owner, PHOENIX_USD_MINT)), "confirmed")]);
     const rent = facts.conditionalAccount ? 0 : await connection.getMinimumBalanceForRentExemption(CONDITIONAL_ACCOUNT_BYTES);
-    return { facts, rent };
+    return { facts, rent, depositRent: dollars ? 0 : Number(TOKEN_ACCOUNT_RENT_LAMPORTS) };
   });
   if (!read) return fail(502, "UPSTREAM", "The network did not answer.");
   const { account, authority, keyLamports, swapLocked } = read.value.facts;
@@ -137,6 +142,7 @@ export async function readDelegate(body: unknown, deps: DelegateDeps): Promise<D
     low: active && keyLamports < DELEGATE_LOW_LAMPORTS,
     floatLamports: DELEGATE_FLOAT_LAMPORTS,
     enableLamports: (topUp >= DELEGATE_TOPUP_MIN_LAMPORTS ? topUp : 0) + read.value.rent + 15_000,
+    depositRentLamports: read.value.depositRent,
   };
 }
 
@@ -172,15 +178,34 @@ export async function buildDelegate(body: unknown, deps: DelegateDeps): Promise<
   if (request.action === "enable" && !admitDelegate(request.owner, deps.env).ok) return fail(403, "DELEGATE_CLOSED", "Trades in one tap are not open for this wallet.");
   /* «Stop» and the sweep only take away: they stand always, whatever the gates say now — a closed gate never keeps a
      delegate named or SOL on a key. */
+  /* Collateral the enable brings: the deposit's own stop holds for it, as for every deposit. */
+  const deposit = request.depositMicro;
+  if (deposit > 0n) {
+    if (!admitCollateral(request.owner, deps.env, "deposit").ok) return fail(403, "ACTIONS_CLOSED", "Deposits are stopped for now. Withdrawals stay open.");
+    if (!deps.buildDeposit) return fail(503, "UNAVAILABLE", "The collateral cannot be built here. Nothing was built.");
+  }
 
   const facts = await first(deps.connections, (connection) => factsOn(connection, request.owner, request.key, deps));
   if (!facts) return fail(502, "UPSTREAM", "The network did not answer.");
   const plan = planDelegate(request, facts.value);
   if (!plan.ok) return fail(409, plan.code, plan.reason);
-  if (plan.steps.length === 0) return { ok: true, nothing: true };
+  if (plan.steps.length === 0 && deposit === 0n) return { ok: true, nothing: true };
 
   const connection = facts.connection;
   const instructions = plan.steps.map((step) => stepInstruction(step, request.owner, request.key));
+  /* The wallet's Phoenix dollar account, opened on the wallet's rent by the deposit when it is not there yet. */
+  let depositRent = 0;
+  try {
+    if (deposit > 0n) {
+      const [usdc, phoenixUsd] = await within(connection.getMultipleAccountsInfo([new PublicKey(ownAta(request.owner, USDC_MINT)), new PublicKey(ownAta(request.owner, PHOENIX_USD_MINT))], "confirmed"), READ_MS);
+      if (tokenAmountOf(usdc?.data) < deposit) return fail(422, "INSUFFICIENT_USDC", "The wallet holds less USDC than the collateral asked.");
+      depositRent = phoenixUsd ? 0 : Number(TOKEN_ACCOUNT_RENT_LAMPORTS);
+      instructions.push(...(await deps.buildDeposit!(request.owner, deposit)).map(web3Instruction));
+    }
+  } catch (error) {
+    console.warn(`phoenix delegate: enable deposit — ${redacted(error)}`);
+    return fail(502, "UPSTREAM", "Solana did not answer. Nothing was built.");
+  }
   try {
     const latest = await within(connection.getLatestBlockhash("confirmed"), READ_MS);
     const wireOf = (units: number) =>
@@ -201,7 +226,7 @@ export async function buildDelegate(body: unknown, deps: DelegateDeps): Promise<
     const units = Math.min(MAX_UNITS, Math.ceil((draft.unitsConsumed ?? 50_000) * UNIT_ROOM) + 5_000);
     const wire = wireOf(units);
     const view = Transaction.from(Buffer.from(wire, "base64"));
-    const check = delegateCallsOnly(view, { owner: request.owner, key: request.key, payer: plan.payer, steps: plan.steps });
+    const check = delegateCallsOnly(view, { owner: request.owner, key: request.key, payer: plan.payer, steps: plan.steps, depositMicro: deposit });
     if (!check.ok) {
       console.warn(`phoenix delegate: ${request.action} build refused — ${check.reason}`);
       return fail(500, "BUILD_REFUSED", check.reason);
@@ -218,12 +243,13 @@ export async function buildDelegate(body: unknown, deps: DelegateDeps): Promise<
     const ttlMs = Math.min(life.state === "LIVE" ? life.msLeft : BLOCKHASH_LIFE_BLOCKS * life.msPerSlot, TICKET_TTL_MS);
     const signableMs = Math.min(signableWindowMs(life), Math.max(0, ttlMs - BLOCKHASH_SUBMIT_MARGIN_MS));
     const issuedAt = deps.now();
-    const ticket = issueDelegateTicket({ owner: request.owner, key: request.key, action: request.action, payer: plan.payer, messages: [collateralDigest(view)] }, deps.env, issuedAt, ttlMs);
+    const ticket = issueDelegateTicket({ owner: request.owner, key: request.key, action: request.action, payer: plan.payer, ...(deposit > 0n ? { depositMicro: deposit.toString() } : {}), messages: [collateralDigest(view)] }, deps.env, issuedAt, ttlMs);
     if (!ticket) return fail(503, "DELEGATE_UNAVAILABLE", "The server cannot seal a delegate's transaction now.");
-    /* What the signer gives: the network fee, the key's SOL and the TP/SL account's rent — every lamport leaving the payer. */
+    /* What the signer gives in SOL: the network fee, the key's SOL, the TP/SL account's rent and the dollar account's — every
+       lamport leaving the payer. The collateral is the wallet's own still, in its own Phoenix account. */
     const moved = plan.steps.reduce((sum, step) => sum + (step.ix === "fund" ? step.lamports : 0), 0);
-    const cost = Number(networkFeeOf(wire)) + moved + rent;
-    return { ok: true, nothing: false, transaction: wire, ticket, payer: plan.payer, steps: plan.steps.map((step) => step.ix), costLamports: Number(cost), signableMs, expiresAt: issuedAt + signableMs };
+    const cost = Number(networkFeeOf(wire)) + moved + rent + depositRent;
+    return { ok: true, nothing: false, transaction: wire, ticket, payer: plan.payer, steps: plan.steps.map((step) => step.ix), costLamports: Number(cost), depositMicro: deposit > 0n ? deposit.toString() : null, signableMs, expiresAt: issuedAt + signableMs };
   } catch (error) {
     console.warn(`phoenix delegate: ${request.action} — ${redacted(error)}`);
     return fail(502, "UPSTREAM", "Solana did not answer. Nothing was built.");
@@ -239,19 +265,16 @@ export async function sendDelegate(body: unknown, deps: DelegateDeps): Promise<D
   const { ticket } = read;
   /* The gate as it stands now: an «enable» whose gate closed meanwhile sends nothing. */
   if (ticket.action === "enable" && !admitDelegate(ticket.owner, deps.env).ok) return fail(403, "DELEGATE_CLOSED", "Trades in one tap are not open for this wallet now.");
+  if (ticket.depositMicro !== undefined && !admitCollateral(ticket.owner, deps.env, "deposit").ok) return fail(403, "ACTIONS_CLOSED", "Deposits are stopped for now. Withdrawals stay open.");
   const signed = checkSigned({ owner: ticket.payer, messages: ticket.messages }, Array.isArray(given.signed) ? given.signed : []);
   if (!signed.ok) return fail(422, signed.code, signed.code === "NOT_SIGNED" ? "A signature is missing or does not match." : "The signed bytes are not the ones built.");
-  const connection = deps.connections[0];
-  if (!connection) return fail(503, "UNAVAILABLE", "No Solana endpoint is configured.");
-  try {
-    await within(connection.sendRawTransaction(Buffer.from(signed.wire, "base64"), { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 3 }), READ_MS);
-  } catch (error) {
-    const message = redacted(error);
-    if (/simulation failed|preflight|blockhash not found/i.test(message) && !/already been processed|AlreadyProcessed/i.test(message)) {
-      return fail(422, /blockhash not found/i.test(message) ? "TICKET_EXPIRED" : "RELAY_REFUSED", "The network refused it before it was sent. Nothing moved.");
-    }
-  }
+  if (!deps.connections[0]) return fail(503, "UNAVAILABLE", "No Solana endpoint is configured.");
   const until = started + SEND_BUDGET_MS;
+  /* A refusal for the rate took nothing: the same bytes again after a pause — never 40 s on a signature never sent. */
+  const sent = await sendSigned(Buffer.from(signed.wire, "base64"), { connections: deps.connections, signature: signed.signature, deadline: until, callMs: READ_MS, sleep: deps.sleep, now: deps.now });
+  if (sent.kind === "refused") return fail(422, sent.code, "The network refused it before it was sent. Nothing moved.");
+  if (sent.kind === "busy") return fail(429, "RATE_LIMITED", "The network is busy. Nothing was sent; send again in a moment.");
+  const connection = sent.connection;
   while (deps.now() + READ_MS < until) {
     const [state] = await signatureStates(connection, [signed.signature]).catch(() => [undefined]);
     if (state && state.state !== "UNKNOWN") return { ok: true, signature: signed.signature, state: state.state, reason: state.reason };

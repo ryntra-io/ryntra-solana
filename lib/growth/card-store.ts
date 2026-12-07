@@ -162,3 +162,78 @@ export async function makeTradeCard(
   }
   return { state: "MADE", card };
 }
+
+/** A perpetual's closed trade on Phoenix, as the futures journal measured it from the wallet's own fills. */
+export type PerpMoment = Readonly<{
+  /** The trade's key on the card: `PERP:<the closing fill's id>`. */
+  key: string;
+  symbol: string;
+  /** The market's own account on Phoenix — the card's «token» address. */
+  market: string;
+  name: string | null;
+  side: "long" | "short";
+  openedAt: string;
+  closedAt: string;
+  /** What the entries cost at their prices, and what they came to after fees and funding; USD. */
+  entryNotionalUsd: number;
+  netUsd: number;
+  enteredUnits: number;
+  entryPrice: number;
+  exitPrice: number;
+}>;
+
+const PERP_DECIMALS = 9;
+const micros = (usd: number): bigint => BigInt(Math.max(0, Math.round(usd * 1e6)));
+
+/**
+ * The card of a perpetual's trade already made for this wallet, language and view, or null: asked before the trade is
+ * measured again, so sharing a card a second time reads nothing of Phoenix's history.
+ */
+export async function madePerpCard(store: GuardStore, args: Readonly<{ wallet: string; key: string; locale: "en" | "uk"; amounts: boolean }>): Promise<TradeCard | null> {
+  return readTradeCard(store, tradeCardId(args));
+}
+
+/**
+ * The card of a perpetual's trade on Phoenix, made once — the same card a swap makes, its figures the trade's own: the
+ * entries' cost, what they came to after fees and funding, and the result between them. The caller measured the trade
+ * from the wallet's fills on Phoenix (`lib/futures-journal`); the request named it by its closing fill.
+ */
+export async function makePerpCard(store: GuardStore, args: Readonly<{ wallet: string; locale: "en" | "uk"; amounts: boolean; now: string }>, moment: PerpMoment): Promise<MakeCardOutcome> {
+  const id = tradeCardId({ wallet: args.wallet, key: moment.key, locale: args.locale, amounts: args.amounts });
+  const existing = await readTradeCard(store, id);
+  if (existing) return { state: "EXISTING", card: existing };
+  if (!(moment.entryNotionalUsd > 0) || !(moment.enteredUnits > 0)) return { state: "NOT_FOUND" };
+  const [account, hidden] = await Promise.all([ensureRewardAccount(store, args.wallet, args.now), isHiddenWallet(store, args.wallet).catch(() => true)]);
+  const rank = hidden ? null : await readRankStanding(store, args.wallet, args.now).then((standing) => standing.rank).catch(() => null);
+  const symbol = cleanName(`${moment.symbol}-PERP`, 16) ?? "PERP";
+  const card = TradeCardSchema.parse({
+    schema: TRADE_CARD_SCHEMA,
+    schemaVersion: 1,
+    id,
+    wallet: args.wallet,
+    code: account.code,
+    locale: args.locale,
+    amounts: args.amounts,
+    rank,
+    token: { mint: moment.market, symbol, name: cleanName(moment.name, 64), icon: null, stock: false },
+    trade: {
+      actionId: moment.key,
+      kind: "SELL",
+      at: moment.closedAt,
+      openedAt: moment.openedAt,
+      costMicros: micros(moment.entryNotionalUsd).toString(),
+      proceedsMicros: micros(moment.entryNotionalUsd + moment.netUsd).toString(),
+      quantityRaw: BigInt(Math.round(moment.enteredUnits * 10 ** PERP_DECIMALS)).toString(),
+      decimals: PERP_DECIMALS,
+      resultBps: Math.trunc((moment.netUsd / moment.entryNotionalUsd) * 10_000),
+    },
+    perp: { venue: "phoenix", symbol: moment.symbol, side: moment.side, entryPrice: moment.entryPrice, exitPrice: moment.exitPrice },
+    createdAt: args.now,
+  });
+  const inserted = await store.collection<TradeCard>(COLLECTION).insertIfAbsent(id, card);
+  if (!inserted) {
+    const raced = await readTradeCard(store, id);
+    if (raced) return { state: "EXISTING", card: raced };
+  }
+  return { state: "MADE", card };
+}

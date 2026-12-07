@@ -136,7 +136,7 @@ const EN = {
   taskQuestionPlaceholder: 'E.g. What happened with Solana memecoins today?',
   taskQuestionNeed: 'At least 3 characters',
   taskHowOften: 'How often',
-  taskEvery: { '10m': 'Every 10 min', '30m': 'Every 30 min', '1h': 'Every hour', '1d': 'Daily' },
+  taskEvery: { '5m': 'Every 5 min', '10m': 'Every 10 min', '30m': 'Every 30 min', '1h': 'Every hour', '1d': 'Daily' },
   taskTime: 'At',
   taskRunsLeft: (cap: number) => `Tasks run at most ${cap} times a day together — a rhythm that does not fit is off.`,
   taskOff: 'Tasks are off for now — your own questions work as before.',
@@ -291,7 +291,7 @@ const UK: WatchCopy = {
   taskQuestionPlaceholder: 'Напр. Що сталося з мемкоїнами Solana сьогодні?',
   taskQuestionNeed: 'Щонайменше 3 символи',
   taskHowOften: 'Як часто',
-  taskEvery: { '10m': 'Кожні 10 хв', '30m': 'Кожні 30 хв', '1h': 'Щогодини', '1d': 'Щодня' },
+  taskEvery: { '5m': 'Кожні 5 хв', '10m': 'Кожні 10 хв', '30m': 'Кожні 30 хв', '1h': 'Щогодини', '1d': 'Щодня' },
   taskTime: 'О',
   taskRunsLeft: (cap) =>
     `Разом доручення запускаються не більше ${cap} разів на добу — ритм, що не вміщається, вимкнено.`,

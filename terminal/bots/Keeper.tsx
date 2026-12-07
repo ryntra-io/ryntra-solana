@@ -1,16 +1,18 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { CARE_MODE, useCare } from '@/city/lib/earn/care';
-import { useWords } from '@/city/lib/i18n/dict';
+import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { resultShown } from '@/terminal/agents/figures';
 import type { MineRow } from '@/terminal/agents/rows';
 import { useAgentsData } from '@/terminal/agents/useAgentsData';
 import { AGENTS } from '@/terminal/agents/words';
+import { useCatalog } from '@/terminal/earn/catalog';
+import { dayPctText } from '@/terminal/earn/choose';
 import { KEEPER } from '@/terminal/earn/keeper/words';
-import { Action, ActionBody, Cell, Chip, Figure, Kick, Panel, Quiet, QuietLink, Table, TableHead, TableRow, Title } from '@/terminal/ui';
+import { Action, ActionBody, Cell, Chip, CoinLogo, Figure, Kick, Panel, Quiet, QuietLink, Table, TableHead, TableRow, Title, usdText } from '@/terminal/ui';
 import { useSolUsd, useStop } from './Budget';
 import { useStockKeepers } from './keeper-read';
 import { KEEPER_START, keptEmpty, keptRows, keptWorking, type KeptRow } from './keeper-rows';
@@ -48,53 +50,132 @@ export function KeeperBot() {
   const again = empty === 'unread' && data.owner ? () => void useCare.getState().load(data.owner as string) : null;
   const said = empty === 'connect' ? w.keeperConnect : empty === 'unread' ? w.keeperUnread : empty === 'none' ? w.keeperEmpty : null;
   return (
-    <ActionBody className={b.keeperBody} side={<KeeperCard stock={stock !== null} />} sideLabel={w.keeper}>
-      <MinePanel
-        working={keptWorking(rows)}
-        empty={said}
-        note={
-          again || note ? (
-            <>
-              {again ? (
-                <Quiet size="s" onClick={again} data-bot-keeper-again="">
-                  {w.keeperAgain}
-                </Quiet>
-              ) : null}
-              {note}
-            </>
-          ) : null
-        }
-      >
-        {empty === 'reading' ? (
-          <div className={b.keeperBone} aria-busy="true" />
-        ) : (
-          <>
-            <div className={b.deskOnly}>
-              <Table columns={COLUMNS} fold={FOLD} minWidth={652} label={w.mine}>
-                <TableHead>
-                  <Cell head>{w.bot}</Cell>
-                  <Cell head fold={2}>
-                    {w.state}
-                  </Cell>
-                  <Cell head end fold={1}>
-                    {w.keeperToday}
-                  </Cell>
-                  <Cell head />
-                </TableHead>
-                {rows.map((row) => (
-                  <KeptOne key={row.key} row={row} solUsd={solUsd} stopping={stopping} onStop={stop} />
-                ))}
-              </Table>
-            </div>
-            <div className={b.cards}>
-              {rows.map((row) => (
-                <KeptOne key={row.key} row={row} solUsd={solUsd} stopping={stopping} onStop={stop} card />
-              ))}
-            </div>
-          </>
-        )}
-      </MinePanel>
+    <ActionBody
+      studio
+      sideLabel={w.mine}
+      side={
+        <>
+          <MinePanel
+            working={keptWorking(rows)}
+            empty={said}
+            note={
+              again || note ? (
+                <>
+                  {again ? (
+                    <Quiet size="s" onClick={again} data-bot-keeper-again="">
+                      {w.keeperAgain}
+                    </Quiet>
+                  ) : null}
+                  {note}
+                </>
+              ) : null
+            }
+          >
+            {empty === 'reading' ? (
+              <div className={b.keeperBone} aria-busy="true" />
+            ) : (
+              <>
+                <div className={b.deskOnly}>
+                  <Table columns={COLUMNS} fold={FOLD} minWidth={652} label={w.mine}>
+                    <TableHead>
+                      <Cell head>{w.bot}</Cell>
+                      <Cell head fold={2}>
+                        {w.state}
+                      </Cell>
+                      <Cell head end fold={1}>
+                        {w.keeperToday}
+                      </Cell>
+                      <Cell head />
+                    </TableHead>
+                    {rows.map((row) => (
+                      <KeptOne key={row.key} row={row} solUsd={solUsd} stopping={stopping} onStop={stop} />
+                    ))}
+                  </Table>
+                </div>
+                <div className={b.cards}>
+                  {rows.map((row) => (
+                    <KeptOne key={row.key} row={row} solUsd={solUsd} stopping={stopping} onStop={stop} card />
+                  ))}
+                </div>
+              </>
+            )}
+          </MinePanel>
+          <KeeperPools />
+        </>
+      }
+    >
+      <KeeperCard stock={stock !== null} />
     </ActionBody>
+  );
+}
+
+const POOL_COLS = 'minmax(160px, 1.4fr) minmax(88px, 0.8fr) minmax(88px, 0.8fr) minmax(100px, 0.9fr) 128px';
+const POOL_FOLD = ['minmax(160px, 1.4fr) minmax(88px, 0.8fr) minmax(100px, 0.9fr) 128px', 'minmax(160px, 1fr) 128px'] as const;
+
+/** Top liquid Meteora DLMM pools from the live Earn catalogue so the Keeper studio has immediate actionable pools instead of empty space. */
+function KeeperPools() {
+  const w = useWords(BOTS);
+  const lang = useLang();
+  const status = useCatalog((st) => st.status);
+  const answer = useCatalog((st) => st.value);
+  useEffect(() => {
+    void useCatalog.getState().load();
+  }, []);
+  const pools = useMemo(
+    () => (answer?.pools ?? []).filter((p) => p.kind === 'dlmm' && p.x.verified && p.y.verified && p.tvlUsd >= 50_000).slice(0, 6),
+    [answer],
+  );
+  if (status === 'failed' && !pools.length) return null;
+  return (
+    <Panel gap={12} label={w.keeperPoolsTitle}>
+      <Title as="h2" className={b.mineTitle}>
+        {w.keeperPoolsTitle}
+      </Title>
+      {!pools.length ? (
+        <div className={b.keeperBone} aria-busy="true" />
+      ) : (
+        <Table columns={POOL_COLS} fold={POOL_FOLD} minWidth={520} label={w.keeperPoolsTitle}>
+          <TableHead>
+            <Cell head>{w.keeperPoolsPool}</Cell>
+            <Cell head end fold={1}>
+              {w.keeperPoolsTvl}
+            </Cell>
+            <Cell head end fold={2}>
+              {w.keeperPoolsVol}
+            </Cell>
+            <Cell head end fold={1}>
+              {w.keeperPoolsFeeTvl}
+            </Cell>
+            <Cell head />
+          </TableHead>
+          {pools.map((pool) => (
+            <TableRow key={pool.address}>
+              <Cell className={b.who}>
+                <CoinLogo src={`/api/icon/${pool.x.mint}`} symbol={pool.x.symbol} size="s" />
+                <span className={b.whoWords}>
+                  <span className={b.name}>{`${pool.x.symbol} · ${pool.y.symbol}`}</span>
+                  {pool.feePct !== null ? <span className={b.cap}>{`DLMM · ${digits(pool.feePct.toFixed(2), lang)}%`}</span> : null}
+                </span>
+              </Cell>
+              <Cell end fold={1}>
+                {usdText(pool.tvlUsd, lang)}
+              </Cell>
+              <Cell end fold={2}>
+                {pool.volume24hUsd !== null ? usdText(pool.volume24hUsd, lang) : '—'}
+              </Cell>
+              <Cell end fold={1} tone={pool.feeTvl24hPct !== null && pool.feeTvl24hPct > 0 ? 'up' : undefined}>
+                {pool.feeTvl24hPct !== null ? dayPctText(pool.feeTvl24hPct, lang) : '—'}
+              </Cell>
+              <Cell className={b.keeperSteps}>
+                <QuietLink size="s" href={`/pool/${pool.address}`}>
+                  {w.keeperOpen}
+                </QuietLink>
+              </Cell>
+            </TableRow>
+          ))}
+        </Table>
+      )}
+    </Panel>
   );
 }
 

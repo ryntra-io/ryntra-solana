@@ -304,7 +304,10 @@ test("one tap never buys a copy or a crude name, in the table as in the Pulse", 
   assert.equal(oneTapOk({ symbol: "CLASS", name: "Classic Pass", copyOf: null }), true);
   const screen = readFileSync(new URL("./DepthMarket.tsx", import.meta.url), "utf8");
   assert.ok(!/<ZapButton coin=\{quickOf\(coin\)\} \/> \}/.test(screen));
-  assert.equal(screen.match(/oneTapOk\(coin\) \? <ZapButton/g)?.length, 2, "the desk's row and the phone's row");
+  assert.equal(screen.match(/oneTapOk\(coin\)(?: && !pick)? \? <ZapButton/g)?.length, 2, "the desk's row and the phone's row");
+  // A table that picks a coin for a form (the Swap's «Coins», the Analyst's «Ask about a coin») never buys in one tap.
+  assert.match(screen, /\.\.\.\(pick \? \[\] : \[\{ id: 'quick'/, "no one-tap column in a pick");
+  assert.match(screen, /oneTapOk\(coin\) && !pick \? <ZapButton/, "no one-tap button on a pick's phone row");
 });
 
 test("the market table searches by ticker, name, or address and loads saved coins past 50 in batches", () => {

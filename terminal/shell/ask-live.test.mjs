@@ -57,10 +57,15 @@ const TABLE = [
   { said: "вийди з усього", href: "/portfolio", intent: { kind: "exit" } },
   { said: "sell everything", href: "/portfolio", intent: { kind: "exit" } },
   { said: "exit all positions", href: "/portfolio", intent: { kind: "exit" } },
-  // 3. The Grid bot with the coin and the band; a wallet to copy.
+  // 3. The Grid bot with the coin and the band; Funding bot; a wallet to copy.
   { said: "постав сітку на SOL", href: "/bots/grid", intent: { kind: "grid", coin: SOL, low: null, high: null } },
   { said: "постав сітку на SOL від 120 до 180", href: "/bots/grid", intent: { kind: "grid", coin: SOL, low: "120", high: "180" } },
   { said: "grid bot on JUP between 0.5 and 0.9", href: "/bots/grid", intent: { kind: "grid", coin: JUP, low: "0.5", high: "0.9" } },
+  { said: "бот фандинг", href: "/bots/funding", intent: { kind: "funding", symbol: null, usd: null, shadow: false } },
+  { said: "фандинг на SOL на $500", href: "/bots/funding?symbol=SOL&amount=500", intent: { kind: "funding", symbol: "SOL", usd: "500", shadow: false } },
+  { said: "funding bot BTC $200 in shadow", href: "/bots/funding?symbol=BTC&amount=200&mode=shadow", intent: { kind: "funding", symbol: "BTC", usd: "200", shadow: true } },
+  { said: "зупини фандинг", href: "/bots/funding", intent: { kind: "stop", who: "funding" } },
+  { said: "закрий фандинг", href: "/bots/funding", intent: { kind: "stop", who: "funding" } },
   { said: `повторюй за ${WALLET}`, href: "/bots/copy", intent: { kind: "copy", wallet: WALLET } },
   { said: `copy wallet ${WALLET}`, href: "/bots/copy", intent: { kind: "copy", wallet: WALLET } },
   // 4. Dollars a day fill the AI trader's budget; the amount and the coin of a pool and of staking stay.
@@ -357,4 +362,44 @@ test("what is kept is never what is stopped or staked; a sentence without «exce
 test("a question beside a stock's row is asked in the person's own words", () => {
   const ask = rows("купи Tesla на 100 доларів").find((row) => row.command.kind === "ask");
   if (ask) assert.equal(ask.command.question, "купи Tesla на 100 доларів");
+});
+
+test("funding bot intents skip questions, bare carry, and respect the funding door", () => {
+  assert.equal(liveIntent("розкажи про фандинг", BOOK, NONE), null);
+  assert.equal(liveIntent("tell me about funding", BOOK, NONE), null);
+  assert.equal(liveIntent("carry my bags", BOOK, NONE), null);
+  assert.deepEqual(liveIntent("funding carry SOL $100", BOOK, NONE), { kind: "funding", symbol: "SOL", usd: "100", shadow: false });
+  assert.deepEqual(liveIntent("close funding", BOOK, NONE), { kind: "stop", who: "funding" });
+  // Ordinary English words like "coin" or "meta" must NOT false-positive as tokenized stock tickers unless uppercase or prefixed with `$`.
+  assert.deepEqual(liveIntent("funding bot for any coin", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding meta", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot COIN $200", BOOK, NONE), { kind: "funding", symbol: "COIN", usd: "200", shadow: false });
+  // Positive bareUsd prompts (including Ukrainian words starting with "х" like "хочу").
+  assert.deepEqual(liveIntent("funding bot for 500", BOOK, NONE), { kind: "funding", symbol: null, usd: "500", shadow: false });
+  assert.deepEqual(liveIntent("фандинг на 250.5", BOOK, NONE), { kind: "funding", symbol: null, usd: "250.5", shadow: false });
+  assert.deepEqual(liveIntent("фандинг на 250,5", BOOK, NONE), { kind: "funding", symbol: null, usd: "250.5", shadow: false });
+  assert.deepEqual(liveIntent("фандинг на 500 хочу в тіні", BOOK, NONE), { kind: "funding", symbol: null, usd: "500", shadow: true });
+  // Non-USD amounts (all recognized perp/stock token counts, fiat currencies, leverage, days) and words ending in "-на" ("ціна 150") must NOT be misread as USD notional.
+  assert.deepEqual(liveIntent("funding bot with 1 SOL", BOOK, NONE), { kind: "funding", symbol: "SOL", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 1.5 SOL", BOOK, NONE), { kind: "funding", symbol: "SOL", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot for 1,000 SOL", BOOK, NONE), { kind: "funding", symbol: "SOL", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 10 NVDA", BOOK, NONE), { kind: "funding", symbol: "NVDA", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 10 NVDAx", BOOK, NONE), { kind: "funding", symbol: "NVDAX", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 10 Tesla", BOOK, NONE), { kind: "funding", symbol: "TSLAX", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 10 $SOL", BOOK, NONE), { kind: "funding", symbol: "SOL", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 10 cbBTC", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 2 WETH", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot for 100 DOGE", BOOK, NONE), { kind: "funding", symbol: "DOGE", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot with 20 HYPE", BOOK, NONE), { kind: "funding", symbol: "HYPE", usd: null, shadow: false });
+  assert.deepEqual(liveIntent("фандинг на 500 грн", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("фандинг на 2,5 грн", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot for 200 EUR", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot for 500.25 EUR", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot for 1.5x", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("funding bot for 14.5 days", BOOK, NONE), { kind: "funding", symbol: null, usd: null, shadow: false });
+  assert.deepEqual(liveIntent("фандинг SOL ціна 150", BOOK, NONE), { kind: "funding", symbol: "SOL", usd: null, shadow: false });
+  const closedRows = askRows("бот фандинг", BOOK, NONE, ALL, EVERY_GATE, false);
+  assert.equal(closedRows.some((row) => row.target.path === "/bots/funding"), false);
+  const closedStop = askRows("зупини фандинг", BOOK, NONE, ALL, EVERY_GATE, false);
+  assert.equal(closedStop.some((row) => row.target.path === "/bots/funding"), false);
 });

@@ -2,7 +2,7 @@
 
 import { useWords } from '@/city/lib/i18n/dict';
 import { RELAY_SOLANA_CHAIN_ID } from '@/lib/relay/chains';
-import { Icon, Kick, Panel } from '@/terminal/ui';
+import { Kick, Panel } from '@/terminal/ui';
 import { popularRoutes } from './bridge-form';
 import { pickCoin, useBridge } from './bridge-store';
 import { RELAY_BRIDGE } from './bridge-words';
@@ -10,9 +10,10 @@ import { CoinMark } from './BridgePick';
 import b from './bridge.module.css';
 
 /**
- * Under «My transfers»: the popular ways into Solana (eyes pass 20.11, №19 — the side column stood empty under one
- * line). A tap puts the way on the form — its two coins, as a pick in the form's own lists would; nothing is asked of a
- * wallet and nothing moves. Not drawn while the networks are not read, nor while a transfer is under way on the form.
+ * Under the form, above «My transfers»: the popular ways into Solana as tiles (eyes pass 20.11, №19 — a tile
+ * each, in one row across the zone on a desk, rather than a long list). A tap puts the way on the
+ * form — its two coins, as a pick in the form's own lists would; nothing is asked of a wallet and nothing moves. Not
+ * drawn while the networks are not read, nor while a transfer is under way on the form.
  */
 export function BridgeRoutes() {
   const w = useWords(RELAY_BRIDGE);
@@ -26,12 +27,12 @@ export function BridgeRoutes() {
   return (
     <Panel pad="m" gap={8} edge label={w.routes} className={b.side}>
       <Kick>{w.routes}</Kick>
-      <div className={b.moves}>
+      <div className={b.ways}>
         {routes.map((route) => (
           <button
             key={route.from.chainId}
             type="button"
-            className={b.move}
+            className={b.way}
             onClick={() => {
               pickCoin('from', route.from);
               pickCoin('to', route.to);
@@ -51,7 +52,6 @@ export function BridgeRoutes() {
                 {route.network} → {solana}
               </span>
             </span>
-            <Icon name="chevron" size="s" className={b.routeGo} />
           </button>
         ))}
       </div>

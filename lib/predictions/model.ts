@@ -100,6 +100,24 @@ export type PredictionSettlement = Readonly<{
   differences: readonly Readonly<{ type: string; title: string; summary: string | null; perVenue: Readonly<Record<string, string>> }>[];
 }>;
 
+/**
+ * A market that trades against a pool of its own rather than an order book: when it opened, the wallet that made it —
+ * the one that names its result —, whether Ryntra made it (its rule and source are then on record), the collateral its
+ * vault holds now, the pool's fee on a trade, and the side that won once the result is named. A figure the chain was
+ * not asked for is null, never a guess.
+ */
+export type PredictionPoolFacts = Readonly<{
+  createdAt: string;
+  creator: string;
+  ryntra: boolean;
+  /** Collateral in the pool's vault now, raw units of `coin`; null when it was not read. */
+  heldRaw: string | null;
+  coin: Readonly<{ mint: string; symbol: string | null; decimals: number | null }>;
+  /** The pool's fee on the collateral leg of a trade, basis points. */
+  feeBps: number;
+  winner: "yes" | "no" | null;
+}>;
+
 export type PredictionEventSummary = Readonly<{
   id: string;
   title: string;
@@ -126,6 +144,8 @@ export type PredictionEventSummary = Readonly<{
   sport?: string | null;
   /** The game's scheduled start, for a sports event: its markets may keep trading during play. */
   gameStartTime?: string | null;
+  /** The pool a market trades against, where it has one of its own. */
+  pool?: PredictionPoolFacts | null;
 }>;
 
 export type PredictionEvent = PredictionEventSummary &

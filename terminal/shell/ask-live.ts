@@ -31,9 +31,10 @@ import { privateNetwork } from '../../lib/privacy/network.ts';
 
 /** What a live sentence asks for: the screen it opens and the fields it fills there. */
 export type AskIntent =
-  | Readonly<{ kind: 'stop'; who: 'agent' | 'scout' | 'grid' | 'copy' | 'bots' }>
+  | Readonly<{ kind: 'stop'; who: 'agent' | 'scout' | 'grid' | 'copy' | 'funding' | 'bots' }>
   | Readonly<{ kind: 'exit' }>
   | Readonly<{ kind: 'grid'; coin: Coin | null; low: string | null; high: string | null }>
+  | Readonly<{ kind: 'funding'; symbol: string | null; usd: string | null; shadow: boolean }>
   | Readonly<{ kind: 'copy'; wallet: string }>
   | Readonly<{ kind: 'scout' }>
   /** `amount` — SOL as said; `usd` — dollars said, turned into SOL at the price now by the line (`pricedRow`). */
@@ -42,8 +43,14 @@ export type AskIntent =
   | Readonly<{ kind: 'help' }>
   /** A transfer said «privately»: the city's own reading of it, opened in «Money» with the private mode on. */
   | Readonly<{ kind: 'private' }>
-  /** A conceptual coin launch («Запусти токен про кота-космонавта», «Launch a token about a space cat»). */
-  | Readonly<{ kind: 'launchIdea'; idea: string }>;
+  /** A conceptual coin launch. */
+  | Readonly<{ kind: 'launchIdea'; idea: string }>
+  /** Full 3-block market check (Perps · Coins · Predictions). */
+  | Readonly<{ kind: 'marketCheck' }>
+  /** What changed since last visit. */
+  | Readonly<{ kind: 'whatChanged' }>
+  /** Prefilled Dozor scheduled task («watch SOL every 5 minutes», «give me a brief at 9»). */
+  | Readonly<{ kind: 'watchTask'; coin: Coin | null; every: '5m' | '10m' | '30m' | '1h' | '1d'; time: string | null; text: string }>;
 
 /** The two intents that answer in the line itself — a line and ready presses — instead of opening a screen. */
 export const ANSWERED: ReadonlySet<AskIntent['kind']> = new Set(['help', 'earnHow']);
@@ -51,8 +58,11 @@ export const ANSWERED: ReadonlySet<AskIntent['kind']> = new Set(['help', 'earnHo
 /** Where each intent opens: the screens' own addresses. */
 export const AI_TRADER_PATH = '/agent?ai=trader';
 export const SCOUT_PATH = '/agent?ai=scout';
+export const WATCH_PATH = '/agent?ai=watch';
+export const MARKET_CHECK_PATH = '/agent?ai=watch&tab=check';
 export const BOTS_PATH = '/bots';
 export const GRID_PATH = '/bots/grid';
+export const FUNDING_PATH = '/bots/funding';
 export const COPY_PATH = '/bots/copy';
 export const STAKE_PATH = '/earn?tab=staking';
 export const PRIVATE_SEND_PATH = '/money?tab=send';
@@ -85,13 +95,15 @@ const HELP = /^(?:що ти (?:вмієш|можеш|робиш|вмiєш)(?: р
  * A question: a sentence that ends with «?» or opens with a question word. Ryntra answers questions — «should I sell
  * everything?», «how does staking work?» — so no live reading ever takes one for an action.
  */
-const QUESTION_WORD = /^(?:what|whats|what's|why|how|which|who|when|where|is|are|should|does|did|explain|що|чому|як|який|яка|яке|які|хто|коли|де|чи|навіщо|скільки|поясни|что|почему|какой|сколько|стоит|варто)(?![\p{L}\p{N}])/u;
+const QUESTION_WORD = /^(?:what|whats|what's|why|how|which|who|when|where|is|are|should|does|did|explain|tell\s+me|що|чому|як|який|яка|яке|які|хто|коли|де|чи|навіщо|скільки|поясни|розкажи|розкажіть|что|почему|какой|сколько|стоит|варто)(?![\p{L}\p{N}])/u;
 
 const STOP = W('зупини|зупиніть|зупинити|зупинись|зупиняй|стоп|stop|pause|пауза|паузу|вимкни|вимкнути|відключи|halt|turn off|switch off');
 /** Whom a stop names — an agent (the AI), the Scout, a bot by its kind, or all the bots. */
 const SCOUT_WORD = W('скаут\\p{L}*|scout');
 const AGENT_WORD = W('агент\\p{L}*|agent|agents|ai|трейдер\\p{L}*|trader');
 const GRID_WORD = W('сітк\\p{L}*|grid|грід\\p{L}*');
+const FUNDING_WORD = W('фандинг\\p{L}*|фандінг\\p{L}*|funding(?:\\s+carry)?|carry\\s+trade|дельта[-\\s]?нейтрал\\p{L}*|delta[-\\s]?neutral');
+const SHADOW_WORD = W('тін[ьію]\\p{L}*|в тіні|у тіні|shadow|папер\\p{L}*|paper|без грошей|no money');
 const COPY_WORD = W('копі\\p{L}*|copy|copies|copying|повтор\\p{L}*');
 const BOT_WORD = W('бот\\p{L}*|bot|bots|автопілот\\p{L}*|autopilot|торгівл\\p{L}*|trading');
 const ALL_WORD = W('все|усе|всіх|усіх|everything|all');
@@ -108,7 +120,7 @@ const LEAVE_ALL = W('з усього|з всього|з усіх позицій|
 const CLOSE_VERB = W('закрий|закрити|закрийте|close');
 const POSITIONS = W('позиції|позицій|positions');
 /** A perpetual's position is the Futures' own, never the wallet's «Exit everything». */
-const PERP_WORD = W("perp\\p{L}*|ф'ючерс\\p{L}*|фючерс\\p{L}*|futures|лонг\\p{L}*|шорт\\p{L}*|long|short|плеч\\p{L}*|leverage");
+const PERP_WORD = W("perp\\p{L}*|перп\\p{L}*|ф'ючерс\\p{L}*|фючерс\\p{L}*|futures|лонг\\p{L}*|шорт\\p{L}*|long|short|плеч\\p{L}*|leverage");
 /** What a sale is paid in: «sell everything into SOL», «продай усе в USDC». */
 const PAID_IN = /^(?:into|to|for|in|в|у|на|за)$/u;
 
@@ -238,6 +250,7 @@ export function keptSaid(input: string): boolean {
 function stopWho(text: string): Extract<AskIntent, { kind: 'stop' }>['who'] {
   if (SCOUT_WORD.test(text)) return 'scout';
   if (GRID_WORD.test(text)) return 'grid';
+  if (FUNDING_WORD.test(text)) return 'funding';
   if (COPY_WORD.test(text)) return 'copy';
   if (AGENT_WORD.test(text)) return 'agent';
   if (BOT_WORD.test(text) || ALL_WORD.test(text)) return 'bots';
@@ -278,6 +291,69 @@ export function launchIdeaOf(input: string): string | null {
   return null;
 }
 
+const MARKET_CHECK_PHRASE = /^(?:перевір(?:ити|те)?\s+ринок|перевірка\s+ринку|check\s+(?:the\s+)?market|market\s+check|scan\s+the\s+whole\s+market)$/u;
+const WHAT_CHANGED_PHRASE = /^(?:що\s+змінил(?:ося|ось|ися|ись)(?:\s+(?:за\s+день|сьогодні|поки\s+мене\s+не\s+було))?|що\s+нового(?:\s+на\s+ринку)?|what['’]?s?\s+(?:changed|new)(?:\s+(?:today|on\s+the\s+market|since\s+yesterday))?)$/u;
+const WATCH_TASK_VERB = W("стеж|стежити|слідкуй|слідкувати|наглядай|watch|monitor|track|дай\\s+огляд|огляд|brief|summary|звіт");
+const DAILY_AT_WORDS: Readonly<Record<string, string>> = {
+  "дев'ятій": '09:00',
+  'девятій': '09:00',
+  'восьмій': '08:00',
+  'десятій': '10:00',
+  'сьомій': '07:00',
+  'дванадцятій': '12:00',
+  'шостій': '18:00',
+};
+
+function parseWatchTask(input: string, text: string, book: Book): Extract<AskIntent, { kind: 'watchTask' }> | null {
+  if (!WATCH_TASK_VERB.test(text)) return null;
+  const every5 = /(?:кожні|кожних|every)\s*5\s*(?:хв|хвилин\p{L}*|min(?:ute)?s?)(?![\p{L}\p{N}])/iu.test(text);
+  const every10 = /(?:кожні|кожних|every)\s*10\s*(?:хв|хвилин\p{L}*|min(?:ute)?s?)(?![\p{L}\p{N}])/iu.test(text);
+  const every30 = /(?:кожні|кожних|every)\s*30\s*(?:хв|хвилин\p{L}*|min(?:ute)?s?)(?![\p{L}\p{N}])/iu.test(text);
+  const every1h = /(?:щогодини|кожн\p{L}*\s+годин\p{L}*|every\s+hour|hourly)(?![\p{L}\p{N}])/iu.test(text);
+
+  let time: string | null = null;
+  /* Require explicit clock notation (:mm or am/pm) or Ukrainian «о/об» or a daily keyword so «watch SOL at 15» is never parsed as 15:00. */
+  const explicitClock = /(?:^|\s)(?:(?:о|об|в|at)\s*)?([01]?\d|2[0-3]):([0-5]\d)(?:\s*(am|pm))?(?![\p{L}\p{N}])/iu.exec(text);
+  const amPmClock = !explicitClock ? /(?:^|\s)(?:at\s+)?(1[0-2]|0?[1-9])\s*(am|pm)(?![\p{L}\p{N}])/iu.exec(text) : null;
+  const ukAtHour = !explicitClock && !amPmClock ? /(?:^|\s)(?:о|об)\s*([01]?\d|2[0-3])(?![\p{L}\p{N}])/iu.exec(text) : null;
+  const enDailyHour = !explicitClock && !amPmClock && !ukAtHour && DAILY.test(text) ? /(?:^|\s)at\s+([01]?\d|2[0-3])(?![\p{L}\p{N}])/iu.exec(text) : null;
+  const clockMatch = explicitClock ?? amPmClock ?? ukAtHour ?? enDailyHour;
+  if (clockMatch) {
+    let hour = Number(clockMatch[1]);
+    const min = explicitClock ? Number(explicitClock[2]) : 0;
+    const ampm = (explicitClock ? explicitClock[3] : amPmClock ? amPmClock[2] : undefined)?.toLowerCase();
+    if (ampm === 'pm' && hour < 12) hour += 12;
+    if (ampm === 'am' && hour === 12) hour = 0;
+    if (hour >= 0 && hour <= 23 && min >= 0 && min <= 59) {
+      time = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+  } else {
+    for (const [word, hhmm] of Object.entries(DAILY_AT_WORDS)) {
+      if (text.includes(word)) {
+        time = hhmm;
+        break;
+      }
+    }
+  }
+
+  const every: '5m' | '10m' | '30m' | '1h' | '1d' | null = every5
+    ? '5m'
+    : every10
+      ? '10m'
+      : every30
+        ? '30m'
+        : every1h
+          ? '1h'
+          : time !== null || DAILY.test(text)
+            ? '1d'
+            : null;
+  if (!every) return null;
+
+  const coins = coinsIn(input, book);
+  const coin = coins[0]?.coin ?? null;
+  return { kind: 'watchTask', coin, every, time: every === '1d' ? (time ?? '09:00') : null, text: input.trim().slice(0, 200) };
+}
+
 /**
  * The live sentence's intent, or null when the city's own reader is to read it. Read on the sentence with a company's
  * name already put as its stock's ticker (`stockSentence`), so «sell all my Tesla shares» names a coin. `context.subject`
@@ -289,6 +365,8 @@ export function liveIntent(input: string, book: Book, context: Context): AskInte
   if (!full) return null;
   const question = askedOf(full);
   if (!question || HELP.test(question)) return { kind: 'help' };
+  if (MARKET_CHECK_PHRASE.test(question)) return { kind: 'marketCheck' };
+  if (WHAT_CHANGED_PHRASE.test(question)) return { kind: 'whatChanged' };
   // A question is Ryntra's to answer: «should I sell everything?» is never «Exit everything».
   if (questionOf(input, question)) return null;
 
@@ -312,9 +390,15 @@ export function liveIntent(input: string, book: Book, context: Context): AskInte
   const number = /\d/u.test(text);
 
   // Stop: the verb and whom, or the verb alone. A coin or a number said makes it an order's («стоп на JUP», «stop at 0.5»).
-  const whom = SCOUT_WORD.test(text) || AGENT_WORD.test(text) || GRID_WORD.test(text) || COPY_WORD.test(text) || BOT_WORD.test(text);
+  const whom = SCOUT_WORD.test(text) || AGENT_WORD.test(text) || GRID_WORD.test(text) || FUNDING_WORD.test(text) || COPY_WORD.test(text) || BOT_WORD.test(text);
   if (STOP.test(text) && !STOP_LOSS.test(text) && !number && (whom || (!named && !sold && STOP_ALONE.test(asked)))) {
     return { kind: 'stop', who: stopWho(text) };
+  }
+
+  // Scheduled Dozor watch task («стеж за SOL кожні 5 хвилин», «о дев'ятій дай огляд») — checked after STOP so «stop monitor ...» never creates a task.
+  if (!STOP.test(text)) {
+    const watchTask = parseWatchTask(whole, full, book);
+    if (watchTask) return watchTask;
   }
 
   // Sell everything: no coin named (SOL or USDC only as what it is paid in), no coin on screen, no perpetual. Over a
@@ -334,6 +418,28 @@ export function liveIntent(input: string, book: Book, context: Context): AskInte
     const band = bandOf(text);
     const coin = named?.coin ?? coins.find((one) => one.coin.mint !== USDC_MINT)?.coin ?? null;
     return { kind: 'grid', coin, low: band?.low ?? null, high: band?.high ?? null };
+  }
+
+  // The Funding bot (two-leg perp short + spot buy, or shadow mode): opens with optional market & notional filled.
+  if (FUNDING_WORD.test(text)) {
+    if (CLOSE_VERB.test(text) && !number) {
+      return { kind: 'stop', who: 'funding' };
+    }
+    const coin = named?.coin ?? coins.find((one) => one.coin.mint !== USDC_MINT)?.coin ?? null;
+    const explicitTicker = /\$([A-Za-z][A-Za-z0-9]{1,9})(?![A-Za-z0-9])/u.exec(said)?.[1]?.toUpperCase() ?? null;
+    const knownPerpAnyCase =
+      /(?<![\p{L}\p{N}])(BTC|ETH|SOL|JUP|ORCA|SUI|AVAX|DOGE|XRP|kBONK|BONK|WIF|JTO|PYTH|HNT|ZEC|AAPL|TSLA|NVDA|MSFT|AMZN|GOOGL|QQQ|PLTR|MSTR|AMD)(?![\p{L}\p{N}])/iu.exec(said)?.[1]?.toUpperCase() ??
+      null;
+    // Tickers that double as ordinary English words require uppercase unless prefixed with `$`.
+    const knownPerpUpper =
+      /(?<![\p{L}\p{N}])(COIN|META|SPY|HYPE|HOOD|RENDER|RAY)(?![\p{L}\p{N}])/u.exec(said)?.[1] ?? null;
+    const knownPerp = knownPerpAnyCase ?? knownPerpUpper;
+    const symbol = coin ? coin.symbol.replace(/^\$+/u, '').toUpperCase() : (explicitTicker ?? knownPerp);
+    const bareUsd = !SPACED_THOUSANDS.test(said)
+      ? (/(?<![\p{L}\p{N}])(?:на|for|with)\s+\$?(\d+(?:[.,]\d+)?)(?![\p{L}\p{N}%xх×]|[.,]\d)(?!\s*(?:%|×|₴|€|£|¥|\$[A-Za-z]|(?:дн\p{L}*|days?|год\p{L}*|hours?|хв\p{L}*|min\p{L}*|тиж\p{L}*|weeks?|міс\p{L}*|months?|x|х|sol|сол\p{L}*|btc|cbbtc|eth|weth|jup|orca|sui|avax|doge|xrp|kbonk|bonk|wif|jto|pyth|hnt|zec|(?:aapl|tsla|nvda|msft|amzn|googl|qqq|pltr|mstr|amd|coin|meta|spy|hood)x?|hype|render|ray|usdt|грн|грив\p{L}*|uah|eur\p{L}*|євро|евро|gbp|rub|руб\p{L}*)(?![\p{L}\p{N}])))/iu.exec(said)?.[1] ?? null)
+      : null;
+    const usd = usdSaid(said) ?? (bareUsd ? cleanNumber(bareUsd) : null);
+    return { kind: 'funding', symbol, usd, shadow: SHADOW_WORD.test(text) };
   }
 
   if (FIND.test(text) && NEW_COINS.test(text)) return { kind: 'scout' };

@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { run } from '@/city/lib/command/run';
 import { digits, useWords } from '@/city/lib/i18n/dict';
@@ -20,8 +21,10 @@ import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { POOL } from '@/terminal/pool/words';
+import { coinHref } from '@/terminal/shell/shelves';
 import { useOffHoursRisk } from '@/terminal/stocks/useStockPoolFacts';
-import { Icon, Page, QuietLink, Tabs } from '@/terminal/ui';
+import { CoinLogo, Desk, DeskReset, Icon, Page, QuietLink, Tabs, changeText, changeTone, coinIcon, deskStyles as k, getDeskMemory, priceText, setDeskFolded } from '@/terminal/ui';
+import { LEGACY_COIN_DESK_KEY } from '@/terminal/ui/desk';
 import { useCoinDepth } from './CoinDepth';
 import { CoinFacts } from './CoinFacts';
 import { CoinHead, type HeadCoin } from './CoinHead';
@@ -30,10 +33,8 @@ import { answeredReads } from './coin-view';
 import { CoinUnder, type MoreTabSpec, type UnderTab } from './CoinUnder';
 import { CREATOR } from './creator/words';
 import { figure, standIn, type Named } from './coin-view';
-import { Desk } from './Desk';
 import { EarnHereReads, useCoinHasPool } from './earn-here/EarnHereReads';
 import { openBest, useDrawerReset } from './earn-here/store';
-import { setDeskFolded, useDesk } from './desk-store';
 import { DESK } from './desk-words';
 import { coinDoors } from './doors';
 import { HEAD } from './head-words';
@@ -49,7 +50,7 @@ import { Liquidity, Tape, type TapeTab } from './Tape';
 import { Ticket, TICKET_OPEN } from './Ticket';
 import { useSpotMarketRead, useTape } from './useCoinMarket';
 import { useStopsWatch } from './useStopsWatch';
-import { COIN } from './words';
+import { COIN, TICKET } from './words';
 import u from './coin.module.css';
 
 /** The chart draws in the browser only: its engine is loaded with the screen, and the frame waits in its place. */
@@ -92,6 +93,7 @@ type Look = Readonly<{ mint: string; status: 'looking' | 'none' | 'failed' } | {
  */
 export function CoinScreen({ mint, creator = false, initialCard = null }: { mint: string; creator?: boolean; initialCard?: Named | null }) {
   const w = useWords(COIN);
+  const tw = useWords(TICKET);
   const cw = useWords(CREATOR);
   const lw = useWords(HOLDER_MAP);
   const d = useWords(DESK);
@@ -205,7 +207,7 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
   const pickTab = useCallback((next: UnderTab) => {
     setTab(next);
     if (next === 'position' || next === 'lp' || next === 'orders' || next === 'trades') setView('mine');
-    if (useDesk.getState().memory.folded.bottom) setDeskFolded('bottom', false);
+    if (getDeskMemory('coin').folded.bottom) setDeskFolded('coin', 'bottom', false);
   }, []);
 
   // No coin to draw: still asked, the engine names none at the address, or it did not answer —
@@ -230,6 +232,7 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
   // door to its DLMM Pro pool is a part of its own, which a phone's head leaves to the desk.
   const tools = (
     <>
+      {narrow ? null : <DeskReset screen="coin" desktopOnly />}
       {proPool ? (
         <span className={u.proDoor}>
           <QuietLink href={`/pool/${proPool}`} size="s">
@@ -282,9 +285,13 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
     </>
   );
 
-  // «About» on a phone: the coin's facts, then — where the deployment opens them — its creator and its holders' links.
+  // The coin's passport in figures — the full value, the moves over 5 minutes, an hour and six hours, its traders, its age.
+  const passportFigures = headFiguresKnown(passport) || (!passport && passportStatus === 'reading') ? <PassportFigures passport={passport} status={passportStatus} /> : undefined;
+  // «About» on a phone: the passport's figures first — a phone's head keeps only the price and its four, so the chart's
+  // candles stand in the first frame (the Seeker pass 02.12) — then the coin's facts, its creator and its holders' links.
   const about = (
     <div className={u.phoneAbout}>
+      {passportFigures}
       {facts(true)}
       {withCreator ? <CreatorTab mint={mint} phone /> : null}
       {withCreator ? <HoldersMap mint={mint} phone /> : null}
@@ -309,7 +316,7 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
   // One page of the template's kind «desk»: the coin's head in the page's head row, then the desk.
   return (
     <Page kind="desk">
-      <CoinHead coin={head} market={market} price={price} change={change} tools={tools} figures={headFiguresKnown(passport) || (!passport && passportStatus === 'reading') ? <PassportFigures passport={passport} status={passportStatus} /> : undefined} stockMint={stock ? mint : null} />
+      <CoinHead coin={head} market={market} price={price} change={change} tools={tools} figures={narrow ? undefined : passportFigures} stockMint={stock ? mint : null} />
       {narrow ? (
         <>
           {/* Under the price: the one sentence of risk, when the coin has one — its facts stand in «About». */}
@@ -330,8 +337,14 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
         </>
       ) : (
         <Desk
+          screen="coin"
+          fallbackKey={LEGACY_COIN_DESK_KEY}
+          lead={<SpotWatchlist towers={towers} current={mint} title={d.market} />}
+          leadLabel={d.market}
           chart={chart(false)}
           tape={<Tape mint={mint} tape={tape} usd={price} tab={tapeTab} onTab={setTapeTab} />}
+          extra={<Liquidity mint={mint} usd={price} />}
+          extraLabel={hw.pools}
           ticket={
             TICKET_OPEN ? (
               <div className={u.ticketCol}>
@@ -341,6 +354,7 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
               facts(true)
             )
           }
+          ticketLabel={tw.label}
           bottom={under(wide ? [] : ['market', 'depth'])}
           tapeLabel={d.tape}
           bottomLabel={connected ? w.under : d.market}
@@ -352,6 +366,35 @@ export function CoinScreen({ mint, creator = false, initialCard = null }: { mint
       {/* «Hold & believe» — the ladder's one signature, over the coin. */}
       <HoldSheet mint={mint} sym={`$${sym}`} />
     </Page>
+  );
+}
+
+function SpotWatchlist({ towers, current, title }: { towers: readonly Tower[]; current: string; title: string }) {
+  const lang = useLang();
+  const list = useMemo(() => towers.filter((t) => t.price > 0).slice(0, 20), [towers]);
+  return (
+    <>
+      <div className={k.watchHead}>{title}</div>
+      <div className={k.watchList}>
+        {list.map((t) => {
+          const moved = !t.unread?.includes('change24h') && Number.isFinite(t.change24h);
+          return (
+            <Link key={t.id} href={coinHref(t.id, 'live')} className={k.watchRow} aria-current={t.id === current ? 'page' : undefined}>
+              <span className={k.watchLeft}>
+                <CoinLogo src={coinIcon(t)} symbol={t.symbol} size="s" />
+                <span className={k.watchSym}>{bare(t.symbol)}</span>
+              </span>
+              <span className={k.watchRight}>
+                <span className={k.watchPrice}>{priceText(t.price, lang)}</span>
+                <span className={k.watchChg} data-tone={moved ? changeTone(t.change24h) : undefined}>
+                  {moved ? changeText(t.change24h, lang) : '—'}
+                </span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

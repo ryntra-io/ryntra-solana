@@ -22,7 +22,7 @@
  * Ryntra blocks nobody by place and says nothing about it on a screen.
  *
  * **The fee.** The engine's own rate for the pair (`lib/core/fee-policy.ts`: a Backpack Securities stock against USDC
- * is the table's `AS_NOW` row) to the fee wallet named in the environment (`RYNTRA_SUNRISE_FEE_WALLET`; Ryntra's public
+ * is the table's `BACKPACK` row) to the fee wallet named in the environment (`RYNTRA_SUNRISE_FEE_WALLET`; Ryntra's public
  * fee wallet `SOLANA_FEE_WALLET` when unnamed — `5tiD…` since 01.12; the lost `5sWC…` never), which Sunrise approves on
  * the key. The whole fee is Ryntra's — no venue keeps a share.
  */
@@ -65,7 +65,7 @@ const STOCK_DATA_TTL_MS = 30 * 60_000;
 const EXECUTE_ATTEMPTS_PER_CALL = 3;
 
 /** Ryntra's fee on a Backpack Securities stock against USDC: the engine's own table, the row it puts that pair in. */
-export const SUNRISE_FEE_BPS = FEE_POLICY_V2[flowOfSides("DOLLAR", "OTHER_STOCK")].bps;
+export const SUNRISE_FEE_BPS = FEE_POLICY_V2[flowOfSides("DOLLAR", "BACKPACK")].bps;
 
 export type SunriseLane = Readonly<{
   client: SunriseClient;

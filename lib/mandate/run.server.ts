@@ -163,9 +163,12 @@ export async function agentTrade(
   const { connection, mandate, venueInstruction } = input;
   /* A mandate that ended or was revoked: the chain would refuse, and the agent does not pay the fee to hear it. */
   if (BigInt(Math.floor(Date.now() / 1000)) >= mandate.terms.expiresAt) return { status: "refused-by-agent", reason: "the mandate has ended" };
-  const policy = input.side === "sell" ? (input.salePolicy ?? mandate.salePolicy) : mandate.policy;
+  const policy = input.side === "sell" ? (input.salePolicy ?? mandate.salePolicy ?? mandate.openSalePolicy) : mandate.policy;
   if (!policy || !(await connection.getAccountInfo(policy, "confirmed"))) return { status: "refused-by-agent", reason: "the mandate was revoked" };
   const accounts = venueInstruction.keys.map((key) => key.pubkey);
+  /* An open sale (an agent that finds its coins) also keeps the budget whole: its account is read with the rest. */
+  const openSale = input.side === "sell" && Boolean(mandate.openSalePolicy?.equals(policy));
+  if (openSale && !accounts.some((account) => account.equals(mandate.budgetAccount))) accounts.push(mandate.budgetAccount);
   /* One read: the rule on what reaches the person starts from the same balance the signer sees. */
   const facts = new Map(await readFacts(connection, accounts));
   const terms = tradeTerms({ programId: venueInstruction.programId, accounts, data: venueInstruction.data });
@@ -189,6 +192,7 @@ export async function agentTrade(
       transferFee: withheld,
       ...(input.side ? { side: input.side } : {}),
       ...(input.salePolicy ? { salePolicy: input.salePolicy } : {}),
+      ...(openSale ? { budgetHolding: heldIn(facts.get(mandate.budgetAccount.toBase58())?.data) } : {}),
       ...(withIncome && income ? { income: income.instruction } : {}),
     });
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");

@@ -1,0 +1,78 @@
+[
+ {
+  "id": "gold",
+  "symbol": "xau",
+  "name": "Gold",
+  "asset_type": "commodity",
+  "image": "https://coin-images.coingecko.com/coins/images/10481/large/logo.png?1774627372",
+  "tokenized_market_data": {
+   "current_price": 3591.9,
+   "market_cap": 5100825848,
+   "total_volume": 266251643,
+   "high_24h": 3664.95,
+   "low_24h": 3581.26,
+   "price_change_24h": -33.707999820655914,
+   "price_change_percentage_24h": -0.92972,
+   "market_cap_change_24h": -46685693.212020874,
+   "market_cap_change_percentage_24h": -0.90696,
+   "last_updated": "2026-12-01T18:06:40Z"
+  }
+ },
+ {
+  "id": "nvidia",
+  "symbol": "nvda",
+  "name": "Nvidia",
+  "asset_type": "stock",
+  "image": "https://coin-images.coingecko.com/coins/images/102173743/large/nvidia-tokenized-bStocks-nvdab.png?1781196662",
+  "tokenized_market_data": {
+   "current_price": 156.53,
+   "market_cap": 444814372,
+   "total_volume": 199587004,
+   "high_24h": 160.3,
+   "low_24h": 149.91,
+   "price_change_24h": 5.03,
+   "price_change_percentage_24h": 3.31752,
+   "market_cap_change_24h": 1661063,
+   "market_cap_change_percentage_24h": 0.37483,
+   "last_updated": "2026-12-01T18:06:40Z"
+  }
+ },
+ {
+  "id": "circle-internet-group",
+  "symbol": "crcl",
+  "name": "Circle Internet Group",
+  "asset_type": "stock",
+  "image": "https://coin-images.coingecko.com/coins/images/102173742/large/circle-internet-group-tokenized-bStocks-crclb.png?1781196448",
+  "tokenized_market_data": {
+   "current_price": 49.19,
+   "market_cap": 299898915,
+   "total_volume": 25226199,
+   "high_24h": 52.22,
+   "low_24h": 47.91,
+   "price_change_24h": 1.035,
+   "price_change_percentage_24h": 2.14952,
+   "market_cap_change_24h": 8394546,
+   "market_cap_change_percentage_24h": 2.87973,
+   "last_updated": "2026-12-01T18:06:40Z"
+  }
+ },
+ {
+  "id": "apple",
+  "symbol": "aapl",
+  "name": "Apple",
+  "asset_type": "stock",
+  "image": "https://coin-images.coingecko.com/coins/images/55586/large/Ticker_AAPL__Company_Name_Apple_Inc.__size_200x200_2x.png?1746807196",
+  "tokenized_market_data": {
+   "current_price": 350.37,
+   "market_cap": 37179060,
+   "total_volume": 21466730,
+   "high_24h": 356.47,
+   "low_24h": 350.18,
+   "price_change_24h": -4.667825236786825,
+   "price_change_percentage_24h": -1.31475,
+   "market_cap_change_24h": -94015.3019014448,
+   "market_cap_change_percentage_24h": -0.25223,
+   "last_updated": "2026-12-01T18:06:40Z"
+  }
+ }
+]

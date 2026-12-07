@@ -7,6 +7,20 @@
   min-width: 0;
 }
 
+.hero.onAgent {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .hero.onMarket {
+    display: none;
+  }
+
+  .hero.onAgent {
+    display: block;
+  }
+}
+
 .inner {
   display: flex;
   flex-direction: column;
@@ -177,10 +191,9 @@
   color: var(--lilac);
 }
 
-/* The agent's answer to what was said (reading, «Clarify: …») — a plain line, never the edge's big type. On a desk it
-   stands in the edge's place while it lasts; on a phone it stands over the dock, by the field (`.dockNote`). */
-.note,
-.dockNote {
+/* The agent's answer to what was said (reading, «Clarify: …») — a plain line, never the edge's big type, in the edge's
+   place while it lasts. */
+.note {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -189,8 +202,7 @@
   font: 500 var(--type-small) / 1.35 var(--ui);
 }
 
-.note > svg,
-.dockNote > svg {
+.note > svg {
   flex: none;
   color: var(--lilac);
 }
@@ -199,10 +211,8 @@
   display: none;
 }
 
-/* The line's own answer — «what can you do», «earn on SOL» — by the field: in the panel on a desk, over the
-   dock on a phone. */
-.answer,
-.dockAnswer {
+/* The line's own answer — «what can you do», «earn on SOL» — by the field, in the panel. */
+.answer {
   padding: 0;
 }
 
@@ -210,10 +220,6 @@
 .answer {
   flex: 1 1 100%;
   max-width: 560px;
-}
-
-.dockAnswer {
-  margin-bottom: 8px;
 }
 
 .dot {
@@ -261,8 +267,8 @@
   }
 }
 
-/* A phone (macket `Phone.dc.html`): the promise on two lines, the sentences, the line on the money
-   under them; the field and its «Say» stand in the dock over the tab bar (the end of this file). */
+/* A phone — the Agent's screen (macket `docs/terminal/design/2026-12-02-phone/`, G4): the promise on two lines, the field
+   and its «Say» side by side, the sentences two by two, the line on the money under them. */
 @media (max-width: 767px) {
   .inner {
     gap: 14px;
@@ -276,9 +282,9 @@
   }
 
   .ask {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
     height: auto;
     padding: 0;
     border: 0;
@@ -290,7 +296,7 @@
   }
 
   .askBox {
-    height: 52px;
+    height: 48px;
     padding: 0 14px;
     border: 1px solid rgba(238, 241, 255, 0.12);
     border-radius: var(--r-ctl);
@@ -307,7 +313,8 @@
 
   .askGo {
     height: 48px;
-    font-size: var(--type-lead);
+    padding: 0 16px;
+    font-size: var(--type-base);
   }
 
   /* One column, never wrapped: a wrapped column would stretch its line to the sentences' whole width. */
@@ -340,67 +347,7 @@
     flex: none;
   }
 
-  /* The answer stands over the dock, by the field; the panel keeps the edge. */
-  .under .note {
-    display: none;
-  }
-
-  .under .answer {
-    display: none;
-  }
-
-  .safe[data-under-note] {
-    display: flex;
-  }
-
   .safe {
     flex: none;
-  }
-}
-
-/* ── the phone's dock: the agent's field in the thumb's reach ───────────────────────────────────────
-   A desk keeps the field in the panel and draws no dock. A phone draws the field over the tab bar, edge to edge, as a
-   screen's sheet stands there (split.module.css): the panel above keeps the promise, the sentences and the edge. */
-.dock {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .ask:not(.askDock) {
-    display: none;
-  }
-
-  .dock {
-    position: fixed;
-    right: 0;
-    bottom: calc(var(--tabbar) + env(safe-area-inset-bottom));
-    left: 0;
-    /* Under the header (z 4) and the market's own sheets, over the page. */
-    z-index: 3;
-    display: block;
-    padding: 10px 16px;
-    border-top: 1px solid var(--line);
-    background: color-mix(in srgb, var(--ink-deep) 94%, transparent);
-    backdrop-filter: blur(16px);
-  }
-
-  .dockNote {
-    margin-bottom: 8px;
-  }
-
-  .askDock {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .askDock .askBox {
-    height: 48px;
-  }
-
-  .askDock .askGo {
-    height: 48px;
-    padding: 0 16px;
-    font-size: var(--type-base);
   }
 }

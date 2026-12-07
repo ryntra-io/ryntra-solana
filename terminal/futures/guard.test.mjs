@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { GUARD, guardPrice, inside, onTick, stopState } from "./guard.ts";
+import { GUARD, guardPrice, inside, liquidationPast, onTick, stopState } from "./guard.ts";
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
@@ -172,4 +172,19 @@ test("the pair Ryntra places stands as the position's own triggers, with no row 
   // A stop resting in the book with no leg Phoenix names: not whole.
   const stray = account({ positions: [{ symbol: "SOL", subaccount: 0, side: "long", size: 4, entryPrice: 147.2, tpPrice: null, slPrice: null }], orders: [{ id: "0:SOL:9", symbol: "SOL", subaccount: 0, side: "sell", type: "market", price: 120, size: 4, reduceOnly: true, stop: true, status: "open", sequence: "9" }], margin: margin() });
   assert.equal(heldOf(stray, [SOL], "SOL").whole, false);
+});
+
+test("the liquidation past the price stops an order by the side of the position it leaves, not the ticket's side", () => {
+  // A long whose liquidation stands over the mark is liquidated as it fills; a short's, under the mark.
+  assert.equal(liquidationPast("long", 156, 69.48), true);
+  assert.equal(liquidationPast("long", 50.61, 69.48), false);
+  assert.equal(liquidationPast("short", 60, 69.48), true);
+  assert.equal(liquidationPast("short", 90, 69.48), false);
+  // Short 5 SOL against a long of 14.85: the order leaves a long, its liquidation under the mark — the cut goes through.
+  assert.equal(liquidationPast("long", 50.61, 69.48), false);
+  // A whole close leaves nothing to liquidate; unknown figures never stop the order.
+  assert.equal(liquidationPast(null, 50.61, 69.48), false);
+  assert.equal(liquidationPast("long", null, 69.48), false);
+  assert.equal(liquidationPast("long", 156, null), false);
+  assert.equal(liquidationPast("long", 0, 69.48), false);
 });

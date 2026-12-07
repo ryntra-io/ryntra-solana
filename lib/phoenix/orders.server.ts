@@ -6,35 +6,26 @@
 
 import "server-only";
 
-import { buildCancelConditionalOrderIx, createPhoenixClient, decodeTrader, flight, type PhoenixClient } from "@ellipsis-labs/rise";
+import { buildCancelConditionalOrderIx, decodeTrader, flight, type PhoenixClient } from "@ellipsis-labs/rise";
 import { PublicKey, type Connection } from "@solana/web3.js";
 
-import { signatureStates } from "../liquidity/studio/actions.ts";
 
+import { sharedPhoenixClient } from "./client.server.ts";
 import { collateralConnections } from "./collateral.server.ts";
 import { PHOENIX_PROGRAM, traderAccountOf, type KitInstruction } from "./collateral.ts";
 import { traderGuardOf } from "./delegate.ts";
-import { marketFactsFrom, traderFactsFrom, fillsFrom } from "./orders-facts.ts";
+import { marketFactsFrom, traderFactsFrom, fillsFrom, positionReadFrom } from "./orders-facts.ts";
+import type { PerpFill } from "./orders-model.ts";
 import { readFuturesBook } from "./read.server.ts";
 import { reviewOrder as review, submitOrder as submit, type MarketFacts, type OrderDeps } from "./orders-actions.ts";
 import { admitDelegate, admitOrders, builderOf, conditionalOrdersOf, flightBuilderState, orderTicketKeyConfigured, type OrderStates, type PlanStep } from "./orders.ts";
-import { PHOENIX_API_URL } from "./market-data.ts";
+import { symbolKey } from "./market-data.ts";
 import { getJson } from "./read.server.ts";
 
-/*
- * One SDK client per builder setting, made again every ten minutes like the collateral's: its exchange addresses come
- * from one API snapshot and Phoenix may add an arena. No WebSocket: a route asks and answers.
- */
-const CLIENT_MS = 10 * 60_000;
-const clients = new Map<string, { at: number; value: PhoenixClient }>();
+/* The server's one SDK client per builder setting (`client.server.ts`): made again every ten minutes, and let go at once
+   when its snapshot failed. */
 function phoenix(builder: string | null): PhoenixClient {
-  const key = builder ?? "";
-  const known = clients.get(key);
-  if (known && Date.now() - known.at <= CLIENT_MS) return known.value;
-  known?.value.dispose?.();
-  const value = createPhoenixClient({ apiUrl: PHOENIX_API_URL, ws: false, ...(builder ? { flight: { builderAuthority: builder as never } } : {}) });
-  clients.set(key, { at: Date.now(), value });
-  return value;
+  return sharedPhoenixClient(builder);
 }
 
 /** One market's facts: the list and the stats read at once, each fresh. */
@@ -132,21 +123,43 @@ async function builderBps(builder: string, connection: Connection): Promise<numb
   }
 }
 
-/** Phoenix's record of a signature's fills, on PDA index 0; the market's mark and rate hold its units to account. */
-async function readFills(owner: string, signature: string) {
-  const history = await getJson(`/v1/trader/${encodeURIComponent(owner)}/trades-history?pdaIndex=0&limit=25`);
+/**
+ * Phoenix's record of a signature's fills, on PDA index 0; the market's mark and rate hold its units to account. `hint`
+ * — the order's own market as its ticket names it: its facts are read beside the record, not after it; the record's own
+ * word decides which market the fills are counted on.
+ */
+async function readFills(owner: string, signature: string, hint?: string) {
+  const [history, hinted] = await Promise.all([getJson(`/v1/trader/${encodeURIComponent(owner)}/trades-history?pdaIndex=0&limit=25`), hint ? readMarket(hint).catch(() => null) : Promise.resolve(null)]);
   if (!history.ok) return null;
   const items = (history.value as { data?: unknown[] } | null)?.data ?? [];
   const symbol = items.map((item) => (item as { signature?: unknown; marketSymbol?: unknown }) ?? {}).find((item) => item.signature === signature)?.marketSymbol;
   /* Not in Phoenix's record yet: unknown, never «filled nothing» — the receipt asks again. */
   if (typeof symbol !== "string") return null;
-  const market = await readMarket(symbol);
+  const market = hinted && symbolKey(hinted.symbol) === symbolKey(symbol) ? hinted : await readMarket(symbol);
   if (!market) return null;
-  return fillsFrom(history.value, signature, market.units, market.markUsd, market.takerRate);
+  const fills = fillsFrom(history.value, signature, market.units, market.markUsd, market.takerRate);
+  /* Rows this page cannot read whole are not known; neither is a record with no move in it: asked again, never «nothing». */
+  return fills && fills.length > 0 ? fills : null;
+}
+
+const STATUS_CALL_MS = 8_000;
+
+/** Each signature's word on the chain with the slot it landed in — the slot the position is read no earlier than. */
+async function landingStates(connection: Connection, signatures: readonly string[]) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Solana did not answer in time.")), STATUS_CALL_MS);
+  });
+  const answer = await Promise.race([connection.getSignatureStatuses([...signatures], { searchTransactionHistory: true }), late]).finally(() => clearTimeout(timer));
+  return answer.value.map((status) => {
+    if (status?.err) return { state: "FAILED" as const, reason: JSON.stringify(status.err).slice(0, 200), slot: null };
+    if (status && (status.confirmationStatus === "confirmed" || status.confirmationStatus === "finalized")) return { state: "LANDED" as const, reason: null, slot: Number.isSafeInteger(status.slot) ? status.slot : null };
+    return { state: "UNKNOWN" as const, reason: null, slot: null };
+  });
 }
 
 /** The margin an order brings from the wallet: Phoenix's own deposit — Ember, then Phoenix — for exactly the amount. */
-async function buildDeposit(owner: string, amountMicro: bigint): Promise<readonly KitInstruction[]> {
+export async function buildDeposit(owner: string, amountMicro: bigint): Promise<readonly KitInstruction[]> {
   const built = await phoenix(null).ixs.buildDepositIxs({ authority: owner as never, amount: amountMicro, traderPdaIndex: 0, traderSubaccountIndex: 0 });
   return built.instructions as unknown as readonly KitInstruction[];
 }
@@ -243,18 +256,60 @@ export async function readOrderStates(owner: string | null): Promise<OrderStates
     open: admitted.ok,
     maxNotionalUsd: null,
     builder: builder !== null,
+    builderAddress: builder,
     builderBps: builder === null ? null : await previewBuilderBps(builder),
     delegate: admitDelegate(owner, env).ok,
   };
 }
 
-/** The chain's word on a relay's signature — for a receipt whose answer was lost on the way back — and, once landed, its fills. */
-export async function readOrderSignatures(owner: string, signatures: readonly string[]) {
+/**
+ * The chain's word on a relay's signature(s) — for a receipt whose answer was lost on the way back — and, once landed,
+ * its fills. Fetches Phoenix's trades-history, trader state, and market metadata ONCE regardless of how many signatures
+ * are queried (avoiding N× upstream amplification on multi-tx scale batches).
+ */
+export async function readOrderSignatures(owner: string, signatures: readonly string[], symbol?: string) {
   const [connection] = collateralConnections();
   if (!connection) return null;
   try {
-    const states = await signatureStates(connection, signatures);
-    return await Promise.all(states.map(async (state, index) => (state.state === "LANDED" ? { ...state, fills: await readFills(owner, signatures[index]!).catch(() => null) } : state)));
+    const states = await landingStates(connection, signatures);
+    const anyLanded = states.some((entry) => entry.state === "LANDED");
+    if (!anyLanded) return states.map(({ slot: _slot, ...state }) => state);
+    const anyWithSlot = symbol ? states.some((entry) => entry.state === "LANDED" && entry.slot !== null) : false;
+    const [history, traderState, hintedMarket] = await Promise.all([
+      getJson(`/v1/trader/${encodeURIComponent(owner)}/trades-history?pdaIndex=0&limit=25`).catch(() => ({ ok: false as const, value: null })),
+      anyWithSlot ? getJson(`/v1/trader/state/${encodeURIComponent(owner)}?traderPdaIndex=0`).catch(() => ({ ok: false as const, value: null })) : Promise.resolve({ ok: false as const, value: null }),
+      symbol ? readMarket(symbol).catch(() => null) : Promise.resolve(null),
+    ]);
+    const items = history.ok ? ((history.value as { data?: unknown[] } | null)?.data ?? []) : [];
+    const marketsByKey = new Map<string, Awaited<ReturnType<typeof readMarket>>>();
+    if (hintedMarket) marketsByKey.set(symbolKey(hintedMarket.symbol), hintedMarket);
+    const marketFor = async (sym: string) => {
+      const key = symbolKey(sym);
+      if (marketsByKey.has(key)) return marketsByKey.get(key) ?? null;
+      const fetched = await readMarket(sym).catch(() => null);
+      marketsByKey.set(key, fetched);
+      return fetched;
+    };
+    const posRead = traderState.ok && hintedMarket ? positionReadFrom(traderState.value, hintedMarket.symbol, hintedMarket.units.baseLotsDecimals) : null;
+    return await Promise.all(
+      states.map(async ({ slot, ...state }, index) => {
+        if (state.state !== "LANDED") return state;
+        const sig = signatures[index]!;
+        let fills: readonly PerpFill[] | null = null;
+        if (history.ok) {
+          const row = items.map((item) => (item as { signature?: unknown; marketSymbol?: unknown }) ?? {}).find((item) => item.signature === sig);
+          if (typeof row?.marketSymbol === "string") {
+            const market = await marketFor(row.marketSymbol);
+            if (market) {
+              const parsed = fillsFrom(history.value, sig, market.units, market.markUsd, market.takerRate);
+              fills = parsed && parsed.length > 0 ? parsed : null;
+            }
+          }
+        }
+        const position = posRead && slot !== null && posRead.units !== null && posRead.slot !== null && posRead.slot > slot ? { units: posRead.units, slot: posRead.slot } : null;
+        return fills ? { ...state, fills } : { ...state, fills, position };
+      }),
+    );
   } catch {
     return null;
   }

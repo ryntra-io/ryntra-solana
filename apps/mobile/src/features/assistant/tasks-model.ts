@@ -18,7 +18,7 @@ import type {
 export type TaskKind = AssistantTaskAsk['kind']
 
 export const TASK_KINDS: readonly TaskKind[] = ['news', 'move', 'question', 'portfolio']
-export const TASK_EVERY: readonly AssistantTaskEvery[] = ['10m', '30m', '1h', '1d']
+export const TASK_EVERY: readonly AssistantTaskEvery[] = ['5m', '10m', '30m', '1h', '1d']
 
 /** The question a task asks, as the server takes it (3 … 300 characters). */
 export const QUESTION_MIN = 3

@@ -10,7 +10,7 @@ import { Page } from '@/terminal/ui';
  */
 export function ProScreen() {
   return (
-    <Page kind="desk" data-dlmm-list="">
+    <Page kind="desk" grid data-dlmm-list="">
       <EarnDesk />
     </Page>
   );

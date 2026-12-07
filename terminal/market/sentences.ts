@@ -9,7 +9,7 @@ import type { Kind } from '../../city/lib/command/parse.ts';
  * Pure: the screen gives it the line's reading; the tests hold the rule.
  */
 
-export const SENTENCES = ['scout', 'tradeDaily', 'dips', 'launch', 'earn', 'buy', 'limit', 'chart'] as const;
+export const SENTENCES = ['scout', 'tradeDaily', 'dips', 'launch', 'earn', 'buy', 'limit', 'chart', 'floor'] as const;
 export type SentenceId = (typeof SENTENCES)[number];
 
 /** What the agent's line must read each sentence as, for the sentence to say what it does. */
@@ -24,6 +24,10 @@ export const READ_AS: Readonly<Record<SentenceId, readonly Kind[]>> = {
   buy: ['buy'],
   limit: ['order'],
   chart: ['chart'],
+  // «Long SOL with a floor»: the line reads a perp itself (its row asks no model) and opens its ticket with the floor on;
+  // offered last, and only once a market of Ryntra's own is known to stand for that floor (`terminal/futures/hedge/floor-link.ts`),
+  // so it never moves the sentences before it.
+  floor: ['ask'],
 };
 
 /** The block shows this many, as the approved design does. */

@@ -290,21 +290,26 @@ test("only a signature holds the card: an order built by the card itself, or a r
 });
 
 
-test("the Swap screen is one form: no tabs, no limit, no chart, no transfer and no bridge drawn on it; beside it the pair and «Recent»", () => {
+test("the Swap screen is one form with two tabs, «Swap · Bridge»: no limit, no chart, no transfer; beside the swap the pair, «Recent» and the market's coins", () => {
   const strip = (text) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   const screen = strip(readFileSync(new URL("./SwapScreen.tsx", import.meta.url), "utf8"));
   assert.doesNotMatch(screen, /CoinChart|PairChart|CoinLine|chart\.module/, "a chart on the Swap screen");
-  assert.doesNotMatch(screen, /<Tabs|LimitTab|<SendPanel|<BridgePanel|AgentCard/, "the Swap screen draws only its form");
+  assert.doesNotMatch(screen, /LimitTab|<SendPanel|<BridgePanel|AgentCard/, "the Swap screen draws only its form");
   assert.match(screen, /<SwapTicket /);
-  // One page for every section: the page's side column holds the pair's coins and the recent swaps, nothing else.
-  assert.match(screen, /side=\{\s*<>\s*<Pair \/>\s*\{owner \? <Recent title=\{w\.recent\} edge \/> : null\}\s*<\/>\s*\}/, "«Recent» only with a wallet: no line of text in its place");
+  // The form's two tabs stand at the top of its card, switching in place; only while money moves between networks.
+  assert.match(screen, /\{bridgeOpen \? \(\s*<Tabs\s+fill\s+items=\{\[\s*\{ id: 'swap', label: w\.title \},\s*\{ id: 'bridge', label: wb\.title \},?\s*\]\}/);
+  assert.match(screen, /window\.history\.replaceState\(null, '', path\)/, "a switch writes the tab's own address without leaving the page");
+  // Decision 05.12 (Type B — Compact Action): under the 500 px Swap card stand the pair's two coins and recent swaps
+  // at the exact same compact width — no full-width duplicate Market table glued underneath.
+  assert.match(screen, /:\s*\(\s*<>\s*<Pair \/>\s*\{owner \? <Recent title=\{w\.recent\} edge \/> : null\}\s*<\/>\s*\)/, "«Recent» only with a wallet: no line of text in its place");
+  assert.doesNotMatch(screen, /DepthMarket/, "no full-width duplicate Market table under the Swap card (decision 05.12)");
   // «Recent» reads again the moment a swap, a transfer or the top-up's bridge ends on this screen.
   assert.match(screen, /useTrade\.subscribe\(/);
   assert.match(screen, /readActivity\(\)/);
   assert.doesNotMatch(screen, /router\.push\((?!BRIDGE_PATH)/, "the only step the person takes from here is the top-up to the bridge");
 });
 
-test("the old tabs' addresses lead on in one step: the limit to the coin, the bridge to its page, a transfer to the Portfolio", () => {
+test("the old tabs' addresses lead on in one step: the limit to the coin, the bridge to its tab's address, a transfer to the Portfolio", () => {
   assert.equal(leaveOf("limit"), "coin");
   assert.equal(leaveOf("bridge"), "bridge");
   assert.equal(leaveOf("send"), "send");
@@ -317,7 +322,7 @@ test("the old tabs' addresses lead on in one step: the limit to the coin, the br
   assert.match(leave, /router\.replace\(BRIDGE_PATH\)/, "replaced, never a step in the history");
   assert.match(leave, /setAct\(\{ kind: 'send' \}\);\n\s*router\.replace\(`\$\{shelfHref\('portfolio', 'live'\)\}\?act=send`\)/, "the address agreed with the menu");
   const bridge = readFileSync(new URL("../../app/(terminal)/bridge/page.tsx", import.meta.url), "utf8");
-  assert.match(bridge, /<BridgeScreen \/>/);
+  assert.match(bridge, /<SwapScreen tab="bridge" \/>/, "`/bridge` is the Swap screen on its «Bridge» tab");
 });
 
 test("«bridge», «top up» and «send» lead on to their page, once the panel is turned; nothing while money is mid-way", async () => {

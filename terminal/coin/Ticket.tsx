@@ -646,6 +646,7 @@ function MarketPart({
   const w = useWords(TICKET);
   const x = useWords(BUY_TICKET);
   const xw = useWords(EXCHANGE_TICKET);
+  const least = (minimum: string) => (settlesLater(exchange, exact) ? xw.upToAmount(digits(minimum, lang), getUnit) : w.atLeast(digits(minimum, lang), getUnit));
   const lang = useLang();
   const fw = useWords(FEE);
   const stand = useCoinStand(tower.mint, usd, desk);
@@ -795,17 +796,24 @@ function MarketPart({
         ) : null}
       </div>
       {/* With a wallet the exact order follows the price: its least amount and impact take a line kept for them, so the
-          button below never moves under the finger. */}
+          button below never moves under the finger. An order that fills later may fill in part: its whole fill is the
+          most it gives, said as such, never as a floor. */}
       {connection && !choice.problem && choice.amountRaw && !failed ? (
         <p className={s.exact} aria-live="polite">
           {figures && shown ? (
             <>
-              <span>{w.atLeast(digits(figures.minimum, lang), getUnit)}</span>
+              <span>{least(figures.minimum)}</span>
               <span data-level={figures.impactLevel}>{w.impact(digits(figures.impact, lang))}</span>
             </>
           ) : figures && exact ? (
-            <span>{w.atLeast(digits(figures.minimum, lang), getUnit)}</span>
+            <span>{least(figures.minimum)}</span>
           ) : null}
+        </p>
+      ) : null}
+      {/* An order placed now and filled later says so before the wallet opens: one line, in the ticket's own voice. */}
+      {connection && !choice.problem && choice.amountRaw && !failed && settlesLater(exchange, exact) ? (
+        <p className={s.note} role="status" data-ticket="exchange-later">
+          {xw.later}
         </p>
       ) : null}
       {details && figures && !choice.problem && exchange ? (
@@ -913,13 +921,23 @@ function exchangeFigures(candidate: SunriseCandidateBody, exact: ExchangeReview 
     get: formatUnits(got, outputDecimals),
     minimum: formatUnits(got, outputDecimals, 'down'),
     fee: fee > 0 ? formatBps(fee) : null,
-    route: 'Sunrise',
+    route: candidate.candidate.venue === 'sunrise' ? 'Sunrise' : '',
     impact: '—',
     impactLevel: 'low',
     slippage: '',
     networkSol: null,
     depositSol: null,
   };
+}
+
+/**
+ * Whether the order on the card is placed now and filled later — the exact order's own word once it is built, its
+ * price's before (`lib/core/venues/dflow-equities/lane.server.ts`, `settles`). Such an order cannot be cancelled
+ * while it waits and gives back what is not filled: the ticket says so in one line before the wallet opens.
+ */
+function settlesLater(candidate: SunriseCandidateBody | null, exact: ExchangeReview | null): boolean {
+  if (!candidate) return false;
+  return exact?.order.settles ? exact.order.settles.mode === 'later' : candidate.settles === 'later';
 }
 
 /** The breakdown behind «i» at the exchange's price: the fee, the route, what you pay and get, how the order fills. */
@@ -948,10 +966,11 @@ function ExchangeDetails({
   const mid = candidate.midPriceUsd !== null && Number.isFinite(Number(candidate.midPriceUsd)) ? plainFigure(Number(candidate.midPriceUsd), { places: 2, significant: 4 }) : null;
   const rows: [string, string][] = [
     [t.ryntraFee, figures.fee ?? t.none],
-    [t.route, xw.route],
+    [t.route, candidate.candidate.venue === 'sunrise' ? xw.route : xw.price],
     ...(inputDecimals !== null ? [[side === 'buy' ? t.youPay : t.youSell, `${digits(formatUnits(paid, inputDecimals))} ${side === 'buy' ? payUnit : sellUnit}`] as [string, string]] : []),
-    [t.youGetAtLeast, `${digits(figures.minimum)} ${getUnit}`],
-    [xw.fills, exact?.order.filledInTransaction || side === 'sell' ? xw.fillsSell : xw.fillsBuy],
+    // An order that fills later may fill in part: the whole fill is the most it gives, never a floor.
+    [settlesLater(candidate, exact) ? xw.upTo : t.youGetAtLeast, `${digits(figures.minimum)} ${getUnit}`],
+    [xw.fills, settlesLater(candidate, exact) ? xw.fillsLater : exact?.order.filledInTransaction || side === 'sell' ? xw.fillsSell : xw.fillsBuy],
     ...(mid ? [[xw.mid, xw.midIs(digits(mid))] as [string, string]] : []),
   ];
   return <Rows rows={rows} />;

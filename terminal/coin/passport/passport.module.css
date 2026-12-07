@@ -201,6 +201,11 @@
   color: var(--soft);
 }
 
+/* A source's credit under the facts: at their end edge. */
+.credit {
+  align-self: flex-end;
+}
+
 .listValue {
   font-weight: 700;
   font-variant-numeric: tabular-nums;

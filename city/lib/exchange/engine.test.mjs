@@ -24,6 +24,7 @@ test("reads are GETs of the engine's Phoenix routes, addressed as the routes val
   await engine.orderStatus(OWNER, "sig");
   await engine.collateralStatus("sig");
   await engine.reviewOrder({ kind: "cancelAll", owner: OWNER, symbol: "SOL" });
+  await engine.reviewOrder({ kind: "open", owner: OWNER, symbol: "SOL" }, { ahead: true });
   await engine.submitOrder("ticket", ["wire"]);
   await engine.reviewCollateral({ action: "deposit", owner: OWNER, amount: "1000000" });
   await engine.submitCollateral("ticket", ["wire"]);
@@ -39,6 +40,7 @@ test("reads are GETs of the engine's Phoenix routes, addressed as the routes val
     ["GET", `/api/solana/futures/orders/status?owner=${OWNER}&signatures=sig`, null],
     ["GET", "/api/solana/futures/collateral/status?signatures=sig", null],
     ["POST", "/api/solana/futures/orders/review", JSON.stringify({ kind: "cancelAll", owner: OWNER, symbol: "SOL" })],
+    ["POST", "/api/solana/futures/orders/review?ahead=1", JSON.stringify({ kind: "open", owner: OWNER, symbol: "SOL" })],
     ["POST", "/api/solana/futures/orders/submit", JSON.stringify({ ticket: "ticket", signed: ["wire"] })],
     ["POST", "/api/solana/futures/collateral/review", JSON.stringify({ action: "deposit", owner: OWNER, amount: "1000000" })],
     ["POST", "/api/solana/futures/collateral/submit", JSON.stringify({ ticket: "ticket", signed: ["wire"] })],

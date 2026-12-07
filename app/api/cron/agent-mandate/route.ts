@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { privateNoStoreHeaders } from "@/lib/http-control";
-import { agentMinute } from "@/lib/mandate/agent-service.server";
+import { agentMinute, watchdogMinute } from "@/lib/mandate/agent-service.server";
 import { pilotMinute } from "@/lib/pilot/service.server";
 import { decideBearerAuth } from "@/lib/security";
 
@@ -18,12 +18,16 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest) {
   const authorized = decideBearerAuth({ authorization: req.headers.get("authorization"), legacyKeyPresent: req.nextUrl.searchParams.has("key") }, process.env.CRON_SECRET);
   if (authorized !== "authorized") return NextResponse.json({ ok: false }, { status: 401, headers: privateNoStoreHeaders() });
+  /* Start the key-independent read-only watchdog immediately so trading-pass errors or slow passes can never silence it. */
+  const watchdogTask = watchdogMinute(process.env).catch(() => ({ ran: false as const, why: "error" as const }));
   try {
     /* The money autopilot looks after its plans first, so a hold it sets is in the book before the agent trades. */
     const pilot = await pilotMinute(process.env).catch(() => ({ ran: false as const, why: "unavailable" }));
     const answer = await agentMinute(process.env);
-    return NextResponse.json({ ok: true, ...answer, pilot }, { headers: privateNoStoreHeaders() });
+    const watchdog = await watchdogTask;
+    return NextResponse.json({ ok: true, ...answer, pilot, watchdog }, { headers: privateNoStoreHeaders() });
   } catch {
-    return NextResponse.json({ ok: false, error: "AGENT_UNAVAILABLE" }, { status: 503, headers: privateNoStoreHeaders() });
+    const watchdog = await watchdogTask;
+    return NextResponse.json({ ok: false, error: "AGENT_UNAVAILABLE", watchdog }, { status: 503, headers: privateNoStoreHeaders() });
   }
 }

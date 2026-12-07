@@ -7,6 +7,7 @@ import { PALETTE } from "@/city/lib/palette";
 import { CITY_FONTS } from "@/city/styles/fonts";
 import { terminalOpen } from "@/terminal/shell/flag";
 import { requestLang } from "@/terminal/shell/lang.server";
+import { requestPhoneTabs } from "@/terminal/shell/tabs.server";
 import { TerminalShell } from "@/terminal/shell/TerminalShell";
 import t from "@/terminal/styles/terminal.module.css";
 import { ZERO } from "@/terminal/styles/zero";
@@ -27,14 +28,16 @@ export const viewport: Viewport = { themeColor: PALETTE.inkDeep, colorScheme: "d
 
 /* The page in the person's language from its first frame: the language the request asks in
    (`requestLang`) paints every word on the server; the boot script hides the words only when the browser's own choice
-   differs from it. */
+   differs from it. The script runs inside the shell's own (`boot`): the shell stays the root's only child, so the
+   server's tree and the browser's hydration count it alike. */
 export default async function TerminalLayout({ children }: { children: React.ReactNode }) {
   if (!terminalOpen()) notFound();
-  const lang = await requestLang();
+  const [lang, tabs] = await Promise.all([requestLang(), requestPhoneTabs()]);
   return (
     <div className={`${t.root} ${CITY_FONTS.className} ${ZERO.variable}`} style={CITY_FONTS.style}>
-      <script dangerouslySetInnerHTML={{ __html: langBootScript(lang) }} />
-      <TerminalShell initial={BUNDLED_CITY} lang={lang}>{children}</TerminalShell>
+      <TerminalShell initial={BUNDLED_CITY} lang={lang} tabs={tabs} boot={langBootScript(lang)}>
+        {children}
+      </TerminalShell>
     </div>
   );
 }

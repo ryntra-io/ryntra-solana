@@ -1,0 +1,234 @@
+/* The futures agent: its budget ticket and its cards — how the kit's parts are laid out, in the approved design's
+   measures. Colours, sizes and spacing are the terminal's variables and scale; nothing here names a colour of its own. */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.value {
+  color: var(--ice);
+  font-family: var(--display);
+  font-size: var(--type-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  margin: 0;
+  min-height: 20px;
+  color: var(--soft);
+  font-size: var(--type-body);
+  line-height: 1.45;
+}
+
+.issue {
+  margin: 0;
+  min-height: 20px;
+  color: var(--flare);
+  font-size: var(--type-body);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--type-small);
+  line-height: 1.45;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The Futures shelf's «Agent» view: inside the desk's bottom panel, on the same line as its other views' rows. */
+.under {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 18px 14px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--well);
+  border: 1px solid var(--glass-edge);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--type-body);
+  color: var(--ice);
+}
+
+/* A position's four facts: a quiet name over its figure, two by two — they fit the side column and the phone alike. */
+.facts2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.facts2 > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.facts2 dt {
+  color: var(--dim);
+  font-size: var(--type-caption);
+}
+
+.facts2 dd {
+  margin: 0;
+  color: var(--ice);
+  font-family: var(--display);
+  font-size: var(--type-base);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.marketPick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.marketPick > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.marketPick > :first-child > button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marketSelect {
+  flex: 0 0 auto;
+  min-width: 120px;
+}
+
+.twapMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.twapHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--type-caption);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.twapHead b {
+  color: var(--ice);
+  font-weight: 700;
+}
+
+.twapBar {
+  width: 100%;
+  height: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.twapFill {
+  display: block;
+  height: 100%;
+  background: var(--lilac);
+}
+
+.inlineField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inlineField > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.inlineOwn {
+  flex: 0 0 96px;
+}
+
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bones > span {
+  display: block;
+  height: 120px;
+  background: var(--well);
+  animation: bones 1.4s linear infinite;
+}
+
+@keyframes bones {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

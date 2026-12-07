@@ -92,6 +92,7 @@ export function zonedWhen(iso: string | null, locale: BriefLocale, zone: string)
 
 /** The source a person reads beside a line, in their language. */
 export function lineSource(line: BriefLine, locale: BriefLocale): string {
+  if (line.id.startsWith("futures:")) return line.source;
   return line.kind === "plan" ? (locale === "uk" ? "Нагляд" : "Monitoring") : line.source;
 }
 

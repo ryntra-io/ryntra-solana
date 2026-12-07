@@ -50,8 +50,8 @@ const rangeOf = (flows: readonly FeeFlow[], scale = 1): string => {
   const high = Math.max(...rates);
   return low === high ? bpsToPercent(low) : `${bpsToPercent(low).replace("%", "")}–${bpsToPercent(high)}`;
 };
-const TOKEN_FLOWS: readonly FeeFlow[] = ["MEME", "TRENDING", "MAJOR"];
-const COMPANY_FLOWS: readonly FeeFlow[] = ["XSTOCK", "ONDO", "PRESTOCK"];
+const TOKEN_FLOWS: readonly FeeFlow[] = ["MEME", "TRENDING", "MAJOR", "SOL_DOLLAR", "LST_DOLLAR"];
+const COMPANY_FLOWS: readonly FeeFlow[] = ["XSTOCK", "BACKPACK", "ONDO", "PRESTOCK"];
 /* The cashback is a share of the fee Ryntra receives. Through Jupiter's /build the whole fee reaches Ryntra; through
    its order route Jupiter keeps its share (`JUPITER_REFERRAL_PROVIDER_SHARE_PERCENT`, lib/solana/quotes.ts — written
    here rather than imported so the facts carry no quote code; docs.test.mjs holds the two equal). */

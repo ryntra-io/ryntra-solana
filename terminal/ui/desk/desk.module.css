@@ -1,0 +1,797 @@
+/* Reusable configurable desk kit (`terminal/ui/desk/`):
+   - Full trading desks (`Desk`): chart, middle trades/book column, right ticket, bottom table, plus optional
+     ultrawide watchlist (`lead`) and liquidity (`extra`) columns.
+   - Ticketed split desks (`SplitDesk`): main content, resizable/collapsible right ticket, optional collapsible and
+     resizable bottom panel.
+   Uses only terminal design tokens and spacing steps; zero custom corners or raw color values. */
+
+/* ── full trading desk ────────────────────────────────────────────────── */
+
+.desk {
+  --desk-h: max(600px, calc(100dvh / var(--scale) - var(--top) - 214px));
+  --tape-def: clamp(236px, calc(10vw + 130px), 320px);
+  --ticket-def: clamp(330px, calc(8.3vw + 239px), 400px);
+  --bottom-def: 180px;
+  --ticket-col: clamp(320px, var(--ticket-saved, var(--ticket-def)), min(560px, max(320px, calc(100% - 428px))));
+  --tape-col: var(--tape-folded, clamp(220px, var(--tape-saved, var(--tape-def)), min(460px, max(220px, calc(100% - 436px - var(--ticket-col))))));
+  --bottom-row: var(--bottom-folded, clamp(132px, var(--bottom-saved, var(--bottom-def)), min(640px, max(132px, calc(var(--desk-h) - 308px)))));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8px var(--ticket, var(--ticket-col));
+  grid-template-rows: minmax(0, 1fr) 8px var(--bottom, var(--bottom-row));
+  grid-template-areas:
+    'chart hticket ticket'
+    'hbottom hticket ticket'
+    'bottom hticket ticket';
+  height: var(--desk-h);
+  min-width: 0;
+}
+
+.desk[data-head='one'] {
+  --desk-h: max(600px, calc(100dvh / var(--scale) - var(--top) - 158px));
+}
+
+@media (min-height: 980px) {
+  .desk {
+    --bottom-def: 312px;
+  }
+
+  .desk[data-head='one'] {
+    --bottom-def: 320px;
+  }
+}
+
+@media (min-height: 1120px) {
+  .desk {
+    --bottom-def: 320px;
+  }
+}
+
+.desk[data-wide] {
+  --ticket-col: clamp(320px, var(--ticket-saved, var(--ticket-def)), min(560px, max(320px, calc(100% - 436px - var(--tape-folded, 220px)))));
+  grid-template-columns: minmax(0, 1fr) 8px var(--tape, var(--tape-col)) 8px var(--ticket, var(--ticket-col));
+  grid-template-areas:
+    'chart htape tape hticket ticket'
+    'hbottom hbottom hbottom hticket ticket'
+    'bottom bottom bottom hticket ticket';
+}
+
+.desk[data-dragging],
+.splitDesk[data-dragging] {
+  user-select: none;
+}
+
+.desk[data-dragging] .chart,
+.desk[data-dragging] .tape,
+.desk[data-dragging] .ticket,
+.desk[data-dragging] .lead,
+.desk[data-dragging] .extra,
+.desk[data-dragging] .bottom,
+.splitDesk[data-dragging] .splitMain,
+.splitDesk[data-dragging] .splitSideBody,
+.splitDesk[data-dragging] .splitBottom {
+  pointer-events: none;
+}
+
+.desk[data-dragging='tape'],
+.desk[data-dragging='ticket'],
+.splitDesk[data-dragging='ticket'] {
+  cursor: col-resize;
+}
+
+.desk[data-dragging='bottom'],
+.splitDesk[data-dragging='bottom'] {
+  cursor: row-resize;
+}
+
+.chart,
+.tape,
+.lead,
+.extra,
+.bottom {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: 0;
+  background: var(--glass);
+}
+
+.lead,
+.extra {
+  display: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--haze) transparent;
+}
+
+.lead {
+  grid-area: lead;
+}
+
+.extra {
+  grid-area: extra;
+}
+
+/* Ultrawide 34″–45″: reveal live Watchlist on the left and Liquidity beside the middle column. */
+@media (min-width: 2600px) {
+  .desk[data-wide][data-has-lead] {
+    grid-template-columns: 256px 8px minmax(0, 1fr) 8px var(--tape, var(--tape-col)) 8px var(--ticket, var(--ticket-col));
+    grid-template-areas:
+      'lead . chart htape tape hticket ticket'
+      'lead . hbottom hbottom hbottom hticket ticket'
+      'lead . bottom bottom bottom hticket ticket';
+  }
+
+  .desk[data-wide][data-has-lead] .lead {
+    display: flex;
+  }
+}
+
+@media (min-width: 3200px) {
+  .desk[data-wide][data-has-lead][data-has-extra] {
+    grid-template-columns: 256px 8px minmax(0, 1fr) 8px var(--tape, var(--tape-col)) 8px 280px 8px var(--ticket, var(--ticket-col));
+    grid-template-areas:
+      'lead . chart htape tape . extra hticket ticket'
+      'lead . hbottom hbottom hbottom hbottom hbottom hticket ticket'
+      'lead . bottom bottom bottom bottom bottom hticket ticket';
+  }
+
+  .desk[data-wide][data-has-lead][data-has-extra] .extra {
+    display: flex;
+  }
+}
+
+.chart {
+  grid-area: chart;
+}
+
+.tape {
+  grid-area: tape;
+}
+
+.tapeBody {
+  display: var(--tape-body, flex);
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tapeStrip {
+  display: var(--tape-strip, none);
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--dim);
+}
+
+.tapeStrip:hover,
+.tapeStrip:focus-visible {
+  color: var(--ice);
+  background: var(--chosen);
+}
+
+.bottom {
+  grid-area: bottom;
+  overflow: hidden;
+}
+
+.bottomInner {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bottom [data-desk-bottom-body] {
+  display: var(--bottom-body, flex);
+}
+
+.bottom[data-folded] [data-desk-bottom-body] {
+  display: none;
+}
+
+.ticket {
+  grid-area: ticket;
+  container: deskticket / size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--haze) transparent;
+}
+
+/* ── border resize handles (4 px grab zone on panel seam) ─────────────── */
+
+.handle {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  outline: none;
+  touch-action: none;
+}
+
+.handle[data-part='tape'] {
+  grid-area: htape;
+  display: var(--tape-handle, grid);
+  width: 4px;
+  height: 100%;
+  justify-self: center;
+  cursor: col-resize;
+}
+
+.handle[data-part='ticket'] {
+  grid-area: hticket;
+  display: var(--ticket-handle, grid);
+  width: 4px;
+  height: 100%;
+  justify-self: center;
+  cursor: col-resize;
+}
+
+.handle[data-part='bottom'] {
+  grid-area: hbottom;
+  display: var(--bottom-handle, grid);
+  width: 100%;
+  height: 4px;
+  align-self: center;
+  cursor: row-resize;
+}
+
+/* Comfortable hit cushion around the 4 px border seam without altering the 4 px sash geometry. */
+.handle[data-part='tape']::after,
+.handle[data-part='ticket']::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
+
+.handle[data-part='bottom']::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.gap {
+  grid-area: hbottom;
+}
+
+.gap[data-part='tape'] {
+  grid-area: htape;
+}
+
+.gap[data-part='ticket'] {
+  grid-area: hticket;
+}
+
+.grip {
+  display: block;
+  width: 2px;
+  height: 36px;
+  background: var(--line);
+  transition: background-color 0.15s, height 0.15s, width 0.15s;
+}
+
+.handle[data-part='bottom'] .grip {
+  width: 36px;
+  height: 2px;
+}
+
+.handle:hover .grip,
+.handle:focus-visible .grip,
+.desk[data-dragging='tape'] .handle[data-part='tape'] .grip,
+.desk[data-dragging='ticket'] .handle[data-part='ticket'] .grip,
+.splitDesk[data-dragging='ticket'] .handle[data-part='ticket'] .grip {
+  height: 64px;
+  background: var(--lilac);
+}
+
+.handle[data-part='bottom']:hover .grip,
+.handle[data-part='bottom']:focus-visible .grip,
+.desk[data-dragging='bottom'] .handle[data-part='bottom'] .grip,
+.splitDesk[data-dragging='bottom'] .handle[data-part='bottom'] .grip {
+  width: 64px;
+  height: 2px;
+  background: var(--lilac);
+}
+
+/* ── trading desk fold buttons ────────────────────────────────────────── */
+
+.fold {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-ctl);
+  color: var(--dim);
+  opacity: 0.72;
+  transition: opacity 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.tape:hover .fold,
+.bottom:hover .fold,
+.fold:focus-visible,
+.bottom[data-folded] .fold {
+  opacity: 1;
+}
+
+.fold:hover,
+.fold:focus-visible {
+  color: var(--ice);
+  background: var(--chosen);
+}
+
+.fold[data-part='tape'] {
+  top: 10px;
+  right: 6px;
+}
+
+.fold[data-part='bottom'] svg {
+  transform: rotate(90deg);
+}
+
+.stripWord {
+  font-size: var(--type-caption);
+  font-weight: 600;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+/* ── split ticketed desk (Prediction Market, Call, and future split desks) ── */
+
+.splitDesk {
+  --ticket-min: 300px;
+  --ticket-max: 560px;
+  --ticket-def: 380px;
+  --ticket-reserve: 432px;
+  --ticket-open: clamp(var(--ticket-min), var(--ticket-saved, var(--ticket-def)), min(var(--ticket-max), max(var(--ticket-min), calc(100% - var(--ticket-reserve)))));
+  --ticket-col: var(--ticket-folded, var(--ticket-open));
+  --bottom-h: var(--bottom-folded, var(--bottom-saved, auto));
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.splitDesk[data-has-ticket] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px var(--ticket, var(--ticket-col));
+  grid-template-areas: 'main hticket ticket';
+  align-items: start;
+  gap: 0;
+}
+
+.splitDesk[data-has-ticket][data-has-bottom] {
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    'main hticket ticket'
+    'bottom hticket ticket';
+  row-gap: 16px;
+}
+
+.splitMain {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.splitSide {
+  grid-area: ticket;
+  position: sticky;
+  top: calc(var(--top) + 16px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.splitSideBody {
+  position: relative;
+  display: var(--ticket-body, flex);
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.splitSideStrip {
+  display: var(--ticket-strip, none);
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 168px;
+  padding: 14px 0;
+  border: 1px solid var(--pane-edge);
+  border-radius: 0;
+  background: var(--glass);
+  color: var(--soft);
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.splitSideStrip:hover,
+.splitSideStrip:focus-visible {
+  color: var(--ice);
+  border-color: var(--chosen-edge);
+  background: var(--chosen);
+}
+
+/* Inline header row helper for tickets that embed the fold button beside Tabs or Title. */
+.paneHeadInline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.paneHeadInline > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Quiet panel fold/unfold control in a panel header. */
+.foldBtn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-ctl);
+  color: var(--soft);
+  background: transparent;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+@media (pointer: coarse) {
+  .fold::after,
+  .foldBtn::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+.foldBtn:hover,
+.foldBtn:focus-visible {
+  color: var(--ice);
+  border-color: var(--chosen-edge);
+  background: var(--chosen);
+}
+
+.foldBtn[data-axis='y'] svg {
+  transform: rotate(-90deg);
+}
+
+/* Fallback fold button placement when a ticket does not embed the fold slot inline. */
+.foldFloat {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  background: var(--panel);
+}
+
+.splitSideBody:has(> .foldFloat) h2:first-child {
+  padding-right: 40px;
+}
+
+/* Collapsible & vertically resizable bottom section inside a split desk. */
+.splitBottomWrap {
+  grid-area: bottom;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.splitBottom {
+  display: flex;
+  flex-direction: column;
+  height: var(--bottom, var(--bottom-h));
+  min-width: 0;
+  border: 1px solid var(--pane-edge);
+  border-radius: 0;
+  background: var(--glass);
+}
+
+.splitBottom[data-folded] {
+  height: auto;
+}
+
+.paneHead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 44px;
+  padding: 6px 16px;
+}
+
+.paneTitle {
+  margin: 0;
+  color: var(--ice);
+  font-family: var(--ui);
+  font-size: var(--type-title);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.paneTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.paneBody {
+  display: var(--bottom-body, flex);
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--haze) transparent;
+}
+
+.splitBottomHandle {
+  display: var(--bottom-handle, grid);
+  height: 8px;
+}
+
+.splitBottomHandle .handle[data-part='bottom'] {
+  grid-area: auto;
+}
+
+/* Reset button wrapper and row: toggled pre-paint via root custom property so customized reloads have 0 CLS. */
+.resetWrap {
+  display: var(--desk-reset, none);
+  flex: none;
+  align-items: center;
+}
+
+.resetRow {
+  display: var(--desk-reset, none);
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.resetMobileOnly {
+  display: none;
+}
+
+/* ── watchlist styles shared by Spot & Futures ultrawide lead columns ─── */
+
+.watchHead {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.watchList {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.watchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  transition: background-color 0.15s;
+}
+
+.watchRow:hover {
+  background: var(--chosen);
+}
+
+.watchRow[aria-current='page'] {
+  border-left-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 10%, transparent);
+}
+
+.watchLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.watchSym {
+  font-family: var(--display);
+  font-size: var(--type-small);
+  font-weight: 750;
+  color: var(--ice);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watchRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.watchPrice {
+  font-family: var(--display);
+  font-size: var(--type-small);
+  font-weight: 650;
+  color: var(--ice);
+}
+
+.watchChg {
+  font-size: var(--type-micro);
+  font-weight: 650;
+  color: var(--soft);
+}
+
+.watchChg[data-tone='up'] {
+  color: var(--mint);
+}
+
+.watchChg[data-tone='down'] {
+  color: var(--flare);
+}
+
+/* ── portrait tablet & phone: stacked, non-resizable, still collapsible ── */
+
+@media (max-width: 1023px) {
+  .splitDesk[data-has-ticket],
+  .splitDesk[data-has-ticket][data-has-bottom] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .splitMain {
+    order: 1;
+  }
+
+  .splitSide {
+    order: 2;
+    position: static;
+    width: 100%;
+  }
+
+  .splitBottomWrap {
+    order: 3;
+  }
+
+  .splitDesk .handle,
+  .splitBottomHandle {
+    display: none;
+  }
+
+  .splitBottom {
+    height: auto;
+  }
+
+  /* Collapsed side ticket on tablet/phone becomes a full-width horizontal header bar. */
+  .splitSideStrip {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
+  .splitSideStrip svg,
+  .splitSide .foldBtn svg {
+    transform: rotate(-90deg);
+  }
+
+  .splitSideStrip .stripWord {
+    writing-mode: horizontal-tb;
+    font-size: var(--type-body);
+    color: var(--ice);
+  }
+}
+
+@media (max-width: 767px) {
+  .desk,
+  .desk[data-wide] {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .chart {
+    height: 420px;
+  }
+
+  .tape,
+  .ticket,
+  .bottom,
+  .desk .handle,
+  .gap {
+    display: none;
+  }
+
+  .splitDesk,
+  .splitDesk[data-has-ticket],
+  .splitDesk[data-has-ticket][data-has-bottom] {
+    gap: 14px;
+  }
+
+  .splitMain,
+  .splitSideBody {
+    gap: 14px;
+  }
+
+  .splitBottom,
+  .splitSideStrip {
+    margin-inline: calc(-1 * var(--bleed, 0px));
+    border-inline-width: calc(1px - min(1px, var(--bleed, 0px)));
+  }
+
+  .foldBtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .foldBtn::after {
+    inset: -4px;
+  }
+
+  .resetWrap[data-desktop-only] {
+    display: none;
+  }
+
+  .resetMobileOnly {
+    display: var(--desk-reset, none);
+  }
+
+  .resetMobileOnly button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grip,
+  .fold,
+  .foldBtn,
+  .splitSideStrip,
+  .watchRow {
+    transition: none;
+  }
+}

@@ -125,7 +125,7 @@ const FORM_OUTSIDE_KIT = {
   "terminal/market/depth.module.css": 6,
   "terminal/market/home.module.css": 5,
   "terminal/portfolio/portfolio.module.css": 3,
-  "terminal/shell/shell.module.css": 11,
+  "terminal/shell/shell.module.css": 9,
   "terminal/shell/split.module.css": 1,
   "terminal/swap/swap.module.css": 7,
 };

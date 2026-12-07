@@ -61,7 +61,7 @@ import { mandateSigner, type AgentJournal } from "../mandate/signer.server.ts";
 import { NO_NEIGHBOURS, names, sharedAccountAtStop, vaultNeighbours, type Neighbours, type SharedAtStop } from "../mandate/shared-vault.server.ts";
 import { vaultBooks } from "./copy-book.server.ts";
 import { NATIVE_MINT, SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, nextPolicySeed, ownerExecuteInstruction, readPolicyHead, readProgramConfig, readSettings, refusalOf, ssaAddress } from "../mandate/ssa.ts";
-import { COPY_COINS_MAX, copyChunkOf, copyChunks, copyDailyMax, copyWorstDay, heldAccountOf, payeeOf, proceedsAccountOf, type CopyCoin } from "../mandate/terms.ts";
+import { COPY_COINS_MAX, copyChunkOf, copyChunks, copyDailyMax, copyWorstDay, heldAccountOf, payeeOf, proceedsAccountOf, vaultIndexOf, type CopyCoin } from "../mandate/terms.ts";
 import { ALLOWED_MINT_EXTENSIONS, EXTENSION, STOCK_MINT_EXTENSIONS, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAMS, mintExtensions, pausedNow, type MintExtension } from "../mandate/token-2022.ts";
 import type { VenueBuy } from "../mandate/tick.server.ts";
 import type { Pacer } from "../mandate/pace.ts";
@@ -1376,9 +1376,9 @@ function ownFeatureMoves(extension: MintExtension, mint: Readonly<{ owner: Publi
  * the coin cannot be moved now, or carries a feature off the agent's list (on a coin she did not sign for, the strict list;
  * on hers, a right in use against a transfer): it stays.
  */
-type CoinHome = Readonly<{ move: readonly TransactionInstruction[]; close: Readonly<{ account: PublicKey; program: PublicKey; sweep: TransactionInstruction | null; native: boolean }>; sure: boolean }>;
+export type CoinHome = Readonly<{ move: readonly TransactionInstruction[]; close: Readonly<{ account: PublicKey; program: PublicKey; sweep: TransactionInstruction | null; native: boolean }>; sure: boolean }>;
 
-function coinHome(
+export function coinHome(
   mandate: Mandate,
   vaultAccount: Readonly<{ pubkey: PublicKey; program: PublicKey; data: Uint8Array }>,
   mint: Readonly<{ owner: PublicKey; data: Uint8Array }> | null,
@@ -1411,7 +1411,7 @@ function coinHome(
     balance > 0n
       ? [
           createAssociatedTokenAccountIdempotentInstruction(human, mine, human, mintAddress, program),
-          ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: [createTransferCheckedInstruction(pubkey, mintAddress, mine, mandate.vault, balance, mint.data[MINT_DECIMALS_AT]!, [], program)] }),
+          ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: [createTransferCheckedInstruction(pubkey, mintAddress, mine, mandate.vault, balance, mint.data[MINT_DECIMALS_AT]!, [], program)], accountIndex: vaultIndexOf(mandate.terms) }),
         ]
       : [];
   /* What a coin with a transfer fee withheld in the account: swept to its mint first, or the program closes no such account. */
@@ -1431,11 +1431,11 @@ export const COPY_STOP_CLOSE_TRANSACTIONS = 10;
  * `COPY_STOP_CLOSE_TRANSACTIONS`, in the order given (her own coins' accounts first); `left` — the accounts that wait for her
  * next stop (only their rent).
  */
-function closeTransactions(mandate: Mandate, closes: readonly CoinHome["close"][]): Readonly<{ transactions: TransactionInstruction[][]; left: number }> {
+export function closeTransactions(mandate: Mandate, closes: readonly CoinHome["close"][]): Readonly<{ transactions: TransactionInstruction[][]; left: number }> {
   const human = mandate.terms.human;
   const build = (part: readonly CoinHome["close"][]) => [
     ...part.flatMap((entry) => (entry.sweep ? [entry.sweep] : [])),
-    ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: part.map((entry) => createCloseAccountInstruction(entry.account, human, mandate.vault, [], entry.program)) }),
+    ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: part.map((entry) => createCloseAccountInstruction(entry.account, human, mandate.vault, [], entry.program)), accountIndex: vaultIndexOf(mandate.terms) }),
   ];
   const parts: CoinHome["close"][][] = [];
   let shared: CoinHome["close"][] | null = null;

@@ -110,14 +110,14 @@ test("the phone's header says a word beside the wallet's icon — «Connect», o
   assert.equal(button.match(/s\.choiceSub\}>\{w\.seedVault\}/gu)?.length, 2);
   const css = readFileSync(new URL("./shell.module.css", import.meta.url), "utf8");
   const phone = css.slice(css.indexOf("@media (max-width: 767px) {\n  .app {"));
-  // On the home page, where the header has no agent's line; elsewhere that line keeps the room (never cut to «Tell you»).
-  assert.match(phone, /\.app:has\(\[data-terminal='hero'\]\) \.walletShort \{\n    display: inline;/u, "the word stands on the phone's first screen");
-  assert.match(phone, /\.app:has\(\[data-terminal='hero'\]\) \.wallet\[data-connect\] \{\n    width: auto;/u);
-  // The agent's tab has one look on every page: no page, the home page included, dresses it otherwise.
-  const gemRules = css.split("\n").filter((line) => /\.gem\b/u.test(line) && line.includes("{"));
-  assert.deepEqual(gemRules, [".gem {"], "no page-bound rule for the agent's tab");
-  const gem = css.slice(css.indexOf("\n.gem {"));
-  assert.match(gem.slice(0, gem.indexOf("}")), /background: linear-gradient\(180deg, var\(--amber-hi\), var\(--amber\)\);/u);
+  // No phone screen has the agent's line in its header — the word stands beside the icon on every one; with the
+  // agent's button there (the Agent off the bar) the room is the button's, and the wallet is its icon.
+  assert.match(phone, /\n  \.walletShort \{\n    display: inline;/u, "the word stands on every phone screen");
+  assert.match(phone, /\n  \.wallet\[data-connect\] \{\n    width: auto;/u);
+  assert.match(phone, /\.top:has\(\[data-terminal='agent-button'\]\) \.walletShort \{\n    display: none;/u);
+  assert.match(phone, /\n  \.say \{\n    display: none;/u, "no agent's line in a phone's header");
+  // The agent's tab is a tab like its neighbours: no raised amber square.
+  assert.doesNotMatch(css, /\.gem\b/u);
 });
 
 test("under the window's action, one calm line on what connecting does — the address only, money by a signature", () => {

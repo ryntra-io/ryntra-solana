@@ -8,7 +8,7 @@ import { BUSY, setExchangeEnv, ticketView, useExchange } from '@/city/lib/exchan
 import { startWallets, useWallet } from '@/city/lib/trade/wallet';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
 import { useGuard } from './guard-store';
-import { useDelegate } from './delegate-store';
+import { keyOpensFor, useDelegate } from './delegate-store';
 
 /** How often each read runs while the screen is in view — the Exchange window's own beats (`ExchangeLayer.tsx`). */
 const MARKETS_MS = 4_000;
@@ -78,6 +78,7 @@ export function useFutures(symbol: string | null, historyOn: boolean): void {
   const maxFor = useExchange((st) => st.maxFor);
   const orderStates = useExchange((st) => st.orderStates);
   const collateralStates = useExchange((st) => st.collateralStates);
+  const keyOpens = useDelegate((st) => keyOpensFor(st, owner));
   const walletV1 = useWallet((st) => (st.connection ? v1Of(st.connection.wallet) : false));
   const address = useWallet((st) => st.connection?.address ?? null);
 
@@ -134,11 +135,11 @@ export function useFutures(symbol: string | null, historyOn: boolean): void {
 
   // The ticket's question; the engine is asked once it settles, and again while it stands.
   const key = useMemo(() => {
-    const view = ticketView({ symbol: open, markets, owner, draft, figures, maxFor, orderStates, collateralStates });
+    const view = ticketView({ symbol: open, markets, owner, draft, figures, maxFor, orderStates, collateralStates, keyOpens });
     return view.query ? figuresKeyOf(view.query) : null;
     // `walletV1` turns the wallet's margin on and off: the question changes with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, markets, owner, draft, figures, maxFor, orderStates, collateralStates, walletV1]);
+  }, [open, markets, owner, draft, figures, maxFor, orderStates, collateralStates, walletV1, keyOpens]);
   useEffect(() => {
     if (!key || useExchange.getState().figures?.key === key) return;
     const timer = setTimeout(readFigures, SETTLE_MS);

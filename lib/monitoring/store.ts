@@ -245,8 +245,23 @@ export function isWalletWatchNote(row: InboxRecord): boolean {
   return row.subject?.kind === "wallet-watch";
 }
 
+/** Whether a note is a futures day-list alert (`day-list-watch:*`). */
+export function isDayListNote(row: InboxRecord): boolean {
+  return typeof row.triggerId === "string" && row.triggerId.startsWith("day-list-watch:");
+}
+
+/** Whether a note is a Dozor alert (`dozor:*`). */
+export function isDozorAlertNote(row: InboxRecord): boolean {
+  return typeof row.triggerId === "string" && row.triggerId.startsWith("dozor:");
+}
+
+/** Whether a note is a Funding bot alert (`funding-bot:*`). */
+export function isFundingAlertNote(row: InboxRecord): boolean {
+  return typeof row.triggerId === "string" && row.triggerId.startsWith("funding-bot:");
+}
+
 export function monitorNotes(notes: readonly InboxRecord[]): readonly MonitorNote[] {
-  return notes.filter((row): row is MonitorNote => !isAutoinvestNote(row) && !isIssuerEventNote(row) && !isPositionNote(row) && !isLimitOrderNote(row) && !isAssistantBriefNote(row) && !isLaunchCreatorNote(row) && !isTokenWatchNote(row) && !isAssistantTaskNote(row) && !isWalletWatchNote(row));
+  return notes.filter((row): row is MonitorNote => !isAutoinvestNote(row) && !isIssuerEventNote(row) && !isPositionNote(row) && !isLimitOrderNote(row) && !isAssistantBriefNote(row) && !isLaunchCreatorNote(row) && !isTokenWatchNote(row) && !isAssistantTaskNote(row) && !isWalletWatchNote(row) && !isDayListNote(row) && !isDozorAlertNote(row) && !isFundingAlertNote(row));
 }
 
 /**

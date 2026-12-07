@@ -11,11 +11,12 @@
  */
 
 /**
- * What a person does with an order: open or add to a position, cut or close it, set its TP/SL, cancel one resting
- * order, cancel every resting order of one market (`cancelAll`), or cancel one of Phoenix's conditional orders —
- * a position-linked take profit or stop loss — by its index (`cancelConditional`).
+ * What a person does with an order: open or add to a position, place a scale ladder of limit orders across a price
+ * range, cut or close a position, set its TP/SL, cancel one resting order, cancel every resting order of one market
+ * (`cancelAll`), or cancel one of Phoenix's conditional orders — a position-linked take profit or stop loss — by its
+ * index (`cancelConditional`).
  */
-export type PerpOrderKind = "open" | "reduce" | "protect" | "cancel" | "cancelAll" | "cancelConditional";
+export type PerpOrderKind = "open" | "scale" | "reduce" | "protect" | "cancel" | "cancelAll" | "cancelConditional";
 export type PerpSide = "long" | "short";
 export type PerpOrderType = "market" | "limit";
 
@@ -294,6 +295,28 @@ export type PerpFees = Readonly<{
 
 export type PerpFunding = Readonly<{ ratePercent: number; payer: PerpSide | null; intervalSeconds: number | null }> | null;
 
+export type OrderTransactionView = Readonly<{ wireBase64: string; rungs?: number }>;
+
+export type ScaleRungView = Readonly<{
+  priceTicks: string;
+  priceUsd: number;
+  sizeLots: string;
+  sizeUnits: string;
+  notionalUsd: number;
+}>;
+
+export type ScaleReviewSummary = Readonly<{
+  count: number;
+  fromUsd: number;
+  toUsd: number;
+  averageUsd: number;
+  shape: "flat" | "ascending" | "descending";
+  reduceOnly: boolean;
+  rungs: readonly ScaleRungView[];
+  /** True when Hawkeye post-state view fell back to chunk 0 because the full multi-tx ladder exceeded view CU. */
+  partialAfter?: boolean;
+}>;
+
 export type OrderReview = Readonly<{
   kind: PerpOrderKind;
   symbol: string;
@@ -305,7 +328,7 @@ export type OrderReview = Readonly<{
   /** What the order trades, base lots as digits and the asset as a decimal; "0" for TP/SL or a cancel. */
   sizeLots: string;
   sizeUnits: string;
-  /** A limit's price, or a market order's worst price; null for TP/SL or a cancel. */
+  /** A limit's price, a scale's weighted average price, or a market order's worst price; null for TP/SL or a cancel. */
   priceUsd: number | null;
   /** The mark price the Review was built at. */
   markUsd: number | null;
@@ -314,6 +337,10 @@ export type OrderReview = Readonly<{
   notionalUsd: number | null;
   /** USDC the same transaction brings from the wallet as margin, dollars; null — none. */
   depositUsd?: number | null;
+  /** Scale ladder details when `kind === "scale"`; absent or null for single orders. */
+  scale?: ScaleReviewSummary | null;
+  /** Whether the order only reduces an existing position (`scale` reduce-only ladders). */
+  reduceOnly?: boolean;
   /** The account's margin before the order, Phoenix's view; null for a cancel. */
   before: Readonly<{ collateralUsd: number | null; accountValueUsd: number | null; liquidationUsd: number | null; positionUnits: string; initialMarginUsd: number | null }> | null;
   after: PerpAfter | null;
@@ -354,6 +381,8 @@ export type OrderReview = Readonly<{
   networkFeeLamports: string;
   traderAccount: string;
   transaction: Readonly<{ wireBase64: string }>;
+  /** All transactions signed in one approval when an order spans more than one transaction (e.g. a large scale ladder). */
+  transactions?: readonly OrderTransactionView[];
   ticket: string;
   expiresAt: number;
   signableMs: number;
@@ -409,10 +438,44 @@ export function feeSplitOf(fills: readonly PerpFill[], rates: Readonly<{ takerRa
 export type OrderRelayState = "LANDED" | "FAILED" | "UNKNOWN" | "NOT_SENT";
 
 /**
- * The relay's answer: where the signature stands on the chain and, once landed, Phoenix's record of what it filled —
- * absent until read, empty when the order filled nothing (a limit that rests, TP/SL, a cancel).
+ * The wallet's position on the order's market as Phoenix's state shows it, read no earlier than the slot the order
+ * landed in: signed units, a long above zero. With the Review's position before the order it says what the order moved
+ * when Phoenix's record of the fills has not come — and it alone may say «nothing filled».
  */
-export type OrderRelay = Readonly<{ results: readonly Readonly<{ signature: string; state: OrderRelayState; reason: string | null; fills?: readonly PerpFill[] | null }>[]; settled: boolean }>;
+export type PerpPositionRead = Readonly<{ units: number; slot: number }>;
+
+/**
+ * The relay's answer: where the signature stands on the chain and, once landed, Phoenix's record of what it filled —
+ * absent or null until read (a limit that rests, TP/SL and a cancel have none) — and, while the record is still to
+ * come, the position read after the landing slot.
+ */
+export type OrderRelay = Readonly<{ results: readonly Readonly<{ signature: string; state: OrderRelayState; reason: string | null; fills?: readonly PerpFill[] | null; position?: PerpPositionRead | null }>[]; settled: boolean }>;
+
+/**
+ * What a landed order filled, in the asset's units: Phoenix's record of the fills when it has come; otherwise how far
+ * the position moved from the Review's reading to the state read after the landing slot. Null — not known yet: an empty
+ * record is not «nothing», and neither is a position not read. With the order named, a move the other way or larger
+ * than the order is someone else's too — a stop that fired, a resting order, an agent — and is not read as this fill.
+ */
+export function filledUnitsOf(
+  fills: readonly PerpFill[] | null | undefined,
+  beforeUnits: string | null | undefined,
+  position: PerpPositionRead | null | undefined,
+  order?: Readonly<{ kind: PerpOrderKind; side?: PerpSide; sizeUnits: number; reduceOnly?: boolean }>,
+): number | null {
+  if (fills && fills.length > 0) return fills.reduce((sum, fill) => sum + Math.abs(fill.sizeUnits), 0);
+  const before = beforeUnits == null ? NaN : Number(beforeUnits);
+  if (!position || !Number.isFinite(before) || !Number.isFinite(position.units)) return null;
+  const delta = position.units - before;
+  /* A hundredth of a lot is the position's own rounding, not a fill. */
+  if (Math.abs(delta) < 1e-9) return 0;
+  /* An open (or non-reduce scale) buys for a long and sells for a short; a cut (or reduce-only scale) does the opposite. */
+  const adds = order?.kind === "open" || (order?.kind === "scale" && !order.reduceOnly);
+  const way = order?.side === undefined ? 0 : adds === (order.side === "long") ? 1 : -1;
+  if (way !== 0 && Math.sign(delta) !== way) return null;
+  if (order && Number.isFinite(order.sizeUnits) && order.sizeUnits > 0 && Math.abs(delta) > order.sizeUnits * 1.001 + 1e-9) return null;
+  return Math.abs(delta);
+}
 
 /**
  * The relay's own refusals, every one given before anything was sent — the collateral's list (`collateral-model.ts`)
@@ -447,7 +510,8 @@ export const ORDERS_REFUSED_BEFORE_SENDING: ReadonlySet<string> = new Set([
  * `pending` — the chain has not said, or an order that had to fill landed and Phoenix has not shown the fills;
  * `failed` — the transaction did not land; `accepted` — it landed and the whole order rests in the book; `partial` —
  * part of it filled and the rest either rests or was cancelled; `filled` — all of it filled; `cancelled` — a cancel,
- * or an order that filled nothing and does not rest; `set` — TP/SL.
+ * or an order that filled nothing and does not rest — said only when the position, read after the landing slot, did
+ * not move (`filledUnitsOf`); `set` — TP/SL.
  *
  * An order that rests needs no fill to be an answer: landed, it is `accepted`, and becomes `partial` or `filled` if
  * Phoenix later shows a fill. An order that had to fill at once has its Review's word that the book would fill it, so
@@ -481,4 +545,4 @@ export function orderRelayAfterSigning(relayed: Readonly<{ ok: true; value: Orde
  * holds it (null — no builder, or the chain was not read; the Review reads it again and is the figure that counts).
  * `delegate` — trades in one tap through the trader's delegate are open to this wallet; absent — not.
  */
-export type OrderStates = Readonly<{ open: boolean; maxNotionalUsd: number | null; builder: boolean; builderBps?: number | null; delegate?: boolean }>;
+export type OrderStates = Readonly<{ open: boolean; maxNotionalUsd: number | null; builder: boolean; builderAddress?: string | null; builderBps?: number | null; delegate?: boolean }>;

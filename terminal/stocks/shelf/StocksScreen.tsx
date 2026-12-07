@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
+import { logoChain, logoOf } from '@/terminal/market/depth-view';
 import { coinHref } from '@/terminal/shell/shelves';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { Cell, Chip, CoinCell, Info, ListRow, Page, PageHead, Panel, Quiet, Search, Segment, Table, TableHead, TableRow, Tabs, changeText, changeTone, cx, priceText, usdText } from '@/terminal/ui';
+import { MARKET_AGAIN_MS, marketAt, marketLine, type MarketFigure } from './market';
 import { DEFAULT_VIEW, ROWS_FIRST, ROWS_MORE, ROWS_PHONE, STATE_FILTERS, issuerTabs, nothingOf, shelfRows, sortBy, type IssuerTab, type ShelfStock, type SortKey, type StateFilter } from './model';
 import { useStocks } from './useStocks';
 import { STOCKS_SHELF } from './words';
@@ -25,6 +27,15 @@ const STATE_WORD: Readonly<Record<StateFilter, keyof W>> = { all: 'stateAll', op
 const STATE_SHORT: Readonly<Record<StateFilter, keyof W>> = { all: 'stateAll', open: 'openShort', closed: 'closedShort', preipo: 'preipo' };
 
 const text = (w: W, key: keyof W): string => w[key] as string;
+
+/**
+ * A company's logo the way the Market draws a coin's: the token's own picture from its metadata through Ryntra's proxy (the
+ * page loads no picture from another site), then the engine's logo route — the letter only when none of them loads.
+ */
+function logoProps(stock: ShelfStock): Readonly<{ icon: string | null; also: string[] }> {
+  const chain = logoChain(stock.mint, stock.icon, logoOf({ id: stock.mint, icon: stock.icon }));
+  return { icon: chain.src, also: chain.also };
+}
 
 /** The exchange of a row in one short mark: open lights mint; closed, before the IPO and paused stand quiet; not known — «—». */
 function ExchangeMark({ stock, w }: { stock: ShelfStock; w: W }) {
@@ -78,7 +89,7 @@ function DeskRows({ rows, sort, onSort, w }: { rows: readonly ShelfStock[]; sort
       </TableHead>
       {rows.map((stock) => (
         <TableRow key={stock.mint}>
-          <CoinCell icon={stock.icon} symbol={stock.symbol} name={stock.name} href={coinHref(stock.mint, 'live')} />
+          <CoinCell {...logoProps(stock)} symbol={stock.symbol} name={stock.name} href={coinHref(stock.mint, 'live')} />
           <Cell tone="dim" fold={2}>
             {text(w, stock.issuer)}
           </Cell>
@@ -111,7 +122,7 @@ function PhoneRows({ rows, w }: { rows: readonly ShelfStock[]; w: W }) {
       {rows.map((stock) => (
         <div key={stock.mint} role="listitem" className={v.phoneRow} data-exchange={stock.halted ? 'paused' : stock.exchange}>
           <ListRow
-            icon={stock.icon}
+            {...logoProps(stock)}
             symbol={stock.symbol}
             name={`${stock.name} · ${state(stock)}`}
             value={stock.price === null ? w.rowUnknown : priceText(stock.price, lang)}
@@ -166,6 +177,14 @@ export function StocksScreen() {
   const nothing = nothingOf(read.status, read.stocks, rows);
   const shown = rows.slice(0, limit);
   const filtered = issuer !== 'all' || state !== 'all' || query.trim().length > 0;
+  // The market's hours, read from the browser's own clock once the page stands, and again each minute.
+  const [market, setMarket] = useState<MarketFigure | null>(null);
+  useEffect(() => {
+    const read = () => setMarket(marketAt(Date.now()));
+    read();
+    const timer = window.setInterval(read, MARKET_AGAIN_MS);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const head = (
     <Tabs
@@ -178,7 +197,7 @@ export function StocksScreen() {
   );
 
   return (
-    <Page kind="desk" data-stocks-shelf="" data-state={nothing ?? 'live'} data-issuer={issuer} data-filter={state}>
+    <Page kind="desk" grid data-stocks-shelf="" data-state={nothing ?? 'live'} data-issuer={issuer} data-filter={state}>
       <PageHead title={w.title} tabs={head} />
       <Panel pad="none" edge className={v.panel}>
         <div className={v.bar}>
@@ -186,9 +205,16 @@ export function StocksScreen() {
           <Info label={w.about}>
             <span className={v.about}>
               <span>{w.aboutText}</span>
+              <span>{w.aboutHours}</span>
               <span>{w.preipoText}</span>
+              <span>{w.aboutTerms}</span>
             </span>
           </Info>
+          {market ? (
+            <span className={v.market} data-stocks-market={market.open ? 'open' : 'closed'}>
+              {marketLine(w, market, lang)}
+            </span>
+          ) : null}
           <span className={v.grow} />
           <div className={v.search}>
             <Search value={query} onChange={setQuery} placeholder={w.search} />

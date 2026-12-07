@@ -161,3 +161,20 @@ export const FEE = words(
     perTrade: (low: string, high: string) => `Комісія Ryntra ${low}–${high}% з угоди`,
   },
 );
+
+/**
+ * The credit of a data source where its numbers are shown. The provider's terms give the wording — «Data by
+ * CoinGecko API» — and it stands word for word: «CoinGecko API» is the provider's own name for what it gave, the same
+ * in both languages. The terminal's words otherwise never say «API»; the words guard lets through these credit lines
+ * and nothing else (`PROVIDER_CREDITS` in `terminal/shell/words.test.mjs`).
+ */
+export const SOURCE_CREDIT = words(
+  {
+    coingecko: 'Data by CoinGecko API',
+    coingeckoLabel: 'Data by CoinGecko API — opens coingecko.com',
+  },
+  {
+    coingecko: 'Дані: CoinGecko API',
+    coingeckoLabel: 'Дані: CoinGecko API — відкриває coingecko.com',
+  },
+);

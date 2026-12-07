@@ -10,7 +10,10 @@
  */
 export type Leave = 'coin' | 'bridge' | 'send' | null;
 
-/** The Bridge's own page: the bridge is no longer a tab of the Swap screen. */
+/** The Swap screen on its «Swap» tab. */
+export const SWAP_PATH = '/swap';
+
+/** The same Swap screen on its «Bridge» tab: the bridge is a tab of the swap's form again, with an address of its own. */
 export const BRIDGE_PATH = '/bridge';
 
 export function leaveOf(tab: string | null | undefined): Leave {

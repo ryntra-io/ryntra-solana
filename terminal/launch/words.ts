@@ -246,6 +246,20 @@ export const LAUNCH_SCREEN = words(
     teamTooMuch: 'Leave at least 1% for yourself.',
     teamTooMany: 'A team is up to four more wallets.',
     teamSignLine: 'One approval: the coin and its team',
+    // Creator graduation bet on launch success.
+    betTitle: 'Bet on graduation',
+    betInfo: 'How this bet works',
+    betHow: (symbol: string) =>
+      `You stake on Yes that $${symbol} moves from its curve to a Meteora pool by the deadline. Ryntra starts the market once both sides join and checks the result on Solana — never by price.`,
+    betQuestion: (symbol: string, when: string) => `$${symbol} moves to a Meteora pool by ${when}?`,
+    betDeadline: 'Deadline',
+    betH24: '24 h',
+    betD3: '3 d',
+    betD7: '7 d',
+    betD14: '14 d',
+    betStakeYes: 'Your stake on Yes',
+    betOpen: (symbol: string) => `Open bet: $${symbol} graduates`,
+    betOpened: 'Bet is live',
   },
   {
     views: 'Розділи запуску',
@@ -485,5 +499,19 @@ export const LAUNCH_SCREEN = words(
     teamTooMuch: 'Залиш собі щонайменше 1%.',
     teamTooMany: 'Команда — до чотирьох гаманців, крім твого.',
     teamSignLine: 'Один підпис: монета і її команда',
+    // Ставка творця на випуск із кривої.
+    betTitle: 'Парі на випуск із кривої',
+    betInfo: 'Як працює це парі',
+    betHow: (symbol: string) =>
+      `Ти ставиш на «Так», що $${symbol} перейде з кривої в пул Meteora до строку. Ryntra запустить ринок, щойно зайдуть обидва боки, і перевірить результат у Solana — не за ціною.`,
+    betQuestion: (symbol: string, when: string) => `$${symbol} перейде в пул Meteora до ${when}?`,
+    betDeadline: 'Строк',
+    betH24: '24 год',
+    betD3: '3 дні',
+    betD7: '7 днів',
+    betD14: '14 днів',
+    betStakeYes: 'Твоя ставка на «Так»',
+    betOpen: (symbol: string) => `Відкрити парі: $${symbol} вийде з кривої`,
+    betOpened: 'Парі відкрито',
   },
 );

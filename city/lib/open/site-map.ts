@@ -41,7 +41,7 @@ export const CITY_PAGES: readonly CityPage[] = [
   { path: '/connector', updated: '2026-10-31', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/support', updated: '2026-10-31', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/about', updated: '2026-10-31', priority: 0.5, changeFrequency: 'monthly' },
-  { path: '/legal/terms', updated: '2026-10-07', priority: 0.3, changeFrequency: 'monthly' },
+  { path: '/legal/terms', updated: '2026-12-01', priority: 0.3, changeFrequency: 'monthly' },
   { path: '/legal/privacy', updated: '2026-10-07', priority: 0.3, changeFrequency: 'monthly' },
 ];
 

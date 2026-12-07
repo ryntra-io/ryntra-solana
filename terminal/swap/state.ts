@@ -20,7 +20,7 @@ export type Way = 'in' | 'out';
 /** What the money panel shows: the bridge, or a transfer to a Solana address. */
 export type MoneyView = 'bridge' | 'send';
 
-export { BRIDGE_PATH } from './leave.ts';
+export { BRIDGE_PATH, SWAP_PATH } from './leave.ts';
 
 /**
  * The trade card under a signature — a swap's in the wallet, being sent or read back (`BUSY`), or a sent swap whose

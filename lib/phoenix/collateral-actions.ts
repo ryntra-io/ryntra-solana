@@ -12,6 +12,7 @@
 import { ComputeBudgetProgram, PublicKey, Transaction, VersionedTransaction, type Connection, type TransactionInstruction } from "@solana/web3.js";
 
 import { networkFeeOf, redacted, signatureStates } from "../liquidity/studio/actions.ts";
+import { sendSigned } from "./send.ts";
 import { BLOCKHASH_LIFE_BLOCKS, BLOCKHASH_SUBMIT_MARGIN_MS, readBlockhashLife, signableWindowMs, web3ChainReader, type ChainReader } from "../solana/blockhash-life.ts";
 import {
   admitCollateral,
@@ -73,7 +74,7 @@ export type { CollateralRelay, RelayState } from "./collateral.ts";
 
 export type CollateralDeps = Readonly<{
   env: Env;
-  /** The endpoints in the order they are tried; the relay sends through the first. */
+  /** The endpoints in the order they are tried; the relay sends through the first, the next after a refusal for the rate. */
   connections: readonly Connection[];
   readTrader: (owner: string) => Promise<TraderRead | null>;
   /** Phoenix's SDK: the deposit's or the withdrawal's instructions, in order. */
@@ -83,6 +84,8 @@ export type CollateralDeps = Readonly<{
   /** How long one call to an endpoint may take; 8 s unless a test says otherwise. */
   callMs?: number;
   pollMs?: number;
+  /** The pause before the same bytes go again after a refusal for the rate (tests hand in their own). */
+  sleep?: (ms: number) => Promise<void>;
   chainReader?: (connection: Connection) => ChainReader;
 }>;
 
@@ -416,19 +419,19 @@ export async function submitCollateral(body: unknown, deps: CollateralDeps): Pro
   const checked = checkSigned(ticket, signed);
   if (!checked.ok) return failure(422, checked.code, checked.code === "NOT_SIGNED" ? "A signature is missing or does not match." : "The signed bytes are not the ones Review showed.");
 
-  const connection = deps.connections[0];
-  if (!connection) return failure(503, "UNAVAILABLE", "No Solana endpoint is configured.");
+  if (!deps.connections[0]) return failure(503, "UNAVAILABLE", "No Solana endpoint is configured.");
   const deadline = Date.now() + (deps.relayMs ?? RELAY_MS);
-  try {
-    await within(connection.sendRawTransaction(Buffer.from(checked.wire, "base64"), { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 3 }), Math.min(deps.callMs ?? CALL_MS, deadline - Date.now()));
-  } catch (error) {
-    const message = redacted(error);
-    /* A preflight refusal means the network never took the bytes — unless it saw them already, which is read from the chain. */
-    if (/simulation failed|preflight|blockhash not found/i.test(message) && !/already been processed|AlreadyProcessed/i.test(message)) {
-      console.warn(`phoenix collateral relay: ${ticket.action} refused before sending — ${message}`);
-      return failure(422, /blockhash not found/i.test(message) ? "TICKET_EXPIRED" : "RELAY_REFUSED", "The network refused the transaction before it was sent. Nothing moved.");
-    }
+  /* A preflight refusal means the network never took the bytes; a refusal for the rate took nothing and is sent again after a pause. */
+  const sent = await sendSigned(Buffer.from(checked.wire, "base64"), { connections: deps.connections, signature: checked.signature, deadline, callMs: deps.callMs ?? CALL_MS, ...(deps.sleep ? { sleep: deps.sleep } : {}) });
+  if (sent.kind === "refused") {
+    console.warn(`phoenix collateral relay: ${ticket.action} refused before sending — ${sent.message}`);
+    return failure(422, sent.code, "The network refused the transaction before it was sent. Nothing moved.");
   }
+  if (sent.kind === "busy") {
+    console.warn(`phoenix collateral relay: ${ticket.action} refused for the rate on every try — nothing sent`);
+    return failure(429, "RATE_LIMITED", "The network is busy. Nothing was sent; send again in a moment.");
+  }
+  const connection = sent.connection;
   const answer = await landed(connection, checked.signature, deadline, deps.pollMs ?? 1_500);
   console.info(`phoenix collateral relay: ${ticket.action} ${checked.signature.slice(0, 8)}=${answer.state}`);
   const usdcMoved = answer.state === "LANDED" ? await readUsdcMoved(connection, checked.signature, Math.min(CALL_MS, Math.max(1_000, deadline - Date.now()))) : undefined;

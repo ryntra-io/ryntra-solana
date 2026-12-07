@@ -1,0 +1,214 @@
+/* The day's review: the panel the journal acts in — its head with the day, the result and two figures, three sentences
+   each under its quiet label, the one action, then «Details» and the question about the person's own trades. */
+
+.review {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.kick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.day {
+  min-width: 128px;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--ice);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* One grid, two layouts. Below a desk the two columns melt (`display: contents`) and their parts take their place in
+   one flow by `order`: the result and the figures side by side, then the words, the action, «Details», the question.
+   On a desk the columns stand: the left one ends with the action, the right one with the question. */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.left,
+.right {
+  display: contents;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  order: 1;
+  align-self: end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  order: 2;
+  align-self: end;
+  gap: 16px;
+}
+
+.main :global(*),
+.tiles :global(*) {
+  white-space: nowrap;
+}
+
+.sentences {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  order: 3;
+  gap: 12px;
+}
+
+.sentence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.45;
+  color: var(--ice);
+}
+
+.act {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  order: 4;
+  gap: 8px;
+}
+
+.note,
+.why {
+  margin: 0;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.note {
+  color: var(--soft);
+}
+
+.why {
+  color: var(--flare);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  order: 5;
+  align-items: center;
+  gap: 8px;
+}
+
+.mark {
+  transition: transform 0.15s;
+}
+
+[aria-expanded='true'] > .mark {
+  transform: rotate(180deg);
+}
+
+.details {
+  grid-column: 1 / -1;
+  order: 6;
+  min-width: 0;
+}
+
+.coach {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  order: 7;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.coachBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.coachAsk {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.answer {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.45;
+  color: var(--ice);
+}
+
+.answer[data-tone='quiet'] {
+  color: var(--soft);
+}
+
+.answer[data-tone='fail'] {
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--flare);
+}
+
+@media (min-width: 1280px) {
+  .body {
+    column-gap: 32px;
+  }
+
+  .left,
+  .right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .main,
+  .tiles {
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 767px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tiles {
+    grid-column: 1 / -1;
+  }
+
+  .day {
+    min-width: 0;
+  }
+}

@@ -84,7 +84,12 @@ test("one terminal: no «Pro» switch in the header, nothing of it in the browse
 test("the rail names its shelves; a person folds it to its icons, a desk under 1360 px folds it itself", () => {
   const shell = read("./TerminalShell.tsx");
   assert.match(shell, /hydrateRail\(\);\s*return forgetRail;/);
-  assert.match(shell, /__html: RAIL_BOOT_SCRIPT/, "the folded rail stands on the root before the first paint");
+  assert.match(shell, /__html: boot \+ RAIL_BOOT_SCRIPT/,"the route's language, then the folded rail, stand on the root before the first paint");
+  // The frame's script runs inside the shell, never beside it: a server-drawn sibling of the client tree threw the
+  // browser's hydration one level off now and then.
+  const layout = readFileSync(new URL("../../app/(terminal)/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /<TerminalShell [^>]*boot=\{langBootScript\(lang\)\}>/);
+  assert.doesNotMatch(layout, /<script/);
   const rail = read("./Rail.tsx");
   assert.match(rail, /data-terminal="rail-fold" title=\{folded \? w\.railOpen : w\.railFold\}/);
   assert.match(rail, /onClick=\{\(\) => setRailFolded\(!folded\)\}/);

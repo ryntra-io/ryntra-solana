@@ -14,6 +14,18 @@
   text-align: left;
 }
 
+/* A low window — a 14″ laptop, 1366×660, and up to 820 since the card carries its tabs: the coin
+   as low as the Swap's there, so the form and its one action stand in the window. */
+@media (min-width: 768px) and (max-height: 820px), (max-width: 767px) and (max-height: 900px) {
+  .coin.coin {
+    height: 46px;
+  }
+
+  .land.land {
+    min-height: 36px;
+  }
+}
+
 .coin:disabled {
   opacity: 0.6;
 }
@@ -566,10 +578,56 @@
   color: var(--flare);
 }
 
-/* A popular way into Solana: a tap puts it on the form — the quiet arrow says where it goes. */
-.routeGo {
-  color: var(--dim);
-  transform: rotate(-90deg);
+/* The popular ways into Solana: tiles sharing one row across the zone on a desk (`auto-fit`: no empty track
+   on a wide screen), two to a row on a tablet, one under the other on a phone — square as the pair's tiles of the swap, lit on hover. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+
+/* A tile's two lines stay one line each: the coins and the networks are short, and a cut never breaks a word. */
+.way > span:last-child {
+  min-width: 0;
+}
+
+.way > span:last-child > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 12px;
+  color: inherit;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--glass-edge);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.way:hover {
+  background: var(--panel-up);
+  border-color: var(--edge);
+}
+
+.way:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+/* «route · time · fee»: the route stands from the first moment and the time and the fee join it; while a
+   price is read a short shimmer follows the route on the same line. */
+.termsLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 
 /* The empty list's one line stands on the panel's own edge, under «My transfers» — not a few pixels in (eyes pass 20.11,

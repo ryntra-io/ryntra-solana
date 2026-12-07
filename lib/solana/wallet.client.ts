@@ -159,10 +159,16 @@ export function subscribeWallets(listener: () => void): () => void {
 }
 
 /** Observe account changes without reconnecting or asking for any signature. */
-export function watchWalletAccounts(name: string, changed: (connection: WalletConnection | null) => void): () => void {
+export function watchWalletAccounts(
+  name: string,
+  changed: (connection: WalletConnection | null) => void,
+  options: Readonly<{ fromNothing?: boolean }> = {},
+): () => void {
   const wallet = registeredWallet(name);
   if (!wallet) return () => undefined;
-  let last = selectSolanaAccount(wallet.accounts)?.address ?? null;
+  /* `fromNothing`: an account the wallet already holds is news too — a «yes» that arrived before the listening began
+     (another listener heard it first) is taken at the first read, never lost. */
+  let last = options.fromNothing ? null : (selectSolanaAccount(wallet.accounts)?.address ?? null);
   const publish = (accounts: readonly StandardAccount[]) => {
     const account = selectSolanaAccount(accounts);
     const address = account?.address ?? null;
@@ -176,6 +182,17 @@ export function watchWalletAccounts(name: string, changed: (connection: WalletCo
   const timer = setInterval(read, 1000);
   window.addEventListener("focus", read);
   return () => { off?.(); clearInterval(timer); window.removeEventListener("focus", read); };
+}
+
+/**
+ * Wallets whose `standard:connect` opens their window even when asked with `silent: true`: Solflare's takes no argument
+ * and opens it whenever it holds no account (`@solflare-wallet/wallet-adapter` 1.0.4, `#connect`; read 2026-12-04). For
+ * them a quiet question does not exist, so a page that lost the account only listens for the wallet's own report.
+ */
+const SILENT_OPENS_A_WINDOW: ReadonlySet<string> = new Set(["Solflare"]);
+
+export function silentOpensWindow(name: string): boolean {
+  return SILENT_OPENS_A_WINDOW.has(name);
 }
 
 function startDiscovery(): void {
@@ -355,6 +372,9 @@ export type ConnectResult =
       code?: SeekerFailureCode;
     }>;
 
+/** A message with no words in it: an object passed on as text, or an empty value spelled out. */
+const NO_WORDS = /^\[object \w+\]$|^(undefined|null)$/;
+
 /**
  * What a wallet's own throw actually meant.
  *
@@ -370,9 +390,18 @@ export type ConnectResult =
  * contract: `4001` and `-32002` are what MetaMask, OKX and Phantom actually
  * emit, and **anything else is `FAILED`** — an unclassified failure said out
  * loud, never a refusal inferred from silence.
+ *
+ * One answer carries nothing at all, and it is not silence: Solflare's connect
+ * rejects with no value when its window is closed (`@solflare-wallet/sdk`
+ * 1.4.2, `_connectHandler.reject()` on the window's «disconnect»; read
+ * 2026-12-04). A wallet throws a value to say something went wrong; throwing
+ * none is the closed window, and it is read as `CANCELLED` — the person's
+ * ordinary answer, never a failure line in English on a Ukrainian screen.
  */
 function classifyFailure(failure: unknown): { state: WalletState; reason: string; code?: SeekerFailureCode } | null {
-  if (typeof failure !== "object" || failure === null) return null;
+  if (failure === undefined || failure === null) return { state: "CANCELLED", reason: "The wallet's window was closed before it answered." };
+  if (typeof failure === "string") return failure.trim() ? { state: "FAILED", reason: failure.trim() } : null;
+  if (typeof failure !== "object") return null;
   const code = (failure as { code?: unknown }).code;
   const message = failure instanceof Error ? failure.message : String((failure as { message?: unknown }).message ?? "");
   /* Seeker Connect's codes are strings and are its contract, not a hint: read
@@ -388,6 +417,9 @@ function classifyFailure(failure: unknown): { state: WalletState; reason: string
   }
   if (code === 4001) return { state: "REFUSED", reason: message };
   if (code === -32002) return { state: "PENDING", reason: message };
+  /* Solflare passes its window's own answer on as text (`new Error(e?.toString?.() || …)`), so an object arrives as
+     «[object Object]»: no reason a person could read, and the window it came from is shut. */
+  if (NO_WORDS.test(message.trim())) return { state: "CANCELLED", reason: "The wallet's window was closed before it answered." };
   return message ? { state: "FAILED", reason: message } : null;
 }
 
@@ -529,13 +561,26 @@ function signingChain(wallet: StandardWallet, requested: string | undefined): { 
   return { ok: true, chain: registered };
 }
 
-/** A signing failure in words: a closed overlay is said plainly, never as an error message. */
-function signingFailure(failure: unknown, walletName: string): string {
+/**
+ * A signing failure in words: a closed overlay is said plainly, never as an error message.
+ *
+ * A wallet's own words are kept when it has some. When it has none they are not passed on as they came: Solflare wraps
+ * its window's answer as `new Error(e?.toString?.() || 'Failed to sign transaction')` (`@solflare-wallet/sdk` 1.4.2,
+ * `adapters/iframe.ts`), so an answer that was an object arrives as «[object Object]»; a rejection with no value at all
+ * is the window closed. Either way nothing was signed, and that is what is said.
+ */
+export function signingFailure(failure: unknown, walletName: string): string {
+  if (failure === undefined || failure === null) return `${walletName} declined or was closed. Nothing was signed.`;
   const code = seekerFailureCode(failure);
   if (code === "cancelled") return `${walletName} was closed before signing. Nothing was signed.`;
   /* Its dialog for this one is left out (`seeker-connect.client.ts`), so it is said here, in words. */
   if (code === "association-failed") return `${walletName} did not answer. Nothing was signed; try again.`;
-  return failure instanceof Error ? failure.message : `${walletName} refused to sign.`;
+  const raw = failure instanceof Error ? failure.message : typeof failure === "object" ? (failure as { message?: unknown }).message : failure;
+  const words = typeof raw === "string" ? raw.trim() : "";
+  if (words && !NO_WORDS.test(words)) return words;
+  /* Every reader of this line tells the person's «no» from a fault by its words (reject, declin, cancel): an answer
+     with none is the window shut on the person's side, and it reads as that, never as a fault said in red. */
+  return `${walletName} declined or was closed. Nothing was signed.`;
 }
 
 export type SignResult =

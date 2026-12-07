@@ -858,6 +858,54 @@ test('a terminal page’s link opens that page in the app, with its own words', 
     assert.equal(cityRouteOfLink(link), '/', link)
 })
 
+test('a link to Perps, Stocks, Predictions, the agent’s own page, a wallet or a trade’s card opens that page in the app (1.23.0)', () => {
+  const route = (path) => `/?at=${encodeURIComponent(path)}`
+  const CARD = '0123456789abcdef0123'
+  // Perps: the shelf, a market's desk by its symbol, and the shelf's own views.
+  for (const page of ['/futures', '/futures/SOL', '/futures/BTC', '/futures/today', '/futures/screener', '/futures/journal'])
+    assert.equal(cityRouteOfLink(`https://ryntra.io${page}`), route(page), page)
+  // Stocks and Predictions: the shelf, «My predictions», a market's page with the market and the side a link names.
+  assert.equal(cityRouteOfLink('https://ryntra.io/stocks'), route('/stocks'))
+  assert.equal(cityRouteOfLink('https://ryntra.io/predictions'), route('/predictions'))
+  assert.equal(cityRouteOfLink('https://ryntra.io/predictions/mine'), route('/predictions/mine'))
+  assert.equal(
+    cityUrlOf('/predictions/pm-amm/KXBTC-26DEC31?market=m1&side=no&debug=1'),
+    'https://ryntra.io/predictions/pm-amm/KXBTC-26DEC31?market=m1&side=no',
+  )
+  assert.equal(cityUrlOf('/predictions/jupiter/evt%3A42'), 'https://ryntra.io/predictions/jupiter/evt%3A42')
+  assert.equal(cityUrlOf('/predictions/mine?side=no'), 'https://ryntra.io/predictions/mine')
+  // The agent: the one a link names, and its own page — the budget, a trade's card, and «Stop» from a note.
+  assert.equal(cityUrlOf('/agent?ai=scout'), 'https://ryntra.io/agent?ai=scout')
+  assert.equal(
+    cityUrlOf(`/agent/pulse?p=${ADDRESS}&x=${CARD}&do=stop&said=x`),
+    `https://ryntra.io/agent/pulse?p=${ADDRESS}&x=${CARD}&do=stop`,
+  )
+  assert.equal(cityUrlOf('/swap?p=x&do=stop&ai=scout&side=no'), 'https://ryntra.io/swap')
+  // Any wallet's page, Watch, a closed trade's card.
+  assert.equal(cityRouteOfLink(`https://ryntra.io/wallet/${ADDRESS}`), route(`/wallet/${ADDRESS}`))
+  assert.equal(cityRouteOfLink('https://ryntra.io/watch'), route('/watch'))
+  assert.equal(cityRouteOfLink(`https://ryntra.io/x/${CARD}`), route(`/x/${CARD}`))
+  // A folder the app claims by its start still opens only what is a page: anything else is the home.
+  for (const link of [
+    'https://ryntra.io/futures/SOL/more',
+    'https://ryntra.io/futures/..',
+    'https://ryntra.io/futures/a_b',
+    'https://ryntra.io/stocks/more',
+    'https://ryntra.io/predictions/pm-amm',
+    'https://ryntra.io/predictions/PM/evt',
+    'https://ryntra.io/predictions/pm-amm/evt/more',
+    'https://ryntra.io/predictions/pm-amm/evt%2Fmore%zz',
+    'https://ryntra.io/agent/pulse/more',
+    'https://ryntra.io/agent/other',
+    'https://ryntra.io/wallet/not-an-address',
+    'https://ryntra.io/watch/more',
+    'https://ryntra.io/x/short',
+    `https://ryntra.io/x/${CARD}0`,
+    'https://ryntra.io/x/0123456789ABCDEF0123',
+  ])
+    assert.equal(cityRouteOfLink(link), '/', link)
+})
+
 test('Back with nothing behind a page a link opened leads to the home, not out of the app', () => {
   for (const url of [
     'https://ryntra.io/agent',

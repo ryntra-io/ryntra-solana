@@ -575,11 +575,29 @@ button.endPill:disabled {
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 8px;
 }
 
+/* Under the compact 500 px Swap card: two equal pair tiles side by side on desk/tablet, stacked on phone. */
 .tiles[data-side] {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+/* The market's coins under the form, across the working zone: the list with rows to scroll, running to the window's
+   bottom (`data-fill`) and scrolling inside itself; a phone keeps the pair's tiles and the recent swaps alone. */
+.coins {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (max-width: 767px) {
+  .coins {
+    display: none;
+  }
 }
 
 .tile {
@@ -708,6 +726,13 @@ button.endPill:disabled {
 .card {
   flex: none;
   min-width: 0;
+}
+
+/* The form's two tabs, «Swap · Bridge»: at the top of the card, sharing its width, a hairline under them —
+   they switch the form in place and lead nowhere. */
+.formTabs {
+  margin: -6px 0 2px;
+  border-bottom: 1px solid var(--line);
 }
 
 /* A field: its name and balance, the figure and the coin, the dollars under it. */
@@ -1054,79 +1079,165 @@ button.coin:hover {
 
 @media (min-width: 768px) {
   .card.card {
-    padding: 32px;
+    padding: 22px 24px;
+    gap: 12px;
   }
 
   .big {
-    gap: 10px;
-    padding: 22px 24px 18px;
+    gap: 6px;
+    padding: 14px 18px 12px;
   }
 
   .bigRow {
-    min-height: 62px;
+    min-height: 50px;
   }
 
-  /* The figures plain to read, not shouting: 42 px, 48 px on a wide desk, a step lighter. */
   .bigAmount {
-    font-size: 42px;
+    font-size: 36px;
     font-weight: 600;
     line-height: 1.15;
   }
 
   .bigShimmer.bigShimmer {
-    width: 180px;
-    height: 40px;
+    width: 160px;
+    height: 36px;
   }
 
   .bigAside,
   .bigUsd {
-    font-size: var(--type-base);
+    font-size: var(--type-body);
   }
 
   .coin {
-    gap: 10px;
-    height: 56px;
-    padding: 0 14px 0 9px;
-    font-size: var(--type-action);
+    gap: 8px;
+    height: 46px;
+    padding: 0 12px 0 8px;
+    font-size: var(--type-lead);
   }
 
   .coinLogo.coinLogo {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
   }
 
   .flip {
-    width: 56px;
-    height: 56px;
-    margin: -16px auto;
+    width: 42px;
+    height: 42px;
+    margin: -12px auto;
   }
 
   .rateLine,
   .feeLine,
   .termsLine {
-    font-size: var(--type-base);
+    font-size: var(--type-small);
   }
 
   .go.go {
-    height: 56px;
-    font-size: var(--type-action);
-  }
-
-  .endPill {
-    height: 56px;
+    height: 50px;
     font-size: var(--type-lead);
   }
 
+  .endPill {
+    height: 48px;
+    font-size: var(--type-base);
+  }
+
   .turn {
-    width: 56px;
-    height: 56px;
+    width: 44px;
+    height: 44px;
   }
 }
 
-/* Where the working area is wide, the figures at their largest; the brand's light is the page's. */
+/* A low window — a 14″ laptop, and the 1280×800 and 1366×768 ones since the card carries its tabs «Swap ·
+   Bridge»: the fields, the figures and the one press closer, so «Swap» stands above the fold. */
+@media (min-width: 768px) and (max-height: 820px) {
+  .card.card {
+    gap: 10px;
+    padding: 18px 24px;
+  }
+
+  .big {
+    gap: 4px;
+    padding: 10px 20px 8px;
+  }
+
+  .bigRow {
+    min-height: 46px;
+  }
+
+  .bigAmount.bigAmount {
+    font-size: 34px;
+  }
+
+  .bigShimmer.bigShimmer {
+    height: 34px;
+  }
+
+  .coin {
+    height: 46px;
+  }
+
+  .flip {
+    width: 44px;
+    height: 44px;
+    margin: -12px auto;
+  }
+
+  .shares button {
+    height: 34px;
+  }
+
+  .terms {
+    min-height: 28px;
+  }
+
+  .go.go {
+    height: 50px;
+  }
+}
+
+/* A phone as tall as 390×844: the card carries its tabs, so its fields and press stand closer — the same
+   steps as a low laptop's, the card keeping the phone's own edges — and the one press stays above the tab bar. */
+@media (max-width: 767px) and (max-height: 900px) {
+  .card.card {
+    gap: 10px;
+  }
+
+  .big {
+    gap: 4px;
+    padding: 10px 16px 8px;
+  }
+
+  .bigRow {
+    min-height: 46px;
+  }
+
+  .coin {
+    height: 46px;
+  }
+
+  .flip {
+    width: 44px;
+    height: 44px;
+    margin: -12px auto;
+  }
+
+  .shares button {
+    height: 34px;
+  }
+
+  .terms {
+    min-height: 28px;
+  }
+
+  .go.go {
+    height: 50px;
+  }
+}
+
 @media (min-width: 1440px) {
   .bigAmount {
-    font-size: 48px;
+    font-size: 38px;
   }
 }
 

@@ -70,7 +70,8 @@ test("the phone's views are Chart · Trades · Holders · Pools · About, regist
   assert.deepEqual([...order].sort((a, b) => a - b), order, "in this order");
   assert.match(screen, /type PhoneView = 'chart' \| 'trades' \| 'holders' \| 'pools' \| 'about' \| 'mine'/);
   for (const lang of ["en", "uk"]) for (const key of ["chart", "trades", "holders", "pools", "about", "mine", "views", "quick"]) assert.ok(HEAD[lang][key], `${lang}.${key}`);
-  assert.equal(HEAD.uk.about, "Про монету");
+  // One short word, so the five stand whole on a 390-wide phone (the Seeker pass 02.12: «Про монет…» was cut).
+  assert.equal(HEAD.uk.about, "Деталі");
 });
 
 test("the phone keeps Buy and Sell with the quick sums under the thumb, and room under the page so no table is covered", () => {
@@ -87,12 +88,16 @@ test("the head carries the passport's row and a company's facts; no words of the
   const head = read("./CoinHead.tsx");
   const screen = read("./CoinScreen.tsx");
   assert.match(head, /figures\?: ReactNode; stockMint\?: string \| null/);
-  assert.match(screen, /figures=\{headFiguresKnown\(passport\) \|\| \(!passport && passportStatus === 'reading'\) \? <PassportFigures passport=\{passport\} status=\{passportStatus\} \/> : undefined\}/);
+  assert.match(screen, /const passportFigures = headFiguresKnown\(passport\) \|\| \(!passport && passportStatus === 'reading'\) \? <PassportFigures passport=\{passport\} status=\{passportStatus\} \/> : undefined;/);
+  // A desk's head carries the passport's row; a phone's keeps the price and its four, the passport first in «About»,
+  // so the chart's candles stand in the first frame (the Seeker pass 02.12).
+  assert.match(screen, /figures=\{narrow \? undefined : passportFigures\}/);
+  assert.match(screen, /<div className=\{u\.phoneAbout\}>\s*\{passportFigures\}/);
   assert.match(screen, /stockMint=\{stock \? mint : null\}/);
   for (const source of [head, screen, read("./CoinFacts.tsx")]) assert.doesNotMatch(source, />\s*(Creator|Творець)\s*</);
 });
 
 test("the desk is the window's height under the head of two rows", () => {
   // The window's height in the frame's own pixels: divided by its scale on a big screen (one system of widths, 29.11).
-  assert.match(read("./desk.module.css"), /--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 214px\)\);/);
+  assert.match(read("../ui/desk/desk.module.css"), /--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 214px\)\);/);
 });

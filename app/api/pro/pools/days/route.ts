@@ -8,7 +8,7 @@ import { ANSWER_CACHE, daysAnswer } from "@/lib/pro-pools/answers.server";
 import { readProDays } from "@/lib/pro-pools/days.server";
 import { readGeckoProDays } from "@/lib/pro-pools/gecko-fallback.server";
 import { readProPools } from "@/lib/pro-pools/read.server";
-import { proStore, restProStore, runProPoolsStep } from "@/lib/pro-pools/store.server";
+import { noteProStoreOk, proStore, restProStore, runProPoolsStep } from "@/lib/pro-pools/store.server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,15 +34,17 @@ export async function GET(request: Request) {
   if (!gate.open) return earnProClosed();
   const { network } = gate;
   const now = Date.now();
+  const kept = proStore(now);
   const result = await daysAnswer({
     network,
-    store: proStore(now),
+    store: kept,
     pools: async () => (await readProPools(network)).pools,
     memory: (rows) => readProDays(network, rows),
     tail: network === "mainnet" ? (rows) => readGeckoProDays(rows, now) : undefined,
     now,
   });
-  if (result?.down) restProStore(now);
+  if (result?.down) restProStore(Date.now());
+  else if (kept && result) noteProStoreOk(now);
   if (result?.step) after(() => runProPoolsStep(network).then(() => undefined, () => undefined));
   if (!result) return apiFailure("UNAVAILABLE", "The chain did not answer for the pools. Try again.");
   const { refresh } = result;

@@ -14,7 +14,7 @@ const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { FRAMED, FILLS, PartWait, TicketHold } = await import("./ticket-frame.tsx");
 const { ticketFrameOf, ticketTabs, positionAdds } = await import("./desk-pool.ts");
-const { seenOf, seenHere, seeLadder, ladderSeen, useLadderSeen } = await import("../../city/lib/trade/ladder-seen.ts");
+const { seenOf, seenHere, ladderSeen, useLadderSeen } = await import("../../city/lib/trade/ladder-seen.ts");
 const { setLadderEnv, useLadder } = await import("../../city/lib/trade/pro-store.ts");
 
 const html = (node) => renderToStaticMarkup(node);

@@ -17,6 +17,13 @@
   display: none;
 }
 
+/* The shown tab's view takes the page's height, so a list with rows to scroll can run to the window's bottom. */
+@media (min-width: 768px) {
+  .view:not([data-off]) {
+    flex: 1 0 auto;
+  }
+}
+
 /* ── the ready formats ─────────────────────────────────────────────────── */
 
 .formats {
@@ -843,6 +850,78 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* One-tap creator graduation bet on the launch success screen: square box inside the action panel. */
+.betBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.betHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.betQ {
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 700;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+
+.betForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.betBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.betCoins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.betCoins button[aria-pressed='true'] {
+  background: var(--chosen);
+  border-color: var(--chosen-edge);
+}
+
+.betMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.betRent {
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.doneLinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 /* ── the coin as people will see it ────────────────────────────────────── */
 
 .preview {
@@ -1365,47 +1444,69 @@
   color: var(--dim);
 }
 
-/* On a short desk the beside-list keeps to its first rows; a tall one shows them all. */
-@media (min-width: 768px) and (max-height: 1199px) {
-  .listRows > li:nth-child(n + 7) {
-    display: none;
+/* The form's fields: as tall as they are — the card is never stretched, and its fields never scroll inside it. */
+.coinFields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Clean bottom separator for the Launch action inside the Studio card (no black slab overhanging the cut corner or
+   covering inputs on compact laptops). */
+@media (min-width: 768px) {
+  .coinPanel > .act {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
   }
 }
 
-/* Two columns (EYES-2 №113: on 1920 the side column ended 80 px above the form in English, 40 px below it in Ukrainian):
-   the side column is as tall as the form and adds nothing to it — the coin as people will see it on top, and «New on the
-   market» down to the form's last line, with as many whole rows as its place holds. A row that does not fit wraps into
-   a second column the list does not show, so none is cut in half. */
-@media (min-width: 1100px) {
-  .newBody > [data-page-side] {
-    align-self: stretch;
-    contain: size;
+@media (min-width: 768px) and (max-height: 860px) {
+  .view {
+    gap: 12px;
   }
 
-  .newBody > [data-page-side] > :first-child {
-    flex: none;
+  .coinPanel {
+    padding: 16px 20px;
+    gap: 14px;
   }
 
-  .newBody > [data-page-side] > :last-child:not(:first-child) {
-    display: flex;
-    flex: 1 1 0;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
+  .coinFields {
+    gap: 10px;
   }
 
-  .newBody > [data-page-side] .listRows {
-    display: flex;
-    flex: 1 1 0;
-    flex-flow: column wrap;
-    align-content: flex-start;
-    min-height: 0;
-    overflow: hidden;
+  .coinRow {
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 12px;
   }
 
-  .newBody > [data-page-side] .listRows > li {
-    display: block;
-    width: 100%;
+  .drop {
+    height: 116px;
+    padding: 8px;
+  }
+
+  .dropSign {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 2px;
+  }
+
+  .names {
+    gap: 8px;
+  }
+
+  .field {
+    padding: 8px 12px;
+    gap: 2px;
+  }
+
+  .format {
+    min-height: 64px;
+    padding: 10px 14px;
+  }
+
+  .coinPanel > .act {
+    padding-top: 10px;
   }
 }
 
@@ -1494,6 +1595,10 @@
   .formats {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+
+  .doneLinks {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .format {

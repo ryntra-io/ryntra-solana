@@ -15,6 +15,31 @@
   min-width: 0;
 }
 
+/* A desk's window (from the corners): the table's panel reaches the window's bottom and the page never
+   scrolls — the head, its tabs and the bar of filters stand; the rows scroll inside the panel, the head of the columns
+   in view over them. Its rows never set the page's height (`contain: size`). A phone keeps the rows in the page. */
+@media (min-width: 768px) {
+  .panel {
+    flex: 1 1 0;
+    min-height: 0;
+    contain: size;
+  }
+
+  .panel > :has(> [role='table']) {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .panel [role='table'] > [role='row']:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -35,6 +60,14 @@
 .search {
   display: flex;
   min-width: 0;
+}
+
+/* The market's hours: one quiet line beside the filters, never a control. */
+.market {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .about {

@@ -44,6 +44,8 @@ import { legacyView, type TxView } from "../solana/v1-tx.ts";
 
 import { MAX_COLLATERAL_MICRO, MIN_COLLATERAL_MICRO, PHOENIX_PROGRAM, traderAccountOf } from "./collateral.ts";
 import { DEFAULT_LEG_PERCENT, DEFAULT_PERP_SLIPPAGE_BPS, legPercentOk, MAX_PERP_SLIPPAGE_BPS, MIN_PERP_SLIPPAGE_BPS, STOP_SLIPPAGE_BPS, tifAllowed, tifOf, tifMakerOnly, tifTakesPart, type PerpOrderKind, type PerpOrderType, type PerpSide, type PerpTif } from "./orders-model.ts";
+import { MAX_SCALE_RUNGS, MAX_SCALE_TXS, MIN_SCALE_RUNGS, scaleShapeOk, type ScaleShape } from "./scale.ts";
+import { computeBudgetRefusal } from "./scale-check.ts";
 
 export * from "./orders-model.ts";
 
@@ -163,6 +165,8 @@ const SYMBOL = /^[A-Za-z0-9]{1,20}$/;
 const DIGITS = /^\d{1,20}$/;
 const MAX_U64 = 18_446_744_073_709_551_615n;
 
+export type ScaleRungRequest = Readonly<{ sizeLots: bigint; priceTicks: bigint }>;
+
 /**
  * `signer` — the trader's delegate that signs and pays for this order instead of the wallet: the key of this
  * person's device the wallet named as its Phoenix position authority. Absent — the wallet signs, as always.
@@ -184,6 +188,17 @@ export type OrderRequest =
         tpPercent: number;
         slPercent: number;
         /** USDC (micro) brought from the wallet as margin in the same transaction; 0 — none. */
+        depositMicro: bigint;
+      }>)
+  | (Base &
+      Readonly<{
+        kind: "scale";
+        side: PerpSide;
+        tif: "gtc" | "post_only";
+        reduceOnly: boolean;
+        shape: ScaleShape;
+        orders: readonly ScaleRungRequest[];
+        /** USDC (micro) brought from the wallet as margin in the first transaction; 0 — none (never for reduce-only). */
         depositMicro: bigint;
       }>)
   | (Base & Readonly<{ kind: "reduce"; sizeLots: bigint; close: boolean; slippageBps: number }>)
@@ -240,6 +255,31 @@ export function parseOrderRequest(body: unknown): OrderRequest | null {
     const depositMicro = raw.deposit === undefined || raw.deposit === null ? 0n : digits(raw.deposit);
     if (depositMicro === null || (depositMicro > 0n && (depositMicro < MIN_COLLATERAL_MICRO || depositMicro > MAX_COLLATERAL_MICRO))) return null;
     return { ...base, kind, side, type, tif, sizeLots, priceTicks, slippageBps: slippageBps ?? 0, tpTicks, slTicks, tpPercent, slPercent, depositMicro };
+  }
+  if (kind === "scale") {
+    const side = raw.side;
+    if (side !== "long" && side !== "short") return null;
+    if (raw.tif !== undefined && !tifAllowed("limit", raw.tif)) return null;
+    const tif = tifOf("limit", raw.tif as PerpTif | undefined) as "gtc" | "post_only";
+    if (raw.reduceOnly !== undefined && typeof raw.reduceOnly !== "boolean") return null;
+    const reduceOnly = raw.reduceOnly === true;
+    const shape = raw.shape === undefined ? ("flat" as const) : raw.shape;
+    if (!scaleShapeOk(shape)) return null;
+    if (!Array.isArray(raw.orders) || raw.orders.length < MIN_SCALE_RUNGS || raw.orders.length > MAX_SCALE_RUNGS) return null;
+    const orders: ScaleRungRequest[] = [];
+    const seenTicks = new Set<bigint>();
+    for (const entry of raw.orders) {
+      if (!entry || typeof entry !== "object") return null;
+      const item = entry as Record<string, unknown>;
+      const sizeLots = digits(item.size);
+      const priceTicks = digits(item.price);
+      if (sizeLots === null || priceTicks === null || seenTicks.has(priceTicks)) return null;
+      seenTicks.add(priceTicks);
+      orders.push({ sizeLots, priceTicks });
+    }
+    const depositMicro = raw.deposit === undefined || raw.deposit === null ? 0n : digits(raw.deposit);
+    if (depositMicro === null || (depositMicro > 0n && (reduceOnly || depositMicro < MIN_COLLATERAL_MICRO || depositMicro > MAX_COLLATERAL_MICRO))) return null;
+    return { ...base, kind, side, tif, reduceOnly, shape, orders, depositMicro };
   }
   if (kind === "reduce") {
     const close = raw.close === true;
@@ -316,7 +356,7 @@ export function marketPacket(side: Side, sizeLots: bigint, priceTicks: bigint, r
 }
 
 /** A limit order that rests at its price for what it does not fill (SDK `buildLimitOrderPacketFromMarketParams`). */
-export function limitPacket(side: Side, sizeLots: bigint, priceTicks: bigint): LimitOrderPacket {
+export function limitPacket(side: Side, sizeLots: bigint, priceTicks: bigint, reduceOnly = false): LimitOrderPacket {
   return {
     side,
     priceInTicks: priceTicks as never,
@@ -325,7 +365,7 @@ export function limitPacket(side: Side, sizeLots: bigint, priceTicks: bigint): L
     matchLimit: null,
     clientOrderId: 0n,
     lastValidSlot: null,
-    orderFlags: OrderFlags.None,
+    orderFlags: reduceOnly ? OrderFlags.ReduceOnly : OrderFlags.None,
     cancelExisting: false,
   };
 }
@@ -335,7 +375,7 @@ export function limitPacket(side: Side, sizeLots: bigint, priceTicks: bigint): L
  * stays false, so an order that would cross is refused by Phoenix's program rather than quietly moved to another
  * price — the Review refuses it before that, from the book it read.
  */
-export function postOnlyPacket(side: Side, sizeLots: bigint, priceTicks: bigint): PostOnlyOrderPacket {
+export function postOnlyPacket(side: Side, sizeLots: bigint, priceTicks: bigint, reduceOnly = false): PostOnlyOrderPacket {
   return {
     side,
     priceInTicks: priceTicks as never,
@@ -343,7 +383,7 @@ export function postOnlyPacket(side: Side, sizeLots: bigint, priceTicks: bigint)
     clientOrderId: 0n,
     slide: false,
     lastValidSlot: null,
-    orderFlags: OrderFlags.None,
+    orderFlags: reduceOnly ? OrderFlags.ReduceOnly : OrderFlags.None,
     cancelExisting: false,
   };
 }
@@ -441,6 +481,22 @@ export function planOrder(input: PlanInput): PlanResult {
     }
     const step: PlanStep = makerOnly ? { ix: "postOnly", packet: postOnlyPacket(packetSide, request.sizeLots, request.priceTicks!) } : { ix: "limit", packet: limitPacket(packetSide, request.sizeLots, request.priceTicks!) };
     return { ok: true, steps: [step], side, sizeLots: request.sizeLots, clearsLegs: false };
+  }
+  if (request.kind === "scale") {
+    const side = request.side;
+    const totalLots = request.orders.reduce((sum, entry) => sum + entry.sizeLots, 0n);
+    if (request.reduceOnly) {
+      if (heldSide === null || heldSide !== side) return refuse("NO_POSITION", "There is no open position on this side to scale out of.");
+      if (totalLots > heldLots) return refuse("OVER_POSITION", "More than the position holds.");
+    }
+    const packetSide = sideOf(side, request.reduceOnly);
+    const makerOnly = tifMakerOnly(request.tif);
+    const steps: PlanStep[] = request.orders.map((entry) =>
+      makerOnly
+        ? { ix: "postOnly", packet: postOnlyPacket(packetSide, entry.sizeLots, entry.priceTicks, request.reduceOnly) }
+        : { ix: "limit", packet: limitPacket(packetSide, entry.sizeLots, entry.priceTicks, request.reduceOnly) },
+    );
+    return { ok: true, steps, side, sizeLots: totalLots, clearsLegs: false };
   }
   if (request.kind === "reduce") {
     if (heldSide === null) return refuse("NO_POSITION", "There is no position on this market to cut.");
@@ -595,6 +651,8 @@ export function orderCallsOnly(built: Transaction | TxView, expected: OrderExpec
   const signer = expected.signer ?? owner;
   const delegated = signer !== owner;
   if (view.payer !== signer) return no(delegated ? "The built transaction is paid by someone other than the delegate." : "The built transaction is paid by someone other than the wallet.");
+  const budgetBad = computeBudgetRefusal(view);
+  if (budgetBad) return no(budgetBad);
   let next = 0;
   for (const instruction of view.instructions) {
     if (instruction.keys.some((key) => key.isSigner && key.pubkey !== signer)) return no(`An instruction of ${instruction.programId} names a signer other than ${delegated ? "the delegate" : "the wallet"}.`);
@@ -657,7 +715,19 @@ const PURPOSE = "phoenix.orders.v1";
 
 /** `depositMicro` — the margin the same transaction brings from the wallet: the collateral's gate is asked for it at the relay too. */
 /** `signer` — the delegate that signs and pays instead of the wallet: the relay holds the bytes to it. */
-export type OrderTicket = Readonly<{ v: 1; owner: string; signer?: string; kind: PerpOrderKind; symbol: string; notionalMicro: string; depositMicro?: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
+export type OrderTicket = Readonly<{
+  v: 1;
+  owner: string;
+  signer?: string;
+  kind: PerpOrderKind;
+  reduceOnly?: boolean;
+  symbol: string;
+  notionalMicro: string;
+  depositMicro?: string;
+  messages: readonly string[];
+  issuedAt: number;
+  expiresAt: number;
+}>;
 
 function secretOf(env: Env): string | null {
   const value = env[TICKET_KEY_ENV];
@@ -678,11 +748,11 @@ export function issueOrderTicket(input: Omit<OrderTicket, "v" | "issuedAt" | "ex
 
 export type OrderTicketRead = Readonly<{ ok: true; ticket: OrderTicket }> | Readonly<{ ok: false; code: "TICKET_INVALID" | "TICKET_EXPIRED" }>;
 
-const KINDS: ReadonlySet<string> = new Set(["open", "reduce", "protect", "cancel", "cancelAll", "cancelConditional"]);
+const KINDS: ReadonlySet<string> = new Set(["open", "scale", "reduce", "protect", "cancel", "cancelAll", "cancelConditional"]);
 
 export function readOrderTicket(value: unknown, env: Env, now = Date.now()): OrderTicketRead {
   const secret = secretOf(env);
-  if (!secret || typeof value !== "string" || value.length > 4096) return { ok: false, code: "TICKET_INVALID" };
+  if (!secret || typeof value !== "string" || value.length > 8192) return { ok: false, code: "TICKET_INVALID" };
   const dot = value.lastIndexOf(".");
   if (dot < 1) return { ok: false, code: "TICKET_INVALID" };
   const payload = value.slice(0, dot);
@@ -695,6 +765,7 @@ export function readOrderTicket(value: unknown, env: Env, now = Date.now()): Ord
   } catch {
     return { ok: false, code: "TICKET_INVALID" };
   }
+  const maxMessages = parsed.kind === "scale" ? MAX_SCALE_TXS : 1;
   if (
     parsed.v !== 1 ||
     typeof parsed.owner !== "string" ||
@@ -702,13 +773,15 @@ export function readOrderTicket(value: unknown, env: Env, now = Date.now()): Ord
     (parsed.signer !== undefined && (typeof parsed.signer !== "string" || !WALLET.test(parsed.signer) || parsed.signer === parsed.owner)) ||
     typeof parsed.kind !== "string" ||
     !KINDS.has(parsed.kind) ||
+    (parsed.reduceOnly !== undefined && typeof parsed.reduceOnly !== "boolean") ||
     typeof parsed.symbol !== "string" ||
     !SYMBOL.test(parsed.symbol) ||
     typeof parsed.notionalMicro !== "string" ||
     !/^\d{1,24}$/.test(parsed.notionalMicro) ||
     (parsed.depositMicro !== undefined && (typeof parsed.depositMicro !== "string" || !/^\d{1,24}$/.test(parsed.depositMicro))) ||
     !Array.isArray(parsed.messages) ||
-    parsed.messages.length !== 1 ||
+    parsed.messages.length < 1 ||
+    parsed.messages.length > maxMessages ||
     !parsed.messages.every((digest) => typeof digest === "string" && /^[0-9a-f]{64}$/.test(digest)) ||
     typeof parsed.issuedAt !== "number" ||
     typeof parsed.expiresAt !== "number"
@@ -720,5 +793,5 @@ export function readOrderTicket(value: unknown, env: Env, now = Date.now()): Ord
   return { ok: true, ticket: parsed as OrderTicket };
 }
 
-/** An order that adds risk: what the canary's ceiling and the account's `riskIncreasingTrade` speak to. */
-export const addsRisk = (kind: PerpOrderKind): boolean => kind === "open";
+/** An order that adds risk: opens and non-reduce-only scale ladders; exits and reduce-only ladders never wait on stops. */
+export const addsRisk = (kind: PerpOrderKind, reduceOnly = false): boolean => kind === "open" || (kind === "scale" && !reduceOnly);

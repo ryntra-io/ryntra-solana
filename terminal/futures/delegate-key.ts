@@ -89,15 +89,38 @@ export function keyMaySign(instructions: readonly ViewInstruction[], key: Pick<D
 export type OneTapFacts = Readonly<{ open: boolean; active: boolean; swapLocked: boolean | null }>;
 
 /**
- * Whether the Exchange's orders go signed by this device's key now: the chain names the key, one tap is not stopped, and
- * the account's swap lock does not read as off. A key named on an account without the lock — one tap turned
- * on before the lock existed — signs nothing: the engine would refuse it (`DELEGATE_UNLOCKED`), so the wallet signs
- * instead until the person turns one tap on again, which sets the lock with one signature.
+ * Whether this device's key signs the way OUT now — a close, a cut, a cancel, TP/SL: the chain names the key and one
+ * tap is not stopped. The swap lock is not asked: the key is the account's position authority either way, and holding
+ * an exit back for the lock would only keep the person in the position, waiting on a wallet window. The engine holds
+ * the same rule (`lib/phoenix/orders-actions.ts`).
  */
-export const keyTrades = (status: OneTapFacts | null): boolean => Boolean(status?.active && status.open && status.swapLocked !== false);
+export const keyExits = (status: OneTapFacts | null): boolean => Boolean(status?.active && status.open);
+
+/**
+ * Whether the key also signs what ADDS risk — a new or larger position: only while the account's swap lock does not
+ * read as off. A key named on an account without the lock — one tap turned on before the lock existed —
+ * opens nothing: the engine would refuse it (`DELEGATE_UNLOCKED`), so the wallet signs an open until the person renews
+ * one tap, which sets the lock with one signature. Its exits go by the key meanwhile.
+ */
+export const keyTrades = (status: OneTapFacts | null): boolean => keyExits(status) && status?.swapLocked !== false;
 
 /** One tap is on but its account has no swap lock: «Renew» sets it with one signature. */
 export const needsLock = (status: OneTapFacts | null): boolean => Boolean(status?.active && status.swapLocked === false);
+
+/**
+ * What one tap has to say where a person leaves a position — beside the positions and the orders, not only in the open
+ * form — and the one action that goes with it; null — nothing to say:
+ * `renew` — the key is named but the account has no swap lock: exits go by the key, new trades by the wallet, until one
+ * signature sets the lock; `elsewhere` — the chain names another key (one tap turned on in another app, another browser,
+ * or this browser's key was cleared): every action here asks the wallet until one tap is turned on here again.
+ * Said only where the action can be taken: one tap open to this wallet, in a browser that makes such keys.
+ */
+export type OneTapNote = 'renew' | 'elsewhere';
+export function oneTapNote(status: (OneTapFacts & Readonly<{ elsewhere?: boolean }>) | null, supported: boolean | null): OneTapNote | null {
+  if (!supported || !status?.open) return null;
+  if (needsLock(status)) return 'renew';
+  return !status.active && status.elsewhere === true ? 'elsewhere' : null;
+}
 
 export type DeviceKey = Readonly<{ owner: string; address: string; privateKey: CryptoKey }>;
 

@@ -1,57 +1,55 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { MANDATE_EXIT, MANDATE_NET } from '@/city/lib/bots/mandate';
-import { useAutopilot } from '@/city/lib/autopilot/store';
-import { SCOUT_MONEY_DAYS, scoutMoneyOpen } from '@/lib/scout/flag';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { MANDATE_NET } from '@/city/lib/bots/mandate';
+import { scoutMoneyOpen } from '@/lib/scout/flag';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
+import { useWallet } from '@/city/lib/trade/wallet';
+import { budgetIssue, type AgentBudget } from '@/lib/mandate/budget';
 import type { PaperPosition } from '@/lib/scout/paper';
 import type { ScoutView } from '@/lib/scout/view';
 import { MenuIcon } from '@/terminal/shell/menu-icons';
 import { coinHref } from '@/terminal/shell/shelves';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Action, ActionBody, AmountField, Cell, Chip, CoinLogo, Figure, Info, Kick, Page, PageHead, Panel, Quiet, Table, TableHead, TableRow, Tile, Title, changeText, changeTone, priceText } from '@/terminal/ui';
+import { connectWallet } from '@/terminal/shell/Wallet';
+import { Action, ActionBody, AmountField, Cell, Chip, CoinLogo, Figure, Info, Kick, Page, PageHead, Panel, PanelRow, Quiet, Table, TableHead, TableRow, Tile, Title, changeText, changeTone, priceText } from '@/terminal/ui';
 import { AgentTabs } from './AgentTabs';
+import { leadCard, type ScoutBudgetCard } from './money';
+import { useScoutMoney, type ScoutMoneyNote } from './money-store';
 import { readView, setBudget, startBudget, useScout, useScoutView } from './store';
-import { codeWord, decisionRows, exitWords, minutesSince, personPaper, reasonWord, solField, solSigned, solTyped, stateWord, whyWord } from './view';
+import { DEFAULT_BUDGET, codeWord, decisionRows, exitWords, minutesSince, personPaper, reasonWord, solField, solSigned, solTyped, stateWord, whyWord } from './view';
 import { SCOUT, type ScoutWords } from './words';
 import sc from './scout.module.css';
 
 const COLUMNS = 'minmax(150px, 1.1fr) minmax(170px, 1.4fr) minmax(130px, 1fr) minmax(120px, 0.9fr) 44px';
-/** Lamports as SOL in a point-decimal the trader's card reads («0.05»). */
-function solDecimal(lamports: bigint): string {
-  const fraction = (lamports % 1_000_000_000n).toString().padStart(9, '0').replace(/0+$/u, '');
-  return fraction ? `${lamports / 1_000_000_000n}.${fraction}` : `${lamports / 1_000_000_000n}`;
-}
-
-/* The same width as the paper's table — the action's column is taken from the words', never from the page (no sideways scroll at 1440). */
-const MONEY_COLUMNS = 'minmax(150px, 1.1fr) minmax(120px, 1.2fr) minmax(100px, 0.9fr) minmax(90px, 0.8fr) minmax(108px, auto) 44px';
 
 /**
- * «With money» beside a coin the Scout holds: drawn where the agent buys a named coin and sells by itself
- * (mainnet, `MANDATE_EXIT`), unless the Scout's own switch closes it.
+ * The Scout with money: one signature of her budget — her day, her trade, her term — and it buys the coins it finds and
+ * sells them by itself (`lib/scout/money.server.ts`). Drawn wherever the agent's mandate is mainnet's, unless the Scout's
+ * own emergency switch closes it; closed, practice on paper is the one action left.
  */
-const MONEY_OPEN = scoutMoneyOpen(process.env.NEXT_PUBLIC_RYNTRA_SCOUT_MONEY) && MANDATE_NET === 'mainnet' && MANDATE_EXIT;
-
-/**
- * The Scout's coin onto the AI trader's card, as if said: this coin, her own trade (one buy a day — the Scout
- * buys a coin once), a term past the Scout's clock, and the Scout's exits on the ticket (`by`). Nothing is signed here:
- * the card opens, and she signs there, once.
- */
-function useMoneyTicket(tradeLamports: bigint | null) {
-  const router = useRouter();
-  const w = useWords(SCOUT);
-  return (position: PaperPosition) => {
-    if (tradeLamports === null || tradeLamports <= 0n) return;
-    const trade = solDecimal(tradeLamports);
-    useAutopilot.getState().show({ kind: 'trade', said: w.moneySaid(position.symbol), by: 'scout', perDaySol: trade, perTradeSol: trade, days: SCOUT_MONEY_DAYS, coin: { mint: position.mint, symbol: position.symbol, name: position.symbol, icon: position.icon, tower: false } });
-    router.push('/agent?ai=trader');
-  };
-}
+const MONEY_OPEN = scoutMoneyOpen(process.env.NEXT_PUBLIC_RYNTRA_SCOUT_MONEY) && MANDATE_NET === 'mainnet';
 const DECISIONS_SHOWN = 8;
+
+/** The term she typed, whole days; null — not a term. */
+function daysTyped(text: string): number | null {
+  const value = Number(text.trim());
+  return Number.isInteger(value) && value >= 1 ? value : null;
+}
+
+const NOTE_WORD: Readonly<Record<NonNullable<ScoutMoneyNote>, keyof ScoutWords>> = {
+  started: 'noteStarted',
+  partial: 'notePartial',
+  declined: 'noteDeclined',
+  failed: 'noteFailed',
+  already: 'noteAlready',
+  budget: 'noteBudget',
+  stopped: 'noteStopped',
+  rest: 'noteRest',
+  nothing: 'noteNothing',
+};
 
 /** How the Scout works: what it reads, what the model does and what code does, how it leaves, how money joins later. */
 function HowInfo() {
@@ -61,9 +59,9 @@ function HowInfo() {
       <span className={sc.facts}>
         <span>{w.howRead}</span>
         <span>{w.howModel}</span>
-        <span>{w.howPaper}</span>
-        <span>{exitWords(w)}</span>
         <span>{w.howMoney}</span>
+        <span>{exitWords(w)}</span>
+        <span>{w.howPaper}</span>
       </span>
     </Info>
   );
@@ -71,9 +69,9 @@ function HowInfo() {
 
 /**
  * The Scout — the agent that finds new coins by itself. It reads every new coin, leaves the traps out by their numbers
- * and the chain, has a model write a short thesis, and lets code size the trade inside the person's budget — on paper
- * with live prices. The person sets a day and a trade, starts it in one tap and sees what it bought and why; the details
- * of each trade stand behind its «i». Nothing here signs or moves money.
+ * and the chain, has a model write a short thesis, and lets code size the trade inside the person's budget. The person
+ * writes a day, a trade and a term and signs her budget once: the Scout buys what it finds and leaves by itself, every
+ * sale back to her wallet. Practice on paper is the quiet second step. The details of each trade stand behind its «i».
  */
 export function ScoutScreen() {
   const w = useWords(SCOUT);
@@ -90,9 +88,22 @@ export function ScoutScreen() {
   }, []);
   const [perDay, setPerDay] = useState('');
   const [perTrade, setPerTrade] = useState('');
+  const [days, setDays] = useState('');
   const [editing, setEditing] = useState(false);
-  // The fields show the kept numbers until the person types.
+  const connection = useWallet((st) => st.connection);
+  const owner = connection?.address ?? null;
+  const moneyStatus = useScoutMoney((st) => st.status);
+  const cards = useScoutMoney((st) => st.cards);
+  const moneyTaken = useScoutMoney((st) => st.open);
+  const note = useScoutMoney((st) => st.note);
+  const busy = useScoutMoney((st) => st.busy);
   useEffect(() => {
+    if (MONEY_OPEN) void useScoutMoney.getState().follow(owner);
+  }, [owner]);
+  const lead = MONEY_OPEN ? leadCard(cards) : null;
+  // The fields show her own kept numbers until she types — never ours: with none kept they stay empty.
+  useEffect(() => {
+    if (budget === DEFAULT_BUDGET) return;
     setPerDay(solField(budget.perDayLamports, lang));
     setPerTrade(solField(budget.perTradeLamports, lang));
   }, [budget, lang]);
@@ -102,16 +113,66 @@ export function ScoutScreen() {
     return day && trade ? { perDayLamports: day, perTradeLamports: trade } : null;
   }, [perDay, perTrade]);
   const dayTyped = solTyped(perDay);
+  const term = daysTyped(days);
+  const money: AgentBudget | null = typed && term ? { perDay: typed.perDayLamports, perTrade: typed.perTradeLamports, days: term } : null;
+  const moneyIssue = money ? budgetIssue(money) : null;
   const view = state.view;
   const paper = useMemo(() => personPaper(view, typed ?? budget, now), [view, typed, budget, now]);
   const open = paper.positions.filter((row) => row.position.closedAt === null).length;
+  /* With her budget at work the list is what her money bought — the desk's entries the book says landed — and the count
+     above is taken from the same rows, so the screen never says two things. */
+  const rows = lead ? paper.positions.filter((row) => lead.buys.includes(`b:${row.position.mint}:${row.position.openedAt}`)) : paper.positions;
   const locked = started && !editing;
 
+  const practise = () => {
+    if (!typed) return;
+    setBudget(typed, true);
+    setEditing(false);
+  };
+  /* The one amber action on screen: her budget under one signature; with her budget at work, none (her stop is quiet);
+     after a stop that left something, «Take it home». Closed by the emergency switch, practice on paper is the action. */
+  const primary: Readonly<{ kind: string; label: string; busy: boolean; disabled: boolean; onClick: (event: MouseEvent<HTMLButtonElement>) => void }> | null = lead
+    ? lead.status === 'working' && !lead.pending
+      ? null
+      : { kind: 'home', label: w.takeHome, busy: busy === lead.policy, disabled: !connection || busy !== null, onClick: () => connection && void useScoutMoney.getState().stop(connection, lead) }
+    : MONEY_OPEN && moneyTaken
+      ? {
+          kind: 'start',
+          label: !connection ? w.connect : moneyStatus === 'proof' || moneyStatus === 'proving' ? w.proveWallet : w.start,
+          busy: busy === 'start',
+          /* Her day comes first: until she writes it there is nothing to sign. */
+          disabled: busy !== null || moneyStatus === 'proving' || (connection !== null && moneyStatus !== 'proof' && !dayTyped),
+          onClick: (event) => {
+            if (!connection) return connectWallet();
+            if (moneyStatus === 'proof') return void useScoutMoney.getState().prove(connection);
+            /* A number not written yet, or a budget the chain cannot hold: the cursor goes to the first empty number —
+               nothing is signed. */
+            if (!money || moneyIssue) {
+              const inputs = [...(event.currentTarget.closest('section')?.querySelectorAll<HTMLInputElement>('input') ?? [])];
+              return (inputs.find((input) => !input.value.trim()) ?? inputs[0])?.focus();
+            }
+            void useScoutMoney.getState().start(connection, money);
+          },
+        }
+      : locked
+        ? null
+        : { kind: 'practice', label: w.practice, busy: false, disabled: !typed, onClick: practise };
+
   return (
-    <Page className={sc.screen} data-scout="">
+    <Page kind="studio" className={sc.screen} data-scout="">
       <PageHead title={w.agents} tabs={<AgentTabs value="scout" />} />
 
-      <ActionBody sideLabel={w.today} side={<Side view={view} failed={state.status === 'failed'} now={now} />}>
+      <ActionBody
+        sideLabel={w.today}
+        side={
+          <>
+            <PanelRow>
+              <Side view={view} failed={state.status === 'failed'} now={now} />
+            </PanelRow>
+            <Bought rows={rows} ready={state.status !== 'reading'} />
+          </>
+        }
+      >
         <Panel tone="hi" pad="l" gap={16} label={w.scout}>
           <div className={sc.head}>
             <span className={sc.badge}>
@@ -129,7 +190,9 @@ export function ScoutScreen() {
           {/* The one figure: the result on the person's budget once the Scout has traded; before that, the budget a day she
               wrote — or, with none written, what to do — never a bare «— SOL» (QA 20.11, as вада 91 of the wallet). */}
           <div className={sc.result} data-scout-result="">
-            {paper.positions.length ? (
+            {lead ? (
+              <MoneyResult card={lead} rows={rows} />
+            ) : paper.positions.length ? (
               <>
                 <Kick>{w.resultKick}</Kick>
                 <Figure value={solSigned(paper.resultLamports, lang)} unit="SOL" size="xl" tone={paper.resultLamports > 0n ? 'up' : paper.resultLamports < 0n ? 'down' : undefined} />
@@ -144,62 +207,101 @@ export function ScoutScreen() {
             )}
           </div>
 
-          <div className={sc.fields}>
-            <AmountField label={w.perDay} size="s" unit="SOL" value={perDay} onChange={setPerDay} readOnly={locked} />
-            <AmountField label={w.perTrade} size="s" unit="SOL" value={perTrade} onChange={setPerTrade} readOnly={locked} />
-          </div>
+          {lead ? null : (
+            <div className={sc.fields}>
+              <AmountField label={w.perDay} size="s" unit="SOL" value={perDay} onChange={setPerDay} readOnly={locked && !MONEY_OPEN} />
+              <AmountField label={w.perTrade} size="s" unit="SOL" placeholder="—" value={perTrade} onChange={setPerTrade} readOnly={locked && !MONEY_OPEN} />
+              {MONEY_OPEN ? <AmountField label={w.perDays} size="s" placeholder="—" value={days} onChange={setDays} whole /> : null}
+            </div>
+          )}
 
-          <div className={sc.actions}>
-            {locked ? (
-              <>
-                <Chip tone="ok" dot>
-                  {w.working}
-                </Chip>
-                <span className={sc.grow} />
-                <Quiet onClick={() => setEditing(true)} data-scout-change="">
-                  {w.change}
+          {primary ? (
+            <Action busy={primary.busy} disabled={primary.disabled} onClick={primary.onClick} {...{ [`data-scout-${primary.kind}`]: '' }}>
+              {primary.label}
+            </Action>
+          ) : null}
+          {lead ? (
+            <MoneyActions card={lead} />
+          ) : started || (MONEY_OPEN && moneyTaken) ? (
+            <div className={sc.actions}>
+              {started ? (
+                <>
+                  <Chip tone={MONEY_OPEN && moneyTaken ? 'plain' : 'ok'} dot>
+                    {w.working}
+                  </Chip>
+                  <span className={sc.grow} />
+                  {MONEY_OPEN && moneyTaken ? null : (
+                    <Quiet onClick={() => setEditing(true)} data-scout-change="">
+                      {w.change}
+                    </Quiet>
+                  )}
+                  <Quiet onClick={() => setBudget(budget, false)} data-scout-stop="">
+                    {w.stopIt}
+                  </Quiet>
+                </>
+              ) : MONEY_OPEN && moneyTaken ? (
+                <Quiet full disabled={!typed} onClick={practise} data-scout-practice="">
+                  {w.practice}
                 </Quiet>
-                <Quiet onClick={() => setBudget(budget, false)} data-scout-stop="">
-                  {w.stopIt}
-                </Quiet>
-              </>
-            ) : (
-              <Action
-                disabled={!typed}
-                onClick={() => {
-                  if (!typed) return;
-                  setBudget(typed, true);
-                  setEditing(false);
-                }}
-                data-scout-start=""
-              >
-                {w.start}
-              </Action>
-            )}
-          </div>
-          <span className={sc.paperLine}>{w.paperLine}</span>
+              ) : null}
+            </div>
+          ) : null}
+          {note ? (
+            <span className={sc.resultLine} role="status" data-scout-note={note}>
+              {w[NOTE_WORD[note]] as string}
+            </span>
+          ) : null}
+          {lead || (MONEY_OPEN && moneyTaken) ? <span className={sc.paperLine}>{w.safeLine}</span> : null}
         </Panel>
-
-        <Bought rows={paper.positions} ready={state.status !== 'reading'} tradeLamports={(typed ?? budget).perTradeLamports} />
       </ActionBody>
     </Page>
   );
 }
 
+/** Her budget at work: her day, and how many coins it bought and holds now — counted from the rows the list below shows. */
+function MoneyResult({ card, rows }: { card: ScoutBudgetCard; rows: ReturnType<typeof personPaper>['positions'] }) {
+  const w = useWords(SCOUT);
+  const lang = useLang();
+  const holding = rows.filter((row) => card.holding.includes(row.position.mint)).length;
+  return (
+    <>
+      <Kick>{w.budgetKick}</Kick>
+      <Figure value={solField(BigInt(card.perDay), lang)} unit="SOL" size="xl" />
+      <span className={sc.resultLine}>{w.moneyLine(digits(String(rows.length), lang), digits(String(holding), lang))}</span>
+    </>
+  );
+}
+
+/**
+ * What her budget at work offers: its state, «Pause» or «Resume», and «Stop» — one signature, everything home. A start that
+ * landed in part, or something left after her stop, has «Take it home» as the screen's one action instead.
+ */
+function MoneyActions({ card }: { card: ScoutBudgetCard }) {
+  const w = useWords(SCOUT);
+  const connection = useWallet((st) => st.connection);
+  const busy = useScoutMoney((st) => st.busy);
+  if (card.status !== 'working' || card.pending) return null;
+  return (
+    <div className={sc.actions}>
+      <Chip tone={card.frozen ? 'warn' : 'ok'} dot>
+        {card.frozen ? w.paused : w.workingMoney}
+      </Chip>
+      <span className={sc.grow} />
+      <Quiet disabled={!connection || busy !== null} onClick={() => connection && void useScoutMoney.getState().freeze(connection, card.policy, !card.frozen)} data-scout-pause="">
+        {card.frozen ? w.resume : w.pause}
+      </Quiet>
+      <Quiet disabled={!connection || busy !== null} aria-busy={busy === card.policy} onClick={() => connection && void useScoutMoney.getState().stop(connection, card)} data-scout-money-stop="">
+        {w.stopIt}
+      </Quiet>
+    </div>
+  );
+}
+
 /** What the Scout bought on the person's numbers — the newest first — and why; the details behind each row's «i». */
-function Bought({ rows, ready, tradeLamports }: { rows: ReturnType<typeof personPaper>['positions']; ready: boolean; tradeLamports: bigint | null }) {
+function Bought({ rows, ready }: { rows: ReturnType<typeof personPaper>['positions']; ready: boolean }) {
   const w = useWords(SCOUT);
   const lang = useLang();
   const narrow = useNarrow();
-  const ticket = useMoneyTicket(tradeLamports);
-  /* «With money» only beside a coin the Scout holds now — a trade it closed is history, not an entry. */
-  const money = MONEY_OPEN && rows.some((row) => row.position.closedAt === null);
-  const moneyOf = (position: PaperPosition) =>
-    MONEY_OPEN && position.closedAt === null ? (
-      <Quiet size="s" disabled={tradeLamports === null} onClick={() => ticket(position)} data-scout-money="">
-        {w.withMoney}
-      </Quiet>
-    ) : null;
   return (
     <Panel gap={10} label={w.bought}>
       <Kick>{w.bought}</Kick>
@@ -225,18 +327,11 @@ function Bought({ rows, ready, tradeLamports }: { rows: ReturnType<typeof person
                 <span className={sc.dim}>{stateWord(w, row.position)}</span>
               </span>
               <Details w={w} position={row.position} spent={row.spentLamports} />
-              {MONEY_OPEN && row.position.closedAt === null ? (
-                <span className={sc.listMoney}>
-                  <Quiet size="s" full disabled={tradeLamports === null} onClick={() => ticket(row.position)} data-scout-money="">
-                    {w.withMoney}
-                  </Quiet>
-                </span>
-              ) : null}
             </div>
           ))}
         </div>
       ) : (
-        <Table columns={money ? MONEY_COLUMNS : COLUMNS} minWidth={640} label={w.boughtLabel}>
+        <Table columns={COLUMNS} minWidth={640} label={w.boughtLabel}>
           <TableHead>
             <Cell head>{w.coin}</Cell>
             <Cell head>{w.why}</Cell>
@@ -244,7 +339,6 @@ function Bought({ rows, ready, tradeLamports }: { rows: ReturnType<typeof person
               {w.result}
             </Cell>
             <Cell head>{w.state}</Cell>
-            {money ? <Cell head /> : null}
             <Cell head />
           </TableHead>
           {rows.map((row) => (
@@ -263,7 +357,6 @@ function Bought({ rows, ready, tradeLamports }: { rows: ReturnType<typeof person
                 </span>
               </Cell>
               <Cell tone="dim">{stateWord(w, row.position)}</Cell>
-              {money ? <Cell end>{moneyOf(row.position)}</Cell> : null}
               <span role="cell" className={sc.infoCell}>
                 <Details w={w} position={row.position} spent={row.spentLamports} />
               </span>

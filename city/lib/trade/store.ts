@@ -35,11 +35,9 @@ import {
   browserSunriseRecords,
   candidateOf,
   confirmSunrise,
-  createSunriseDoor,
   exchangePair,
   followSunrise,
   prepareSunrise,
-  stockOf,
   type SunriseCandidateBody,
   type SunriseDeps,
   type SunriseDoor,
@@ -49,6 +47,7 @@ import {
   type SunrisePhase,
   type SunriseRecords,
 } from './sunrise.ts';
+import { createExchangeDoor } from './exchange-door.ts';
 
 /**
  * The trade card's state: which tower, which side and amount, the engine's price for it, the exact order the wallet
@@ -126,7 +125,10 @@ export type TradeEnv = Readonly<{
   prove: (connection: Connection) => Promise<ProofOutcome>;
   /** 0…1: spreads the quiet second asks of people refused in the same second. */
   jitter: () => number;
-  /** The Sunrise lane's door, the record of an order sent through it, and whether a wallet signs its bytes. */
+  /**
+   * The exchange lane's door, the record of an order sent through it, and whether a wallet signs its bytes.
+   * One door to the card, two behind it (`exchange-door.ts`): the market makers' lane first, Sunrise's beside it.
+   */
   door: SunriseDoor;
   sunriseRecords: SunriseRecords;
   signsV1: (walletName: string) => boolean;
@@ -173,7 +175,7 @@ let env: TradeEnv = {
   card: (request) => makeTradeCard(request, { fetch: (url, init) => fetch(url, init), sleep }),
   prove: proveWallet,
   jitter: () => Math.random(),
-  door: createSunriseDoor(),
+  door: createExchangeDoor(),
   sunriseRecords: browserSunriseRecords,
   signsV1: (walletName) => {
     try {
@@ -187,7 +189,10 @@ let env: TradeEnv = {
 /** The Sunrise door answered «not here» (no key on the server, or its switch closed): it is not asked again for a while. */
 const LANE_OFF_MS = 10 * 60_000;
 let laneOffUntil = 0;
-/** A coin Sunrise had no price for is asked again after this long: not a stock it trades, or its market is shut. */
+/**
+ * A trade no exchange door had a price for is asked again after this long — the same coins, the same way, the same
+ * amount and wallet. Any other amount or side is asked at once: one refusal never quiets the lane for the whole stock.
+ */
 const MISS_MS = 60_000;
 const misses = new Map<string, number>();
 
@@ -615,7 +620,9 @@ export const useTrade = create<TradeStore>((set, get) => {
    */
   const askExchange = async (key: string, choice: Choice, priced: QuoteBody) => {
     const was = get().sunrise?.key === key ? get().sunrise : null;
-    const stock = stockOf(choice.inputMint, choice.outputMint);
+    /* The market makers price for a wallet: a trade with no price before the wallet connected is asked again once it has. */
+    const person = env.wallet().connection?.address ?? null;
+    const stock = `${choice.inputMint}|${choice.outputMint}|${choice.askRaw}|${person ?? ''}`;
     const missed = misses.get(stock);
     if (missed !== undefined && env.now() - missed < MISS_MS) {
       set({ sunrise: { key, candidate: null, asking: false, at: env.now(), aside: was?.aside ?? false } });
@@ -627,6 +634,7 @@ export const useTrade = create<TradeStore>((set, get) => {
       outputMint: choice.outputMint,
       amountRaw: choice.askRaw!,
       engine: { inRaw: priced.order.inAmountRaw, outRaw: priced.order.outAmountRaw },
+      person,
     });
     const now = get().sunrise;
     if (!now || now.key !== key) return;
@@ -983,6 +991,12 @@ export const useTrade = create<TradeStore>((set, get) => {
           stepAside(key);
           set({ phase: 'idle', auto: false, autoKey: null });
           return get().prepare(auto);
+        }
+        // An order the card builds by itself and is refused is let go in silence, as the engine's is: a press says why.
+        if (outcome.kind === 'refused' && auto) {
+          building = null;
+          set({ phase: 'idle', auto: false });
+          return;
         }
         settleExchange(outcome, my, key);
         return;

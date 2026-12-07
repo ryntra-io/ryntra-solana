@@ -12,6 +12,8 @@ import { readDexPairs } from "../data/sources.server.ts";
 import { fetchTokenCatalog } from "../../solana/catalog.ts";
 import { resolveJupiterCatalogEndpoint } from "../../solana/quotes.ts";
 import type { GuardStore } from "../../guard/store.ts";
+import { runDayListWatches } from "./day-list-runtime.server.ts";
+import { runDozorWatches } from "./dozor-runtime.server.ts";
 import { readWatchMarkets } from "./reads.ts";
 import { runWatchPass } from "./run.ts";
 import type { TokenLookup } from "./service.ts";
@@ -41,18 +43,37 @@ export const lookupToken: TokenLookup = async (mint) => {
   return top ? { symbol: top.baseSymbol, suspicious: false, priceUsd: null, priced: false } : null;
 };
 
-export function runWatches(store: GuardStore) {
+export async function runWatches(store: GuardStore) {
   const endpoint = resolveJupiterCatalogEndpoint();
   const url = endpoint.tier === "pro" ? "https://api.jup.ag/price/v3" : "https://lite-api.jup.ag/price/v3";
-  return runWatchPass({
-    store,
-    clock: Date.now,
-    read: (mints) => readWatchMarkets(mints, { jupiter: { url, apiKey: endpoint.apiKey }, clock: Date.now }),
-    /* This pass's own deliveries, sent at once through the monitoring delivery (Telegram, push, quiet hours, retries) — it sees only their rows. */
-    deliver: (rows, atMs) => deliverOutbox(onlyRows(store, rows), atMs),
-    /* The agent stand's store holds one connection; production's Postgres pool takes eight at once. */
-    concurrency: process.env.RYNTRA_AGENT_FIXTURES === "1" ? 1 : undefined,
-  });
+  const [tokenRun, dayList, dozor] = await Promise.all([
+    runWatchPass({
+      store,
+      clock: Date.now,
+      read: (mints) => readWatchMarkets(mints, { jupiter: { url, apiKey: endpoint.apiKey }, clock: Date.now }),
+      /* This pass's own deliveries, sent at once through the monitoring delivery (Telegram, push, quiet hours, retries) — it sees only their rows. */
+      deliver: (rows, atMs) => deliverOutbox(onlyRows(store, rows), atMs),
+      /* The agent stand's store holds one connection; production's Postgres pool takes eight at once. */
+      concurrency: process.env.RYNTRA_AGENT_FIXTURES === "1" ? 1 : undefined,
+    }),
+    runDayListWatches(store).catch(() => ({
+      watchers: 0,
+      symbolsChecked: 0,
+      fired: 0,
+      delivered: 0,
+      capped: 0,
+      quiet: 0,
+      explained: 0,
+    })),
+    runDozorWatches(store).catch(() => ({
+      watchers: 0,
+      fired: 0,
+      delivered: 0,
+      quiet: 0,
+      capped: 0,
+    })),
+  ]);
+  return { ...tokenRun, dayList, dozor };
 }
 
 /** The store as the delivery sees it: the outbox narrowed to the rows this pass wrote, everything else as it is. */

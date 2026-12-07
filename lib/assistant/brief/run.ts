@@ -46,7 +46,9 @@ import { enqueue, inboxKeyOf } from "../../monitoring/apply.ts";
 import { inQuietHours, type QuietHours } from "../../monitoring/quiet-hours.ts";
 import { inboxOf, isPositionNote, listInbox, monitorNotes, readPreferences, type InboxRecord } from "../../monitoring/store.ts";
 import { CBBTC_MINT, SOL_MINT } from "../news/tagging.ts";
-import { lineSentence, marketLines, personalLines, STABLE_MINTS, TOKENS_MAX, type BriefLine, type BriefLocale, type PersonalToken } from "./lines.ts";
+import { isDayListFresh, readDayListWatch } from "../watch/day-list-store.ts";
+import { futuresBriefPersonalLines, type FuturesBriefSnapshot } from "./futures.ts";
+import { lineSentence, marketLines, personalLines, PERSONAL_LINES_MAX, STABLE_MINTS, TOKENS_MAX, type BriefLine, type BriefLocale, type PersonalToken } from "./lines.ts";
 import { dueDay, localParts } from "./schedule.ts";
 import { listEnabledSettings, marketSummaryVersion, pruneBriefs, pruneMarketSummaries, readBrief, readMarketSummary, slotOf, writeBrief, writeMarketSummary, writeRun, type BriefRecord, type BriefRun, type BriefSettings, type BriefSpend, type BriefWords, type MarketSummary } from "./store.ts";
 import { briefReason, briefTitle, BRIEF_CTA } from "./words.ts";
@@ -80,6 +82,8 @@ export type BriefDeps = Readonly<{
   price: (result: MorningBriefResult) => number | null;
   /** People made at once; the stand's single-connection store takes one. */
   concurrency?: number;
+  /** Optional shared Phoenix futures brief snapshot, read once per pass when any brief is due. */
+  readFutures?: () => Promise<FuturesBriefSnapshot | null>;
 }>;
 
 const MARKET_PAYER = "system_brief";
@@ -128,7 +132,14 @@ export function sayMove(line: BriefLine, locale: BriefLocale): string | null {
   if (line.kind !== "sol" && line.kind !== "btc" && line.kind !== "token") return null;
   const move = line.figures.moves[0];
   if (!move) return null;
-  const subject = line.kind === "btc" ? "BTC (cbBTC)" : line.kind === "sol" ? "SOL" : claim.split(/\s+(?=[+−-]\d)/u)[0];
+  const subject =
+    line.kind === "btc"
+      ? "BTC (cbBTC)"
+      : line.kind === "sol"
+        ? "SOL"
+        : line.id.startsWith("futures:")
+          ? move.symbol
+          : claim.split(/\s+(?=[+−-]\d)/u)[0];
   if (Math.abs(move.pct) < 0.05) return locale === "uk" ? `${subject} майже не змінився` : `${subject} was nearly flat`;
   if (locale === "uk") return `${subject} ${move.pct > 0 ? "зріс" : "знизився"} на ${pctOf(move.pct, locale)}`;
   return `${subject} ${move.pct > 0 ? "rose" : "fell"} ${pctOf(move.pct, locale)}`;
@@ -273,7 +284,7 @@ type PersonalPart = Readonly<{ lines: BriefLine[]; state: BriefRecord["personalS
  * the notes — is counted, so the brief never says «nothing changed» of what
  * it did not read.
  */
-async function personalPart(deps: BriefDeps, owner: string, nowMs: number): Promise<PersonalPart> {
+async function personalPart(deps: BriefDeps, owner: string, nowMs: number, futures: FuturesBriefSnapshot | null): Promise<PersonalPart> {
   const deadline = deps.clock() + PERSON_READS_MS;
   const left = () => Math.max(0, deadline - deps.clock());
   const listFailed = Symbol("list");
@@ -300,9 +311,20 @@ async function personalPart(deps: BriefDeps, owner: string, nowMs: number): Prom
   });
   const notes = [...monitorNotes(inbox), ...inbox.filter(isPositionNote)];
   const shown = personalLines({ tokens, notes }, nowMs);
-  const more = shown.more ?? 0;
+  let futuresLines: BriefLine[] = [];
+  if (futures) {
+    /* Only enrich briefs for traders who have opted in via `/futures/today` (day-list record present), preserving legacy spot/stocks briefs unchanged. */
+    const dayWatch = await readDayListWatch(deps.store, owner).catch(() => null);
+    if (dayWatch) {
+      const dayListSymbols = isDayListFresh(dayWatch, nowMs) ? dayWatch.symbols : [];
+      futuresLines = futuresBriefPersonalLines({ futures, dayListSymbols });
+    }
+  }
+  const combined = [...futuresLines, ...shown];
+  const lines = combined.slice(0, PERSONAL_LINES_MAX);
+  const dropped = Math.max(0, combined.length - lines.length);
+  const more = (shown.more ?? 0) + dropped;
   const hidden = shown.hidden ?? 0;
-  const lines = [...shown];
   const list = watchlist === listFailed;
   /* The wallet not read at all, or read in part — some of its tokens not seen: either is said, beside any change. */
   const wallet: "unread" | "partial" | null = !holdings.ok ? "unread" : holdings.tokenRead !== "COMPLETE" ? "partial" : null;
@@ -356,7 +378,15 @@ async function deliver(deps: BriefDeps, record: BriefRecord, nowMs: number): Pro
 type Outcome = "delivered" | "waiting" | "skipped";
 
 /** One wallet's brief of a due day: made, or waiting for its words, or already done. */
-async function briefFor(deps: BriefDeps, settings: BriefSettings, due: Readonly<{ day: string; at: number }>, quiet: QuietHours | null, market: MarketSummary, pass: Pass): Promise<Outcome> {
+async function briefFor(
+  deps: BriefDeps,
+  settings: BriefSettings,
+  due: Readonly<{ day: string; at: number }>,
+  quiet: QuietHours | null,
+  market: MarketSummary,
+  futures: FuturesBriefSnapshot | null,
+  pass: Pass,
+): Promise<Outcome> {
   const nowMs = deps.clock();
   const at = new Date(nowMs).toISOString();
   const found = await readBrief(deps.store, settings.owner, due.day);
@@ -385,7 +415,7 @@ async function briefFor(deps: BriefDeps, settings: BriefSettings, due: Readonly<
       updatedAt: at,
     };
   if (!found) {
-    const part = await personalPart(deps, settings.owner, nowMs);
+    const part = await personalPart(deps, settings.owner, nowMs, futures);
     record = { ...record, personal: part.lines.length > 0 ? { lines: part.lines, words: null } : null, personalState: part.state, personalGap: part.gap };
     /* The claim: one pass makes the day's brief; a second finds it. */
     if (!(await writeBrief(deps.store, record, null))) return "skipped";
@@ -442,11 +472,14 @@ export async function runBriefPass(deps: BriefDeps): Promise<BriefRun> {
   if (due.length > 0) {
     /* Someone whose next pass is quiet cannot wait for the market's words: then the summary goes without them. */
     const canWait = due.every((entry) => !inQuietHours(startedAt + CRON_EVERY_MS, entry.quiet));
-    const market = await marketSummary(deps, startedAt, pass, canWait);
+    const [market, futures] = await Promise.all([
+      marketSummary(deps, startedAt, pass, canWait),
+      deps.readFutures ? within(READ_MS * 2, () => deps.readFutures!(), null) : Promise.resolve(null),
+    ]);
     const outcomes = await mapLimited(due, deps.concurrency ?? CONCURRENCY, async (entry) => {
       if (market === null || deps.clock() - startedAt > PASS_BUDGET_MS) return "deferred" as const;
       try {
-        return await briefFor(deps, entry.settings, entry.day, entry.quiet, market, pass);
+        return await briefFor(deps, entry.settings, entry.day, entry.quiet, market, futures, pass);
       } catch (error) {
         /* The brief stays undone and the next pass takes it again; the line says what failed, never whose. */
         console.warn(`[assistant.brief] a brief failed and waits for the next pass: ${error instanceof Error ? error.message.slice(0, 160) : "unknown"}`);

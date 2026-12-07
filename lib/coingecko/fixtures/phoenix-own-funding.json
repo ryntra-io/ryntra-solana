@@ -1,0 +1,53 @@
+{
+ "read": "2026-12-01T18:03Z",
+ "source": "perp-api.phoenix.trade /v1/funding/{symbol}/rates and /v1/view/exchange/markets",
+ "fundingIntervalSeconds": {
+  "BTC": 3600,
+  "ETH": 3600,
+  "SOL": 3600
+ },
+ "rates": {
+  "BTC": [
+   {
+    "timestamp": 1796140800,
+    "fundingRatePercentage": "0.001245"
+   },
+   {
+    "timestamp": 1796144400,
+    "fundingRatePercentage": "0.001252"
+   },
+   {
+    "timestamp": 1796148000,
+    "fundingRatePercentage": "0.001256"
+   }
+  ],
+  "ETH": [
+   {
+    "timestamp": 1796140800,
+    "fundingRatePercentage": "0.001236"
+   },
+   {
+    "timestamp": 1796144400,
+    "fundingRatePercentage": "0.001305"
+   },
+   {
+    "timestamp": 1796148000,
+    "fundingRatePercentage": "0.001249"
+   }
+  ],
+  "SOL": [
+   {
+    "timestamp": 1796140800,
+    "fundingRatePercentage": "0.001226"
+   },
+   {
+    "timestamp": 1796144401,
+    "fundingRatePercentage": "0.001229"
+   },
+   {
+    "timestamp": 1796148000,
+    "fundingRatePercentage": "0.001232"
+   }
+  ]
+ }
+}

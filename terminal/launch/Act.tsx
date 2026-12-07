@@ -8,9 +8,12 @@ import { useLandedHold } from '@/terminal/coin/conviction/HoldToggle';
 import { connectOrPick } from '@/terminal/coin/parts';
 import { WalletPick } from '@/terminal/coin/WalletPick';
 import { EarlyLink } from './EarlyMine';
+import { CreatorBet } from './CreatorBet';
+import { creatorBetOpen } from './creator-bet';
 import { useWhen } from './Form';
 import { Glyph } from './glyphs';
-import { coinHref } from '@/terminal/shell/shelves';
+import { useJudge } from '@/terminal/predict/pari/usePari';
+import { coinHref, shelfOn } from '@/terminal/shell/shelves';
 import { Action, Quiet } from '@/terminal/ui';
 import { clockLeft, refusalOf } from './launch-view';
 import type { LaunchModel } from './useLaunchModel';
@@ -190,10 +193,21 @@ function Opened({ m, opened }: { m: LaunchModel; opened: Extract<Phase, { step: 
   );
 }
 
-/** The coin is out on its curve; where the creator asked its coins to hold above ×N, the card says the ladder waits for the pool. */
+/** The coin is out on its curve; offers the creator a one-tap graduation bet on mainnet while Ryntra's judge is on. */
 function Done({ m, liftoff }: { m: LaunchModel; liftoff: Extract<Phase, { step: 'done' }>['liftoff'] }) {
   const hold = useLandedHold(liftoff.token);
-  return <Landed m={m} title={liftoff.state === 'PENDING' ? m.w.onItsWay(liftoff.symbol) : m.w.liveTitle(liftoff.symbol)} mint={liftoff.token} line={hold} />;
+  const ryntra = useJudge();
+  const title = liftoff.state === 'PENDING' ? m.w.onItsWay(liftoff.symbol) : m.w.liveTitle(liftoff.symbol);
+  if (creatorBetOpen(liftoff, ryntra, shelfOn('predict'))) {
+    return (
+      <div className={l.landed} role="status" data-launch-landed="curve">
+        <b className={l.landedTitle}>{title}</b>
+        {hold ? <span className={l.landedLine}>{hold}</span> : null}
+        <CreatorBet liftoff={liftoff} onAnother={m.another} />
+      </div>
+    );
+  }
+  return <Landed m={m} title={title} mint={liftoff.token} line={hold} />;
 }
 
 /** The coin is in its pool: when trading opens, counted down. */

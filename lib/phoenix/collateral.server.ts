@@ -6,14 +6,13 @@
 
 import "server-only";
 
-import { createPhoenixClient } from "@ellipsis-labs/rise";
 import { Connection, PublicKey } from "@solana/web3.js";
 
 import { signatureStates } from "../liquidity/studio/actions.ts";
 import { resolveEndpoints } from "../solana/rpc.ts";
+import { sharedPhoenixClient } from "./client.server.ts";
 import { readUsdcMoved, reviewCollateral as review, submitCollateral as submit, type CollateralDeps, type TraderRead } from "./collateral-actions.ts";
 import { admitCollateral, ownAta, ticketKeyConfigured, USDC_MINT, type CollateralAction, type KitInstruction } from "./collateral.ts";
-import { PHOENIX_API_URL } from "./market-data.ts";
 import { readTraderMargin } from "./read.server.ts";
 
 const SOLANA_PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
@@ -29,18 +28,10 @@ export function collateralConnections(): readonly Connection[] {
   });
 }
 
-/*
- * One SDK client per process, made again every ten minutes: its exchange addresses (the trader index and buffer arenas)
- * come from one API snapshot and Phoenix may add an arena. No WebSocket: a route asks and answers.
- */
-const CLIENT_MS = 10 * 60_000;
-let client: { at: number; value: ReturnType<typeof createPhoenixClient> } | null = null;
+/* The server's one SDK client without a builder (`client.server.ts`): made again every ten minutes, and let go at once
+   when its snapshot failed. */
 function phoenix() {
-  if (!client || Date.now() - client.at > CLIENT_MS) {
-    client?.value.dispose?.();
-    client = { at: Date.now(), value: createPhoenixClient({ apiUrl: PHOENIX_API_URL, ws: false }) };
-  }
-  return client.value;
+  return sharedPhoenixClient(null);
 }
 
 function deps(): CollateralDeps {

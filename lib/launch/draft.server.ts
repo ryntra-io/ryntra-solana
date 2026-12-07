@@ -139,7 +139,7 @@ async function generateDraftPicture(
 
 /** Generates a validated Launch draft (name, ticker, description, optional AI picture) from one sentence. */
 export async function generateLaunchDraft(
-  input: Readonly<{ idea: string; lang: DraftLang; variant?: number; allowImage?: boolean }>,
+  input: Readonly<{ idea: string; lang: DraftLang; variant?: number; allowModel?: boolean; allowImage?: boolean }>,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<LaunchDraft | null> {
   if (!launchDraftOpen(env)) return null;
@@ -147,8 +147,9 @@ export async function generateLaunchDraft(
   if (idea.length < 2) return null;
   const variant = Number.isInteger(input.variant) && (input.variant ?? 0) > 0 ? Math.min(input.variant!, 10) : 0;
 
-  const raw = (await draftTextWithLlm(idea, input.lang, variant, env)) ?? fallbackDraftFromIdea(idea, input.lang, variant);
-  const picture = await generateDraftPicture(raw.imagePrompt, input.allowImage !== false, env);
+  const allowModel = input.allowModel !== false;
+  const raw = (allowModel ? await draftTextWithLlm(idea, input.lang, variant, env) : null) ?? fallbackDraftFromIdea(idea, input.lang, variant);
+  const picture = allowModel && input.allowImage !== false ? await generateDraftPicture(raw.imagePrompt, true, env) : null;
   return {
     name: raw.name,
     symbol: raw.symbol,

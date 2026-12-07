@@ -5,7 +5,6 @@
 
 import { accountByWallet } from "../account/rpc.ts";
 import { reminderStates } from "../autoinvest/service.ts";
-import { tickAutoinvest } from "../autoinvest/tick.ts";
 import { sendPlainMessage, type InlineKeyboard } from "../telegram/api.ts";
 import { assistantNoteButtons } from "../assistant/telegram/notes.ts";
 import { judgeEvidenceCondition } from "../evidence/conditions.ts";
@@ -400,10 +399,16 @@ export async function tickMonitoring(store: GuardStore, nowMs: number, locale: "
       /* a failed evaluation must not stop the others */
     }
   }
-  /* «Автоінвест»: the rules that fell due remind now, so their deliveries leave in this same pass. */
-  await tickAutoinvest(store, nowMs).catch(() => undefined);
+  /*
+   * «Автоінвест» reminds no more: its rules were written and paused on screens that are closed, and the terminal has
+   * no place to stop one — a reminder a person cannot turn off, linking to a closed address, is not sent. The rules stay
+   * in the store untouched; regular payments in the terminal are the autopay engine (`lib/autopay/**`).
+   */
   /* The IPO and conversion watch: a wallet holding a token whose swap window is open is reminded now, so its deliveries leave in this same pass. */
   await tickIssuerEvents(store, nowMs, { readHeld: readHeldOnChain }).catch(() => undefined);
+  /* Funding carry bot monitor: accrues shadow funding, auto-closes triggered shadow positions, and notifies triggered live exits. */
+  const { tickFundingMonitor } = await import("../bots/funding/service.server.ts");
+  await tickFundingMonitor(store, nowMs, locale).catch(() => undefined);
   await deliverOutbox(store, nowMs);
   /* Once a day, after the deliveries: the issuer's product pages read against the registry of events. */
   await checkIssuerPages(store, nowMs).catch(() => undefined);

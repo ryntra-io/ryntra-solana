@@ -235,27 +235,33 @@ test("the risk's edge in words on the first screen — at most the person's budg
   assert.ok(!/--type-caption|--dim/.test(safe), "never small and grey");
 });
 
-test("on a phone the agent's field and its «Say» stand in the thumb's reach: a dock over the tab bar, the page keeping room for it", () => {
+test("a phone's Market opens on its tiles — the agent's panel stands on the Agent's own screen, its field and «Say» in it", () => {
   const hero = readFileSync(new URL("./HomeHero.tsx", import.meta.url), "utf8");
-  assert.match(hero, /data-terminal="ask-dock">[\s\S]{0,120}\{ask\(true\)\}\s*<\/div>/u, "the dock draws the same field and «Say»");
-  assert.match(hero, /body\.style\.setProperty\('--sheet-h'/u, "the page keeps room under its last block");
+  assert.doesNotMatch(hero, /ask-dock|askDock|--sheet-h/u, "no field over the tab bar");
+  assert.match(hero, /place === 'market' \? h\.onMarket : h\.onAgent/u);
+  assert.match(hero, /data-terminal=\{place === 'market' \? 'hero' : 'agent-hero'\}/u, "the desk's header steps aside on the Market only");
   const css = readFileSync(new URL("./home.module.css", import.meta.url), "utf8");
-  const phone = css.slice(css.lastIndexOf("@media (max-width: 767px)"));
-  assert.match(phone, /\.ask:not\(\.askDock\) \{\n    display: none;/u, "one field and one amber «Say» on a phone");
-  assert.match(phone, /position: fixed;[\s\S]*bottom: calc\(var\(--tabbar\) \+ env\(safe-area-inset-bottom\)\);/u, "right over the tab bar");
-  assert.match(css.slice(0, css.lastIndexOf("@media (max-width: 767px)")), /\.dock \{\n  display: none;/u, "a desk draws no dock");
+  assert.match(css, /\.hero\.onAgent \{\n  display: none;/u, "a desk keeps the panel on the Market only");
+  const phone = css.slice(css.indexOf("@media (max-width: 767px)"));
+  assert.match(phone, /\.hero\.onMarket \{\n    display: none;/u, "a phone's Market: no agent's panel");
+  assert.match(phone, /\.hero\.onAgent \{\n    display: block;/u);
+  const agents = readFileSync(new URL("../agents/AgentsScreen.tsx", import.meta.url), "utf8");
+  assert.match(agents, /<HomeHero towers=\{towers\} place="agent" \/>/u, "the Agent's screen carries it");
+  const agentsCss = readFileSync(new URL("../agents/agents.module.css", import.meta.url), "utf8");
+  assert.match(agentsCss, /\.screen:has\(\[data-terminal='agent-hero'\]\) \.askRow \{\n    display: none;/u, "one field and one amber «Say» on a phone");
   // Every sentence whole and in sight on a phone: two by two, of one width, a long one on two lines — never off the edge.
-  const phoneHero = css.slice(css.indexOf("@media (max-width: 767px)"), css.lastIndexOf("@media (max-width: 767px)"));
+  const phoneHero = css.slice(css.lastIndexOf("@media (max-width: 767px)"));
   assert.match(phoneHero, /\.says \{\n    display: grid;\n    grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
   assert.match(phoneHero, /\.say \{[^}]*white-space: normal;/u);
   assert.doesNotMatch(phoneHero, /overflow-x: auto/u);
-  // The agent's answer stands by the field it answers: over the dock on a phone, in plain size — never the edge's type.
-  assert.match(hero, /data-terminal="ask-dock">\s*\{note \? <AskNote note=\{note\} className=\{h\.dockNote\} \/> : null\}/u);
-  assert.match(phoneHero, /\.under \.note \{\n    display: none;/u);
-  const note = css.slice(css.indexOf(".note,\n.dockNote {"), css.indexOf("}", css.indexOf(".note,\n.dockNote {")));
+  // The agent's answer stands in the edge's place, in plain size — never the edge's type.
+  const note = css.slice(css.indexOf(".note {"), css.indexOf("}", css.indexOf(".note {")));
   assert.match(note, /var\(--type-small\)/u);
   // The edge breaks only before a «·», never after one.
   assert.match(hero, /\{at \? <span className=\{h\.dot\}>·\{'\\u00a0'\}<\/span> : null\}/u);
+  // No «Agents» tile among the phone's tiles: the agent has its tab.
+  const depth = readFileSync(new URL("./depth.module.css", import.meta.url), "utf8");
+  assert.match(depth, /\.tile\[data-tile='agents'\] \{\n    display: none;/u);
 });
 
 test("«Find new coins» opens the agent that finds them — the Scout — once its screen stands; the market's new coins before", async () => {

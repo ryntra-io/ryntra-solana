@@ -23,7 +23,7 @@ function walk(dir, out = []) {
 }
 
 test("every page of the terminal names its tab in English as its metadata does, and in Ukrainian", () => {
-  const paths = { REWARDS_PATH: "/rewards" };
+  const paths = { REWARDS_PATH: "/rewards", LEAGUES_PATH: "/leagues" };
   const pages = walk(join(REPO, "app/(terminal)")).filter((path) => /[\\/]page\.tsx$/.test(path) && !/[\\/]terminal[\\/]kit[\\/]/.test(path));
   const wrong = [];
   for (const file of pages) {
@@ -58,6 +58,7 @@ test("the tab follows the address: a bot's own page, a coin, a pool; a page that
   assert.equal(tabKeyAt("/"), "home");
   assert.equal(tabKeyAt("/coin/So11111111111111111111111111111111111111112"), "home");
   assert.equal(tabKeyAt("/bots/grid"), "grid");
+  assert.equal(tabKeyAt("/bots/funding"), "funding");
   assert.equal(tabKeyAt("/bots"), "bots");
   assert.equal(tabKeyAt("/bots/"), "bots");
   assert.equal(tabKeyAt("/pool/abc"), "pool");

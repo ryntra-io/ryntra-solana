@@ -47,9 +47,10 @@ export const CITY_LINK_KEYS: readonly string[] = [
 /**
  * The terminal's own pages: since 2026-11-16 ryntra.io is the terminal, and each of its
  * sections has an address of its own — the Market (`/` and `/market`), Swap, Bridge, DLMM Pro, Earn, Launch, Bots, the
- * agent, Portfolio, Money and Rewards. A link to one opens the app on that page. Nothing else of the site is the app's to
- * claim: a document, the admin, the API and a private link (its secret rides in the fragment, which the app never
- * carries) keep opening in the browser.
+ * agent, Portfolio, Money and Rewards; since 1.23.0 Perps (`/futures`), Stocks, Predictions, the agent's own page
+ * (`/agent/pulse`, where a note of its move and «Stop» land) and Watch. A link to one opens the app on that page.
+ * Nothing else of the site is the app's to claim: a document, the admin, the API and a private link (its secret rides
+ * in the fragment, which the app never carries) keep opening in the browser.
  */
 export const TERMINAL_PAGES: readonly string[] = [
   '/market',
@@ -63,30 +64,63 @@ export const TERMINAL_PAGES: readonly string[] = [
   '/portfolio',
   '/money',
   '/rewards',
+  '/futures',
+  '/stocks',
+  '/predictions',
+  '/agent/pulse',
+  '/watch',
 ]
 
 /**
  * The pages under a section, by their address: a coin's screen (`/coin/<mint>`, and the older share link `/c/<mint>`
- * the site leads there) and a pool's desk (`/pool/<address>`) by a Solana address; a bot's own page by its name.
+ * the site leads there), a pool's desk (`/pool/<address>`) and any wallet's page (`/wallet/<address>`) by a Solana
+ * address; a bot's own page by its name; a perps market's desk by its symbol (`/futures/SOL`) and the shelf's own
+ * views (`/futures/today`, `/futures/screener`, `/futures/journal`); a prediction market's page by its provider and
+ * event (`/predictions/<provider>/<event>`) and «My predictions»; a closed trade's card by its id (`/x/<id>`, what a
+ * post links to).
  */
-const SITE_ITEM = /^\/(?:c|coin|pool)\/[1-9A-HJ-NP-Za-km-z]{32,44}$/
+const SITE_ITEM = /^\/(?:c|coin|pool|wallet)\/[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const BOT_PAGE = /^\/bots\/[a-z][a-z0-9-]{0,31}$/
+const FUTURES_PAGE = /^\/futures\/[A-Za-z0-9][A-Za-z0-9-]{0,23}$/
+const PREDICT_PAGE = /^\/predictions\/(?:mine|[a-z0-9-]{1,32}\/(?:[A-Za-z0-9_:-]|%[0-9A-Fa-f]{2}){1,90})$/
+const CARD_PAGE = /^\/x\/[a-f0-9]{20}$/
 
 /**
  * What the app claims of ryntra.io (`app.json`'s App Links, auto-verified): the home and each terminal page exactly,
- * and the folders of a coin, a pool and a bot by their start. The release check and the tests hold `app.json` to it.
+ * and the folders of a coin, a pool, a bot, a perps market, a prediction market, a wallet and a trade's card by their
+ * start. The release check and the tests hold `app.json` to it.
  */
 export const APP_LINK_PATHS: readonly string[] = ['/', ...TERMINAL_PAGES]
-export const APP_LINK_PREFIXES: readonly string[] = ['/c/', '/coin/', '/pool/', '/bots/']
+export const APP_LINK_PREFIXES: readonly string[] = [
+  '/c/',
+  '/coin/',
+  '/pool/',
+  '/bots/',
+  '/futures/',
+  '/predictions/',
+  '/wallet/',
+  '/x/',
+]
 
 /**
  * What a terminal page reads from its own address beside the words every link may carry (`CITY_LINK_KEYS`): the pair a
- * swap opens on (`from`, `to`), the wallet the Portfolio watches (`owner`) and the panel it is asked for (`act`).
+ * swap opens on (`from`, `to`), the wallet the Portfolio watches (`owner`) and the panel it is asked for (`act`), the
+ * agent a link names (`ai`), and on the agent's own page its budget (`p`), a closed trade's card (`x`) and what the
+ * note's button asks (`do` — stop).
  */
 const PAGE_LINK_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/swap': ['from', 'to'],
   '/portfolio': ['owner', 'act'],
+  '/agent': ['ai'],
+  '/agent/pulse': ['p', 'x', 'do'],
 }
+
+/** A prediction market's page opens on the side a link names (`side`), beside its market (`market`, a shared word). */
+const PREDICT_LINK_KEYS: readonly string[] = ['side']
+
+/** The words a page reads from its own address, beside the shared ones; none for a page that has none. */
+const pageKeysOf = (page: string): readonly string[] =>
+  PAGE_LINK_KEYS[page] ?? (PREDICT_PAGE.test(page) && page !== '/predictions/mine' ? PREDICT_LINK_KEYS : [])
 
 /** One value a link carries, at most: a code, a coin's mint, a market's id or a campaign's tag. */
 const MAX_LINK_VALUE = 128
@@ -136,9 +170,18 @@ export function cityQueryOf(query: string, keys: readonly string[] = CITY_LINK_K
   return kept.join('&')
 }
 
-/** Whether a path (no query, no trailing slash) is a page the app opens: the home, a terminal page, a coin, a pool, a bot. */
+/**
+ * Whether a path (no query, no trailing slash) is a page the app opens: the home, a terminal page, a coin, a pool, a
+ * wallet, a bot, a perps market, a prediction market, a trade's card.
+ */
 const isAppPage = (page: string): boolean =>
-  page === '/' || TERMINAL_PAGES.includes(page) || SITE_ITEM.test(page) || BOT_PAGE.test(page)
+  page === '/' ||
+  TERMINAL_PAGES.includes(page) ||
+  SITE_ITEM.test(page) ||
+  BOT_PAGE.test(page) ||
+  FUTURES_PAGE.test(page) ||
+  PREDICT_PAGE.test(page) ||
+  CARD_PAGE.test(page)
 
 /**
  * The site's address the app opens on, from a link's path: `/` is the terminal's home, a terminal page is itself
@@ -151,7 +194,8 @@ export function cityPathOf(path: string): string | null {
   const mark = bare.indexOf('?')
   const page = (mark < 0 ? bare : bare.slice(0, mark)).replace(/\/+$/, '') || '/'
   if (!isAppPage(page)) return null
-  const keys = PAGE_LINK_KEYS[page] ? [...CITY_LINK_KEYS, ...(PAGE_LINK_KEYS[page] ?? [])] : CITY_LINK_KEYS
+  const own = pageKeysOf(page)
+  const keys = own.length ? [...CITY_LINK_KEYS, ...own] : CITY_LINK_KEYS
   const query = mark < 0 ? '' : cityQueryOf(bare.slice(mark + 1), keys)
   return `${page}${query ? `?${query}` : ''}`
 }

@@ -68,6 +68,8 @@ export function proveBuildFee(args: Readonly<{
     return { ok: false, code: "FEE_ACCOUNT_NOT_STATIC", reason: "The fee account is not among the transaction's own accounts." };
   }
   const paid = simulatedTransfersInto(args.innerInstructions, args.feeAccount);
+  /* A low rate on a small amount rounds to nothing on the input side: the Review states zero, and zero is the proof. */
+  if (paid === 0n && args.expectedRaw === "0") return { ok: true, paidRaw: "0" };
   if (paid === 0n) return { ok: false, code: "FEE_NOT_PAID", reason: "The simulated swap pays nothing into Ryntra's fee account." };
   if (args.expectedRaw !== null && paid !== BigInt(args.expectedRaw)) {
     return { ok: false, code: "FEE_MISMATCH", reason: `The simulated swap pays ${paid} into Ryntra's fee account, not the ${args.expectedRaw} the Review states.` };

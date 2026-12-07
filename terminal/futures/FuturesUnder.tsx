@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ACCOUNT_STALE_MS, cancelAllMarkets, orderRows, positionRows, reducesFrom, accountKind, type OrderRow, type PositionRow } from '@/city/lib/exchange/account';
 import { plainPrice } from '@/city/lib/exchange/format';
+import { refusalWords } from '@/city/lib/exchange/refusals';
 import { BUSY, useExchange } from '@/city/lib/exchange/store';
 import { cancelAllBody, cancelBody, closeBody, ISSUE_WORDS, protectBody, protectIssue } from '@/city/lib/exchange/ticket';
+import { EX_NOTICES } from '@/city/lib/exchange/words';
 import { digits, useWords, type TextKey } from '@/city/lib/i18n/dict';
 import { fieldText, fieldValue } from '@/city/lib/i18n/figures';
 import { useLang } from '@/city/lib/i18n/lang';
@@ -15,20 +17,28 @@ import { symbolKey, tickUsd } from '@/lib/phoenix/market-data';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
 import { AmountField, Cell, Quiet, Shares, Table, TableHead, TableRow, Tabs, cx } from '@/terminal/ui';
 import { EX } from '@/city/components/exchange/words';
+import { TxLink } from '@/terminal/coin/parts';
 import { amountText, dollars, leverageText, lotPlaces, percentText, perpPrice } from './figures';
 import { futuresHref } from './market';
 import { FuturesBook } from './FuturesBook';
+import { FloorHeld } from './FloorHeld';
+import { useFloorShelf, useHeldFloors, type HeldFloor } from './useChartFloor';
+import { keyExits, oneTapNote } from './delegate-key';
+import { useDelegate } from './delegate-store';
 import { positionGuard, tickText } from './guard-order';
 import { heldOf } from './held';
 import { useGuard } from './guard-store';
 import { halfBody } from './position';
+import { exitKey, exitScope, flightWord, quickLine } from './quick';
 import { useUnits } from './useUnits';
 import { FUT } from './words';
+import { FuturesAgentUnder } from '@/terminal/agents/futures/FuturesAgentUnder';
+import { FUT_AGENT } from '@/terminal/agents/futures/words';
 import u from '@/terminal/coin/coin.module.css';
 import s from '@/terminal/coin/ticket.module.css';
 import f from './futures.module.css';
 
-export type UnderTab = 'positions' | 'orders' | 'history' | 'book';
+export type UnderTab = 'positions' | 'orders' | 'history' | 'book' | 'agent';
 
 type W = (typeof EX)['en'];
 
@@ -55,11 +65,14 @@ export function useOrders(): readonly OrderRow[] {
 /**
  * The desk's bottom panel: the person's positions on Phoenix with their figures and actions (close, cut by half, TP/SL),
  * the resting orders with their cancel, and the history — fills, orders and funding. Everything is the Exchange's
- * logic as it worked in the city (`city/components/exchange/Book.tsx`), in the terminal's tables; every action goes
- * through the Review on the ticket and is signed there.
+ * logic as it worked in the city (`city/components/exchange/Book.tsx`), in the terminal's tables. The way out — a close,
+ * a cut, a cancel, a position's Guard — goes at once from its own row where this device's key signs it (one tap): one
+ * press, no Review screen, the row says where it is and the table what it came to. Where the wallet signs, the action
+ * goes through the Review on the ticket and is signed there.
  */
-export function FuturesUnder({ tab, onTab, compact = false, book = false }: { tab: UnderTab; onTab: (tab: UnderTab) => void; compact?: boolean; book?: boolean }) {
+export function FuturesUnder({ tab, onTab, compact = false, book = false, side }: { tab: UnderTab; onTab: (tab: UnderTab) => void; compact?: boolean; book?: boolean; side?: ReactNode }) {
   const fw = useWords(FUT);
+  const aw = useWords(FUT_AGENT);
   const positions = usePositions();
   const orders = useOrders();
   return (
@@ -77,14 +90,100 @@ export function FuturesUnder({ tab, onTab, compact = false, book = false }: { ta
               { id: 'history', label: fw.history },
               // A desk too narrow for the book's column keeps it here (the Spot's desk does the same with its column).
               ...(book ? [{ id: 'book' as const, label: fw.book }] : []),
+              // Her futures agents at work (the agent trades this shelf's markets by itself) and the door to its budget.
+              { id: 'agent', label: aw.under },
             ]}
           />
+          <span className={f.underGrow} />
+          {/* What the desk keeps beside its tabs: the day's list, one tap from each market. */}
+          {side ? <div className={f.underSide}>{side}</div> : null}
         </div>
       )}
-      <div className={u.underBody}>
-        {tab === 'positions' ? <Positions rows={positions} compact={compact} /> : tab === 'orders' ? <Orders rows={orders} compact={compact} /> : tab === 'book' && book ? <FuturesBook head={false} /> : <History />}
+      <div className={u.underBody} data-desk-bottom-body="">
+        {tab === 'positions' ? <Positions rows={positions} compact={compact} /> : tab === 'orders' ? <Orders rows={orders} compact={compact} /> : tab === 'book' && book ? <FuturesBook head={false} /> : tab === 'agent' ? <FuturesAgentUnder /> : <History />}
       </div>
     </>
+  );
+}
+
+/** Whether an exit goes at once from its row: this wallet's key is here and the chain names it (`delegate-store.ts`). */
+function useInstant(): boolean {
+  const address = useWallet((st) => st.connection?.address ?? null);
+  return useDelegate((st) => address !== null && st.owner === address && st.key !== null && keyExits(st.status));
+}
+
+/** How long the line of a one-tap exit stays once it will not change any more. */
+const QUICK_SHOWN_MS = 12_000;
+
+/**
+ * What the last one-tap exit came to, in one line under its table — under, so no row moves from under the pointer: what
+ * closed and at what price with its result, or in a person's words why nothing was sent. Gone by itself after a while.
+ */
+function QuickLine({ scope }: { scope: 'pos' | 'ord' }) {
+  const quick = useExchange((st) => st.quick);
+  const dismiss = useExchange((st) => st.dismissQuick);
+  const w = useWords(EX);
+  const fw = useWords(FUT);
+  const notices = useWords(EX_NOTICES);
+  const lang = useLang();
+  const unitOf = useUnits();
+  const line =
+    quick && exitScope(quick.key) === scope
+      ? quickLine(quick, {
+          words: { ...fw, closedSize: w.closedSize, outFailed: w.outFailed, onlyFee: w.onlyFee, nothingFilled: w.nothingFilled, outCancelled: w.outCancelled, outSet: w.outSet, broken: notices.broken },
+          refusal: refusalWords,
+          size: (units, symbol) => `${amountText(Math.abs(units), lang, unitOf(symbol).places)} ${symbol}`,
+          price: (usd, symbol) => perpPrice(usd, unitOf(symbol).tick, lang),
+          money: (usd) => dollars(usd, lang, true),
+        })
+      : null;
+  const settled = line?.settled ?? false;
+  const token = quick?.token ?? null;
+  useEffect(() => {
+    if (!settled || token === null) return;
+    const timer = setTimeout(() => {
+      if (useExchange.getState().quick?.token === token) dismiss();
+    }, QUICK_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [settled, token, dismiss]);
+  if (!line) return null;
+  return (
+    <div className={cx(f.moneyRow, f.under)} role="status">
+      <p className={s.note} data-tone={line.tone === 'ok' ? undefined : line.tone}>
+        {line.text}
+      </p>
+      {line.signature ? <TxLink signature={line.signature} /> : null}
+    </div>
+  );
+}
+
+/**
+ * One tap, said where a person leaves a position and not only in the open form: one quiet line with its one action —
+ * «Renew» when the key closes here but new trades still ask the wallet, «Turn on here» when the chain names a key of
+ * another app or browser, so every action here asks the wallet (`oneTapNote`).
+ */
+function OneTapLine() {
+  const fw = useWords(FUT);
+  const w = useWords(EX);
+  const connection = useWallet((st) => st.connection);
+  const supported = useDelegate((st) => st.supported);
+  const status = useDelegate((st) => st.status);
+  const phase = useDelegate((st) => st.phase);
+  const owner = useDelegate((st) => st.owner);
+  const busy = useExchange((st) => BUSY.has(st.phase));
+  if (!connection || owner !== connection.address) return null;
+  const note = oneTapNote(status, supported);
+  if (!note) return null;
+  const moving = phase === 'building' || phase === 'wallet' || phase === 'sending' || phase === 'sweeping';
+  return (
+    <div className={cx(f.moneyRow, f.under)} role="status">
+      <p className={s.note} data-tone={phase === 'failed' ? 'warn' : undefined}>
+        {phase === 'failed' ? fw.oneTapCant : note === 'renew' ? fw.oneTapExits : fw.oneTapAway}
+      </p>
+      <Quiet size="s" disabled={busy || moving} onClick={() => void useDelegate.getState().enable(connection)}>
+        {moving ? (phase === 'wallet' ? w.confirmInWallet : w.preparing) : note === 'renew' ? fw.oneTapRelock : fw.oneTapHere}
+      </Quiet>
+    </div>
   );
 }
 
@@ -116,15 +215,27 @@ function Positions({ rows, compact }: { rows: readonly PositionRow[]; compact: b
   const fw = useWords(FUT);
   const gate = useGate(rows.length ? '' : fw.noPositions);
   const form = useExchange((st) => st.protectForm);
-  if (gate) return gate;
+  // The shelf's markets and the wallet's holdings, read once here for every row's floor.
+  const shelf = useFloorShelf();
+  const floorOf = useHeldFloors(shelf);
+  // The last position closed in one tap leaves no row to say it under: its line stands with the empty table's.
+  if (gate)
+    return (
+      <>
+        {gate}
+        <QuickLine scope="pos" />
+      </>
+    );
   // A phone's width holds no table of eight columns: each position is a card, as the exchanges' phone apps draw them.
   if (compact) {
     return (
       <div className={f.cards}>
         {rows.map((row) => (
-          <PositionCard key={row.key} row={row} />
+          <PositionCard key={row.key} row={row} floor={floorOf(row.symbol, row.side)} />
         ))}
         {form ? <ProtectForm /> : null}
+        <QuickLine scope="pos" />
+        <OneTapLine />
       </div>
     );
   }
@@ -154,10 +265,12 @@ function Positions({ rows, compact }: { rows: readonly PositionRow[]; compact: b
           <Cell head />
         </TableHead>
         {rows.map((row) => (
-          <PositionLine key={row.key} row={row} />
+          <PositionLine key={row.key} row={row} floor={floorOf(row.symbol, row.side)} />
         ))}
       </Table>
       {form ? <ProtectForm /> : null}
+      <QuickLine scope="pos" />
+      <OneTapLine />
     </>
   );
 }
@@ -169,12 +282,18 @@ function usePosition(row: PositionRow) {
   const read = useExchange((st) => st.account);
   const form = useExchange((st) => st.protectForm);
   const openProtect = useExchange((st) => st.openProtect);
-  const review = useExchange((st) => st.review);
+  const act = useExchange((st) => st.act);
   const market = useExchange((st) => st.markets.value?.markets.find((entry) => symbolKey(entry.symbol) === symbolKey(row.symbol)) ?? null);
   const kind = accountKind(Boolean(connection), read, false);
   const tick = market ? tickUsd(market) : null;
+  // One exit a position at a time: while one is on its way the row takes no second press.
+  const flightKey = exitKey.position(row.key);
+  const flight = useExchange((st) => st.flights[flightKey] ?? null);
+  // With this device's key the exit goes from the row itself, whatever the ticket is doing; with the wallet it is the
+  // ticket's Review, so it waits for the ticket to be free.
+  const instant = useInstant();
   // The way out stands whatever the engine's stop says: a cut, a close, TP/SL and a cancel are never held.
-  const can = Boolean(connection) && row.manageable && reducesFrom(kind) && !BUSY.has(phase);
+  const can = Boolean(connection) && row.manageable && reducesFrom(kind) && flight === null && (instant || !BUSY.has(phase));
   const editing = form !== null && symbolKey(form.symbol) === symbolKey(row.symbol);
   const v1 = connection ? v1Of(connection.wallet) : false;
   // A cut and a close go with the person's own tolerance, the one the ticket holds.
@@ -199,24 +318,35 @@ function usePosition(row: PositionRow) {
     value,
     pnlPercent,
     protect: () => openProtect(editing ? null : { symbol: row.symbol, side: row.side, tp: plainPrice(row.tp), sl: plainPrice(row.sl) }),
-    cut: () => connection && half && void review(connection, { kind: 'close', symbol: row.symbol }, half),
-    close: () => connection && void review(connection, { kind: 'close', symbol: row.symbol }, closeBody(connection.address, row.symbol, slippageBps, v1)),
+    flight,
+    // One press: with the key it is sent at once, at the tolerance the ticket holds; with the wallet it opens the Review.
+    cut: () => connection && half && void act(connection, { kind: 'close', symbol: row.symbol }, half, flightKey),
+    close: () => connection && void act(connection, { kind: 'close', symbol: row.symbol }, closeBody(connection.address, row.symbol, slippageBps, v1), flightKey),
     guard: guard.kind,
     placeGuard: () => {
       if (!connection || !guardBody || guardBody.kind !== 'protect' || !guardBody.sl) return;
       useGuard.getState().noteGuard({ symbol: row.symbol, sl: guardBody.sl });
-      void review(connection, { kind: 'protect', symbol: row.symbol }, guardBody);
+      void act(connection, { kind: 'protect', symbol: row.symbol }, guardBody, flightKey);
     },
     guardReady: guardBody !== null,
   };
 }
 
-/** A position's three actions: its TP/SL, a cut by half, the close — each a Review on the ticket. */
+/**
+ * A position's actions: its TP/SL, a cut by half, the close. While an exit sent in one tap is on its way the row says
+ * where it is in their place — «Closing…», «Sent…» — and takes no second press.
+ */
 function PositionActions({ row, p }: { row: PositionRow; p: ReturnType<typeof usePosition> }) {
   const w = useWords(EX);
   const fw = useWords(FUT);
   const lang = useLang();
   if (!row.manageable) return <span className={f.dim}>{w.isolated}</span>;
+  if (p.flight)
+    return (
+      <span className={f.dim} role="status">
+        {flightWord(p.flight, fw)}
+      </span>
+    );
   return (
     <>
       {p.guard === 'set' || p.guard === 'move' ? (
@@ -238,7 +368,7 @@ function PositionActions({ row, p }: { row: PositionRow; p: ReturnType<typeof us
 }
 
 /** The phone's card of a position: the market and side, the result, the size, entry and liquidation, TP/SL, the actions. */
-function PositionCard({ row }: { row: PositionRow }) {
+function PositionCard({ row, floor }: { row: PositionRow; floor: HeldFloor | null }) {
   const w = useWords(EX);
   const fw = useWords(FUT);
   const lang = useLang();
@@ -275,6 +405,7 @@ function PositionCard({ row }: { row: PositionRow }) {
           <dd>{row.tp !== null || row.sl !== null ? `${row.tp !== null ? perpPrice(row.tp, p.tick, lang) : '—'} / ${row.sl !== null ? perpPrice(row.sl, p.tick, lang) : '—'}` : '—'}</dd>
         </div>
       </dl>
+      <FloorHeld floor={floor} tick={p.tick} card />
       <div className={f.posActs}>
         <PositionActions row={row} p={p} />
       </div>
@@ -282,7 +413,7 @@ function PositionCard({ row }: { row: PositionRow }) {
   );
 }
 
-function PositionLine({ row }: { row: PositionRow }) {
+function PositionLine({ row, floor }: { row: PositionRow; floor: HeldFloor | null }) {
   const w = useWords(EX);
   const fw = useWords(FUT);
   const lang = useLang();
@@ -319,6 +450,7 @@ function PositionLine({ row }: { row: PositionRow }) {
         {row.tp !== null || row.sl !== null ? `${row.tp !== null ? perpPrice(row.tp, tick, lang) : '—'} / ${row.sl !== null ? perpPrice(row.sl, tick, lang) : '—'}` : '—'}
       </Cell>
       <Cell end className={u.act}>
+        <FloorHeld floor={floor} tick={tick} />
         <PositionActions row={row} p={p} />
       </Cell>
     </TableRow>
@@ -397,15 +529,40 @@ function Orders({ rows, compact }: { rows: readonly OrderRow[]; compact: boolean
   const account = useExchange((st) => st.account);
   const phase = useExchange((st) => st.phase);
   const review = useExchange((st) => st.review);
+  const act = useExchange((st) => st.act);
+  const flights = useExchange((st) => st.flights);
+  const instant = useInstant();
   const unitOf = useUnits();
-  if (gate || !connection) return gate;
+  // The last order cancelled in one tap leaves no row to say it under: its line stands with the empty table's.
+  if (gate || !connection)
+    return (
+      <>
+        {gate}
+        <QuickLine scope="ord" />
+      </>
+    );
   const kind = accountKind(true, account, false);
   const can = reducesFrom(kind) && !BUSY.has(phase);
+  // A cancel with this device's key goes from its own row, whatever the ticket is doing.
+  const canCancel = reducesFrom(kind) && (instant || !BUSY.has(phase));
   const v1 = v1Of(connection.wallet);
   const tickOf = (symbol: string) => unitOf(symbol).tick;
   const cancel = (row: OrderRow) => {
     const body = cancelBody(connection.address, row, v1);
-    if (body) void review(connection, { kind: 'cancel', symbol: row.symbol, leg: row.leg }, body);
+    if (body) void act(connection, { kind: 'cancel', symbol: row.symbol, leg: row.leg }, body, exitKey.order(row.key));
+  };
+  /* One press cancels; while it is on its way the row says so in the button's place and takes no second press. */
+  const cancelAct = (row: OrderRow) => {
+    const flight = flights[exitKey.order(row.key)];
+    return flight ? (
+      <span className={f.dim} role="status">
+        {flightWord(flight, fw)}
+      </span>
+    ) : (
+      <Quiet size="s" disabled={!canCancel} onClick={() => cancel(row)}>
+        {w.cancel}
+      </Quiet>
+    );
   };
   const what = (row: OrderRow) => `${row.leg ? (row.leg === 'tp' ? w.takeProfitLower : w.stopLossLower) : phoenixWord(w, row.type)}${row.reduceOnly ? ` · ${w.reduceOnly}` : ''}`;
   const all = (
@@ -441,16 +598,12 @@ function Orders({ rows, compact }: { rows: readonly OrderRow[]; compact: boolean
                 <dd>{what(row)}</dd>
               </div>
             </dl>
-            {row.cancel ? (
-              <div className={f.posActs}>
-                <Quiet size="s" disabled={!can} onClick={() => cancel(row)}>
-                  {w.cancel}
-                </Quiet>
-              </div>
-            ) : null}
+            {row.cancel ? <div className={f.posActs}>{cancelAct(row)}</div> : null}
           </div>
         ))}
         {all}
+        <QuickLine scope="ord" />
+        <OneTapLine />
       </div>
     );
   }
@@ -486,16 +639,14 @@ function Orders({ rows, compact }: { rows: readonly OrderRow[]; compact: boolean
               {what(row)}
             </Cell>
             <Cell end className={u.act}>
-              {row.cancel ? (
-                <Quiet size="s" disabled={!can} onClick={() => cancel(row)}>
-                  {w.cancel}
-                </Quiet>
-              ) : null}
+              {row.cancel ? cancelAct(row) : null}
             </Cell>
           </TableRow>
         ))}
       </Table>
       {all}
+      <QuickLine scope="ord" />
+      <OneTapLine />
     </>
   );
 }

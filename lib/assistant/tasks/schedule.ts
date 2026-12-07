@@ -7,10 +7,15 @@
  * moment the last one ran.
  */
 
-export const TASK_EVERY = ["10m", "30m", "1h", "1d"] as const;
+export const TASK_EVERY = ["5m", "10m", "30m", "1h", "1d"] as const;
 export type TaskEvery = (typeof TASK_EVERY)[number];
 
-export const EVERY_MS: Readonly<Record<Exclude<TaskEvery, "1d">, number>> = { "10m": 10 * 60_000, "30m": 30 * 60_000, "1h": 60 * 60_000 };
+export const EVERY_MS: Readonly<Record<Exclude<TaskEvery, "1d">, number>> = {
+  "5m": 5 * 60_000,
+  "10m": 10 * 60_000,
+  "30m": 30 * 60_000,
+  "1h": 60 * 60_000,
+};
 
 /** How many times a day a rhythm runs — the price shown before turning it on is this times the price of one run. */
 export function runsPerDay(every: TaskEvery): number {

@@ -64,7 +64,7 @@ export const COPY = words(
     howExit: 'A sale is never copied as a buy: once the wallet has left a coin, the bot does not enter it.',
     howBound: 'If the price has moved further from the wallet’s own price than the bound, the bot skips that buy. Sales always go through.',
     howFees: (major: string, stock: string, trending: string, meme: string) =>
-      `Fees: Ryntra’s on each trade — majors ${major}%, xStocks ${stock}%, trending ${trending}%, new coins ${meme}%, dollars none — and the network’s. The month is the wallet’s own pace on your numbers: a picture, not a promise.`,
+      `Fees: Ryntra’s on each trade — majors ${major}%, stocks ${stock}%, trending ${trending}%, new coins ${meme}%, dollars none — and the network’s. The month is the wallet’s own pace on your numbers: a picture, not a promise.`,
     howPaper: 'On paper the bot fills each trade at the real price of the moment it sees it: no money moves, nothing is signed.',
     howSlip: 'The bound decides whether to buy at all. The swap itself slips 1% at most, so on a thin pool a copy may not fill — it shows as skipped.',
     howCoins: 'With money the bot trades only the wallet’s coins you pick when you sign — up to ten. Other coins, and coins whose issuer controls transfers, it skips.',
@@ -190,7 +190,7 @@ export const COPY = words(
     howExit: 'Продаж ніколи не повторюється як покупка: якщо гаманець уже вийшов з монети, бот у неї не заходить.',
     howBound: 'Якщо ціна відійшла від ціни гаманця далі за межу, бот цю покупку пропускає. Продажі проходять завжди.',
     howFees: (major: string, stock: string, trending: string, meme: string) =>
-      `Комісії: Ryntra — з кожної угоди: великі монети ${major}%, акції xStocks ${stock}%, трендові ${trending}%, нові ${meme}%, долари — без комісії, — і мережі. Місяць — це темп самого гаманця на твоїх числах: картина, не обіцянка.`,
+      `Комісії: Ryntra — з кожної угоди: великі монети ${major}%, акції ${stock}%, трендові ${trending}%, нові ${meme}%, долари — без комісії, — і мережі. Місяць — це темп самого гаманця на твоїх числах: картина, не обіцянка.`,
     howPaper: 'На папері бот виконує кожну угоду за справжньою ціною тієї миті, коли її бачить: гроші не рухаються, нічого не підписується.',
     howSlip: 'Межа вирішує, чи купувати взагалі. Сам обмін іде з проковзуванням до 1%, тож на тонкому пулі повтор може не пройти — він стане пропущеним.',
     howCoins: 'З грошима бот торгує лише тими монетами гаманця, які ти обереш при підписі, — до десяти. Інші монети й монети, чиї перекази контролює емітент, він пропускає.',

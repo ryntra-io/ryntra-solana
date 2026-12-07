@@ -1,0 +1,196 @@
+/* The agent's explanation of a market: three blocks in one panel — side by side across a desk's column,
+   one under another where the column is narrow. Straight, tokens only; the blocks part by a hairline, never a box. */
+
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px 24px;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.big {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bigKick {
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.3 var(--ui);
+}
+
+.line {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.45 var(--ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  color: var(--ice);
+  font-weight: 600;
+}
+
+.news {
+  display: block;
+  overflow: hidden;
+  color: var(--ice);
+  font: 500 var(--type-small) / 1.45 var(--ui);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.news:hover,
+.news:focus-visible {
+  text-decoration-color: var(--ice);
+}
+
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  background: var(--chosen);
+}
+
+.say {
+  margin: 0;
+  color: var(--ice);
+  font: 500 var(--type-small) / 1.45 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.down {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--flare);
+  font: 500 var(--type-small) / 1.4 var(--ui);
+}
+
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.bones > span {
+  flex: none;
+  width: 100%;
+}
+
+.bones > .boneHalf {
+  width: 60%;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side + .side {
+  margin-top: 4px;
+}
+
+/* «Prediction markets today» on the futures' «Today»: a row of doors, each a market's question, its chance and time. */
+
+.todayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The doors share the row's whole width: no island at the start of a wide desk with an empty stretch after it. */
+.today {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.door {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--ice);
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.door:hover,
+.door:focus-visible {
+  border-color: var(--glass-edge);
+  background: var(--chosen);
+}
+
+.door[data-today-call] {
+  border-left-color: var(--violet);
+}
+
+.doorKick {
+  color: var(--lilac);
+  font: 600 var(--type-micro) / 1.2 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.doorQuestion {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 600 var(--type-small) / 1.4 var(--ui);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.doorFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: auto;
+  color: var(--soft);
+  font: 500 var(--type-caption) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.todayBone {
+  display: block;
+  min-height: 148px;
+  background: var(--well);
+}
+
+@media (max-width: 767px) {
+  .today > .door:nth-child(n + 4) {
+    display: none;
+  }
+}

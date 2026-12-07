@@ -12,7 +12,9 @@
  *   30.11), then names the device key the account's delegate (`DelegateTrader`), tops the key up to the SOL its trades'
  *   network fees take, and opens the account's TP/SL account if it is not there (its rent is more than the key holds).
  *   Any of these the chain already shows is left out; none left — nothing to sign. A delegate is never named on an
- *   account whose bit the chain does not show, or that the same transaction does not set first.
+ *   account whose bit the chain does not show, or that the same transaction does not set first. The same signature may
+ *   bring the wallet's USDC into the account as collateral: Phoenix's own deposit, held to exactly the asked
+ *   amount by the collateral's rule (`collateralCallsOnly`) — so the trades after it go by the key, no wallet window.
  * - **stop** — the wallet signs and pays: names the wallet itself again (Phoenix's own revocation). From the next
  *   instruction the key trades nothing.
  * - **sweep** — the key signs and pays: what SOL it still holds goes back to the wallet, to the last lamport.
@@ -28,7 +30,8 @@ import { PublicKey, SystemProgram, Transaction, type TransactionInstruction } fr
 
 import { legacyView, type TxView } from "../solana/v1-tx.ts";
 
-import { PHOENIX_PROGRAM, traderAccountOf, web3Instruction, type KitInstruction } from "./collateral.ts";
+import { collateralCallsOnly, PHOENIX_PROGRAM, traderAccountOf, web3Instruction, type KitInstruction } from "./collateral.ts";
+import { MIN_COLLATERAL_MICRO } from "./collateral-model.ts";
 import { CONDITIONAL_CAPACITY, conditionalOrdersOf, delegateKeyOk, PHOENIX_GLOBAL_CONFIG, PHOENIX_LOG_AUTHORITY, type Env } from "./orders.ts";
 
 /* ------------------------------------------------------------------ sums */
@@ -104,7 +107,8 @@ export function traderGuardOf(data: Uint8Array, owner: string): TraderGuard | nu
 /* --------------------------------------------------------------- request */
 
 export type DelegateAction = "status" | "enable" | "stop" | "sweep";
-export type DelegateRequest = Readonly<{ action: DelegateAction; owner: string; key: string | null }>;
+/** `depositMicro` — USDC the enable brings into the account in the same signature; 0 — none. */
+export type DelegateRequest = Readonly<{ action: DelegateAction; owner: string; key: string | null; depositMicro: bigint }>;
 
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -117,16 +121,28 @@ function walletOk(value: unknown): value is string {
   }
 }
 
-/** The browser's body, field by field: the wallet, the action and — for all but «stop» — the device key. */
+/* Up to a u64's 20 digits: Phoenix and Ember carry the amount as a u64, the only ceiling there is. */
+const DIGITS = /^\d{1,20}$/;
+
+/**
+ * The browser's body, field by field: the wallet, the action, — for all but «stop» — the device key and, for «enable»
+ * only, the collateral it brings: a whole number of micro-dollars, a dollar at least (every deposit's least).
+ */
 export function parseDelegateRequest(body: unknown): DelegateRequest | null {
   if (!body || typeof body !== "object") return null;
   const raw = body as Record<string, unknown>;
-  const { action, owner, key } = raw;
+  const { action, owner, key, deposit } = raw;
   if (action !== "status" && action !== "enable" && action !== "stop" && action !== "sweep") return null;
   if (!walletOk(owner)) return null;
-  if (key === undefined || key === null) return action === "stop" || action === "status" ? { action, owner, key: null } : null;
+  let depositMicro = 0n;
+  if (deposit !== undefined && deposit !== null) {
+    if (action !== "enable" || typeof deposit !== "string" || !DIGITS.test(deposit)) return null;
+    depositMicro = BigInt(deposit);
+    if (depositMicro < MIN_COLLATERAL_MICRO || depositMicro >= 1n << 64n) return null;
+  }
+  if (key === undefined || key === null) return action === "stop" || action === "status" ? { action, owner, key: null, depositMicro } : null;
   if (!delegateKeyOk(key, owner)) return null;
-  return { action, owner, key };
+  return { action, owner, key, depositMicro };
 }
 
 /* ------------------------------------------------------------------ plan */
@@ -200,7 +216,8 @@ export function stepInstruction(step: DelegateStep, owner: string, key: string |
 const COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111";
 const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 
-export type DelegateExpectation = Readonly<{ owner: string; key: string | null; payer: string; steps: readonly DelegateStep[] }>;
+/** `depositMicro` — the collateral the enable brings after its steps: held to the deposit's own rule. */
+export type DelegateExpectation = Readonly<{ owner: string; key: string | null; payer: string; steps: readonly DelegateStep[]; depositMicro?: bigint }>;
 export type DelegateCheck = Readonly<{ ok: true }> | Readonly<{ ok: false; reason: string }>;
 const no = (reason: string): DelegateCheck => ({ ok: false, reason });
 
@@ -219,6 +236,9 @@ function stepMatches(instruction: Readonly<{ programId: string; keys: readonly K
   const { owner, key } = expected;
   const trader = traderAccountOf(owner);
   const { keys, data } = instruction;
+  /* A legacy message carries one set of flags per account: Phoenix's deposit writes its global config, so beside the
+     collateral the config reads writable in every instruction — still Phoenix's own, still signing nothing. */
+  const config = (at: Key | undefined) => keyIs(at, PHOENIX_GLOBAL_CONFIG, false, false) || ((expected.depositMicro ?? 0n) > 0n && keyIs(at, PHOENIX_GLOBAL_CONFIG, false, true));
   switch (step.ix) {
     case "lockSwap": {
       /* Exactly the one toggle that sets the lock — never one that clears it, never the collateral sweep's. */
@@ -228,7 +248,7 @@ function stepMatches(instruction: Readonly<{ programId: string; keys: readonly K
         keys.length === 6 &&
         keyIs(keys[0], PHOENIX_PROGRAM, false, false) &&
         keyIs(keys[1], PHOENIX_LOG_AUTHORITY, false, false) &&
-        keyIs(keys[2], PHOENIX_GLOBAL_CONFIG, false, false) &&
+        config(keys[2]) &&
         keys[3]?.pubkey === owner &&
         keys[3].isSigner &&
         keys[4]?.pubkey === owner &&
@@ -243,7 +263,7 @@ function stepMatches(instruction: Readonly<{ programId: string; keys: readonly K
         keys.length === 6 &&
         keyIs(keys[0], PHOENIX_PROGRAM, false, false) &&
         keyIs(keys[1], PHOENIX_LOG_AUTHORITY, false, false) &&
-        keyIs(keys[2], PHOENIX_GLOBAL_CONFIG, false, false) &&
+        config(keys[2]) &&
         /* The wallet signs; it is writable in the message whenever it also pays, which the flags carry for every place. */
         keys[3]?.pubkey === owner &&
         keys[3].isSigner &&
@@ -281,23 +301,37 @@ function stepMatches(instruction: Readonly<{ programId: string; keys: readonly K
 
 /**
  * A built transaction before it is shown: legacy, paid by the one the plan names, signed by no one else, and nothing in
- * it but the plan's steps in the plan's order — each exactly — and a compute budget.
+ * it but the plan's steps in the plan's order — each exactly — a compute budget and, when the enable brings collateral,
+ * after the steps the wallet's own deposit of exactly that amount and nothing else (`collateralCallsOnly`).
  */
 export function delegateCallsOnly(built: Transaction | TxView, expected: DelegateExpectation): DelegateCheck {
   const view = built instanceof Transaction ? legacyView(built) : built;
   if (view.format !== "legacy") return no("A delegate's transaction is built as legacy bytes only.");
   if (view.payer !== expected.payer) return no("The built transaction is paid by someone other than the plan names.");
+  const deposit = expected.depositMicro ?? 0n;
+  if (deposit > 0n && expected.payer !== expected.owner) return no("Collateral is brought by the wallet's own signature only.");
   let next = 0;
+  const rest: TxView["instructions"][number][] = [];
   for (const instruction of view.instructions) {
     if (instruction.keys.some((key) => key.isSigner && key.pubkey !== expected.payer)) return no(`An instruction of ${instruction.programId} names a signer the plan does not.`);
     if (instruction.programId === COMPUTE_BUDGET) continue;
     const step = expected.steps[next];
-    if (!step) return no(`The built transaction has an instruction of ${instruction.programId} beyond the plan.`);
+    if (!step) {
+      if (deposit === 0n) return no(`The built transaction has an instruction of ${instruction.programId} beyond the plan.`);
+      rest.push(instruction);
+      continue;
+    }
+    /* The steps come first, then the deposit: an instruction of the deposit's never stands among them. */
+    if (rest.length) return no("A step of the plan stands after the collateral.");
     const mismatch = stepMatches(instruction, step, expected);
     if (mismatch) return no(mismatch);
     next += 1;
   }
   if (next !== expected.steps.length) return no("The built transaction is missing a step of the plan.");
+  if (deposit > 0n) {
+    const own = collateralCallsOnly({ ...view, instructions: rest }, { action: "deposit", owner: expected.owner, amountMicro: deposit });
+    if (!own.ok) return no(own.reason);
+  }
   return { ok: true };
 }
 
@@ -307,7 +341,8 @@ export function delegateCallsOnly(built: Transaction | TxView, expected: Delegat
 export const DELEGATE_TICKET_KEY_ENV = "BETA_TOKEN_SECRET";
 const PURPOSE = "phoenix.delegate.v1";
 
-export type DelegateTicket = Readonly<{ v: 1; owner: string; key: string | null; action: "enable" | "stop" | "sweep"; payer: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
+/** `depositMicro` — the collateral an enable brings, digits; absent — none: the deposit's own stop is asked again at the relay. */
+export type DelegateTicket = Readonly<{ v: 1; owner: string; key: string | null; action: "enable" | "stop" | "sweep"; payer: string; depositMicro?: string; messages: readonly string[]; issuedAt: number; expiresAt: number }>;
 
 function secretOf(env: Env): string | null {
   const value = env[DELEGATE_TICKET_KEY_ENV];
@@ -352,6 +387,7 @@ export function readDelegateTicket(value: unknown, env: Env, now = Date.now()): 
     (action !== "enable" && action !== "stop" && action !== "sweep") ||
     typeof parsed.payer !== "string" ||
     parsed.payer !== (action === "sweep" ? parsed.key : parsed.owner) ||
+    (parsed.depositMicro !== undefined && (action !== "enable" || typeof parsed.depositMicro !== "string" || !DIGITS.test(parsed.depositMicro))) ||
     !Array.isArray(parsed.messages) ||
     parsed.messages.length !== 1 ||
     !parsed.messages.every((digest) => typeof digest === "string" && /^[0-9a-f]{64}$/.test(digest)) ||

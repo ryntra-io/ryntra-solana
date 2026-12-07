@@ -101,3 +101,18 @@ test("the screen trades on the city Exchange's logic and leaves the engine as it
   const money = readFileSync(new URL("./money.ts", import.meta.url), "utf8");
   assert.match(money, /openCollateral/, "the collateral's one door goes through the Exchange's store");
 });
+
+test("the ticket speaks the person's language: the safety stop by its own word, one tap's state as its switch, no lone «i»", async () => {
+  const { FUT } = await import("./words.ts");
+  for (const lang of ["en", "uk"]) {
+    for (const [key, value] of Object.entries(FUT[lang])) {
+      if (typeof value === "string") assert.doesNotMatch(value, /\bGuard\b/, `${lang}.${key}`);
+    }
+  }
+  // The switch is off where one tap stands in another browser: the row says so, and «i» says where it is on.
+  assert.equal(FUT.en.oneTapElsewhere, "Off here");
+  assert.equal(FUT.uk.oneTapElsewhere, "Тут вимкнено");
+  const ticket = readFileSync(new URL("./FuturesTicket.tsx", import.meta.url), "utf8");
+  assert.match(ticket, /\{order \|\| sized \|\| figuresRead !== 'idle' \? \(\s*<ExplainButton label=\{fw\.breakdown\}/, "the breakdown's «i» stands beside figures only");
+  assert.match(ticket, /status\.elsewhere && !status\.active \? `\$\{fw\.oneTapElsewhereInfo\} \$\{fw\.oneTapInfo\}` : fw\.oneTapInfo/);
+});

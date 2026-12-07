@@ -228,8 +228,8 @@ type Priced = Readonly<{ sell: bigint; feeBps: number; fee: bigint; quote: bigin
 async function priceOnPool(venue: DlmmSaleVenue, coin: PublicKey, amount: bigint, sides: FeeSides): Promise<Priced | Readonly<{ ok: false; code: string; reason: string }>> {
   const feeBps = pairFeeBps(coin.toBase58(), NATIVE_MINT.toBase58(), sides);
   if (feeBps === null) return refused("REFUSED", "Ryntra's table names no router fee for this pair.");
+  /* A share that rounds to nothing is no reason to refuse: the sale goes with no fee rather than not at all. */
   const fee = agentFeeRaw(amount, feeBps);
-  if (fee <= 0n) return refused("TOO_SMALL", "Too little to sell.");
   let quote: bigint;
   let gross: bigint;
   try {
@@ -254,8 +254,10 @@ async function priceOnJupiter(venue: JupiterSaleVenue, coin: PublicKey, sell: bi
   } catch {
     return refused("UNAVAILABLE", "Jupiter did not quote this coin.");
   }
+  if (gross <= 0n) return refused("TOO_SMALL", "Too little to sell.");
+  /* A fee that rounds to nothing (a low rate on a small sale) is no reason to refuse: the route carries the rate and the
+     program takes what it rounds to — none. */
   const fee = agentFeeRaw(gross, feeBps);
-  if (fee <= 0n) return refused("TOO_SMALL", "Too little to sell.");
   const quote = gross - fee;
   return { sell, feeBps, fee, quote, floor: jupiterSaleFloor(quote), feeSol: fee };
 }

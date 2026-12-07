@@ -15,6 +15,14 @@ export function amountText(typed: string): string {
   return `${kept.slice(0, mark + 1)}${kept.slice(mark + 1).replace(/[.,]/g, '')}`;
 }
 
+/** Signed decimal input: optional leading minus followed by `amountText`. */
+export function signedAmountText(typed: string): string {
+  const trimmed = typed.trimStart();
+  const neg = trimmed.startsWith('-') || trimmed.startsWith('−');
+  const body = amountText(neg ? trimmed.slice(1) : trimmed);
+  return neg ? `-${body}` : body;
+}
+
 /**
  * The amount field: its label, an optional line on the right (the balance), the big number and the coin it is in.
  * The text is kept as typed — the screen reads it the way its engine wants (`city/lib/trade/**`); nothing here rounds.
@@ -34,6 +42,7 @@ export function AmountField({
   size = 'l',
   unit,
   whole = false,
+  signed = false,
   readOnly = false,
 }: {
   label: string;
@@ -48,13 +57,36 @@ export function AmountField({
   /** The list `onAsset` opens stands open: the pill says so to a screen reader. */
   assetOpen?: boolean;
   placeholder?: string;
-  size?: 'l' | 's';
+  size?: 'l' | 's' | 'inline';
   unit?: string;
   whole?: boolean;
+  /** Allows a leading negative sign (e.g. negative funding floor). */
+  signed?: boolean;
   /** Shown, not changed: the sum a wallet is signing, or one at work. */
   readOnly?: boolean;
 }) {
   const id = useId();
+  const cleanInput = (raw: string) => (whole ? raw.replace(/\D/g, '').slice(0, 6) : signed ? signedAmountText(raw) : amountText(raw));
+  if (size === 'inline') {
+    return (
+      <div className={cx(s.field, s.fieldInline)}>
+        <input
+          id={id}
+          aria-label={label}
+          className={cx(s.amount, s.amountInline)}
+          type="text"
+          inputMode={whole ? 'numeric' : signed ? 'text' : 'decimal'}
+          autoComplete="off"
+          spellCheck={false}
+          value={value}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          onChange={(event) => onChange(cleanInput(event.target.value))}
+        />
+        {unit ? <span className={s.fieldUnit}>{unit}</span> : null}
+      </div>
+    );
+  }
   return (
     <div className={cx(s.field, size === 's' && s.fieldS)}>
       <div className={s.fieldHead}>
@@ -68,13 +100,13 @@ export function AmountField({
           id={id}
           className={cx(s.amount, size === 's' && s.amountS)}
           type="text"
-          inputMode={whole ? 'numeric' : 'decimal'}
+          inputMode={whole ? 'numeric' : signed ? 'text' : 'decimal'}
           autoComplete="off"
           spellCheck={false}
           value={value}
           readOnly={readOnly}
           placeholder={placeholder}
-          onChange={(event) => onChange(whole ? event.target.value.replace(/\D/g, '').slice(0, 6) : amountText(event.target.value))}
+          onChange={(event) => onChange(cleanInput(event.target.value))}
         />
         {unit ? <span className={s.fieldUnit}>{unit}</span> : null}
         {asset ? (

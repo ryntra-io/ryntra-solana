@@ -15,7 +15,7 @@ import {
   type FuturesTimeframe,
 } from "./market-data.ts";
 import { marginFrom, marginWire, traderAccountOf, traderSubaccountOf, type PhoenixMargin } from "./collateral.ts";
-import { HISTORY_LIMIT, fundingHistoryFrom, orderHistoryFrom, tradesFrom, type FuturesFundingHistory, type FuturesOrdersHistory, type FuturesTrades } from "./history.ts";
+import { HISTORY_LIMIT, fundingHistoryFrom, historyNextOf, isHistoryCursor, orderHistoryFrom, tradesFrom, type FuturesFundingHistory, type FuturesOrdersHistory, type FuturesTrades, type HistoryPage } from "./history.ts";
 
 /**
  * Phoenix's public API from Ryntra's server: the browser asks Ryntra's routes and never Phoenix, so one edge
@@ -26,7 +26,15 @@ import { HISTORY_LIMIT, fundingHistoryFrom, orderHistoryFrom, tradesFrom, type F
 
 const DEADLINE_MS = 8_000;
 
-export type PhoenixRead<T> = { ok: true; value: T } | { ok: false; code: "RATE_LIMITED" | "NOT_FOUND" | "UPSTREAM"; status: number };
+/** A failed read; `retryAfterSeconds` — Phoenix's own `Retry-After` on a 429, when it sent one. */
+export type PhoenixRead<T> = { ok: true; value: T } | { ok: false; code: "RATE_LIMITED" | "NOT_FOUND" | "UPSTREAM"; status: number; retryAfterSeconds?: number };
+
+/** The seconds of a `Retry-After` header that names seconds; null for a date, a blank or anything else. */
+export function retryAfterOf(header: string | null): number | null {
+  if (header === null || !/^\s*\d+(\.\d+)?\s*$/.test(header)) return null;
+  const seconds = Number(header);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+}
 
 export async function getJson(path: string): Promise<PhoenixRead<unknown>> {
   try {
@@ -35,7 +43,10 @@ export async function getJson(path: string): Promise<PhoenixRead<unknown>> {
       cache: "no-store",
       signal: AbortSignal.timeout(DEADLINE_MS),
     });
-    if (response.status === 429) return { ok: false, code: "RATE_LIMITED", status: 429 };
+    if (response.status === 429) {
+      const retryAfterSeconds = retryAfterOf(response.headers.get("retry-after"));
+      return retryAfterSeconds === null ? { ok: false, code: "RATE_LIMITED", status: 429 } : { ok: false, code: "RATE_LIMITED", status: 429, retryAfterSeconds };
+    }
     if (response.status === 404) return { ok: false, code: "NOT_FOUND", status: 404 };
     if (!response.ok) return { ok: false, code: "UPSTREAM", status: response.status };
     return { ok: true, value: (await response.json()) as unknown };
@@ -90,29 +101,42 @@ export async function readFuturesFunding(symbol: string, now: () => number = Dat
  * `traderPdaIndex` and `symbol`. A name Phoenix does not know would quietly widen the read past the row limit, so each
  * is written out rather than shared — and the parser narrows by market again whatever comes back.
  */
-const historyQuery = (pda: "pdaIndex" | "traderPdaIndex", market: "marketSymbol" | "symbol", symbol: string | null): string =>
-  `${pda}=0&limit=${HISTORY_LIMIT}${symbol ? `&${market}=${encodeURIComponent(symbol)}` : ""}`;
+const historyQuery = (pda: "pdaIndex" | "traderPdaIndex", market: "marketSymbol" | "symbol", symbol: string | null, page: HistoryAsk = {}): string =>
+  `${pda}=0&limit=${page.limit ?? HISTORY_LIMIT}${symbol ? `&${market}=${encodeURIComponent(symbol)}` : ""}${page.cursor && isHistoryCursor(page.cursor) ? `&cursor=${encodeURIComponent(page.cursor)}` : ""}`;
+
+/**
+ * Which page of a history to read: none said — the newest table's page, as before; `cursor` — the older page after the
+ * one that gave it (`next` of each answer); `limit` — the page's size, up to Phoenix's thousand (`historyLimitOf`).
+ */
+export type HistoryAsk = Readonly<{ cursor?: string | null; limit?: number }>;
+
+/**
+ * One page of a wallet's history. A wallet Phoenix has never seen answers 404 `{"error":"User not found"}` on each of
+ * the three histories (checked live, 01.12.2026): that is a history with nothing in it, read well — never a source that
+ * did not answer. The parsers read the missing body as no rows and no next page.
+ */
+function historyPage(read: PhoenixRead<unknown>): PhoenixRead<unknown> {
+  return !read.ok && read.code === "NOT_FOUND" ? { ok: true, value: null } : read;
+}
 
 /**
  * A wallet's own fills, orders and funding on Phoenix: the three public reads of the trader's
  * history, each on subaccount 0 — the account Ryntra trades. Public, as the account read is: no key, no signature.
  */
-export async function readFuturesTrades(wallet: string, symbol: string | null, now: () => number = Date.now): Promise<PhoenixRead<FuturesTrades>> {
-  const [read, markets] = await Promise.all([getJson(`/v1/trader/${encodeURIComponent(wallet)}/trades-history?${historyQuery("pdaIndex", "marketSymbol", symbol)}`), marketUnits(now)]);
-  if (!read.ok) return read;
-  /* A fill states its size in base lots: the asset's amount is the market's own decimals, from the units read above. */
-  const decimals = new Map(markets.filter((market) => market.baseLotsDecimals !== null).map((market) => [market.symbol.toLowerCase(), market.baseLotsDecimals as number]));
-  return { ok: true, value: tradesFrom(read.value, wallet, symbol, now(), (market) => decimals.get(market.toLowerCase()) ?? null) };
+export async function readFuturesTrades(wallet: string, symbol: string | null, now: () => number = Date.now, page: HistoryAsk = {}): Promise<PhoenixRead<FuturesTrades & HistoryPage>> {
+  const read = historyPage(await getJson(`/v1/trader/${encodeURIComponent(wallet)}/trades-history?${historyQuery("pdaIndex", "marketSymbol", symbol, page)}`));
+  /* A fill states its size in the asset's own units already (`history.ts`): no market's decimals are read for it. */
+  return read.ok ? { ok: true, value: { ...tradesFrom(read.value, wallet, symbol, now()), next: historyNextOf(read.value) } } : read;
 }
 
-export async function readFuturesOrderHistory(wallet: string, symbol: string | null, now: () => number = Date.now): Promise<PhoenixRead<FuturesOrdersHistory>> {
-  const read = await getJson(`/v1/trader/${encodeURIComponent(wallet)}/order-history?${historyQuery("traderPdaIndex", "marketSymbol", symbol)}`);
-  return read.ok ? { ok: true, value: orderHistoryFrom(read.value, wallet, symbol, now()) } : read;
+export async function readFuturesOrderHistory(wallet: string, symbol: string | null, now: () => number = Date.now, page: HistoryAsk = {}): Promise<PhoenixRead<FuturesOrdersHistory & HistoryPage>> {
+  const read = historyPage(await getJson(`/v1/trader/${encodeURIComponent(wallet)}/order-history?${historyQuery("traderPdaIndex", "marketSymbol", symbol, page)}`));
+  return read.ok ? { ok: true, value: { ...orderHistoryFrom(read.value, wallet, symbol, now()), next: historyNextOf(read.value) } } : read;
 }
 
-export async function readFuturesFundingHistory(wallet: string, symbol: string | null, now: () => number = Date.now): Promise<PhoenixRead<FuturesFundingHistory>> {
-  const read = await getJson(`/v1/trader/${encodeURIComponent(wallet)}/funding-history?${historyQuery("traderPdaIndex", "symbol", symbol)}`);
-  return read.ok ? { ok: true, value: fundingHistoryFrom(read.value, wallet, symbol, now()) } : read;
+export async function readFuturesFundingHistory(wallet: string, symbol: string | null, now: () => number = Date.now, page: HistoryAsk = {}): Promise<PhoenixRead<FuturesFundingHistory & HistoryPage>> {
+  const read = historyPage(await getJson(`/v1/trader/${encodeURIComponent(wallet)}/funding-history?${historyQuery("traderPdaIndex", "symbol", symbol, page)}`));
+  return read.ok ? { ok: true, value: { ...fundingHistoryFrom(read.value, wallet, symbol, now()), next: historyNextOf(read.value) } } : read;
 }
 
 /** One market's newest bars of a timeframe, the traded price's and the mark price's. */

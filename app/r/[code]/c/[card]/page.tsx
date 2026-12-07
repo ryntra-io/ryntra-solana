@@ -7,9 +7,10 @@ import { redirect } from "next/navigation";
 import { cardOrigin } from "@/app/api/growth/cards/origin";
 import { RyntraMark } from "@/app/brand/ryntra-brand";
 import { getGuardRuntime } from "@/lib/guard/runtime";
-import { cardPercent, cardWords } from "@/lib/growth/card-copy";
+import { cardWords } from "@/lib/growth/card-copy";
+import { cardAlt, cardLine, cardOpenPath } from "@/lib/growth/card-face";
 import { readTradeCard } from "@/lib/growth/card-store";
-import { heldDays, tradeCardImagePath, tradeCardPath, type TradeCard } from "@/lib/growth/trade-cards";
+import { tradeCardImagePath, tradeCardPath, type TradeCard } from "@/lib/growth/trade-cards";
 import { normalizeReferralCode } from "@/lib/rewards/referral";
 import { normalizePublicLocale, PUBLIC_LOCALE_COOKIE } from "@/lib/site/locale";
 
@@ -39,15 +40,6 @@ async function cardOf(params: Params): Promise<{ code: string; card: TradeCard |
   return { code, card: found };
 }
 
-function figureOf(card: TradeCard, locale: "en" | "uk" = card.locale): string | null {
-  return card.trade.kind === "SELL" && card.trade.resultBps !== null ? cardPercent(card.trade.resultBps, locale) : null;
-}
-
-/** Days the closed position was held, for a sale; nothing for a buy. */
-function daysOf(card: TradeCard): number | null {
-  return card.trade.kind === "SELL" ? heldDays(card.trade.openedAt, card.trade.at) : null;
-}
-
 /** The reader's own choice of language on this site, else the card's. */
 async function readerLocale(card: TradeCard): Promise<"en" | "uk"> {
   const chosen = (await cookies()).get(PUBLIC_LOCALE_COOKIE)?.value;
@@ -59,8 +51,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!card) return { robots: { index: false, follow: false } };
   const word = cardWords(card.locale);
   const base = await origin();
-  const title = word.tradeLine(card.token.symbol, figureOf(card), daysOf(card));
-  const image = { url: `${base}${tradeCardImagePath(card)}`, ...CARD_IMAGE_SIZE, alt: word.alt(card.token.symbol, figureOf(card)) };
+  const title = cardLine(card);
+  const image = { url: `${base}${tradeCardImagePath(card)}`, ...CARD_IMAGE_SIZE, alt: cardAlt(card) };
   return {
     title,
     description: `${word.pageLead} ${word.offerWhy}.`,
@@ -77,7 +69,6 @@ export default async function TradeCardPage({ params }: { params: Params }) {
 
   const locale = await readerLocale(card);
   const word = cardWords(locale);
-  const figure = figureOf(card, locale);
   const through = (to: string) => `/r/${encodeURIComponent(card.code)}?to=${encodeURIComponent(to)}`;
 
   return (
@@ -87,7 +78,7 @@ export default async function TradeCardPage({ params }: { params: Params }) {
           <RyntraMark size={24} />
           <span>Ryntra</span>
         </Link>
-        <a className={styles.quiet} href={through(`/coin/${encodeURIComponent(card.token.mint)}?trade=buy`)}>
+        <a className={styles.quiet} href={through(cardOpenPath(card))}>
           {word.open(card.token.symbol)}
         </a>
       </header>
@@ -96,16 +87,16 @@ export default async function TradeCardPage({ params }: { params: Params }) {
           <img
             className={styles.card}
             src={tradeCardImagePath(card)}
-            alt={word.alt(card.token.symbol, figure)}
+            alt={cardAlt(card, locale)}
             width={1200}
             height={630}
           />
         </figure>
         <div className={styles.text}>
-          <h1 className={styles.title}>{word.tradeLine(card.token.symbol, figure, daysOf(card))}</h1>
+          <h1 className={styles.title}>{cardLine(card, locale)}</h1>
           <p className={styles.lead}>{word.pageLead}</p>
           <div className={styles.actions}>
-            <a className={styles.primary} href={through(`/coin/${encodeURIComponent(card.token.mint)}?trade=buy`)}>
+            <a className={styles.primary} href={through(cardOpenPath(card))}>
               {word.open(card.token.symbol)}
             </a>
             <a className={styles.quiet} href={through("/rewards")}>
@@ -113,7 +104,7 @@ export default async function TradeCardPage({ params }: { params: Params }) {
             </a>
           </div>
           <p className={styles.note}>
-            {card.token.stock ? word.pageRiskStock : word.pageRisk}
+            {card.perp ? word.perpPageRisk : card.token.stock ? word.pageRiskStock : word.pageRisk}
           </p>
         </div>
       </main>

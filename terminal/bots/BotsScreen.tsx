@@ -12,6 +12,7 @@ import { isPaperBot, type DeskBotId } from './kinds';
 import { KeeperBot } from './Keeper';
 import { LadderBot } from './Ladder';
 import { CopyBot } from './Copy';
+import { FundingBot } from './funding/FundingBot';
 import { PaperBot, type BotParts } from './Paper';
 import { BOTS } from './words';
 import b from './bots.module.css';
@@ -57,8 +58,7 @@ export function BotsScreen({ bot }: { bot: DeskBotId | null }) {
   const lay = botDesk;
 
   return (
-    // A desk, as the Grid's tab: the head stands on one line on every tab, the chart and the catalogue under it.
-    <Page kind="desk" data-bots="" data-bot={bot ?? 'all'}>
+    <Page kind="desk" grid={bot === null} data-bots="" data-bot={bot ?? 'all'}>
       <PageHead title={w.section} tabs={<BotTabs current={bot} working={working} />} />
       {bot === null ? (
         <ActionBody className={b.wideBody}>
@@ -66,8 +66,16 @@ export function BotsScreen({ bot }: { bot: DeskBotId | null }) {
         </ActionBody>
       ) : bot === 'keeper' ? (
         <KeeperBot />
+      ) : bot === 'funding' ? (
+        <FundingBot />
       ) : bot === 'copy' ? (
-        <CopyBot lay={lay} />
+        <CopyBot
+          lay={(parts) => (
+            <ActionBody studio side={<>{parts.side}{parts.mine}</>} sideLabel={w.copy}>
+              {parts.form}
+            </ActionBody>
+          )}
+        />
       ) : bot === 'recurring' ? (
         <RecurringBot lay={lay} />
       ) : bot === 'autopilot' ? (

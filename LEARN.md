@@ -5,7 +5,7 @@ what is coming, and — under each — the code that does it. Every picture is a
 connected.
 
 **Screens:** [Your agent](#your-agent) · [Market](#market) · [Spot](#spot) · [Swap and Bridge](#swap-and-bridge) ·
-[Futures](#futures) · [Earn](#earn) · [Bots](#bots) · [Launch](#launch) · [Portfolio](#portfolio) ·
+[Futures](#futures) · [Predictions](#predictions) · [Earn](#earn) · [Bots](#bots) · [Launch](#launch) · [Portfolio](#portfolio) ·
 [Money and Rewards](#money-and-rewards) · [Private](#private) · [On your phone](#on-your-phone) ·
 [Under the hood](#under-the-hood) · [Honest notes](#honest-notes)
 
@@ -101,15 +101,65 @@ ticket offers to earn on the coin where it has a pool.
 
 ## Futures
 
-![Futures on ryntra.io: SOL-PERP on Phoenix with live candlestick chart, order book, funding rate, up to 25x leverage, TP/SL and Guard stops](public/showcase/screen-futures.jpg)
+![Futures on ryntra.io: SOL-PERP on Phoenix with the live candlestick chart, the order book, the funding rate and open interest; one ticket — Long or Short, Market, Limit, Scale and TWAP, leverage up to 25x, Cover with a bet, TP/SL, the Safety stop and Before entry; beside the desk, Today, Screener and Journal](public/showcase/screen-futures.jpg)
 
-**Futures** — perpetual contracts on **Phoenix** on Solana mainnet: live candlestick chart, on-chain order book, funding rate, up to 25× leverage, market and limit orders, **TP / SL**, and **Guard** stops with an optional browser-held WebCrypto delegate for fast execution without custody.
+**Futures** — perpetual contracts on **Phoenix** on Solana mainnet: a live candlestick chart, the on-chain order book, the funding rate and up to 25× leverage. One ticket takes market and limit orders, **Scale** — 2 to 100 limit orders across a price range under one wallet approval — and **TWAP**, a perps agent that enters a size in equal parts at the pace you set. **TP / SL** stand on the position; the **Safety stop** closes it at the market 80 % of the way to liquidation — a stop on Phoenix itself, working with the tab closed; **Before entry** takes one line — why, where the idea is wrong, how much you risk — and counts the size from that risk to your stop. **One tap** lets a key held in your browser place, close and cancel without the wallet window, locked so it can never withdraw or swap your collateral.
+
+Beside the desk stand three views. **Today** reads Phoenix's markets and shows up to five worth a look, each with a plan sized from your risk per trade — or says plainly that it is better not to trade today. **Screener** sorts every Phoenix market, stocks and commodities among them, by its move, a burst of volume, volatility, funding a year, open interest and the slippage at your size. **Journal** builds itself from a wallet's own fills on Phoenix: the result after fees and funding, the days, each trade on its chart.
+
+**With a floor.** Tick *With a floor* on the ticket, or say *“long SOL 5x with $50 with a floor”*: the approval that
+opens the perp also buys a bet on a price market of the day's ladder — **No** on a level under a long's entry, **Yes**
+on a level over a short's — sized so that what it pays makes the position whole at that level if the price ends past
+it. Before you sign, the ticket shows the floor's price and time, the stake, what the bet pays and what it costs, how
+far the bet moves its market's price, and a picture of what the position comes to at each closing price, the perp alone
+and with the floor. The perp goes first, the bet right after it lands; if the bet does not go, the terminal says so and
+places it again on your word. On the chart the floor is a line — dashed while the ticket has it on, solid while the
+position holds it — **Odds** draws the day's chance on each level, and the open position carries its floor as a badge
+that leads to the market.
+
+A floor is a bet with a fixed payout, and it says so: *Pays on the price at 20:00, not on the path.* A liquidation on
+the way, or a price back over the floor by the end, is not paid.
+
+**Cover with a bet** counts the same for a position without a floor: which stake on which side of a market covers the
+loss to your stop, with the outcomes at each price — the bet itself is signed on its market's page.
 
 <details>
 <summary><b>In the code</b></summary>
 
 - The screen: [`terminal/futures/`](terminal/futures)
 - Phoenix engine, orders, collateral and delegate: [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
+- The floor — the count, the ticket's panel, the picture of the outcome: [`terminal/futures/hedge/`](terminal/futures/hedge) — `floor.ts`, `FloorPanel.tsx`, `PayoffChart.tsx`
+- The floor's line and the day's odds on the chart: [`terminal/futures/chart-floor.ts`](terminal/futures/chart-floor.ts)
+
+</details>
+
+## Predictions
+
+**Predictions** — Yes / No markets on **pm-AMM**, a pool built for them: deepest near even odds, releasing its
+liquidity as the end comes closer. Buy a side with USDC, sell it back while the market trades, and collect a win in
+**My predictions**. Anyone can open a market in a minute and add liquidity to it; the pool's 2 % fee goes half to the
+market's creator, half to the protocol, and the creator names the result after the end — a market's page says who, and
+by what rule.
+
+**Today's ladder** stands over the shelf: SOL, BTC and ETH at five price levels each, all ending at 20:00 UTC. Each
+level is a market — *“SOL above $58 at 20:00 UTC?”* — opened at the chance a log-normal walk gives it from Phoenix's
+own volatility, and resolved by the mark price of the coin's Phoenix perpetual: the close of the one-minute bar that
+ends at the market's end. The rule rides in the market's creation memo on-chain, and the market's address comes from the hash
+of its question, its end and that memo — so the rule a market was opened with is the rule it resolves by, and anyone
+can check a result with one public request to Phoenix's market data. Each coin's row leads to **Long with a floor**,
+and a price market's page offers **Perp with this floor**.
+
+**Bets** are between people: stakes on Yes and No set the odds before the bet starts, a part of the bank then becomes
+the liquidity of an ordinary market, and the winners split what the bet holds. A bet that never starts returns every
+stake.
+
+<details>
+<summary><b>In the code</b></summary>
+
+- The shelf: [`terminal/predict/`](terminal/predict), [`app/(terminal)/predictions/`](app/(terminal)/predictions)
+- pm-AMM, instruction by instruction — the bytes, the curve, the check before a wallet: [`lib/predictions/pm-amm/`](lib/predictions/pm-amm) — `ix.ts`, `math.ts`, `check.ts`
+- The day's ladder and its rule: [`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts), [`lib/predictions/pm-amm/phoenix-rule.ts`](lib/predictions/pm-amm/phoenix-rule.ts), [`terminal/predict/ladder/`](terminal/predict/ladder)
+- Bets: [`lib/predictions/pm-amm/bet/`](lib/predictions/pm-amm/bet), [`terminal/predict/pari/`](terminal/predict/pari)
 
 </details>
 
@@ -130,7 +180,7 @@ shape — and save it as yours.
 the pool's liquidity by price around the pool price, its book read from the bins, the fee, the limit bonus, and the
 Limit ticket. Every Meteora DLMM pool opens on the same page.
 
-![MET/SOL on its own page: liquidity by price, the book and the Limit ticket](public/showcase/pro-pool.jpg)
+![SOL/USDC on Meteora DLMM Pro, on its own page: liquidity by price, the book and the position ticket](public/showcase/pro-pool.jpg)
 
 ![SOL/USDC, a Meteora DLMM pool, on the same page](public/showcase/pool-dlmm.jpg)
 
@@ -146,7 +196,7 @@ Limit ticket. Every Meteora DLMM pool opens on the same page.
 
 ## Bots
 
-![All bots: Grid, Signals, Copy a wallet, recurring buys, an order ladder, the money autopilot](public/showcase/screen-bots.jpg)
+![All bots: Recurring buys, Grid, an Order ladder, Funding, Copy a wallet, Signals, Pool keeper, the Money autopilot](public/showcase/screen-bots.jpg)
 
 Rules that keep working after one approval — with real money on your budget, or on paper first:
 
@@ -160,6 +210,12 @@ Rules that keep working after one approval — with real money on your budget, o
   ![Grid on MET's Meteora DLMM Pro pool](public/showcase/pro-grid.jpg)
 
 - **Order ladder** — several limit orders at once on a coin's Meteora DLMM pool, one signature.
+- **Funding** — price-neutral, two legs: one approval shorts a perp on Phoenix and buys the same asset on spot (DFlow
+  first, Jupiter behind it). It opens only when the funding expected over your term covers the cost of getting in and
+  out at least twice, and if the spot buy does not land, a protective close takes the short off at once. Shadow mode
+  runs the same rule on live prices with no money.
+- **Pool keeper** — on your position in a Meteora pool: it collects the fees, moves the range back to the price and
+  takes everything out at the stop you set. One signature turns it on, one takes everything back.
 - **Money autopilot** — one plan for your whole budget: a part for the agent to trade, a part saved in Jupiter Lend, a
   part in a Meteora pool, and a reserve that stays in your wallet.
 - **Signals** — follows a fast and a slow average of the price: buys as the trend turns up, sells as it turns down. On
@@ -180,20 +236,23 @@ it cost with the network's fees. The money from every sale lands in your wallet.
 
 ## Launch
 
-![Launch: a name, a ticker and a picture; Quick start on a curve or Straight to a pool](public/showcase/screen-launch.jpg)
+![Launch: a name, a ticker and a picture; Quick start, Own pool or Your people first](public/showcase/screen-launch.jpg)
 
-Describe your idea in one sentence — the AI drafts the name, ticker and artwork — or enter them yourself, one signature. Two ways to start:
+Describe your idea in one sentence — the AI drafts the name, ticker and artwork — or enter them yourself, one signature. Three ways to start:
 
 - **Quick start** — trades from the first second: the coin starts on a Meteora Dynamic Bonding Curve with a fee against snipers, and at about $75K it moves
   into a Meteora DAMM v2 pool by itself, its liquidity locked for ever.
-- **Straight to a pool** — no curve: the coin trades in its own Meteora DLMM Pro pool from the time you pick; the fee
+- **Own pool** — no curve: the coin trades in its own Meteora DLMM Pro pool from the time you pick; the fee
   against snipers falls as the market cap grows, and the supply goes in as liquidity nobody can take out. Three
   approvals: the coin, the pool, the supply.
+- **Your people first** — early access through a Meteora Alpha Vault: your people put USDC in during their window, one
+  buy for all of them at one price, and what does not fit comes back to each. Trading opens for everyone about an hour
+  after the window closes, the pool's liquidity locked for ever. One approval: the coin, its pool and your people's door.
 
 The mint and freeze rights are given up at creation, and the creator's share of the fees is claimed in one signature
 from **My coins**.
 
-![Launch straight to a pool: when trading opens, and how people see the coin before it does](public/showcase/pro-launch.jpg)
+![Launch into the coin's own pool: when trading opens, the reward for liquidity providers, and how people see the coin before it does](public/showcase/pro-launch.jpg)
 
 <details>
 <summary><b>In the code</b></summary>
@@ -255,7 +314,7 @@ wallet, and the proof of a private send is made in your own browser.
 
 ![Ryntra on a phone: the market, a coin, Swap, Earn and Launch](public/showcase/screen-phones.jpg)
 
-The same terminal at any phone's width: five tabs — Market · Swap · Agent · Earn · Portfolio — with the agent in the
+The same terminal at any phone's width: five tabs — Market · Trade · Agent · Earn · Portfolio — with the agent in the
 middle, and every screen in a sheet. The Android app in the Solana dApp Store opens it full screen and signs through
 Mobile Wallet Adapter — Phantom, Solflare or the Seeker's own wallet.
 
@@ -284,7 +343,12 @@ yours stops it.
 
 ## Honest notes
 
-- Coming: the Scout trading with real money; Predictions with real money.
+- Coming: the Scout trading with real money.
+- A floor pairs only with markets Ryntra opened itself, under the rule in their creation memo: a market's creator names
+  its result, so a look-alike market could be settled against the perp paired with it. Any market can still be traded
+  from its own page.
+- A floor is a bet with a fixed payout: it pays on the price at its market's end, not on the path, and funding is not
+  counted in its picture.
 - Private: Token-2022 coins and tokenized stocks cannot enter the private balance yet, and the network fee of a private action is
   paid from your own wallet.
 - Nothing here promises a profit. Fees, the minimum and the risk are shown before every signature; most new coins lose

@@ -415,7 +415,8 @@ export function PayScreen() {
               {read === 'broken' ? <p className={p.fail}>{w.broken}</p> : null}
             </span>
           </div>
-          <div className={m.grow} />
+          {/* Nothing to press (a link that does not read): no room held for an action. */}
+          {action ? <div className={m.grow} /> : null}
           {action}
         </Panel>
       </ActionBody>

@@ -35,7 +35,10 @@ export async function GET(request: Request) {
   if (!rate.allowed) return failure(429, "RATE_LIMITED", "Too many requests.", rate);
   const read = await readStockUniverse();
   if (!read.ok) return failure(503, read.code, read.reason, rate);
-  const headers = { ...publicCacheHeaders(30, 120), ...rateLimitHeaders(rate) };
+  /* The edge serves its copy while it reads a new one for up to fifteen minutes past the half-minute: a person opening
+     «Stocks» after a quiet spell gets the list at once rather than wait seconds on a cold build (the Seeker pass 02.12:
+     11.8 s on a miss); the rows carry their own times, and the shelf reads again each minute. */
+  const headers = { ...publicCacheHeaders(30, 900), ...rateLimitHeaders(rate) };
   const params = new URL(request.url).searchParams;
   if (params.get("shape") === "slim") {
     const nowMs = Date.now();

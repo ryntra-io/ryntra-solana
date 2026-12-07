@@ -33,7 +33,7 @@ import {
   type ProgramConfig,
   type SettingsState,
 } from "./ssa.ts";
-import { budgetProgramOf, budgetToken, copyChunks, copySalePolicyOf, heldAccountOf, mandatePolicy, payeeOf, salePolicyOf, termsRefusal, type HeldCoin, type MandateTerms } from "./terms.ts";
+import { budgetProgramOf, budgetToken, copyChunks, copySalePolicyOf, heldAccountOf, mandatePolicy, openSalePolicyOf, payeeOf, salePolicyOf, termsRefusal, vaultIndexOf, type HeldCoin, type MandateTerms } from "./terms.ts";
 import { INCOME_RESERVE_LAMPORTS, INCOME_VAULT_INDEX, incomeAccountOf, incomePolicyOf } from "./income.ts";
 
 export type Cluster = "devnet" | "mainnet";
@@ -54,6 +54,8 @@ export type Mandate = Readonly<{
   salePolicies?: readonly PublicKey[] | undefined;
   /** The income policy, when her income goes into her private balance by itself (`terms.income`). */
   incomePolicy?: PublicKey | undefined;
+  /** The sale's policy of an agent that finds its coins by itself (`terms.openCoins`, `openSalePolicyOf`): any coin of its vault. */
+  openSalePolicy?: PublicKey | undefined;
 }>;
 
 /** The person's smart account as the chain has it: none yet (the program's config names the next one), or hers. */
@@ -102,7 +104,7 @@ export function planEnable(
     settings = input.account.settings;
     policySeed = nextPolicySeed(input.account.state);
   }
-  const vault = ssaAddress.vault(settings, 0);
+  const vault = ssaAddress.vault(settings, vaultIndexOf(terms));
   const policy = ssaAddress.policy(settings, policySeed);
   const budgetProgram = budgetProgramOf(terms);
   const budgetAccount = tokenAccountOf(vault, terms.budgetMint, budgetProgram);
@@ -132,6 +134,8 @@ export function planEnable(
   }
   if (input.agentFeeLamports && input.agentFeeLamports > 0n) instructions.push(SystemProgram.transfer({ fromPubkey: human, toPubkey: terms.agent, lamports: input.agentFeeLamports }));
 
+  /* An agent that finds its coins: its open sale's policy follows its buy's, the next seed, in the same approval. */
+  if (terms.openCoins) return planOpenEnable({ ...input, instructions, settings, vault, policy, policySeed, budgetAccount });
   /* A copy's sales' policies follow its buy's, the next seeds of the same account, in the same approval. */
   if (terms.copyCoins) return withIncome(planCopyEnable({ ...input, instructions, settings, vault, policy, policySeed, budgetAccount }), terms, policySeed + 1n + BigInt(copyChunks(terms.copyCoins).length));
   /* The sale's policy follows the buy's, the next seed of the same account, in the same approval. */
@@ -242,6 +246,35 @@ function planCopyEnable(
 }
 
 /**
+ * An agent that finds its coins by itself, turned on: what `planEnable` built (her account, the budget moved into the
+ * Scout's own vault, the agent's SOL), then the buy's policy, then the open sale's policy at the next seed — all asked of
+ * her wallet at once, one approval. No account of a coin opens now: the agent opens the vault's own account of each coin it
+ * finds, at its own cost, in the buy's transaction; her stop closes each to her.
+ */
+function planOpenEnable(
+  input: Parameters<typeof planEnable>[0] & Readonly<{ instructions: readonly TransactionInstruction[]; settings: PublicKey; vault: PublicKey; policy: PublicKey; policySeed: bigint; budgetAccount: PublicKey }>,
+): EnablePlan {
+  const { terms, settings, vault, policy, policySeed, budgetAccount } = input;
+  const human = terms.human;
+  const create = (seed: bigint, at: PublicKey, rules: ReturnType<typeof mandatePolicy>) =>
+    settingsSyncInstruction({
+      settings,
+      rentPayer: human,
+      signers: [human],
+      policyAccounts: [at],
+      actions: [{ kind: "policyCreate", create: { seed, policy: rules, signers: [{ key: terms.agent, permissions: ALL_PERMISSIONS }], threshold: 1, start: null, expiresAt: terms.expiresAt } }],
+    });
+  const openSalePolicy = ssaAddress.policy(settings, policySeed + 1n);
+  const policyCreate = create(policySeed, policy, mandatePolicy(terms, { vault, budgetAccount }));
+  const saleCreate = create(policySeed + 1n, openSalePolicy, openSalePolicyOf(terms, { vault, budgetAccount }));
+  if (!fits(human, [saleCreate])) throw new Error("The open sale's policy does not fit one transaction.");
+  const mandate: Mandate = { cluster: input.cluster, terms, settings, vault, policy, policySeed, budgetAccount, openSalePolicy };
+  if (fits(human, [...input.instructions, policyCreate])) return { mandate, transactions: [[...input.instructions, policyCreate], [saleCreate]] };
+  if (!fits(human, [policyCreate]) || !fits(human, input.instructions)) throw new Error("The mandate's policy does not fit one transaction.");
+  return { mandate, transactions: [input.instructions, [policyCreate], [saleCreate]] };
+}
+
+/**
  * Which of her copy's sales' policies this is — its group's index (`copyChunks`) — or null: no copy, another
  * policy, or a mandate whose sales' policies are not one for each group of its coins.
  */
@@ -269,7 +302,7 @@ export function fits(payer: PublicKey, instructions: readonly TransactionInstruc
  */
 export function planStop(mandate: Mandate): readonly TransactionInstruction[] {
   const human = mandate.terms.human;
-  const policies = [mandate.policy, ...(mandate.salePolicy ? [mandate.salePolicy] : []), ...(mandate.salePolicies ?? []), ...(mandate.incomePolicy ? [mandate.incomePolicy] : [])];
+  const policies = [mandate.policy, ...(mandate.salePolicy ? [mandate.salePolicy] : []), ...(mandate.salePolicies ?? []), ...(mandate.openSalePolicy ? [mandate.openSalePolicy] : []), ...(mandate.incomePolicy ? [mandate.incomePolicy] : [])];
   return [settingsSyncInstruction({ settings: mandate.settings, rentPayer: human, signers: [human], policyAccounts: policies, actions: policies.map((policy) => ({ kind: "policyRemove" as const, policy })) })];
 }
 
@@ -288,7 +321,7 @@ export function planWithdrawHeld(mandate: Mandate, held: HeldBalance): readonly 
   if (held.balance > 0n) inner.push(createTransferCheckedInstruction(account, held.mint, tokenAccountOf(human, held.mint, held.program), mandate.vault, held.balance, held.decimals, [], held.program));
   inner.push(createCloseAccountInstruction(account, human, mandate.vault, [], held.program));
   const sweep = held.transferFee ? [createHarvestWithheldTokensToMintInstruction(held.mint, [account], held.program)] : [];
-  return [createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, held.mint, held.program), human, held.mint, held.program), ...sweep, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner })];
+  return [createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, held.mint, held.program), human, held.mint, held.program), ...sweep, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner, accountIndex: vaultIndexOf(mandate.terms) })];
 }
 
 /** What the income vault holds — its accounts of coins (with what is left in them) and its own SOL. */
@@ -343,7 +376,7 @@ export function planWithdraw(mandate: Mandate, balance: bigint, options: Readonl
   if (!inner.length) return [];
   const before = mint.equals(NATIVE_MINT) ? [] : [createAssociatedTokenAccountIdempotentInstruction(human, tokenAccountOf(human, mint, program), human, mint, program)];
   const sweep = !keep && mandate.terms.budgetCoin?.transferFee ? [createHarvestWithheldTokensToMintInstruction(mint, [mandate.budgetAccount], program)] : [];
-  return [...before, ...sweep, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner })];
+  return [...before, ...sweep, ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: inner, accountIndex: vaultIndexOf(mandate.terms) })];
 }
 
 /**
@@ -360,7 +393,7 @@ export function planWithdrawPart(mandate: Mandate, amount: bigint, options: Read
   const hers = tokenAccountOf(human, NATIVE_MINT);
   return [
     createAssociatedTokenAccountIdempotentInstruction(human, hers, human, NATIVE_MINT, TOKEN_PROGRAM_ID),
-    ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: [createTransferCheckedInstruction(mandate.budgetAccount, NATIVE_MINT, hers, mandate.vault, amount, budgetDecimalsOf(mandate.terms), [], TOKEN_PROGRAM_ID)] }),
+    ownerExecuteInstruction({ settings: mandate.settings, signer: human, instructions: [createTransferCheckedInstruction(mandate.budgetAccount, NATIVE_MINT, hers, mandate.vault, amount, budgetDecimalsOf(mandate.terms), [], TOKEN_PROGRAM_ID)], accountIndex: vaultIndexOf(mandate.terms) }),
     ...(options.unwrap ? [createCloseAccountInstruction(hers, human, human)] : []),
   ];
 }

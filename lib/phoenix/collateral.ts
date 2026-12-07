@@ -26,6 +26,7 @@ import { ed25519Valid, LIGHTHOUSE_FIRST_ASSERTION, MAX_PRIORITY_LAMPORTS } from 
 import { isV1Wire, legacyView, readV1, type TxView } from "../solana/v1-tx.ts";
 
 import { MAX_COLLATERAL_MICRO, MIN_COLLATERAL_MICRO, USDC_DECIMALS, type PhoenixMargin, type PhoenixPositionRisk } from "./collateral-model.ts";
+import { computeBudgetRefusal } from "./scale-check.ts";
 
 export * from "./collateral-model.ts";
 
@@ -255,6 +256,8 @@ export function collateralCallsOnly(built: Transaction | TxView, request: Collat
   const view = built instanceof Transaction ? legacyView(built) : built;
   const owner = request.owner;
   if (view.payer !== owner) return { ok: false, reason: "The built transaction is paid by someone other than the wallet." };
+  const budgetBad = computeBudgetRefusal(view);
+  if (budgetBad) return { ok: false, reason: budgetBad };
   const amount = u64le(request.amountMicro);
   const ownUsdc = ownAta(owner, USDC_MINT);
   const ownPhoenixUsd = ownAta(owner, PHOENIX_USD_MINT);
@@ -429,6 +432,25 @@ export function readTicket(value: unknown, env: Env, now = Date.now()): TicketRe
 }
 
 export type SignedCheck = Readonly<{ ok: true; signature: string; wire: string }> | Readonly<{ ok: false; code: "SIGNED_MISMATCH" | "NOT_SIGNED" }>;
+export type SignedBatchCheck =
+  | Readonly<{ ok: true; items: readonly Readonly<{ signature: string; wire: string }>[] }>
+  | Readonly<{ ok: false; code: "SIGNED_MISMATCH" | "NOT_SIGNED" }>;
+
+/**
+ * Verifies one or more wallet-signed transactions in order against every sealed digest in `ticket.messages`.
+ * Every transaction must match its exact digest, carry only allowed wallet additions (compute budget / Lighthouse),
+ * and carry a valid Ed25519 signature from `ticket.owner`.
+ */
+export function checkSignedBatch(ticket: Pick<CollateralTicket, "owner" | "messages">, signed: readonly unknown[]): SignedBatchCheck {
+  if (ticket.messages.length === 0 || signed.length !== ticket.messages.length) return { ok: false, code: "SIGNED_MISMATCH" };
+  const items: { signature: string; wire: string }[] = [];
+  for (let i = 0; i < ticket.messages.length; i += 1) {
+    const one = checkSigned({ owner: ticket.owner, messages: [ticket.messages[i]!] }, [signed[i]]);
+    if (!one.ok) return one;
+    items.push({ signature: one.signature, wire: one.wire });
+  }
+  return { ok: true, items };
+}
 
 /**
  * The wallet's bytes against the ticket: the one legacy transaction, doing what its digest says, paid for by the

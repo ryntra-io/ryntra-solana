@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang, type Lang } from '@/city/lib/i18n/lang';
 import type { DepthCoin, DepthKind, DepthWindow } from '@/lib/market-depth/model';
@@ -150,6 +150,20 @@ function writeTab(tab: KindTab): void {
 const quickOf = (coin: DepthCoin): QuickCoin => ({ id: coin.id, symbol: coin.symbol, name: coin.name, icon: coin.icon, logo: logoOf(coin) });
 
 /**
+ * The same table on a form's side panel: a row gives its coin to the form beside it — the
+ * Swap's «You get», the Analyst's question — instead of opening the coin's page. `title` — the panel's name; `label` —
+ * what a row's tap does, said for the coin; `onPick` — the form's own setter, as the person's pick in its field would
+ * be. The table shows every coin the market reads (no kinds, no «Columns», no «Show more»), fills its panel to the
+ * window's bottom and scrolls inside it; the quick buy stays on the Market: here the form beside it is the one action.
+ */
+export type DepthPick = Readonly<{ title: string; label: (symbol: string) => string; onPick: (coin: DepthCoin) => void }>;
+
+/** The rows a picking table draws: the panel scrolls them, nothing to open further. */
+const PICK_ROWS = 60;
+/** A picking table shows every coin: «All» is the memes and the crypto together, read ahead. */
+const PICK_AHEAD: readonly KindTab[] = ['all', 'meme', 'crypto'];
+
+/**
  * The Market's table:
  * the kind of asset on the first row — All · Memes · Crypto · Stocks · Pre-IPO · Saved — and quietly under it the view —
  * Trending · Rising · Falling · Most trades — the window, filters and the table's own «Columns». Each kind shows the
@@ -157,25 +171,40 @@ const quickOf = (coin: DepthCoin): QuickCoin => ({ id: coin.id, symbol: coin.sym
  * nothing. The ⚡ beside it buys with the screen's one sum, right there; the ☆ keeps it in «Saved». One sign tells the
  * facts against a coin; they open behind it. A kind with nothing in it shows no tab.
  */
-export function DepthMarket() {
+export function DepthMarket({ pick }: { pick?: DepthPick } = {}) {
   const w = useWords(DEPTH);
   const frame = useWords(SHELL);
   const lang = useLang();
   const narrow = useNarrow();
-  const tab = useDepth((st) => st.tab);
+  const titleId = useId();
+  const kept = useDepth((st) => st.tab);
+  // A picking table shows every coin, whatever tab the Market was left on.
+  const tab: KindTab = pick ? 'all' : kept;
   const list = useDepth((st) => st.list);
   const window = useDepth((st) => st.window);
   const filters = useDepth((st) => st.filters);
   const ryntraMints = usePulse((st) => st.ryntra);
   const ryntra = useMemo(() => new Set(ryntraMints), [ryntraMints]);
   const [columnSet, setColumnSet] = useColumnSet('market');
-  const all = columnSet === 'all' && !narrow;
+  const all = columnSet === 'all' && !narrow && !pick;
   const savedMints = useSaved((st) => st.mints);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [query, setQuery] = useState('');
   const [now, setNow] = useState(0);
   const [limit, setLimit] = useState(ROWS_FIRST);
   const [filtering, setFiltering] = useState(false);
+  // The Market's own list on a desk: its head and its filters stay under the frame's header while the page
+  // scrolls, the head of the columns under them — the bar's height, read as it changes, places that head.
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || pick) return;
+    const place = () => el.parentElement?.style.setProperty('--market-bar', `${el.offsetHeight}px`);
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [pick]);
 
   useEffect(() => {
     startPrefs();
@@ -186,14 +215,15 @@ export function DepthMarket() {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
-  const first = narrow ? ROWS_PHONE : ROWS_FIRST;
+  // A picking table scrolls its panel on a desk; on a phone its rows are the page's, a few at first.
+  const first = narrow ? ROWS_PHONE : pick ? PICK_ROWS : ROWS_FIRST;
   useEffect(() => setLimit(first), [tab, list, window, filters, query, first]);
 
   const savedList = useMemo(() => [...savedMints].reverse(), [savedMints]);
   const target = targetOf(tab, list);
   const read = useDepthRead(target, window, tab === 'saved' ? savedList : []);
   // Every kind's view on screen is read ahead: its tab shows its count, and a kind with nothing stands hidden.
-  const ahead = useMemo(() => KINDS.map((kind) => targetOf(kind, list)), [list]);
+  const ahead = useMemo(() => (pick ? PICK_AHEAD : KINDS).map((kind) => targetOf(kind as DepthKind, list)), [list, pick]);
   useDepthAhead(ahead, window);
   const reads = useDepth((st) => st.reads);
   /* «All» is the memes and the crypto together — every one its two tabs hold, so its count is theirs added up. */
@@ -241,21 +271,22 @@ export function DepthMarket() {
   const down = read.status === 'failed' && !rows.length;
   const again = () => readDepthAgain(tab === 'all' ? (['all', 'meme', 'crypto'] as const).map((id) => targetOf(id, list)) : [target], window, tab === 'saved' ? savedList : []);
   const hasCoins = tab === 'all' ? everyCoin.length > 0 : read.coins.length > 0;
-  const none =
-    read.status === 'reading' && !read.coins.length
-      ? w.reading
-      : down
-        ? w.failed
-        : !rows.length
-          ? tab === 'saved' && !savedList.length
-            ? w.noSaved
-            : // A list with nothing in it is a quiet market, not the person's filters (flaw 10: the two never look alike).
-              tab !== 'saved' && !hasCoins
-              ? w.noCoins
-              : searching
-                ? w.noMatch
-                : w.none
-          : null;
+  // Still reading, nothing to show yet: the line says so and is busy, so a reader (and the corners' gate) waits for it.
+  const reading = read.status === 'reading' && !read.coins.length;
+  const none = reading
+    ? w.reading
+    : down
+      ? w.failed
+      : !rows.length
+        ? tab === 'saved' && !savedList.length
+          ? w.noSaved
+          : // A list with nothing in it is a quiet market, not the person's filters (flaw 10: the two never look alike).
+            tab !== 'saved' && !hasCoins
+            ? w.noCoins
+            : searching
+              ? w.noMatch
+              : w.none
+        : null;
 
   const tabs = [
     ...kinds.map(({ kind: id, count }) => ({ id: id as KindTab, label: w[KIND_WORD[id]], count: count === null || narrow ? undefined : digits(String(count), lang) })),
@@ -263,15 +294,18 @@ export function DepthMarket() {
   ];
 
   return (
-    <section className={d.market} aria-labelledby="market-title" data-terminal="depth">
-      <Suspense fallback={null}>
-        <TabParam />
-      </Suspense>
+    <section className={d.market} aria-labelledby={pick ? titleId : 'market-title'} data-terminal={pick ? 'depth-pick' : 'depth'} data-pick={pick ? '' : undefined}>
+      {pick ? null : (
+        <Suspense fallback={null}>
+          <TabParam />
+        </Suspense>
+      )}
+      <div className={d.listBar} ref={bar} data-stick={pick ? undefined : ''}>
       <div className={d.marketHead}>
-        <h2 id="market-title" className={d.h2}>
-          {w.market}
+        <h2 id={pick ? titleId : 'market-title'} className={d.h2}>
+          {pick ? pick.title : w.market}
         </h2>
-        <Tabs bare label={w.kinds} value={tab} onChange={change} items={tabs} className={d.listTabs} />
+        {pick ? null : <Tabs bare label={w.kinds} value={tab} onChange={change} items={tabs} className={d.listTabs} />}
       </div>
       <div className={d.viewRow}>
         {tab === 'saved' ? null : <Segment className={d.viewSeg} label={w.lists} value={list} onChange={view} items={LISTS.map((id) => ({ id, label: narrow && id === 'traded' ? w.tradedShort : w[LIST_WORD[id]] }))} />}
@@ -309,17 +343,18 @@ export function DepthMarket() {
             ) : null}
           </div>
           )}
-          {narrow ? null : (
+          {narrow || pick ? null : (
             <Columns value={columnSet} onChange={setColumnSet} label={frame.columns} main={frame.colsMain} all={frame.colsAll} />
           )}
         </div>
       </div>
+      </div>
 
       <div className={d.tableBox}>
-        {narrow || down ? null : <DeskTable rows={visible} window={window} now={now} all={all} kind={kind} moving={list === 'gainers' || list === 'losers'} sort={sort} onSort={setSort} />}
-        {narrow && !down ? <PhoneRows rows={visible} window={window} now={now} kind={kind} /> : null}
+        {narrow || down ? null : <DeskTable rows={visible} window={window} now={now} all={all} kind={kind} moving={list === 'gainers' || list === 'losers'} sort={sort} onSort={setSort} pick={pick} />}
+        {narrow && !down ? <PhoneRows rows={visible} window={window} now={now} kind={kind} pick={pick} /> : null}
         {none ? (
-          <div className={d.none} role="status" data-down={down ? '' : undefined}>
+          <div className={d.none} role="status" aria-busy={reading || undefined} data-down={down ? '' : undefined}>
             <span>{none}</span>
             {down ? (
               <Quiet size="s" onClick={again}>
@@ -339,7 +374,7 @@ export function DepthMarket() {
           </div>
         ) : null}
       </div>
-      {rows.length > limit ? (
+      {rows.length > limit && (!pick || narrow) ? (
         <Quiet className={d.more} onClick={() => setLimit((was) => was + ROWS_MORE)}>
           {w.showMore}
         </Quiet>
@@ -526,7 +561,7 @@ function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
   return [ref, width];
 }
 
-function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort }: { rows: readonly DepthCoin[]; window: DepthWindow; now: number; all: boolean; kind: DepthKind; moving: boolean; sort: Sort; onSort: (sort: Sort) => void }) {
+function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort, pick }: { rows: readonly DepthCoin[]; window: DepthWindow; now: number; all: boolean; kind: DepthKind; moving: boolean; sort: Sort; onSort: (sort: Sort) => void; pick?: DepthPick }) {
   const w = useWords(DEPTH);
   const lang = useLang();
   const router = useRouter();
@@ -564,11 +599,16 @@ function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort }
       min: 168,
       grow: 1.7,
       rank: 0,
-      cell: (coin) => (
-        <Link className={d.rowLink} href={coinHref(coin.id, 'live')} onClick={(event) => event.stopPropagation()}>
-          <CoinWords coin={coin} now={now} named={ageShown} />
-        </Link>
-      ),
+      cell: (coin) =>
+        pick ? (
+          <PickButton coin={coin} pick={pick}>
+            <CoinWords coin={coin} now={now} named={ageShown} />
+          </PickButton>
+        ) : (
+          <Link className={d.rowLink} href={coinHref(coin.id, 'live')} onClick={(event) => event.stopPropagation()}>
+            <CoinWords coin={coin} now={now} named={ageShown} />
+          </Link>
+        ),
     },
     { id: 'price', key: 'price', head: w.price, min: 96, grow: 1, rank: 1, end: true, cell: (coin) => <b className={d.price}>{coin.price === null ? '—' : priceText(coin.price, lang)}</b> },
     ...moves,
@@ -594,7 +634,7 @@ function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort }
     { id: 'bs', key: 'trades', head: w.buysSells, min: 124, grow: 1.2, rank: 8, end: true, cell: (coin) => <BuysSells coin={coin} window={window} /> },
     ...(every ? [{ id: 'traders', key: 'traders' as SortKey, head: w.traders, min: 76, grow: 0.7, rank: 14, end: true, cell: (coin: DepthCoin) => countText(statsOf(coin, window)?.traders ?? null, lang) }] : []),
     { id: 'risk', key: null, head: w.risk, min: 60, grow: 0, rank: 1.5, mid: true, cell: (coin) => <RiskSign coin={coin} now={now} /> },
-    { id: 'quick', key: null, head: '', min: 72, grow: 0, rank: 0.5, end: true, cell: (coin) => (oneTapOk(coin) ? <ZapButton coin={quickOf(coin)} /> : null) },
+    ...(pick ? [] : [{ id: 'quick', key: null, head: '', min: 72, grow: 0, rank: 0.5, end: true, cell: (coin: DepthCoin) => (oneTapOk(coin) ? <ZapButton coin={quickOf(coin)} /> : null) }]),
     { id: 'star', key: null, head: '', min: 28, grow: 0, rank: 1.2, cell: (coin) => <Star coin={coin} /> },
   ];
   // Each kind's main set shows its own columns; «All» shows every one.
@@ -608,11 +648,11 @@ function DeskTable({ rows, window, now, all: every, kind, moving, sort, onSort }
     if (width && !sortShown) onSort(DEFAULT_SORT);
   }, [width, sortShown, onSort]);
   const template = tableTemplate(columns);
-  const open = useCallback((coin: DepthCoin) => router.push(coinHref(coin.id, 'live')), [router]);
+  const open = useCallback((coin: DepthCoin) => (pick ? pick.onPick(coin) : router.push(coinHref(coin.id, 'live'))), [router, pick]);
   return (
     <div className={d.scroll} ref={box}>
-      <div role="table" aria-label={w.market} className={d.tbl} style={{ gridTemplateColumns: template }}>
-        <div role="row" className={d.th}>
+      <div role="table" aria-label={pick?.title ?? w.market} className={d.tbl} style={{ gridTemplateColumns: template }}>
+        <div role="row" className={d.th} data-stick={pick ? undefined : ''}>
           {columns.map((c) => (
             <span key={c.id} role="columnheader" className={d.cell} data-end={c.end ? '' : undefined} data-mid={c.mid ? '' : undefined}>
               {c.key ? (
@@ -664,12 +704,29 @@ function BuysSells({ coin, window }: { coin: DepthCoin; window: DepthWindow }) {
   );
 }
 
-function PhoneRows({ rows, window, now, kind }: { rows: readonly DepthCoin[]; window: DepthWindow; now: number; kind: DepthKind }) {
+/** A picking row's coin: one button that gives the coin to the form, named for what it does. */
+function PickButton({ coin, pick, children }: { coin: DepthCoin; pick: DepthPick; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={d.rowLink}
+      aria-label={pick.label(coin.symbol)}
+      onClick={(event) => {
+        event.stopPropagation();
+        pick.onPick(coin);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PhoneRows({ rows, window, now, kind, pick }: { rows: readonly DepthCoin[]; window: DepthWindow; now: number; kind: DepthKind; pick?: DepthPick }) {
   const w = useWords(DEPTH);
   const lang = useLang();
   const router = useRouter();
   return (
-    <div className={d.phoneList} role="list" aria-label={w.market}>
+    <div className={d.phoneList} role="list" aria-label={pick?.title ?? w.market}>
       {rows.map((coin) => {
         const change = changeOf(coin, window);
         // A company's token is told by its company: no age, and its issuer's rights are no fact against it here.
@@ -678,50 +735,59 @@ function PhoneRows({ rows, window, now, kind }: { rows: readonly DepthCoin[]; wi
         const allFacts = company ? [] : riskFacts(coin);
         const issuerOnly = coin.verified && allFacts.length > 0 && allFacts.every((f) => f === 'mint' || f === 'freeze');
         const facts = issuerOnly ? 0 : allFacts.length;
+        const words = (
+          <CoinWords
+            coin={coin}
+            now={now}
+            aside={
+              <>
+                {/* The risk sign before the age: where only one fits beside the name, the warning stays. */}
+                {facts ? (
+                  <span className={d.phoneRisk} role="img" aria-label={w.riskOf(digits(String(facts), lang))}>
+                    <Warn />
+                    {digits(String(facts), lang)}
+                  </span>
+                ) : null}
+                {age === null ? null : (
+                  <span className={d.age}>
+                    <AgeText ms={age} />
+                  </span>
+                )}
+              </>
+            }
+            sub={
+              kind === 'stock' || kind === 'preipo' ? (
+                <>
+                  {coin.symbol} <span className={d.gap} /> {w.volShort} {moneyOr(volumeOf(coin, window), lang)}
+                </>
+              ) : kind === 'meme' ? (
+                <>
+                  {w.capShort} {moneyOr(coin.mcap, lang)} <span className={d.gap} /> {w.holdersShort} {countText(coin.holders, lang)}
+                </>
+              ) : (
+                <>
+                  {w.capShort} {moneyOr(coin.mcap, lang)} <span className={d.gap} /> {w.volShort} {moneyOr(volumeOf(coin, window), lang)}
+                </>
+              )
+            }
+          />
+        );
         return (
-          <div key={coin.id} role="listitem" className={d.phoneRow} onClick={() => router.push(coinHref(coin.id, 'live'))}>
-            <Link className={d.rowLink} href={coinHref(coin.id, 'live')} onClick={(event) => event.stopPropagation()}>
-              <CoinWords
-                coin={coin}
-                now={now}
-                aside={
-                  <>
-                    {/* The risk sign before the age: where only one fits beside the name, the warning stays. */}
-                    {facts ? (
-                      <span className={d.phoneRisk} role="img" aria-label={w.riskOf(digits(String(facts), lang))}>
-                        <Warn />
-                        {digits(String(facts), lang)}
-                      </span>
-                    ) : null}
-                    {age === null ? null : (
-                      <span className={d.age}>
-                        <AgeText ms={age} />
-                      </span>
-                    )}
-                  </>
-                }
-                sub={
-                  kind === 'stock' || kind === 'preipo' ? (
-                    <>
-                      {coin.symbol} <span className={d.gap} /> {w.volShort} {moneyOr(volumeOf(coin, window), lang)}
-                    </>
-                  ) : kind === 'meme' ? (
-                    <>
-                      {w.capShort} {moneyOr(coin.mcap, lang)} <span className={d.gap} /> {w.holdersShort} {countText(coin.holders, lang)}
-                    </>
-                  ) : (
-                    <>
-                      {w.capShort} {moneyOr(coin.mcap, lang)} <span className={d.gap} /> {w.volShort} {moneyOr(volumeOf(coin, window), lang)}
-                    </>
-                  )
-                }
-              />
-            </Link>
+          <div key={coin.id} role="listitem" className={d.phoneRow} onClick={() => (pick ? pick.onPick(coin) : router.push(coinHref(coin.id, 'live')))}>
+            {pick ? (
+              <PickButton coin={coin} pick={pick}>
+                {words}
+              </PickButton>
+            ) : (
+              <Link className={d.rowLink} href={coinHref(coin.id, 'live')} onClick={(event) => event.stopPropagation()}>
+                {words}
+              </Link>
+            )}
             <span className={d.phoneFig}>
               <b className={d.price}>{coin.price === null ? '—' : priceText(coin.price, lang)}</b>
               {window === '24h' ? <DayCell coin={coin} /> : <span data-tone={change === null ? undefined : changeTone(change)}>{moveOr(change, lang)}</span>}
             </span>
-            {oneTapOk(coin) ? <ZapButton coin={quickOf(coin)} /> : null}
+            {oneTapOk(coin) && !pick ? <ZapButton coin={quickOf(coin)} /> : null}
           </div>
         );
       })}

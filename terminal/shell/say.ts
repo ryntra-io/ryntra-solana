@@ -101,7 +101,7 @@ export function useSay(): (sentence: string, row?: AskRow) => boolean {
       };
       const picked = row !== undefined && row.key !== first?.key;
       // A buy or a sale on a condition the terminal cannot rest: which action, asked back — never a screen that does another.
-      if (!picked && (!first || (first.command.kind === 'ask' && !first.perp && !first.intent)) && conditionUnsure(said, book, { subject })) {
+      if (!picked && (!first || (first.command.kind === 'ask' && !first.perp && !first.call && !first.intent && !first.newMarket && !first.today)) && conditionUnsure(said, book, { subject })) {
         useAsk.setState({ clarify: { said, need: 'action' } });
         return true;
       }

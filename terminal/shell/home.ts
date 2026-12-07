@@ -34,6 +34,12 @@ const WINDOW_SHELF: Readonly<Record<string, ShelfId | null>> = {
 /** A window whose work is a page of a shelf at an address of its own, not the shelf's: the city's «Hall» is «Rewards». */
 const WINDOW_PAGE: Readonly<Record<string, Readonly<{ shelf: ShelfId; path: string }>>> = { hall: { shelf: 'portfolio', path: REWARDS_PATH } };
 
+/**
+ * A window's own page that a shelf has a page for too, named in the address beside the window (`&page=…`): the Oracle's
+ * positions are «My predictions», a page of the Predictions shelf.
+ */
+const WINDOW_ASKED_PAGE: Readonly<Record<string, Readonly<{ page: string; shelf: ShelfId; tail: string }>>> = { oracle: { page: 'positions', shelf: 'predict', tail: '/mine' } };
+
 /** Money's tabs: the bridge is the Swap shelf's (its own page, where it is open); sending, topping up and the history are the Portfolio's. */
 const MONEY_SHELF: Readonly<Record<string, ShelfId>> = { bridge: 'swap', send: 'portfolio', topup: 'portfolio', activity: 'portfolio' };
 
@@ -49,8 +55,13 @@ function shelfPath(id: ShelfId | null, mode: TerminalMode, shelves: Shelves): st
   return id === 'market' ? HOME_PATH : shelves[id].path;
 }
 
-/** Where a city window opens in the terminal, or null when the city keeps it: its page, else its shelf, while that shelf is on. */
-function windowPath(window: string, tab: string | null, mode: TerminalMode, shelves: Shelves): string | null {
+/**
+ * Where a city window opens in the terminal, or null when the city keeps it: its page, else its shelf, while that shelf
+ * is on. `asked` — the window's own page the address names, which opens the shelf's page of the same work where it has one.
+ */
+function windowPath(window: string, tab: string | null, mode: TerminalMode, shelves: Shelves, asked: string | null = null): string | null {
+  const deeper = WINDOW_ASKED_PAGE[window];
+  if (deeper && asked === deeper.page && shelfOn(deeper.shelf, mode, shelves)) return `${shelves[deeper.shelf].path}${deeper.tail}`;
   const page = WINDOW_PAGE[window];
   if (page) return shelfOn(page.shelf, mode, shelves) ? page.path : null;
   return shelfPath(shelfOfWindow(window, tab), mode, shelves);
@@ -77,7 +88,7 @@ export function terminalDestination(destination: string, mode: TerminalMode = TE
   if (!window) return destination;
   // The bridge has its own page in «Trade» where money moves between networks.
   if (window === 'money' && query.get('tab') === 'bridge' && bridgeOn && shelfOn('swap', mode, shelves)) return `${origin}${BRIDGE_PATH}`;
-  const own = windowPath(window, query.get('tab'), mode, shelves);
+  const own = windowPath(window, query.get('tab'), mode, shelves, query.get('page'));
   // The query keeps its `:eventId` and the like as Next writes them: rebuilt by hand, never re-encoded.
   return `${origin}${own ?? inCity(local.slice(2))}`;
 }
@@ -168,7 +179,7 @@ export function homeAsk(search: string, mode: TerminalMode = TERMINAL_MODE, shel
   if (early && new RegExp(`^${MINT}$`).test(early)) return { path: CITY_PATH, drop: [] };
   const window = query.get('open');
   if (!window) return null;
-  const own = windowPath(window, query.get('tab'), mode, shelves);
+  const own = windowPath(window, query.get('tab'), mode, shelves, query.get('page'));
   // The city keeps the ask whole: its window reads `open`, `tab`, `market` and `page` from its own address.
   return own ? { path: own, drop: ['open', 'tab', 'market', 'page'] } : { path: CITY_PATH, drop: [] };
 }

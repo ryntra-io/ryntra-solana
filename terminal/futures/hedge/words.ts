@@ -1,0 +1,141 @@
+import { words } from '../../../city/lib/i18n/dict.ts';
+
+/**
+ * The words of «Cover with a bet» on the futures ticket, in English and Ukrainian: what stake on which side
+ * of a prediction market covers what share of the loss the position can take. A count and a way to the market, never a
+ * promise: the bet pays only if its side comes true.
+ */
+export const HEDGE = words(
+  {
+    word: 'Cover with a bet',
+    wait: 'Set a size to count it',
+    shallow: "The market's pool is too shallow to cover this loss",
+    line: (stake: string, side: string, share: string, loss: string) => `${stake} on ${side} covers ${share} of ${loss}`,
+    lineAll: (stake: string, side: string, loss: string) => `${stake} on ${side} covers all ${loss}`,
+    yes: 'Yes',
+    no: 'No',
+    open: 'Open',
+    openLabel: (question: string) => `Open the market «${question}»`,
+    about: 'About covering',
+    text1: (question: string) => `The bet: «${question}». It pays only if its side comes true — a loss on the position without it is not covered.`,
+    text2: 'The loss is counted to your stop, or to liquidation without one, and the stake so that what it wins beyond itself covers it. The bet is signed on its market, by you.',
+    outcomes: 'Outcomes',
+    withPerp: 'With your perp',
+    price: 'Price',
+    perp: 'Perp',
+    bet: 'Bet',
+    total: 'Total',
+    kTarget: 'Target',
+    kEntry: 'Entry',
+    kLine: 'Line',
+    kStop: 'Stop',
+    kLiquidation: 'Liquidation',
+    funding: 'Funding not counted',
+    outcomesAbout: 'About the outcomes',
+    outcomesInfo:
+      "What each leg comes to if the coin is at this price when the market ends. The perp: after Phoenix's fees in and out, and Ryntra's on a market entry and on a close through Ryntra at the end; past its stop, liquidation or target it was already closed there, with no Ryntra fee. The bet: what it pays less the stake, the market's 2% already taken from the stake. The line's row is a price just past the line, on the side the bet wins on. ≈ — counted at the side's price until the pool's own quote is read.",
+  },
+  {
+    word: 'Прикрити ставкою',
+    wait: 'Вкажіть розмір — порахую',
+    shallow: 'Пул ринку замалий, щоб прикрити цей збиток',
+    line: (stake: string, side: string, share: string, loss: string) => `${stake} на «${side}» покриє ${share} з ${loss}`,
+    lineAll: (stake: string, side: string, loss: string) => `${stake} на «${side}» покриє всі ${loss}`,
+    yes: 'Так',
+    no: 'Ні',
+    open: 'Відкрити',
+    openLabel: (question: string) => `Відкрити ринок «${question}»`,
+    about: 'Про прикриття',
+    text1: (question: string) => `Ставка: «${question}». Вона платить, лише якщо її сторона справдиться, — збиток позиції без цього не покрито.`,
+    text2: 'Збиток пораховано до вашого стопу, а без нього — до ліквідації, а ставку — так, щоб її виграш понад неї саму покрив його. Ставку підписуєте ви, на її ринку.',
+    outcomes: 'Сценарії',
+    withPerp: 'Разом із перпом',
+    price: 'Ціна',
+    perp: 'Перп',
+    bet: 'Ставка',
+    total: 'Разом',
+    kTarget: 'Ціль',
+    kEntry: 'Вхід',
+    kLine: 'Поріг',
+    kStop: 'Стоп',
+    kLiquidation: 'Ліквідація',
+    funding: 'Фандинг не враховано',
+    outcomesAbout: 'Про сценарії',
+    outcomesInfo:
+      'Скільки дасть кожна нога, якщо на кінець ринку монета стоятиме за цією ціною. Перп — після комісій Phoenix на вході й виході та комісії Ryntra на ринковому вході й на закритті через Ryntra в кінці; за стопом, ліквідацією чи ціллю позицію вже закрито там, без комісії Ryntra. Ставка — виплата мінус сама ставка; 2% ринку вже взято зі ставки. Рядок «Поріг» — ціна одразу за порогом, на боці, де ставка виграє. ≈ — пораховано за ціною сторони, доки не прочитано котирування пулу.',
+  },
+);
+
+/**
+ * The words of «Perp with a floor»: one action that opens the perp and buys the bet that pays if the price
+ * ends past the floor, under one wallet approval. A floor is a bet with a fixed payout, and it is named so — never a
+ * cover for every path the price may take.
+ */
+export const FLOOR = words(
+  {
+    word: 'With a floor',
+    about: 'About the floor',
+    line: (floor: string, at: string, stake: string, side: string, pays: string) => `Floor ${floor} at ${at} · ${stake} on ${side} pays ${pays}`,
+    wait: 'Set a size to count the floor',
+    shallow: "The market's pool is too shallow for this floor",
+    noRoom: 'Not enough USDC for the perp and the bet',
+    byEnd: (at: string) => `Pays on the price at ${at}, not on the path`,
+    shift: (percent: string) => `The bet moves its price by ${percent}`,
+    info: (question: string) =>
+      `The bet: «${question}». Its tokens make the position whole at the floor if the price ends past it when the market ends. A liquidation on the way, or a price back over the floor by the end, is not paid. One wallet approval signs both: the perp goes first, the bet right after it lands. The market's 2% is taken from the stake.`,
+    withFloor: (verb: string) => `${verb} with a floor`,
+    outcomes: 'Outcomes',
+    perpAlone: 'Perp',
+    withIt: 'With floor',
+    // The Review.
+    title: 'Floor',
+    floorAt: (floor: string, at: string) => `${floor} at ${at}`,
+    stake: 'Bet',
+    stakeOn: (stake: string, side: string) => `${stake} on ${side}`,
+    pays: 'Pays past the floor',
+    unbuilt: 'The floor could not be built — the perp goes without it',
+    // After.
+    sending: 'Perp open · placing the bet',
+    done: 'Perp open · floor placed',
+    unclear: 'Perp open · the bet is on its way',
+    held: 'The perp is on its way · the bet waits',
+    betFailed: 'Perp open · the bet did not go',
+    nothingSent: 'Nothing was sent',
+    again: 'Place the bet again',
+    placing: 'Placing…',
+    yes: 'Yes',
+    no: 'No',
+  },
+  {
+    word: 'З підлогою',
+    about: 'Про підлогу',
+    line: (floor: string, at: string, stake: string, side: string, pays: string) => `Підлога ${floor} о ${at} · ${stake} на «${side}» платить ${pays}`,
+    wait: 'Вкажіть розмір — порахую підлогу',
+    shallow: 'Пул ринку замалий для цієї підлоги',
+    noRoom: 'Бракує USDC на перп і ставку',
+    byEnd: (at: string) => `Платить за ціною о ${at}, а не за шляхом`,
+    shift: (percent: string) => `Ціна ставки зсунеться на ${percent}`,
+    info: (question: string) =>
+      `Ставка: «${question}». Її токени вирівнюють позицію на підлозі, якщо на кінець ринку ціна стоятиме за нею. Ліквідацію по дорозі чи повернення ціни за підлогу до строку ставка не оплатить. Одне підтвердження гаманця підписує обидві частини: спершу перп, ставка — щойно він ляже в мережу. 2% ринку беруться зі ставки.`,
+    withFloor: (verb: string) => `${verb} з підлогою`,
+    outcomes: 'Сценарії',
+    perpAlone: 'Перп',
+    withIt: 'З підлогою',
+    title: 'Підлога',
+    floorAt: (floor: string, at: string) => `${floor} о ${at}`,
+    stake: 'Ставка',
+    stakeOn: (stake: string, side: string) => `${stake} на «${side}»`,
+    pays: 'Виплата за підлогою',
+    unbuilt: 'Підлогу не зібрано — перп піде без неї',
+    sending: 'Перп відкрито · ставка йде',
+    done: 'Перп відкрито · підлога стоїть',
+    unclear: 'Перп відкрито · ставка в дорозі',
+    held: 'Перп у дорозі · ставка чекає',
+    betFailed: 'Перп відкрито · ставка не пройшла',
+    nothingSent: 'Нічого не надіслано',
+    again: 'Поставити ще раз',
+    placing: 'Ставлю…',
+    yes: 'Так',
+    no: 'Ні',
+  },
+);

@@ -16,6 +16,7 @@ import { ladderRows, paperWorking } from './rows';
 import { BOTS } from './words';
 import { useCopies } from './copy-store';
 import { copiesWorking } from './copy-view';
+import { useFundingBot } from './funding/store';
 import b from './bots.module.css';
 
 /**
@@ -34,6 +35,7 @@ export function useWorking(): Readonly<Partial<Record<BotId, number>>> {
     useBots.getState().hydrate();
     useLadder.getState().hydrate();
     useGrid.getState().hydrate();
+    useFundingBot.getState().hydrateLocal();
   }, []);
   const counts = useMemo(
     () => ({
@@ -59,7 +61,18 @@ export function useWorking(): Readonly<Partial<Record<BotId, number>>> {
   // ask for nothing of their own.
   const stock = useStockKeepers(owner, false);
   const keeper = useMemo(() => keptWorking(keptRows(rows, stock)), [rows, stock]);
-  return useMemo(() => ({ ...counts, copy: copies ? copiesWorking(copies) : 0, keeper }), [counts, copies, keeper]);
+  const fundingServer = useFundingBot((st) => (st.owner === owner ? st.serverRows : null));
+  const fundingLocal = useFundingBot((st) => st.localShadows);
+  useEffect(() => {
+    if (useFundingBot.getState().owner !== owner) void useFundingBot.getState().loadPositions(owner);
+  }, [owner]);
+  const funding = useMemo(
+    () =>
+      (fundingServer?.filter((entry) => entry.position.status !== 'closed').length ?? 0) +
+      fundingLocal.filter((entry) => entry.status !== 'closed').length,
+    [fundingServer, fundingLocal],
+  );
+  return useMemo(() => ({ ...counts, copy: copies ? copiesWorking(copies) : 0, keeper, funding }), [counts, copies, keeper, funding]);
 }
 
 /** The bots that stand on this deployment, in the menu's order. */

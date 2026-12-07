@@ -1,0 +1,264 @@
+{
+  "about": "Answers of DFlow's developer host (https://dev-quote-api.dflow.net, no key) recorded on 2026-12-02 for a fresh public address that holds nothing and whose key was never kept. Public data only.",
+  "person": "FWeKFYwdsVeGpzDjKADHNU8Zyrgqpqht7KviA3Gvodny",
+  "feeAccount": "9xctRfSVbBJKDf2A3YDyUwvtY2EWreGUjs26uhPsq1u1",
+  "equities": {
+    "count": 114,
+    "tickers": 100,
+    "tickersWithTwoIssuers": 14,
+    "providers": {
+      "backpack": 93,
+      "xstocks": 21
+    },
+    "sample": [
+      {
+        "ticker": "AAPL",
+        "mint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "AAPL",
+        "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+        "provider": "xstocks"
+      },
+      {
+        "ticker": "AMD",
+        "mint": "AMD8XwJXgQ9WV45Wyj9yFLejxzf2J6VM1PJY8bJEjeES",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "AMZN",
+        "mint": "AMZNw7cwU9L9c7ewZXxTws2PwQYxBGm2Rxg3FLDBJz9B",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "AMZN",
+        "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+        "provider": "xstocks"
+      },
+      {
+        "ticker": "MSFT",
+        "mint": "MSFThX899B1DddH5jkyMpdArWXzP85VXLYDrbGGcRJM",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "MSFT",
+        "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+        "provider": "xstocks"
+      },
+      {
+        "ticker": "NVDA",
+        "mint": "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "NVDA",
+        "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+        "provider": "xstocks"
+      },
+      {
+        "ticker": "QQQ",
+        "mint": "QQQvDYxG7g11Rr4rnaJqDddmP9ocH74YhE3mDaG37R9",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "QQQ",
+        "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+        "provider": "xstocks"
+      },
+      {
+        "ticker": "SPY",
+        "mint": "SPYBo66VJPFjh1pXMb9Le53kDYWTK1zzYVDeVRWtsbi",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "SPY",
+        "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+        "provider": "xstocks"
+      },
+      {
+        "ticker": "TSLA",
+        "mint": "TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S",
+        "provider": "backpack"
+      },
+      {
+        "ticker": "TSLA",
+        "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+        "provider": "xstocks"
+      }
+    ]
+  },
+  "syncSell": {
+    "request": "inputMint=AAPL(backpack)&outputMint=USDC&amount=50000000&enableRfq=true&transactionVersion=v1&userPublicKey=<person>&platformFeeBps=10&platformFeeMode=outputMint&feeAccount=<feeAccount>",
+    "response": {
+      "inputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+      "inAmount": "50000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "17492727207",
+      "otherAmountThreshold": "17492727207",
+      "minOutAmount": "17492727207",
+      "slippageBps": 0,
+      "platformFee": {
+        "amount": "17510237",
+        "feeBps": 10,
+        "mode": "outputMint"
+      },
+      "priceImpactPct": "0",
+      "contextSlot": 476372406,
+      "executionMode": "sync",
+      "transaction": "gQIBCA8AAACFH34MGy/MwKuHdQUGmHGWlJOMdkBuejg7M79Mp87VfwIS15um+sqUNz77aFteAOYMoXtyNCRgFwcg8WkGAsaHTVoMuV2V4wGR9cPQQhwDrTEgv0fGceNYRqv3/TncubsuaBPubSMZt4k+vrG46nlp5P4uOvQdsHP67TtY2knj1WpQRY+QbnLCJWSvfKtmsb0/49hEPrGJFvvHefnUJo7FNTJcg4Wn7SrSmemgdZPotPyUQU22rxV4W+QM91SiWbZugX0aSMIE61+q0YZZexVgh0ONdcC5nVBHn49lI9QTOdlUhR0EXmDp1Yghgsu7DrIRQgxd6QTC8PnujWvetC6//yiIIKjyLATU1npk2C5jPCUpV0fSa1R37G3SqVxd1gZFF69DJ7n/S94NE5UaOvT8l0ZmQwDxmba5q6LAJm73V/7WttqyFLTeNaez7PBPSF+jXGZ3onE6pvQzg3ai+WVgQa0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAan1RcYe9FmNdrUBFX9wsDBJMaPIVZ1pdu6y18IAAAABt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkG3fbh7nWP3hhCXbzkbM3athr8TYO5DSf+vfko2KGL/IyXJY9OJInxuz0QKRSODYMLWhOZ2v8QhASOe9jb6fhZteNKHMahqHVYOIlsbo5j4NnzlaQ5FgjdpzZCbiagSEXG+nrzvtutOj1l82qryXQxsbvkwtL24OR8pgIDRS9dYexfZ1i1Q/HDLrfP7OGkO+IYJ0vQmsBtyc/wAgQQGuh5QwUAAAAAAABADQMAAAAABA8RVwAPExgAAAAACQcEBQ0KCxAAAAYPEQ+1fSHmzT9DbNmK3i10wqw6gPD6AgAAAAAMuV2V4wGR9cPQQhwDrTEgv0fGceNYRqv3/TncubsuaIDw+gIAAAAABAWxEwQAAABG3mQcAAAAAOgDAAACAAABBAUHEA0MCAAJAAACAw4KEQ8GMsuHeip2PS+A8PoCAAAAAAQFsRMEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "transactionVersion": "v1",
+      "lastValidBlockHeight": 454384160,
+      "prioritizationFeeLamports": 1347,
+      "computeUnitLimit": 200000,
+      "prioritizationType": {
+        "computeBudget": {
+          "microLamports": 6731,
+          "estimatedMicroLamports": 6731
+        }
+      },
+      "submitEndpointRequired": true,
+      "underlyingTicker": "AAPL",
+      "scaledUiMultiplier": 1.0005319400231376,
+      "inAmountScaledUi": "50.026597"
+    }
+  },
+  "walletFreeQuote": {
+    "request": "the same sale without userPublicKey",
+    "response": {
+      "inputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+      "inAmount": "50000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "17371318462",
+      "otherAmountThreshold": "17284461870",
+      "minOutAmount": "17284461870",
+      "slippageBps": 50,
+      "platformFee": {
+        "amount": "17388707",
+        "feeBps": 10,
+        "mode": "outputMint"
+      },
+      "priceImpactPct": "0.009148130603871960340185478",
+      "routePlan": [
+        {
+          "venue": "Raydium CLMM",
+          "marketKey": "EJreqSHEfEP2JkKJFfKzHF7gqW3W6PwsaZrNTStWRDT7",
+          "inputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+          "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "inAmount": "50000000",
+          "outAmount": "17388707169",
+          "inputMintDecimals": 6,
+          "outputMintDecimals": 6
+        }
+      ],
+      "contextSlot": 476373522,
+      "executionMode": "sync",
+      "transactionVersion": "v1"
+    }
+  },
+  "pools": {
+    "request": "inputMint=AAPL(backpack)&outputMint=USDC&amount=1000000 with the same fee and wallet",
+    "response": {
+      "inputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+      "inAmount": "1000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "350569733",
+      "otherAmountThreshold": "348816885",
+      "minOutAmount": "348816885",
+      "slippageBps": 50,
+      "platformFee": {
+        "amount": "350920",
+        "feeBps": 10,
+        "mode": "outputMint"
+      },
+      "priceImpactPct": "0.0001833326210521817171674003",
+      "routePlan": [
+        {
+          "venue": "Raydium CLMM",
+          "marketKey": "EJreqSHEfEP2JkKJFfKzHF7gqW3W6PwsaZrNTStWRDT7",
+          "inputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+          "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "inAmount": "1000000",
+          "outAmount": "350920653",
+          "inputMintDecimals": 6,
+          "outputMintDecimals": 6
+        }
+      ],
+      "contextSlot": 476372386,
+      "executionMode": "sync",
+      "transaction": "gQEADQ8AAAAF9IwKNoXDp+ZPETU/oa7qNq7wGr5dTcNhH7Op1d55qwEX15um+sqUNz77aFteAOYMoXtyNCRgFwcg8WkGAsaHTVoIepMl7ey0oDrXhYlqy9OifXKpnvPqweyPlLLuM98xKEcOQrLCd0TDmX+9wCQkcYtj/PzZr1/BkNS3MvTfKTOmSBizx1xS+F/6vwZmmtxpyihsXtTS4a7exGL14bb2lFNJHk9Ik2m4UlD9XYv78nYoIbYCtw9kkqUMzgMO4wx76YUdBF5g6dWIIYLLuw6yEUIMXekEwvD57o1r3rQuv/8omQdSiGvNCHr2S4/Bf299Yr3SMZ6/4iDYHBJhR2QgEBqvQye5/0veDROVGjr0/JdGZkMA8Zm2uauiwCZu91f+1rbashS03jWns+zwT0hfo1xmd6JxOqb0M4N2ovllYEGtxbryJC7nLQtl38Rq6WYHDLbq0UJx2OK02lI9eDmhhUoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVKU1qZKSEGTSTocWDaOHx8NbXdvJK7geQfqEBBBUSNBqfVFxh70WY12tQEVf3CwMEkxo8hVnWl27rLXwgAAAAG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqQbd9uHudY/eGEJdvORszdq2GvxNg7kNJ/69+SjYoYv8dkM9/n7u/SodMf4KHUTlRjUINJmCmlnaKhWYKBPG3niIIKjyLATU1npk2C5jPCUpV0fSa1R37G3SqVxd1gZFF4yXJY9OJInxuz0QKRSODYMLWhOZ2v8QhASOe9jb6fhZpdXKngTPXbWQtxS6L+MssVkTP8HBkrciV/0H05ywQB6140oU4rxzSGkO4fWvXe7WVThAo22quGCwUGBzvcA8EMJzpBDzmh14iMUco6VGUnJ5JdUmYvy9vVSA7Oxsk9U/xvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWH80DTttklAaJt8mmN5G+x57pVqiAvGRvqMCrDSRqX4WUMFAAAAAAAAQA0DAAAAAAQTG3AADREKAA8TEwwOEBMSABQJCAcBBAILEBUWAwYF+MaekeF1h8gCAAAAJTst4MgC0escncB49Q8QamKTI5A7bcmgLKbmUDtnLe+2zhEVIUqurj0LkzRHTxOGysySF2QT92rK58l8Tpfalwc43mQcAABEZQAAAAAGQEIPAAAAAAACAQVF5RQAAAAAMgAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "transactionVersion": "v1",
+      "lastValidBlockHeight": 454384140,
+      "prioritizationFeeLamports": 1347,
+      "computeUnitLimit": 200000,
+      "prioritizationType": {
+        "computeBudget": {
+          "microLamports": 6731,
+          "estimatedMicroLamports": 6731
+        }
+      }
+    }
+  },
+  "partnerSyncSell": {
+    "request": "inputMint=AAPL(backpack)&outputMint=USDC&amount=1000000&enableRfq=true&transactionVersion=v1&userPublicKey=<person>",
+    "response": {
+      "inputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+      "inAmount": "1000000",
+      "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "outAmount": "351378270",
+      "otherAmountThreshold": "351378270",
+      "minOutAmount": "351378270",
+      "slippageBps": 0,
+      "platformFee": null,
+      "priceImpactPct": "0",
+      "contextSlot": 476372412,
+      "executionMode": "sync",
+      "transaction": "gQMBDA8AAADPno9kbXTKVfE+T/HTvwwkxXKZBMLQUsNUt2egNeCFnwcW15um+sqUNz77aFteAOYMoXtyNCRgFwcg8WkGAsaHTVqzgf/+soO/oh0DFp3GuVAFZVxXuzknSUVogbMPzbijNrjfaX1OU5JzWiYXCfXFM6lR1ISNDAWrhq4+EUSStjglQpXl1om9jFra74xiefjNXI2GqCGD0lQHCrBCvoIniVNVmO3v9br5RJECjs/X/g+8SFHF9bPdXhmm0bYFBTo2tFoWfOl3w0kECqZw2du+m8ZNQyg/SziCr40CPsLmT6KGr0Mnuf9L3g0TlRo69PyXRmZDAPGZtrmrosAmbvdX/ta22rIUtN41p7Ps8E9IX6NcZneicTqm9DODdqL5ZWBBrd203xLuxeODPGvbTKguCyIUWBCudFBHTNi/8CmzCzx28Dj1SWU0ESYtbipj2Qn5hMqELmUGOB1IW3R9GSwzLKwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVKU1qZKSEGTSTocWDaOHx8NbXdvJK7geQfqEBBBUSNBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKkG3fbh7nWP3hhCXbzkbM3athr8TYO5DSf+vfko2KGL/Bp0WL40EIJxQxQNt2ZsSzDxkAVYbhcSqSusHxqMlydzQ8l5RKmV2EBNjqhkm5Ay8LuqxtcAfbTnNbdLr4FKhsdatbekzq8le89vbvFpiCpby575+PpCJaH3BF6x0wIEPYggqPIsBNTWemTYLmM8JSlXR9JrVHfsbdKpXF3WBkUXjJclj04kifG7PRApFI4NgwtaE5na/xCEBI572Nvp+Fmo7T7WZLUGzRw9obicjju35RbnOqdk18XXh4cpf7sT+8b6evO+2606PWXzaqvJdDGxu+TC0vbg5HymAgNFL11h+ho8sjIixhbSJn7bcG/qdqfFIP4MSgA9UE3SEMbbVVMhTgAAAAAAAIAaBgAAAAAEEgYBABUXQgAMBAoAFRoIABIGAQANBAoACwAIAAAGABQKDAEPABEUEwICCQQABwYBEAUDAgQJDQwSCk4vOvUc8xTGAUBCDwAAAAAAAQAAAAAAAABem/EUAAAAAAEAAAAAAAAAegP8uiwC8D+KEyTULgLwPwEAAAAAAAAAAAQUBQIMXpvxFAAAAAAGDwACABEUEwICCQQABwYBEAUDFRUVDQwSCwrookAvIetGEgAIDhEKDQEJEQgCDCtADwAAAAAABnN1bi1fSDVmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "transactionVersion": "v1",
+      "submitEndpointRequired": true,
+      "underlyingTicker": "AAPL",
+      "scaledUiMultiplier": 1.0005319400231376,
+      "inAmountScaledUi": "1.000531"
+    }
+  },
+  "partnerEscrowBuy": {
+    "request": "inputMint=USDC&outputMint=AAPL(backpack)&amount=1000000000&enableRfq=true&transactionVersion=v1&userPublicKey=<person>",
+    "response": {
+      "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "inAmount": "1000000000",
+      "outputMint": "AAPLEDt8RpzPgXyhvFzkMBofvFSQw9gpeMCoUdPdLnB8",
+      "outAmount": "2839970",
+      "otherAmountThreshold": "2839970",
+      "minOutAmount": "2839970",
+      "slippageBps": 0,
+      "platformFee": null,
+      "priceImpactPct": "0",
+      "contextSlot": 476372427,
+      "executionMode": "async",
+      "revertMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "transaction": "gQMBCw8AAABskUhVv0Iu2Up7nHeFtcBORuN7gqv5q7Ij6Ilbdfw7OgIU15um+sqUNz77aFteAOYMoXtyNCRgFwcg8WkGAsaHTVrVUgy5hRqkSQzuJcS2TseeWuRFBcX9P3w+iAavd9TD0YVIdhpn+U6Avrz4gjcTqddctHY5LUUbgIGMX6MfOOWXAWOTplKBUsLoKAyCXo44o8ybsaJ475GSv8MSAFRFmn0LsQRiVAX3vNiSlwovgNKw+rm3kbt5v+WO04Kr9VO4bhyg3RWY8PedG7oy9/KTgp96bcVYW3LS8Kf/5Zfs1Clfr0Mnuf9L3g0TlRo69PyXRmZDAPGZtrmrosAmbvdX/ta22rIUtN41p7Ps8E9IX6NcZneicTqm9DODdqL5ZWBBreSkxaHmNKfHhyNVm/GbKqWWu0cu3ggVyXbk1OG+EdvxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjQbd9uHXZaGT2cvhRs7reawctIXtX1s3kTqM9YV+/wCpBt324e51j94YQl285GzN2rYa/E2DuQ0n/r35KNihi/w75W6dgxzITpaOf05q+1vjyPgzH3C+M9KCsiI7jwk/IUPJeUSpldhATY6oZJuQMvC7qsbXAH205zW3S6+BSobHRZVi6yHM+vUZBgvoc4v1XHzjPdndi7/iN2tY/K1EI6OIIKjyLATU1npk2C5jPCUpV0fSa1R37G3SqVxd1gZFF4yXJY9OJInxuz0QKRSODYMLWhOZ2v8QhASOe9jb6fhZxvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWH6GjyyMiLGFtImfttwb+p2p8Ug/gxKAD1QTdIQxttVUxAnAAAAAAAAQA0DAAAAAAQTF0IACgAIAA4AEBINAgIEBQAHBgEPCAMCBQQMCxEJTi869RzzFMYAolUrAAAAAAABAAAAAAAAAADKmjsAAAAAAQAAAAAAAAB6A/y6LALwP4oTJNQuAvA/AQAAAAAAAAAAc3VuLV9INWYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "transactionVersion": "v1",
+      "submitEndpointRequired": true,
+      "underlyingTicker": "AAPL",
+      "scaledUiMultiplier": 1.0005319400231376,
+      "outAmountScaledUi": "2.84148",
+      "minOutAmountScaledUi": "2.84148"
+    }
+  },
+  "escrowOnlyRefused": {
+    "request": "a buy of 350 USDC with allowSyncExec=false",
+    "status": 400,
+    "response": {
+      "msg": "Route not found",
+      "code": "route_not_found"
+    }
+  },
+  "statusOfUnknownSignature": {
+    "request": "order-status?signature=<a signature nobody sent>&lastValidBlockHeight=<past>",
+    "response": {
+      "status": "expired",
+      "inAmount": "0",
+      "outAmount": "0"
+    }
+  }
+}

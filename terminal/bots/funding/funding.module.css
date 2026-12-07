@@ -1,0 +1,498 @@
+/* Funding bot studio styles: zero border-radius, zero clip-path, genuine terminal tokens only. */
+
+.sideStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pairBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.pairLead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pairNames {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pairTitle {
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--ice);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pairSub {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pairMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.gateBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.gateBox[data-state='worth'] {
+  border-color: color-mix(in srgb, var(--mint) 36%, transparent);
+  background: color-mix(in srgb, var(--mint) 6%, transparent);
+}
+
+.gateBox[data-state='skip'] {
+  border-color: var(--act-edge);
+  background: color-mix(in srgb, var(--amber) 6%, transparent);
+}
+
+.gateBox[data-state='closed'] {
+  border-color: var(--line);
+  background: var(--well);
+}
+
+.gateHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gateTitle {
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--ice);
+}
+
+.gateLine {
+  margin: 0;
+  font-size: var(--type-caption);
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+.tilesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 8px;
+  align-items: center;
+}
+
+.rulesBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.rulesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rulesHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rulesHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rulesSummary {
+  font-size: var(--type-caption);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rulesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.costStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--type-caption);
+  color: var(--dim);
+  line-height: 1.4;
+}
+
+.shadowHint {
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--soft);
+  line-height: 1.4;
+}
+
+.refusalLine {
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--amber);
+  line-height: 1.4;
+}
+
+.radarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.radarTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.radarControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.radarBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border: 1px solid var(--act-edge);
+  font-size: var(--type-small);
+  color: var(--ice);
+  line-height: 1.4;
+}
+
+.radarScroll {
+  max-height: 460px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.marketCell,
+.marketPick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.marketPick {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.marketPick:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+.marketText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.marketSym {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ice);
+}
+
+.marketSub {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.numUp {
+  color: var(--mint);
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.numDown {
+  color: var(--flare);
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.numFlat {
+  color: var(--soft);
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.deskTable {
+  display: block;
+}
+
+.mobileCards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobileCard:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+.mobileCard[data-chosen='true'] {
+  background: var(--chosen);
+  border-color: var(--chosen-edge);
+}
+
+.mobileCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobileCardNums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.miniStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.miniLabel {
+  font-size: var(--type-micro);
+  color: var(--dim);
+}
+
+.miniValue {
+  font-size: var(--type-small);
+  font-family: var(--display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.posList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+.mineNoteStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.posCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.posCard[data-urgent='true'] {
+  border-color: var(--act-edge);
+}
+
+.posCard[data-status='unwind_needed'] {
+  border-color: color-mix(in srgb, var(--flare) 65%, transparent);
+  background: color-mix(in srgb, var(--flare) 8%, var(--well));
+}
+
+.posCard[data-focused='true'] {
+  border-color: var(--lilac);
+  background: var(--chosen);
+}
+
+.posTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.posTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.posSym {
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--ice);
+}
+
+.posStats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.posTriggers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.posFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.posRuleLine {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.bone {
+  height: 120px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.emptyLine {
+  margin: 0;
+  font-size: var(--type-small);
+  color: var(--dim);
+}
+
+@media (max-width: 1279px) {
+  .posStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .deskTable {
+    display: none;
+  }
+  .mobileCards {
+    display: flex;
+  }
+  .rulesGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .posStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 479px) {
+  .fieldRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

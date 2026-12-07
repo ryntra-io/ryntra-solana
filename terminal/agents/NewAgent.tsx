@@ -425,20 +425,20 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
       {parts?.closed ? <Note>{parts.closed}</Note> : null}
       {note}
       {needsCoin && !owner ? (
-        // The
-        // wallet is the last step and says all it does. Before a budget is written, «Practice» puts the cursor in it.
+        // No wallet yet: the one action is the budget under her signature — connect, then sign once. Practice on paper in this browser is the quiet second; before a budget is
+        // written, it puts the cursor in it. A closed card keeps practice alone.
         <>
-          <Action onClick={(event) => (coin && budget ? practise() : focusField(event))} data-agent-practice="">
-            {w.practice}
-          </Action>
           {parts?.closed ? null : (
             <>
-              <Quiet full onClick={connect} data-agent-connect="">
+              <Action onClick={connect} data-agent-connect="">
                 {w.connectSign}
-              </Quiet>
+              </Action>
               <ConnectOnly />
             </>
           )}
+          <Quiet full onClick={(event) => (coin && budget ? practise() : focusField(event))} data-agent-practice="">
+            {w.practice}
+          </Quiet>
         </>
       ) : (
         <>

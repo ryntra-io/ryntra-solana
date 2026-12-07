@@ -19,7 +19,11 @@ export async function GET(request: Request) {
   const store = getGuardRuntime().store;
   const surface = await readMonitoringSurface(store, proof.address, Date.now(), locale);
   const preferences = await readPreferences(store, proof.address);
-  return apiJson({ ...surface, preferences: { telegram: preferences.telegram, push: preferences.push, quietHours: preferences.quietHours } });
+  return apiJson(
+    { ...surface, preferences: { telegram: preferences.telegram, push: preferences.push, quietHours: preferences.quietHours } },
+    200,
+    { "cache-control": "private, no-store", "x-ryntra-wallet": proof.address },
+  );
 }
 
 export async function POST(request: Request) {

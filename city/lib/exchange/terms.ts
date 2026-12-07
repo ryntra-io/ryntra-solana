@@ -38,7 +38,7 @@ export function feeText(review: Pick<OrderReview, 'kind' | 'type' | 'fees'>): st
 
 /** The terms of an open, a cut or a close; null for an action that trades nothing (TP/SL, a cancel). */
 export function reviewTerms(review: OrderReview): ReviewTerms | null {
-  if (review.kind !== 'open' && review.kind !== 'reduce') return null;
+  if (review.kind !== 'open' && review.kind !== 'scale' && review.kind !== 'reduce') return null;
   const after = review.after;
   const flat = !after || !(Math.abs(Number(after.positionUnits)) > 0);
   const liquidation = flat

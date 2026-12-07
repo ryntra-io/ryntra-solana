@@ -61,9 +61,19 @@ function findWallet(name: string): StandardWallet | null {
   return discovered.find((wallet) => wallet.name === name) ?? null;
 }
 
-function classify(failure: unknown): SignInResult {
+/**
+ * A wallet's answer that says nothing — no value at all, or a message with no words in it — is a window closed with
+ * nothing signed: Solflare rejects with no value when its window is closed and wraps its window's own answer as
+ * `new Error(e?.toString?.() || …)`, so an object arrives as «[object Object]» (`@solflare-wallet/sdk` 1.4.2; read
+ * 2026-12-04). It is the person's calm «nothing was signed», never those characters on a screen.
+ */
+const WORDLESS = /^\s*$|^\[object \w+\]$|^(undefined|null)$/;
+
+export function classify(failure: unknown): SignInResult {
+  if (failure === undefined || failure === null) return { ok: false, state: "CANCELLED", reason: "" };
   const code = (failure as { code?: unknown } | null)?.code;
-  const message = failure instanceof Error ? failure.message : String((failure as { message?: unknown } | null)?.message ?? "");
+  const message = typeof failure === "string" ? failure : failure instanceof Error ? failure.message : String((failure as { message?: unknown } | null)?.message ?? "");
+  if (WORDLESS.test(message) && !seekerFailureCode(failure) && code !== -32002 && code !== 4001) return { ok: false, state: "CANCELLED", reason: "" };
   const seeker = seekerFailureCode(failure);
   if (seeker === "cancelled") return { ok: false, state: "CANCELLED", reason: message };
   if (seeker === "association-failed") return { ok: false, state: "FAILED", reason: "The wallet did not answer. Nothing was signed; try again." };

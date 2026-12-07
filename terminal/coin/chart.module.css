@@ -78,9 +78,11 @@
   container: coinchart / inline-size;
 }
 
+/* A phone's chart is as tall as the first frame holds between the coin's head and the ticket's dock: the candles stand in
+   sight on opening rather than under the fold (the Seeker pass 02.12, 390×844 — the perps chart's own measure). */
 .wrap[data-phone] .pane {
   flex: none;
-  height: 420px;
+  height: 360px;
 }
 
 .pane .core {
@@ -204,6 +206,7 @@
 
 /* The small parts the core rounds by its own measure: a tag on the scale, a count, a chip — the control's 4 px here. */
 .pane :global(.ryntra-trade__tag),
+.pane :global(.ryntra-trade__x),
 .pane :global(.ryntra-trade__axis),
 .pane :global(.ryntra-trade__chip),
 .pane :global(.ryntra-chart__chip),

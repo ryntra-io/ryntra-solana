@@ -112,6 +112,9 @@ export type FuturesMarket = Readonly<{
   /** Phoenix's fee on the part that takes liquidity and on the part that rests, fractions of the notional; null when not sent. */
   takerRate?: number | null;
   makerRate?: number | null;
+  /** Phoenix's on-chain orderbook and spline public keys (when listed by `/v1/view/exchange/markets`). */
+  orderbook?: string;
+  spline?: string;
   markPrice: number | null;
   /** The median of the market's oracles — Phoenix's index price. */
   oraclePrice: number | null;
@@ -401,6 +404,8 @@ export function marketsFrom(config: unknown, stats: unknown, observedAt: number)
       baseLotsDecimals: decimals !== null && Number.isInteger(decimals) ? decimals : null,
       takerRate: feeRate(raw.takerFee),
       makerRate: feeRate(raw.makerFee),
+      ...(typeof raw.marketPubkey === "string" && WALLET.test(raw.marketPubkey) ? { orderbook: raw.marketPubkey } : {}),
+      ...(typeof raw.splinePubkey === "string" && WALLET.test(raw.splinePubkey) ? { spline: raw.splinePubkey } : {}),
       markPrice: positive(stat?.mark_price),
       oraclePrice: positive(stat?.oracle_price),
       prevDayMarkPrice: positive(stat?.prev_day_mark_price),

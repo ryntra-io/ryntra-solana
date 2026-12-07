@@ -38,6 +38,7 @@ export function FuturesBook({ onLevel, head = true }: { onLevel?: () => void; he
   const w = useWords(EX);
   const fw = useWords(FUT);
   const lang = useLang();
+  const draftType = useExchange((st) => st.draft.type);
   const symbol = useExchange((st) => st.symbol);
   const read = useExchange((st) => st.book);
   const market = useExchange((st) => currentMarket(st));
@@ -74,9 +75,25 @@ export function FuturesBook({ onLevel, head = true }: { onLevel?: () => void; he
         className={`${t.depthRow} ${f.level}`}
         data-side={side}
         style={{ ['--share' as string]: `${Math.round(r.depth * 100)}%` }}
-        aria-label={w.levelOf(side === 'ask', tapePrice(r.price, lang), `${amountText(r.size, lang)} ${name}`)}
+        aria-label={
+          draftType === 'scale'
+            ? fw.scaleBookLevel(side === 'ask', tapePrice(r.price, lang), `${amountText(r.size, lang)} ${name}`)
+            : w.levelOf(side === 'ask', tapePrice(r.price, lang), `${amountText(r.size, lang)} ${name}`)
+        }
         onClick={() => {
-          setDraft({ type: 'limit', price: plainPrice(r.price) });
+          const picked = plainPrice(r.price);
+          const cur = useExchange.getState().draft;
+          if (cur.type === 'scale') {
+            if (cur.scaleFrom.trim() && cur.scaleTo.trim()) {
+              setDraft({ scaleFrom: picked, scaleTo: '' });
+            } else if (!cur.scaleFrom.trim()) {
+              setDraft({ scaleFrom: picked });
+            } else {
+              setDraft({ scaleTo: picked });
+            }
+          } else {
+            setDraft({ type: 'limit', price: picked });
+          }
           onLevel?.();
         }}
       >

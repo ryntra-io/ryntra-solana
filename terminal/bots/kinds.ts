@@ -1,4 +1,6 @@
+import { fundingBotOpen } from '../../lib/bots/funding/model.ts';
 import { ladderNetwork } from '../../lib/bots/ladder/network.ts';
+import { FUTURES_OPEN } from '../futures/flag.ts';
 import { engineGates } from '../shell/engine.ts';
 
 /**
@@ -26,7 +28,7 @@ import { engineGates } from '../shell/engine.ts';
  * Pure: the doors are an argument; `botDoors()` reads this deployment's.
  */
 
-export const BOT_IDS = ['recurring', 'grid', 'ladder', 'copy', 'signals', 'keeper', 'autopilot'] as const;
+export const BOT_IDS = ['recurring', 'grid', 'ladder', 'funding', 'copy', 'signals', 'keeper', 'autopilot'] as const;
 export type BotId = (typeof BOT_IDS)[number];
 
 /**
@@ -36,7 +38,7 @@ export type BotId = (typeof BOT_IDS)[number];
  * list — the pools it looks after — on the section's desk, and the price chart stands on each pool's own page.
  * `docs/terminal/DESIGN.md`, «Сторінка», holds the rule; `terminal/styles/page.test.mjs` keeps it.
  */
-export const BOT_PAGE = { recurring: 'chart', grid: 'chart', ladder: 'chart', copy: 'chart', signals: 'chart', keeper: 'list', autopilot: 'chart' } as const satisfies Record<BotId, 'form' | 'chart' | 'list'>;
+export const BOT_PAGE = { recurring: 'chart', grid: 'chart', ladder: 'chart', funding: 'list', copy: 'chart', signals: 'chart', keeper: 'list', autopilot: 'chart' } as const satisfies Record<BotId, 'form' | 'chart' | 'list'>;
 
 /** A bot drawn by the section's own desk (`BotsScreen.tsx`): every one but the Grid, which has a desk of its own. */
 export type DeskBotId = Exclude<BotId, 'grid'>;
@@ -55,9 +57,9 @@ export type PaperBotId = keyof typeof PAPER_KIND;
 export const isPaperBot = (id: BotId): id is PaperBotId => id in PAPER_KIND;
 
 /** The engines a bot waits for on a deployment, besides the Agents shelf. */
-export type BotDoors = Readonly<{ trader: boolean; ladder: boolean; pilot: boolean; keeper: boolean }>;
+export type BotDoors = Readonly<{ trader: boolean; ladder: boolean; pilot: boolean; keeper: boolean; funding: boolean }>;
 
-export const EVERY_BOT_DOOR: BotDoors = { trader: true, ladder: true, pilot: true, keeper: true };
+export const EVERY_BOT_DOOR: BotDoors = { trader: true, ladder: true, pilot: true, keeper: true, funding: true };
 
 /**
  * The pool keeper's door: open unless the deployment's public care switch says `closed` (or
@@ -66,6 +68,9 @@ export const EVERY_BOT_DOOR: BotDoors = { trader: true, ladder: true, pilot: tru
  */
 export const keeperDoor = (value: string | undefined): boolean => !['closed', 'off'].includes(value?.trim().toLowerCase() ?? '');
 
+/** The funding bot's door: open by default alongside Futures unless its emergency public switch says closed/off. */
+export const fundingDoor = (value: string | undefined, futuresOpen = FUTURES_OPEN): boolean => futuresOpen && fundingBotOpen(value);
+
 /** Whether a bot stands: the paper ones, the copy and the grid everywhere (the grid signs only where its network is named); the others where their engines run. */
 export function botOpen(id: BotId, doors: BotDoors): boolean {
   switch (id) {
@@ -73,6 +78,8 @@ export function botOpen(id: BotId, doors: BotDoors): boolean {
       return doors.trader;
     case 'ladder':
       return doors.ladder;
+    case 'funding':
+      return doors.funding;
     case 'autopilot':
       return doors.pilot;
     case 'keeper':
@@ -92,7 +99,7 @@ export function botsOpen(doors: BotDoors): BotId[] {
 /**
  * This deployment's doors: the mandate's engine as the agent's line opens it, the ladder's network as the city's window
  * reads it (`city/lib/bots/ladder.ts` `LADDER_NET`, written out here so a page does not load the ladder's store), the
- * money autopilot's switch, and the pool keeper's — open unless the care's public switch closes it.
+ * money autopilot's switch, the pool keeper's, and the funding bot's — open unless their emergency switch closes them.
  */
 export function botDoors(): BotDoors {
   const gates = engineGates();
@@ -101,5 +108,6 @@ export function botDoors(): BotDoors {
     ladder: ladderNetwork(process.env.NEXT_PUBLIC_RYNTRA_CITY_LADDER) !== null,
     pilot: gates.pilot === true,
     keeper: keeperDoor(process.env.NEXT_PUBLIC_RYNTRA_AGENT_CARE),
+    funding: fundingDoor(process.env.NEXT_PUBLIC_RYNTRA_FUNDING_BOT, FUTURES_OPEN),
   };
 }

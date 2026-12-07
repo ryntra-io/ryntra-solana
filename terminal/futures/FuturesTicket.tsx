@@ -2,14 +2,14 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ACCOUNT_WORDS, ACCOUNT_STALE_MS, accountKind, collateralOf, healthOf, HEALTH_WORDS, opensFrom, type AccountKind } from '@/city/lib/exchange/account';
-import type { OrderReview, TicketFigures } from '@/city/lib/exchange/engine';
+import type { OrderBody, OrderReview, TicketFigures } from '@/city/lib/exchange/engine';
 
 type TicketOrder = NonNullable<TicketFigures['order']>;
 import { plainPrice } from '@/city/lib/exchange/format';
 import { STATE_WORDS, tradable, unitsOf } from '@/city/lib/exchange/markets';
 import { onboardingOf, onboardingWords, PHOENIX_URL } from '@/city/lib/exchange/onboarding';
 import { leverageAt, leverageMarks, placeOfLeverage, sizeView, SLIDER_STEPS } from '@/city/lib/exchange/sizing';
-import { BUSY, collateralCheck, LOCKED, maxText, ticketView, useExchange, type Connection, type Intent, type Pending, type Result } from '@/city/lib/exchange/store';
+import { BUSY, collateralCheck, LOCKED, maxText, PREPARE_EVERY_MS, ticketView, useExchange, walletMicroOf, type Connection, type Intent, type Pending, type Result } from '@/city/lib/exchange/store';
 import { reviewTerms, termsLine } from '@/city/lib/exchange/terms';
 import { draftIssue, ISSUE_WORDS, legPercentOfText, maxKeyOf, openBody, SHARES, slippageOfText, type Draft } from '@/city/lib/exchange/ticket';
 import { EX_TERMS } from '@/city/lib/exchange/words';
@@ -18,7 +18,7 @@ import { fieldText, fieldValue } from '@/city/lib/i18n/figures';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { stateOf, symbolKey, tickUsd } from '@/lib/phoenix/market-data';
-import { DEFAULT_LEG_PERCENT, LEG_PERCENT_CHOICES, LIMIT_TIFS, MARKET_TIFS, SLIPPAGE_CHOICES_BPS, tifOf, unitsTextFromLots, type PerpTif } from '@/lib/phoenix/orders-model';
+import { DEFAULT_LEG_PERCENT, LEG_PERCENT_CHOICES, LIMIT_TIFS, lotsFromUnits, MARKET_TIFS, SLIPPAGE_CHOICES_BPS, tifOf, unitsTextFromLots, type PerpTif } from '@/lib/phoenix/orders-model';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
 import { Action, AmountField, Chip, Icon, Info, Panel, Quiet, Segment, Shares, Slider, Switch, SwitchRow, Tabs, cx } from '@/terminal/ui';
 import { EX } from '@/city/components/exchange/words';
@@ -26,15 +26,25 @@ import { ExplainBox, ExplainButton, LONG_LABEL, Rows, TxLink, connectOrPick } fr
 import { WalletPick } from '@/terminal/coin/WalletPick';
 import { amountText, dollars, leverageText, percentText, perpPrice } from './figures';
 import { guardPlan, ticketDraft, type GuardPlan } from './guard-order';
-import { stopState } from './guard';
+import { Floor } from './hedge/FloorPanel';
+import { FloorAsked } from './hedge/FloorAsked';
+import { FloorAfter, FloorReview, useFloorHere } from './hedge/FloorReview';
+import { useFloor } from './hedge/floor-store';
+import { hedgeSize } from './hedge/model';
+import { liquidationPast, stopState } from './guard';
 import { heldOf } from './held';
 import { useGuard } from './guard-store';
 import { collateralRoom, openMoney, reviewMoney } from './money';
 import { useOpenAccount } from './open-account';
-import { useDelegate } from './delegate-store';
+import { keyOpensFor, useDelegate } from './delegate-store';
 import { needsLock } from './delegate-key';
+import { oneTapTopUp } from './one-tap';
 import { useUnits } from './useUnits';
+import { BeforeEntry } from './before/BeforeEntry';
+import { ScaleTicket } from './scale/ScaleTicket';
+import { TwapTicket } from './scale/TwapTicket';
 import { FUT } from './words';
+import { FLOOR } from './hedge/words';
 import s from '@/terminal/coin/ticket.module.css';
 import f from './futures.module.css';
 
@@ -63,7 +73,8 @@ function useNow(everyMs = 15_000): number {
  * terminal's form: the account and its collateral on top, then Long or Short, Market or Limit, the leverage by a slider
  * to the market's highest, the size in dollars or a share of what is free, TP/SL; the liquidation and the fee in one
  * line before anything is signed, the rest behind «i»; one amber action. A Review or its outcome takes the ticket's
- * place until it is done. Every figure is the engine's; nothing is signed but by the person's wallet, on the Review.
+ * place until it is done. Every figure is the engine's; the person's wallet signs on the Review — or, with one tap on,
+ * this device's key does (an exit from its own row then needs no Review at all: `FuturesUnder.tsx`).
  */
 export function FuturesTicket({ desk = false, className }: { desk?: boolean; className?: string }) {
   const fw = useWords(FUT);
@@ -247,6 +258,8 @@ function Ticket() {
   const notice = useExchange((st) => st.notice);
   const setDraft = useExchange((st) => st.setDraft);
   const review = useExchange((st) => st.review);
+  const floorOn = useFloor((st) => st.on && st.plan !== null) && draft.type === 'market';
+  const floorWords = useWords(FLOOR);
   const onboard = useOpenAccount();
   useEffect(() => void useOpenAccount.getState().read(), []);
   // A key still named the delegate stays switchable off, whatever the gate says now.
@@ -264,18 +277,27 @@ function Ticket() {
   const moreId = useId();
   const collateralStates = useExchange((st) => st.collateralStates);
   const walletV1 = useWallet((st) => (st.connection ? v1Of(st.connection.wallet) : false));
+  const keyOpens = useDelegate((st) => keyOpensFor(st, owner));
   const view = useMemo(
-    () => ticketView({ symbol, markets, owner, draft, figures, maxFor, orderStates, collateralStates }),
+    () => ticketView({ symbol, markets, owner, draft, figures, maxFor, orderStates, collateralStates, keyOpens }),
     // `walletV1` turns the wallet's margin on and off (`useFutures`): the question changes with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [symbol, markets, owner, draft, figures, maxFor, orderStates, collateralStates, walletV1],
+    [symbol, markets, owner, draft, figures, maxFor, orderStates, collateralStates, walletV1, keyOpens],
   );
   const market = view.market;
+  const units = market ? unitsOf(market) : null;
   const guardOn = useGuard((st) => st.on);
   const setGuardOn = useGuard((st) => st.setOn);
   const accountRead = useExchange((st) => st.account);
   // The cross position of this market the order meets: its side, the TP/SL Phoenix keeps for it, whether that is all.
   const held = useMemo(() => heldOf(accountRead.value, markets.value?.markets ?? [], symbol), [accountRead.value, markets.value, symbol]);
+  const heldLotsBig = useMemo(() => {
+    if (!units) return null;
+    const row = accountRead.value?.positions?.find((entry) => entry.subaccount === 0 && symbolKey(entry.symbol) === symbolKey(symbol ?? ''));
+    if (!row || row.size === null || !(Math.abs(row.size) > 0)) return null;
+    const parsed = lotsFromUnits(Math.abs(row.size).toFixed(Math.max(0, units.baseLotsDecimals)), units.baseLotsDecimals);
+    return parsed !== null && parsed > 0n ? parsed : null;
+  }, [accountRead.value, symbol, units]);
   // Only a read of the account this recent may decide the position's TP/SL: an older one waits for the next.
   // A read within the last 45 s stands, whatever the last attempt said: one refused poll does not turn the Guard off.
   const recent = accountRead.value !== null && accountRead.at !== null && Date.now() - accountRead.at < ACCOUNT_STALE_MS;
@@ -300,7 +322,6 @@ function Ticket() {
       <span className={f.stripWait} aria-busy="true" />
     );
   }
-  const units = unitsOf(market);
   const busy = BUSY.has(phase);
   const marks = leverageMarks(market.maxLeverage);
   const size = sizeView(draft, market, view.maxLots);
@@ -343,6 +364,11 @@ function Ticket() {
   const order = view.figures?.order ?? nearOrder(figures, view.query, view.lots);
   const maxUnits = view.maxLots !== null && units && /^\d+$/.test(view.maxLots) ? `${digits(unitsTextFromLots(BigInt(view.maxLots), units.baseLotsDecimals), lang)} ${sym}` : null;
   const liquidation = !order ? null : order.liquidation.kind === 'price' ? perpPrice(order.liquidation.priceUsd, tick, lang) : order.liquidation.kind === 'none' ? w.noneAtSize : w.phoenixCantSay;
+  // A position whose liquidation already stands past the price is liquidated as the order fills: the button stops, one
+  // line says why. The side is the position's the order leaves — a cut leaves the side it cuts, not the ticket's side.
+  const mark = market.markPrice;
+  const leaves = order ? (order.positionSide === undefined ? draft.side : order.positionSide) : null;
+  const liqPast = Boolean(order && opensFrom(kind) && order.liquidation.kind === 'price' && liquidationPast(leaves, order.liquidation.priceUsd, mark));
   const takerPercent = market.takerRate != null ? percentText(market.takerRate * 100, lang, 4) : '—';
   const ryntraPercent = orderStates ? percentText((orderStates.builderBps ?? 0) / 100, lang, 2) : '—';
   const shown = Boolean(connection && draft.side && opensFrom(kind));
@@ -370,13 +396,16 @@ function Ticket() {
   const fromWallet = depositInOne && wantDeposit !== null ? dollars(Number(wantDeposit) / 1e6, lang) : null;
   const carried = order ? order.carried && (order.depositMicro === null || depositInOne) : true;
   // The one tap says all it does: the trade, and the margin it brings from the wallet in the same signature.
-  const goLabel = fromWallet && label === verb ? fw.withMargin(verb, fromWallet) : label;
+  const goLabel = fromWallet && label === verb ? fw.withMargin(floorOn ? floorWords.withFloor(verb) : verb, fromWallet) : floorOn && label === verb ? floorWords.withFloor(verb) : label;
   // What stands between the order as it is sent and a Review: the ticket's own issue, else one a kept leg brings.
   const sentIssue = view.issue ?? draftIssue(sent, market, view.lots);
   const guardBody = plan.kind === 'set' ? built : null;
   const holding = guardOn && draft.type === 'market' && Boolean(connection) && opensFrom(kind) && (plan.kind === 'wait' || (plan.kind === 'set' && !(guardBody?.kind === 'open' && guardBody.sl)));
   // The margin's own wait: the button keeps its words and shows it is counting — never the Guard's.
   const marginHold = awaitingMargin && Boolean(connection) && opensFrom(kind);
+  // Phoenix would refuse it — its own margin check after the fill, or the builder's share finding nothing free — or it
+  // would be liquidated as it opens: the button stops, and the one line under the terms says why.
+  const stopped = opensFrom(kind) && !silent && ((order !== null && !carried && !marginHold) || liqPast);
   const go = (connection: Connection) => {
     if (silent) {
       // The first tap opens the account; the ticket then stands as for anyone with an account. A registration that did
@@ -394,6 +423,9 @@ function Ticket() {
     // Only the order as the ticket builds it: never a draft without the legs it keeps.
     if (!built) return;
     useGuard.getState().noteGuard(guardBody?.kind === 'open' && guardBody.sl ? { symbol: market.symbol, sl: guardBody.sl } : null);
+    // «With a floor»: the bet's ticket is built beside the perp's Review; off, no floor rides along.
+    if (floorOn && built.kind === 'open') void useFloor.getState().arm(connection);
+    else useFloor.getState().reset();
     void review(connection, { kind: 'open' }, built);
   };
   const guardKey = `${market.symbol}:${draft.side}:${draft.type}`;
@@ -403,6 +435,88 @@ function Ticket() {
   const guardNow = sized ? guardLine(plan, guardOn, connection !== null, fw, (price) => perpPrice(price, tick, lang)) : '';
   if (plan.kind !== 'wait') lastGuard.current = { key: guardKey, text: guardNow };
   const guardText = plan.kind === 'wait' && lastGuard.current?.key === guardKey ? lastGuard.current.text : guardNow;
+
+  const startAccount = (conn: Connection) => {
+    const there = () => {
+      const account = useExchange.getState().account.value;
+      return account?.wallet === conn.address && account.state !== 'none' && account.state !== 'uninitialized';
+    };
+    void onboard.start(conn, { reread: () => useExchange.getState().loadAccount(), there });
+  };
+
+  const firstOnceCost = solText(onboard.costLamports);
+  const onboardMessage = onboardFailed
+    ? onboardWords(onboard.code, fw, w, solText(onboard.costLamports !== null && onboard.headroomLamports !== null ? onboard.costLamports + onboard.headroomLamports : onboard.costLamports))
+    : null;
+
+  const modeTabs = (
+    <fieldset className={cx(s.group, f.typeRow)} disabled={busy}>
+      <Tabs
+        className={f.modeTabs}
+        label={w.orderType}
+        value={draft.type}
+        onChange={(type) => setDraft({ type })}
+        items={[
+          { id: 'market', label: w.marketOrder },
+          { id: 'limit', label: w.limitOrder },
+          { id: 'scale', label: fw.modeScale },
+          { id: 'twap', label: fw.modeTwap },
+        ]}
+      />
+      {draft.type === 'market' || draft.type === 'limit' ? (
+        <button type="button" className={s.explain} aria-label={fw.more} title={moreLine(draft, fw, lang)} aria-expanded={more} aria-controls={more ? moreId : undefined} onClick={() => setMore((was) => !was)}>
+          <Icon name="tools" size="s" />
+        </button>
+      ) : (
+        <span className={cx(s.explain, f.infoRest)} aria-hidden="true" />
+      )}
+    </fieldset>
+  );
+
+  if (draft.type === 'scale' || draft.type === 'twap') {
+    return (
+      <>
+        <fieldset className={s.group} disabled={busy}>
+          <Segment
+            label={w.side}
+            value={draft.side}
+            onChange={(side) => setDraft({ side })}
+            items={[
+              { id: 'long', label: fw.long, tone: 'buy' },
+              { id: 'short', label: fw.short, tone: 'sell' },
+            ]}
+          />
+        </fieldset>
+        {modeTabs}
+        {draft.type === 'scale' ? (
+          <ScaleTicket
+            market={market}
+            draft={draft}
+            kind={kind}
+            maxLots={view.maxLots}
+            accountMaxLots={view.maxLots !== null ? (maxFor?.accountMaxLots ?? null) : null}
+            depositMicro={wantDeposit}
+            heldLots={heldLotsBig}
+            heldSide={held?.side ?? null}
+            silent={silent}
+            opening={opening}
+            onboardPhase={mine ? onboard.phase : null}
+            onceShown={onceShown}
+            firstOnceCost={firstOnceCost}
+            onboardFailed={onboardFailed}
+            onboardMessage={onboardMessage}
+            justOpened={justOpened}
+            onStartAccount={startAccount}
+            onSettled={() => {
+              if (onboard.openedFor) onboard.settled();
+            }}
+          />
+        ) : (
+          <TwapTicket market={market} side={draft.side ?? 'long'} leverage={draft.leverage} onLeverage={(leverage) => setDraft({ leverage })} />
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -417,21 +531,7 @@ function Ticket() {
           ]}
         />
       </fieldset>
-      <fieldset className={cx(s.group, f.typeRow)} disabled={busy}>
-        <Tabs
-          fill
-          label={w.orderType}
-          value={draft.type}
-          onChange={(type) => setDraft({ type })}
-          items={[
-            { id: 'market', label: w.marketOrder },
-            { id: 'limit', label: w.limitOrder },
-          ]}
-        />
-        <button type="button" className={s.explain} aria-label={fw.more} title={moreLine(draft, fw, lang)} aria-expanded={more} aria-controls={more ? moreId : undefined} onClick={() => setMore((was) => !was)}>
-          <Icon name="tools" size="s" />
-        </button>
-      </fieldset>
+      {modeTabs}
       {more ? <OrderMore id={moreId} draft={draft} setDraft={setDraft} busy={busy} tick={tick} minSize={`${digits(unitsTextFromLots(1n, units?.baseLotsDecimals ?? 0), lang)} ${sym}`} maxLeverage={market.maxLeverage} /> : null}
       <fieldset className={cx(s.group, f.lever)} disabled={busy}>
         <span className={f.leverHead}>
@@ -465,6 +565,27 @@ function Ticket() {
       <fieldset className={cx(s.group, s.shares)} disabled={busy || !connection || (!opensFrom(kind) && !silent)}>
         <Shares label={w.shareOfFree} options={SHARES.map((share) => ({ id: String(share), label: share === 100 ? w.max : `${digits(String(share), lang)}%` }))} value={size.chip !== null ? String(size.chip) : null} onPick={(share) => setDraft({ size: { kind: 'share', percent: Number(share) } })} />
       </fieldset>
+      {/* «With a floor» first among the protections, right under the size, so it stands in view above the ticket's foot. */}
+      <Floor
+        market={draft.type === 'market'}
+        walletMicro={walletMicroOf(collateralStates)}
+        depositMicro={depositInOne && wantDeposit !== null ? BigInt(wantDeposit) : null}
+        busy={busy}
+        symbol={sym}
+        position={draft.side}
+        sizeUsd={hedgeSize(size.text)}
+        entry={draft.type === 'limit' ? hedgeSize(draft.price) : market.markPrice}
+        stop={plan.kind === 'set' || plan.kind === 'stands' ? plan.price : draft.tpsl && draft.slPercent >= 100 ? hedgeSize(draft.sl) : null}
+        liquidation={order?.liquidation.kind === 'price' ? order.liquidation.priceUsd : null}
+        target={draft.tpsl && draft.tpPercent >= 100 ? hedgeSize(draft.tp) : null}
+        entryRate={(draft.type === 'limit' ? market.makerRate : market.takerRate) ?? null}
+        exitRate={market.takerRate ?? null}
+        builderBps={draft.type === 'limit' ? 0 : (orderStates?.builderBps ?? null)}
+        closeBps={orderStates?.builderBps ?? null}
+        tickUsd={tick}
+        mark={market.markPrice}
+      />
+      <FloorAsked symbol={sym} position={draft.side} mark={market.markPrice} market={draft.type === 'market'} />
       {/* TP/SL with either order: a market order's close a share of the position, a limit's ride on what it fills. */}
       <fieldset className={s.group} disabled={busy}>
         <SwitchRow label={w.tpSlSpaced} on={draft.tpsl} onChange={(tpsl) => setDraft({ tpsl })} />
@@ -493,79 +614,106 @@ function Ticket() {
         <Info label={fw.guardAbout}>{fw.guardInfo}</Info>
         <Switch on={guardOn} onChange={setGuardOn} label={fw.guard} disabled={busy} />
       </div>
-      {connection && opensFrom(kind) && !silent && (orderStates?.delegate || oneTapOn) ? <OneTap connection={connection} busy={busy} solText={solText} /> : null}
-      {/* The liquidation and the fee in one line before anything is signed; the rest behind «i». Its height is kept while
-          the engine counts, so the button under it never moves. */}
-      <div className={s.terms}>
-        {onceShown && connection && draft.side ? (
-          <>
-            <span className={cx(s.fee, f.risk)}>{fw.firstOnce(solText(onboard.costLamports))}</span>
-            <Info label={fw.firstOnceAbout}>{fw.firstOnceInfo}</Info>
-          </>
-        ) : shown ? (
-          <>
-            <span className={cx(s.fee, f.risk)} aria-busy={figuresRead === 'loading'}>
-              {order ? (liquidation ? fw.liqFee(liquidation, feeWord(order.feesUsd)) : fw.feeOnly(feeWord(order.feesUsd))) : figuresRead === 'failed' ? w.phoenixSilentDot : <span className={s.shimmer} />}
-            </span>
-            <ExplainButton label={fw.breakdown} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />
-          </>
+      {/* The key's own Review built while the person types: the tap then only signs and sends. */}
+      {connection && keyOpens && built?.kind === 'open' && !built.deposit && order && carried && !liqPast && !busy && block === null && sentIssue === null && !holding && !marginHold && !silent ? (
+        <PrepareAhead connection={connection} body={built} draft={draft} />
+      ) : null}
+      {connection && opensFrom(kind) && !silent && (orderStates?.delegate || oneTapOn) ? (
+        <OneTap connection={connection} busy={busy} solText={solText} topUp={depositInOne && wantDeposit !== null ? BigInt(wantDeposit) : null} topUpText={fromWallet} />
+      ) : null}
+      <BeforeEntry />
+      {/* The ticket's foot: the terms' one line, what the engine says and the one action stand together at the foot of what
+          the ticket scrolls in — a tall order on a laptop or in a phone's sheet keeps its action in sight, and never without
+          its liquidation and fee. */}
+      <div className={f.foot}>
+        {/* The liquidation and the fee in one line before anything is signed; the rest behind «i». Its height is kept while
+            the engine counts, so the button under it never moves. */}
+        <div className={s.terms}>
+          {onceShown && connection && draft.side ? (
+            <>
+              <span className={cx(s.fee, f.risk)}>{fw.firstOnce(solText(onboard.costLamports))}</span>
+              <Info label={fw.firstOnceAbout}>{fw.firstOnceInfo}</Info>
+            </>
+          ) : shown ? (
+            <>
+              <span className={cx(s.fee, f.risk)} aria-busy={figuresRead === 'loading'}>
+                {order ? (
+                  liquidation ? fw.liqFee(liquidation, feeWord(order.feesUsd)) : fw.feeOnly(feeWord(order.feesUsd))
+                ) : figuresRead === 'failed' ? (
+                  w.phoenixSilentDot
+                ) : sized || figuresRead === 'loading' ? (
+                  <span className={s.shimmer} />
+                ) : (
+                  // No size yet: nothing is being counted, so nothing shimmers — the line keeps its height for the figures.
+                  <span className={f.feeRest} aria-hidden="true" />
+                )}
+              </span>
+              {/* «i» only beside figures it explains: with no size yet the row keeps its place, and no lone «i» stands
+                  under the switches (the owner's Seeker pass 02.12). */}
+              {order || sized || figuresRead !== 'idle' ? (
+                <ExplainButton label={fw.breakdown} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />
+              ) : (
+                <span className={cx(s.explain, f.infoRest)} aria-hidden="true" />
+              )}
+            </>
+          ) : null}
+        </div>
+        {details && shown ? (
+          <ExplainBox id={detailsId}>
+            <Rows
+              rows={[
+                [w.margin, dollars(order?.marginAtLeverageUsd, lang)],
+                [w.feesTitle, feeWord(order?.feesUsd)],
+                [w.liquidationTitle, liquidation ?? '—'],
+                [w.freeAfter, dollars(order?.after?.availableUsd, lang)],
+              ]}
+            />
+            <span className={s.rule} aria-hidden="true" />
+            <span className={s.note}>{fw.feeRate(takerPercent, ryntraPercent)}</span>
+          </ExplainBox>
         ) : null}
-      </div>
-      {details && shown ? (
-        <ExplainBox id={detailsId}>
-          <Rows
-            rows={[
-              [w.margin, dollars(order?.marginAtLeverageUsd, lang)],
-              [w.feesTitle, feeWord(order?.feesUsd)],
-              [w.liquidationTitle, liquidation ?? '—'],
-              [w.freeAfter, dollars(order?.after?.availableUsd, lang)],
-            ]}
-          />
-          <span className={s.rule} aria-hidden="true" />
-          <span className={s.note}>{fw.feeRate(takerPercent, ryntraPercent)}</span>
-        </ExplainBox>
-      ) : null}
-      {order && !carried ? (
-        <p className={s.note} data-tone="warn">
-          {w.notEnough}
-        </p>
-      ) : null}
-      {notice ? (
-        <p className={s.note} data-tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
-          {notice.text}
-        </p>
-      ) : null}
-      {onboardFailed ? (
-        <p className={s.note} data-tone="warn" role="status">
-          {onboardWords(onboard.code, fw, w, solText(onboard.costLamports !== null && onboard.headroomLamports !== null ? onboard.costLamports + onboard.headroomLamports : onboard.costLamports))}
-        </p>
-      ) : null}
-      {justOpened && !notice ? (
-        <p className={s.note} role="status">
-          {fw.readyNow}
-        </p>
-      ) : null}
-      {!connection ? (
-        picking ? (
-          <WalletPick onBack={() => setPicking(false)} />
+        {order && (!carried || liqPast) ? (
+          <p className={s.note} data-tone="warn">
+            {liqPast ? fw.liqPast : w.notEnough}
+          </p>
+        ) : null}
+        {notice ? (
+          <p className={s.note} data-tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
+            {notice.text}
+          </p>
+        ) : null}
+        {onboardFailed ? (
+          <p className={s.note} data-tone="warn" role="status">
+            {onboardWords(onboard.code, fw, w, solText(onboard.costLamports !== null && onboard.headroomLamports !== null ? onboard.costLamports + onboard.headroomLamports : onboard.costLamports))}
+          </p>
+        ) : null}
+        {justOpened && !notice ? (
+          <p className={s.note} role="status">
+            {fw.readyNow}
+          </p>
+        ) : null}
+        {!connection ? (
+          picking ? (
+            <WalletPick onBack={() => setPicking(false)} />
+          ) : (
+            <Action className={s.go} onClick={() => connectOrPick(() => setPicking(true))} disabled={Boolean(connecting)} busy={Boolean(connecting)}>
+              {connecting ? w.opening(connecting) : w.connectWallet}
+            </Action>
+          )
         ) : (
-          <Action className={s.go} onClick={() => connectOrPick(() => setPicking(true))} disabled={Boolean(connecting)} busy={Boolean(connecting)}>
-            {connecting ? w.opening(connecting) : w.connectWallet}
+          <Action
+            className={s.go}
+            data-long={goLabel.length > LONG_LABEL || undefined}
+            data-side={draft.side ?? undefined}
+            disabled={busy || block !== null || (silent ? opening || view.issue !== null : sentIssue !== null || !built || holding || marginHold || stopped)}
+            busy={phase === 'reviewing' || (silent && opening && onboard.phase !== 'wallet') || marginHold}
+            onClick={() => go(connection)}
+          >
+            {/* The Guard's figures are counted a beat after the typing: the button says so rather than going without its stop. */}
+            {silent && opening ? (onboard.phase === 'wallet' ? w.confirmInWallet : onboard.phase === 'opening' ? w.sending : w.preparing) : silent ? label : phase === 'reviewing' || block !== null || view.issue !== null ? label : sentIssue !== null ? ISSUE_WORDS[sentIssue] : holding ? (plan.kind === 'set' ? fw.guardCant : fw.guardCounting) : goLabel}
           </Action>
-        )
-      ) : (
-        <Action
-          className={s.go}
-          data-long={goLabel.length > LONG_LABEL || undefined}
-          data-side={draft.side ?? undefined}
-          disabled={busy || block !== null || (silent ? opening || view.issue !== null : sentIssue !== null || !built || holding || marginHold)}
-          busy={phase === 'reviewing' || (silent && opening && onboard.phase !== 'wallet') || marginHold}
-          onClick={() => go(connection)}
-        >
-          {/* The Guard's figures are counted a beat after the typing: the button says so rather than going without its stop. */}
-          {silent && opening ? (onboard.phase === 'wallet' ? w.confirmInWallet : onboard.phase === 'opening' ? w.sending : w.preparing) : silent ? label : phase === 'reviewing' || block !== null || view.issue !== null ? label : sentIssue !== null ? ISSUE_WORDS[sentIssue] : holding ? (plan.kind === 'set' ? fw.guardCant : fw.guardCounting) : goLabel}
-        </Action>
-      )}
+        )}
+      </div>
     </>
   );
 }
@@ -574,8 +722,10 @@ function Ticket() {
  * Trades in one tap: one quiet row beside the Guard — the switch, what it takes once or what the key has left
  * for fees, and «i». Turning it on or off is one wallet signature; while it is on, the ticket's tap sends the trade with
  * no wallet window. Only where the engine opens it to this wallet and the browser makes keys that cannot be exported.
+ * `topUp` — the collateral the order on the ticket brings from the wallet: turning on moves it to the account in the
+ * same signature, so that order and the ones after it go by the key.
  */
-function OneTap({ connection, busy, solText }: { connection: Connection; busy: boolean; solText: (lamports: number | null) => string }) {
+function OneTap({ connection, busy, solText, topUp, topUpText }: { connection: Connection; busy: boolean; solText: (lamports: number | null) => string; topUp: bigint | null; topUpText: string | null }) {
   const fw = useWords(FUT);
   const w = useWords(EX);
   const supported = useDelegate((st) => st.supported);
@@ -584,10 +734,16 @@ function OneTap({ connection, busy, solText }: { connection: Connection; busy: b
   const action = useDelegate((st) => st.action);
   const code = useDelegate((st) => st.code);
   const owner = useDelegate((st) => st.owner);
+  // The sum the move under way was started with: it stays named until the move ends.
+  const [inFlight, setInFlight] = useState<string | null>(null);
   // Shown where it may be turned on — or where a key is still the delegate and may only be turned off.
   if (!supported || !status?.account || (!status.open && !status.active) || owner !== connection.address) return null;
   const moving = phase === 'building' || phase === 'wallet' || phase === 'sending' || phase === 'sweeping';
   const on = moving ? action === 'enable' : status.active;
+  // The margin turning on moves to the person's own account in the same signature: brought only while named.
+  const top = oneTapTopUp({ moving, action, active: status.active, topUp, topUpText, inFlight });
+  // What turning on takes in SOL, the dollar account the deposit opens included — the same sum the transaction takes.
+  const enableCost = status.enableLamports + (top.deposit !== null ? status.depositRentLamports : 0);
   const text = moving
     ? phase === 'wallet'
       ? w.confirmInWallet
@@ -600,21 +756,42 @@ function OneTap({ connection, busy, solText }: { connection: Connection; busy: b
           : w.preparing
     : phase === 'failed'
       ? code === 'NEEDS_SOL'
-        ? fw.oneTapNeedSol(solText(status.enableLamports))
-        : code === 'NOT_LANDED'
+        ? fw.oneTapNeedSol(solText(enableCost))
+        : code === 'INSUFFICIENT_USDC'
+          ? fw.needUsdc
+          : code === 'NOT_LANDED'
           ? fw.tryLater
           : fw.oneTapCant
       : status.active
         ? fw.oneTapLeft(solText(status.keyLamports))
         : status.elsewhere
           ? fw.oneTapElsewhere
-          : fw.oneTapOnce(solText(status.enableLamports));
-  const warn = !moving && (phase === 'failed' || (status.active && status.low));
-  const toggle = (next: boolean) => void (next ? useDelegate.getState().enable(connection) : useDelegate.getState().stop(connection));
+          : fw.oneTapOnce(solText(enableCost));
+  const toAccount = top.amount !== null ? fw.oneTapToAccount(top.amount) : null;
+  // A refusal reads whole: its own line under the row, wrapping as it must — never cut to «Не вдалося пере…».
+  const refused = !moving && phase === 'failed' ? text : null;
+  const warn = !moving && status.active && status.low;
+  // On with the order's collateral — only the sum the row names: once through, the account and the wallet are
+  // read again, so the ticket counts the order on the account and its tap goes by the key.
+  const turnOn = () => {
+    const deposit = top.deposit;
+    setInFlight(deposit !== null ? top.amount : null);
+    void useDelegate
+      .getState()
+      .enable(connection, deposit)
+      .then(() => {
+        if (deposit === null) return;
+        const exchange = useExchange.getState();
+        void exchange.loadAccount();
+        void exchange.loadGates();
+      })
+      .finally(() => setInFlight(null));
+  };
+  const toggle = (next: boolean) => void (next ? turnOn() : useDelegate.getState().stop(connection));
   // On before the account's swap lock existed: the wallet signs until one signature sets the lock.
   const relock = needsLock(status) && status.open && !moving && phase !== 'failed';
   return (
-    <div className={cx(f.guard, f.oneTap)}>
+    <div className={cx(f.guard, f.oneTap)} data-lines={toAccount || refused ? '' : undefined}>
       <span className={f.guardWord}>{fw.oneTap}</span>
       {relock ? (
         <Quiet size="s" className={f.oneTapGo} title={fw.oneTapRelockWhy} onClick={() => void useDelegate.getState().enable(connection)} disabled={busy}>
@@ -625,14 +802,53 @@ function OneTap({ connection, busy, solText }: { connection: Connection; busy: b
           {fw.oneTapTopUp}
         </Quiet>
       ) : (
-        <span className={f.guardAt} data-plan={warn ? 'warn' : undefined} role={phase === 'failed' ? 'status' : undefined}>
-          {text}
+        <span className={f.guardAt} data-plan={warn ? 'warn' : undefined}>
+          {refused ? null : text}
         </span>
       )}
-      <Info label={fw.oneTapAbout}>{fw.oneTapInfo}</Info>
+      <Info label={fw.oneTapAbout}>{status.elsewhere && !status.active ? `${fw.oneTapElsewhereInfo} ${fw.oneTapInfo}` : fw.oneTapInfo}</Info>
       <Switch on={on} onChange={toggle} label={fw.oneTap} disabled={busy || moving || (!status.open && !status.active)} />
+      {refused ? (
+        <span className={f.oneTapRefused} role="status">
+          {refused}
+        </span>
+      ) : null}
+      {toAccount ? <span className={f.oneTapNote}>{toAccount}</span> : null}
     </div>
   );
+}
+
+/** A beat after the order settles: soon enough for a quick tap, late enough not to build every keystroke. */
+const PREPARE_AFTER_MS = 350;
+/** Built again only while the person is at the ticket: this long after the order they typed last changed. */
+const PREPARE_FOR_MS = 60_000;
+
+/**
+ * The ticket's open built ahead for the trader's key while it stands: a beat after the order settles, again
+ * while the page is in sight and the person was at the ticket within the minute. Nothing is signed, sent or shown from
+ * here; the store keeps it only for this very order and takes it on the tap only while it is young (`PREPARED_MS`).
+ */
+function PrepareAhead({ connection, body, draft }: { connection: Connection; body: OrderBody; draft: Draft }) {
+  const key = JSON.stringify(body);
+  const latest = useRef(body);
+  latest.current = body;
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = Date.now();
+  }, [draft]);
+  useEffect(() => {
+    const ask = () => {
+      if (document.hidden || Date.now() - since.current > PREPARE_FOR_MS) return;
+      void useExchange.getState().prepare(connection, latest.current);
+    };
+    const first = window.setTimeout(ask, PREPARE_AFTER_MS);
+    const every = window.setInterval(ask, PREPARE_EVERY_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(every);
+    };
+  }, [connection, key]);
+  return null;
 }
 
 /** What an opening that did not go says: what the person can do about it, never a code. */
@@ -663,10 +879,12 @@ function onboardWords(code: string | null, fw: FW, w: W, need: string): string {
 
 /* --------------------------------------------------------- review, outcome */
 
-const INTENT_TITLE = (intent: Intent, w: W): string => {
+const INTENT_TITLE = (intent: Intent, w: W, fw: FW): string => {
   switch (intent.kind) {
     case 'open':
       return w.newPosition;
+    case 'scale':
+      return fw.modeScale;
     case 'close':
       return w.closePosition(intent.symbol);
     case 'protect':
@@ -691,11 +909,12 @@ function ActionCard() {
   const notice = useExchange((st) => st.notice);
   const back = useExchange((st) => st.back);
   const w = useWords(EX);
+  const fw = useWords(FUT);
   if (result) return <Outcome result={result} />;
   if (pending) return <ReviewCard pending={pending} />;
   return (
     <div className={f.card} role="status">
-      <p className={f.kicker}>{asking ? INTENT_TITLE(asking, w) : w.review}</p>
+      <p className={f.kicker}>{asking ? INTENT_TITLE(asking, w, fw) : w.review}</p>
       {phase === 'reviewing' ? <span className={s.shimmer} /> : notice ? <p className={s.note} data-tone={notice.tone}>{notice.text}</p> : null}
       <Quiet size="s" onClick={back} disabled={phase === 'reviewing'}>
         {w.back}
@@ -704,11 +923,13 @@ function ActionCard() {
   );
 }
 
-function orderTitle(review: OrderReview, w: W, lang: ReturnType<typeof useLang>, places: number): string {
+function orderTitle(review: OrderReview, w: W, fw: FW, lang: ReturnType<typeof useLang>, places: number): string {
   const size = `${amountText(Number(review.sizeUnits), lang, places)} ${review.symbol}`;
   switch (review.kind) {
     case 'open':
       return review.side === 'long' ? w.longSize(size) : w.shortSize(size);
+    case 'scale':
+      return fw.scaleTitle(review.side === 'long', review.reduceOnly === true, digits(String(review.scale?.count ?? 0), lang), review.symbol);
     case 'reduce':
       return w.closeSize(size);
     case 'protect':
@@ -721,6 +942,9 @@ function orderTitle(review: OrderReview, w: W, lang: ReturnType<typeof useLang>,
       return review.conditional && review.conditional.legs.length > 1 ? w.cancelTpAndSl : w.cancelTpsl;
   }
 }
+
+/** How long the wallet's approval is awaited before the card says where its window may be. */
+const WALLET_HINT_MS = 8_000;
 
 /** The Review: what is signed, its terms in one line, the price it fills at; each fee and the rest behind «i». */
 function ReviewCard({ pending }: { pending: Pending }) {
@@ -746,29 +970,45 @@ function ReviewCard({ pending }: { pending: Pending }) {
   const terms = pending.kind === 'order' ? reviewTerms(pending.review) : null;
   const title =
     pending.kind === 'order'
-      ? terms
-        ? pending.review.kind === 'reduce'
-          ? cut
-            ? fw.cutTitle
-            : w.closeTitle
-          : pending.review.side === 'long'
-            ? w.longTitle
-            : w.shortTitle
-        : orderTitle(pending.review, w, lang, unit.places)
+      ? pending.review.kind === 'scale'
+        ? orderTitle(pending.review, w, fw, lang, unit.places)
+        : terms
+          ? pending.review.kind === 'reduce'
+            ? cut
+              ? fw.cutTitle
+              : w.closeTitle
+            : pending.review.side === 'long'
+              ? w.longTitle
+              : w.shortTitle
+          : orderTitle(pending.review, w, fw, lang, unit.places)
       : (pending.review.action === 'deposit' ? w.addAmount : w.withdrawAmount)(dollars(Number(pending.review.amount) / 1e6, lang));
   // A trade the device's key signs: no wallet window — the button sends it.
-  const delegated = pending.kind === 'order' && Boolean(pending.body.signer);
-  const label = phase === 'wallet' || phase === 'sending' ? (delegated ? w.sending : phase === 'wallet' ? w.confirmInWallet : w.sending) : phase === 'reviewing' ? w.refreshing : delegated ? fw.sendTrade : w.signInWallet;
+  const keySigns = pending.kind === 'order' && Boolean(pending.body.signer);
+  // «With a floor»: the bet rides in the same approval — with the trader's key, the wallet's one window.
+  const floor = useFloorHere(pending);
+  const delegated = keySigns && !floor.goes;
+  const label = floor.building ? w.preparing : phase === 'wallet' || phase === 'sending' ? (delegated ? w.sending : phase === 'wallet' ? w.confirmInWallet : w.sending) : phase === 'reviewing' ? w.refreshing : delegated ? fw.sendTrade : w.signInWallet;
+  const sign = (conn: Connection) => (floor.goes ? useFloor.getState().confirm(conn) : confirm(conn));
   const rows: [string, string][] = [];
   const more: [string, string][] = [];
   if (pending.kind === 'order') {
     const review = pending.review;
-    const trades = review.kind === 'open' || review.kind === 'reduce';
+    const isScale = review.kind === 'scale' && Boolean(review.scale);
+    const trades = review.kind === 'open' || review.kind === 'scale' || review.kind === 'reduce';
     const legs = review.kind === 'open' || review.kind === 'protect';
     if (trades) rows.push([w.positionValue, dollars(review.notionalUsd, lang)]);
+    if (isScale && review.scale) {
+      rows.push([fw.scaleRange, `${perpPrice(review.scale.fromUsd, unit.tick, lang)} – ${perpPrice(review.scale.toUsd, unit.tick, lang)}`]);
+      rows.push([fw.scaleAverage, perpPrice(review.scale.averageUsd, unit.tick, lang)]);
+      const flags = [review.tif === 'post_only' ? fw.scaleMakerOnly : fw.tifGtc, review.scale.reduceOnly ? fw.scaleReduceOnly : ''].filter(Boolean).join(' · ');
+      if (flags) rows.push([fw.fill, flags]);
+      const batchCount = review.transactions?.length ?? 1;
+      rows.push([fw.scaleBatches, fw.scaleOneApproval(digits(String(batchCount), lang))]);
+      if (review.scale.partialAfter) more.push([fw.scaleBatches, fw.scalePartialPreview]);
+    }
     // The margin this one signature brings from the wallet.
     if (review.depositUsd) rows.push([w.fromWallet, dollars(review.depositUsd, lang)]);
-    if (trades) rows.push([review.type === 'limit' && review.kind === 'open' ? w.limitPrice : w.fillsNoWorse, perpPrice(review.priceUsd, unit.tick, lang)]);
+    if (trades && !isScale) rows.push([review.type === 'limit' && review.kind === 'open' ? w.limitPrice : w.fillsNoWorse, perpPrice(review.priceUsd, unit.tick, lang)]);
     if (review.clearsLegs && review.kind !== 'cancelConditional') rows.push([w.currentTpsl, w.replaced]);
     // A leg on a part of the position says which part; the whole position needs no word.
     const part = (percent: number | null | undefined) => (percent != null && percent !== DEFAULT_LEG_PERCENT ? ` · ${fw.sharePart(percentText(percent, lang, 0))}` : '');
@@ -794,23 +1034,66 @@ function ReviewCard({ pending }: { pending: Pending }) {
     more.push([w.networkFee, `${digits((Number(review.networkFeeLamports) / 1e9).toFixed(6), lang)} SOL`]);
   }
   if (pending.review.rentLamports !== '0') more.push([w.rent, `${digits((Number(pending.review.rentLamports) / 1e9).toFixed(6), lang)} SOL`]);
-  // One tap: a delegate's Review goes on by itself — unless it has something to say first (a stop past the liquidation,
-  // a notice), which stays on screen for the person's own tap. Once per Review.
+  // One tap: a delegate's Review goes on by itself — unless it is a multi-order Scale ladder (always reviewed first)
+  // or has something to say (a stop past the liquidation, a notice), which stays on screen for the person's own tap.
   const sentFor = useRef<number | null>(null);
-  const goesBySelf = delegated && mine && phase === 'idle' && !stopPast && !notice && sentFor.current !== pending.at;
+  const isScaleReview = pending.kind === 'order' && pending.review.kind === 'scale' && Boolean(pending.review.scale);
+  // With a floor, it goes by itself once the bet is built — the wallet's window for the bet is then the one confirmation.
+  const goesBySelf = keySigns && !isScaleReview && mine && phase === 'idle' && !stopPast && !notice && sentFor.current !== pending.at && (floor.goes ? floor.stage === 'ready' : !floor.building && !floor.unbuilt);
   useEffect(() => {
     if (!goesBySelf || !connection) return;
     sentFor.current = pending.at;
-    void confirm(connection);
-  }, [goesBySelf, connection, confirm, pending.at]);
+    void sign(connection);
+    // `sign` follows the floor's stage, which `goesBySelf` already carries.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goesBySelf, connection, pending.at]);
+  // The wallet's approval awaited a while: an extension often raises its request behind the page, so the card says
+  // where to look. The line stays through a Review built again for the same press, and goes with the wait.
+  const askingWallet = phase === 'wallet' && !delegated;
+  const held = BUSY.has(phase) && !delegated;
+  const [walletLate, setWalletLate] = useState(false);
+  useEffect(() => {
+    if (!askingWallet) return;
+    const timer = setTimeout(() => setWalletLate(true), WALLET_HINT_MS);
+    return () => clearTimeout(timer);
+  }, [askingWallet]);
+  useEffect(() => {
+    if (!held) setWalletLate(false);
+  }, [held]);
+  const scaleReview = isScaleReview && pending.kind === 'order' ? pending.review.scale! : null;
+  const scaleBuys = isScaleReview && pending.kind === 'order' ? (pending.review.side === 'long') !== Boolean(scaleReview?.reduceOnly) : true;
+  const scaleMaxNotional = scaleReview ? Math.max(...scaleReview.rungs.map((r) => r.notionalUsd), 1) : 1;
   return (
     <div className={f.card}>
       <p className={f.kicker}>{w.reviewOf(pending.kind === 'order' ? w.perp(pending.review.symbol) : 'USDC')}</p>
-      <p className={f.title} data-side={pending.kind === 'order' && terms && pending.review.kind === 'open' ? pending.review.side : undefined}>
+      <p
+        className={f.title}
+        data-side={
+          pending.kind === 'order' && (pending.review.kind === 'scale' || (terms && pending.review.kind === 'open'))
+            ? pending.review.side
+            : undefined
+        }
+      >
         {title}
       </p>
       {terms ? <p className={f.terms}>{termsLine(terms)}</p> : null}
       <Rows rows={rows} />
+      {scaleReview && pending.kind === 'order' ? (
+        <div className={f.scaleBox} aria-label={fw.scalePreview} data-scale-review-rungs="">
+          <ol className={f.scaleList}>
+            {scaleReview.rungs.map((rung, idx) => {
+              const pct = Math.max(8, Math.round((rung.notionalUsd / scaleMaxNotional) * 100));
+              return (
+                <li key={`${rung.priceTicks}-${idx}`} className={f.scaleItem} data-side={scaleBuys ? 'buy' : 'sell'} style={{ ['--share' as string]: `${pct}%` }}>
+                  <span className={f.scalePrice}>{perpPrice(rung.priceUsd, unit.tick, lang)}</span>
+                  <span className={f.scaleQty}>{`${digits(rung.sizeUnits, lang)} ${pending.review.symbol}`}</span>
+                  <span className={f.scaleUsd}>{dollars(rung.notionalUsd, lang)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ) : null}
       <div className={s.terms}>
         <span className={s.fee}>{w.details}</span>
         <ExplainButton label={w.details} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />
@@ -830,10 +1113,16 @@ function ReviewCard({ pending }: { pending: Pending }) {
           {notice.text}
         </p>
       ) : null}
-      <Action className={s.go} disabled={!mine || BUSY.has(phase)} busy={locked || phase === 'reviewing'} onClick={() => connection && void confirm(connection)}>
+      {floor.shown ? <FloorReview /> : null}
+      {walletLate && askingWallet ? (
+        <p className={s.note} role="status">
+          {fw.walletWindow}
+        </p>
+      ) : null}
+      <Action className={s.go} disabled={!mine || BUSY.has(phase) || floor.building || floor.busy} busy={locked || phase === 'reviewing' || floor.building} onClick={() => connection && void sign(connection)}>
         {mine ? label : w.connectThisWallet}
       </Action>
-      <Quiet size="s" full onClick={back} disabled={BUSY.has(phase)}>
+      <Quiet size="s" full onClick={() => (useFloor.getState().reset(), back())} disabled={BUSY.has(phase) || floor.busy}>
         {w.back}
       </Quiet>
     </div>
@@ -851,16 +1140,26 @@ const OUTCOME: Readonly<Record<string, Readonly<{ kicker: TextKey<typeof EX>; to
   done: { kicker: 'outDone', tone: 'ok' },
 };
 
+/** An order on the chain whose fill Phoenix is still writing: it is through, so the kicker is not a warning. */
+const READING = { kicker: 'outPending', tone: 'ok' } as const;
+
 /** What became of the action: the chain's word, what filled and at what price, the fee, the result of a close. */
 function Outcome({ result }: { result: Result }) {
   const back = useExchange((st) => st.back);
   const recheck = useExchange((st) => st.recheck);
+  const rechecking = useExchange((st) => st.rechecking);
   const w = useWords(EX);
+  const fw = useWords(FUT);
   const lang = useLang();
   const [why, setWhy] = useState(false);
   const whyId = useId();
   const outcome = result.receipt.outcome;
-  const words = OUTCOME[outcome] ?? OUTCOME.pending!;
+  const isScaleOutcome = result.kind === 'order' && result.review.kind === 'scale';
+  const scaleBatchPartial = isScaleOutcome && outcome === 'partial' && !result.receipt.landed;
+  // On the chain, Phoenix's record of the fill still to come: through, so the kicker is not a warning.
+  const through = result.kind === 'order' && outcome === 'pending' && (result.reading === true || result.receipt.landed);
+  const words = through ? READING : (OUTCOME[outcome] ?? OUTCOME.pending!);
+  const kickerText = scaleBatchPartial ? fw.scalePartial : w[words.kicker];
   const unit = useUnits()(result.kind === 'order' ? result.review.symbol : 'USDC');
   const signature = result.receipt.signature;
   let title: string;
@@ -869,8 +1168,28 @@ function Outcome({ result }: { result: Result }) {
   if (result.kind === 'order') {
     const review = result.review;
     const fills = result.receipt.fills;
-    title = fills ? (review.kind === 'reduce' ? w.closedSize : review.side === 'long' ? w.longSize : w.shortSize)(`${amountText(fills.sizeUnits, lang, unit.places)} ${review.symbol}`) : orderTitle(review, w, lang, unit.places);
-    if (outcome === 'accepted') line = w.restingAt(perpPrice(review.priceUsd, unit.tick, lang));
+    const batches = result.receipt.batches;
+    title = fills ? (review.kind === 'reduce' ? w.closedSize : review.side === 'long' ? w.longSize : w.shortSize)(`${amountText(fills.sizeUnits, lang, unit.places)} ${review.symbol}`) : orderTitle(review, w, fw, lang, unit.places);
+    if (review.kind === 'scale' && review.scale) {
+      const landedOrders = batches?.length
+        ? batches.reduce((acc, b) => acc + (b.state === 'LANDED' ? (b.rungs ?? 0) : 0), 0)
+        : outcome === 'accepted' || outcome === 'filled' || outcome === 'partial'
+          ? review.scale.count
+          : 0;
+      const failedOrders = batches?.length ? batches.reduce((acc, b) => acc + (b.state === 'FAILED' ? (b.rungs ?? 0) : 0), 0) : 0;
+      const skippedOrders = batches?.length ? batches.reduce((acc, b) => acc + (b.state === 'NOT_SENT' ? (b.rungs ?? 0) : 0), 0) : 0;
+      if (scaleBatchPartial) {
+        line = fw.scalePartialLine(
+          landedOrders > 0 ? digits(String(landedOrders), lang) : '',
+          failedOrders > 0 ? digits(String(failedOrders), lang) : '',
+          skippedOrders > 0 ? digits(String(skippedOrders), lang) : '',
+        );
+      } else if (outcome !== 'failed') {
+        line = `${fw.scalePlaced(digits(String(landedOrders), lang), digits(String(review.scale.count), lang))} · ${fw.scaleAverage} ${perpPrice(review.scale.averageUsd, unit.tick, lang)}`;
+      }
+    } else if (outcome === 'accepted') {
+      line = w.restingAt(perpPrice(review.priceUsd, unit.tick, lang));
+    }
     if (outcome === 'cancelled' && (review.kind === 'open' || review.kind === 'reduce')) line = w.nothingFilled;
     if (fills) {
       rows.push([w.averagePrice, perpPrice(fills.averageUsd, unit.tick, lang)], [w.feesTitle, dollars(fills.feeUsd, lang)]);
@@ -882,13 +1201,23 @@ function Outcome({ result }: { result: Result }) {
     const moved = result.receipt.movedMicro;
     title = (result.review.action === 'deposit' ? w.added : w.withdrew)(dollars(Number(moved ?? BigInt(result.review.receive)) / 1e6, lang));
   }
+  // Landed, and Phoenix's record of the fill on its way: said so, with nothing to check again.
+  const reading = result.kind === 'order' && result.reading === true && outcome === 'pending';
   if (outcome === 'failed') line = w.onlyFee;
-  if (outcome === 'pending') line = w.notConfirmed;
-  const reason = outcome === 'failed' ? result.receipt.reason : null;
+  if (outcome === 'pending') line = reading ? fw.confirmedWait : through ? fw.confirmedLate : w.notConfirmed;
+  const rawReason = outcome === 'failed' || outcome === 'partial' ? result.receipt.reason : null;
+  const reason = !rawReason
+    ? null
+    : rawReason === 'RATE_LIMITED'
+      ? fw.scaleStepRateLimit
+      : isScaleOutcome
+        ? fw.scaleStepRefused
+        : rawReason;
+  const batches = result.kind === 'order' ? result.receipt.batches : undefined;
   return (
     <div className={f.card} role="status">
       <p className={f.kicker} data-tone={words.tone}>
-        {w[words.kicker]}
+        {kickerText}
       </p>
       <p className={f.title}>{title}</p>
       {line ? <p className={f.terms}>{line}</p> : null}
@@ -900,13 +1229,28 @@ function Outcome({ result }: { result: Result }) {
       ) : null}
       {why && reason ? <ExplainBox id={whyId}>{reason}</ExplainBox> : null}
       {rows.length ? <Rows rows={rows} /> : null}
-      {signature ? <TxLink signature={signature} /> : null}
-      {outcome === 'pending' ? (
-        <Quiet size="s" full onClick={() => void recheck()}>
-          {w.checkAgain}
+      {batches && batches.length > 1 ? (
+        <ol className={f.batchList}>
+          {batches.map((batch, index) => (
+            <li key={`${batch.signature}-${index}`} className={f.batchRow} data-state={batch.state}>
+              <span>
+                {batch.rungs ? fw.scaleRungsOf(digits(String(batch.rungs), lang)) : digits(String(index + 1), lang)} ·{' '}
+                {batch.state === 'LANDED' ? fw.scaleStepDone : batch.state === 'FAILED' ? fw.scaleStepFailed : batch.state === 'NOT_SENT' ? fw.scaleStepSkipped : fw.scaleStepPending}
+              </span>
+              {batch.state !== 'NOT_SENT' && batch.signature ? <TxLink signature={batch.signature} /> : null}
+            </li>
+          ))}
+        </ol>
+      ) : signature ? (
+        <TxLink signature={signature} />
+      ) : null}
+      {outcome === 'pending' && !reading ? (
+        <Quiet size="s" full disabled={rechecking} onClick={() => void recheck()}>
+          {rechecking ? fw.scaleStepPending : w.checkAgain}
         </Quiet>
       ) : null}
-      <Action className={s.go} onClick={back}>
+      {result.kind === 'order' && result.intent.kind === 'open' ? <FloorAfter owner={result.owner} symbol={result.review.symbol} /> : null}
+      <Action className={s.go} onClick={() => (useFloor.getState().reset(), back())}>
         {w.done}
       </Action>
     </div>
@@ -943,9 +1287,10 @@ const TIF_WORD: Readonly<Record<PerpTif, 'tifFok' | 'tifIoc' | 'tifGtc' | 'tifPo
 
 /** What the order's settings stand at now, in one line: the slippage and how the order fills. */
 function moreLine(draft: Draft, fw: FW, lang: ReturnType<typeof useLang>): string {
-  const tif = tifOf(draft.type, draft.tif);
+  const mode = draft.type === 'limit' ? 'limit' : 'market';
+  const tif = tifOf(mode, draft.tif);
   const slip = percentText(draft.slippageBps / 100, lang, draft.slippageBps % 10 === 0 ? 1 : 2);
-  return draft.type === 'market' ? fw.moreLine(slip, fw[TIF_WORD[tif]]) : fw.moreLimitLine(fw[TIF_WORD[tif]]);
+  return mode === 'market' ? fw.moreLine(slip, fw[TIF_WORD[tif]]) : fw.moreLimitLine(fw[TIF_WORD[tif]]);
 }
 
 /**
@@ -958,8 +1303,9 @@ function OrderMore({ id, draft, setDraft, busy, tick, minSize, maxLeverage }: { 
   const [ownSlip, setOwnSlip] = useState('');
   const [ownTp, setOwnTp] = useState('');
   const [ownSl, setOwnSl] = useState('');
-  const market = draft.type === 'market';
-  const tif = tifOf(draft.type, draft.tif);
+  const mode = draft.type === 'limit' ? 'limit' : 'market';
+  const market = mode === 'market';
+  const tif = tifOf(mode, draft.tif);
   const tifs = market ? MARKET_TIFS : LIMIT_TIFS;
   return (
     <ExplainBox id={id}>

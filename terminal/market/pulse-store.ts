@@ -17,9 +17,15 @@ export const PULSE_REFRESH_MS = 15_000;
 
 /**
  * One feed as the screen holds it: `at` — when it last answered; `missed` — its last read did not answer (the rows kept on
- * screen are from before). `failed` — it has not answered once since the page opened.
+ * screen are from before). `failed` — it has not answered once since the page opened. `credit` — the feed's last answer
+ * named CoinGecko's on-chain data among its sources (the curves of «Almost on a DEX»): the column says so.
  */
-export type PulseFeed = Readonly<{ status: 'reading' | 'ready' | 'failed'; rows: readonly PulseRow[]; at: number; missed: boolean }>;
+export type PulseFeed = Readonly<{ status: 'reading' | 'ready' | 'failed'; rows: readonly PulseRow[]; at: number; missed: boolean; credit?: boolean }>;
+
+/** Whether a feed's answer stands on CoinGecko's on-chain data: the engine names it among the answer's sources. */
+export function creditOf(sources: unknown): boolean {
+  return Array.isArray(sources) && sources.includes('geckoterminal');
+}
 
 type PulseState = { feeds: Readonly<Record<PulseColumn, PulseFeed>>; ryntra: readonly string[]; filters: Readonly<Record<PulseColumn, ColumnFilter>> };
 
@@ -67,10 +73,10 @@ async function read(column: PulseColumn): Promise<void> {
   try {
     const res = await fetch(`/api/spot/pulse?feed=${column}&mode=meme`, { headers: { accept: 'application/json' } });
     if (!res.ok) throw new Error(String(res.status));
-    const body = (await res.json()) as { rows?: unknown };
+    const body = (await res.json()) as { rows?: unknown; sources?: unknown };
     const rows = Array.isArray(body.rows) ? (body.rows as PulseRow[]) : [];
     usePulse.setState((st) => {
-      const feeds = { ...st.feeds, [column]: { status: 'ready', rows, at: Date.now(), missed: false } as PulseFeed };
+      const feeds = { ...st.feeds, [column]: { status: 'ready', rows, at: Date.now(), missed: false, credit: creditOf(body.sources) } as PulseFeed };
       const mints = ryntraMints(PULSE_COLUMNS.flatMap((id) => feeds[id].rows));
       // The same mints keep the same list: the table does not filter again for nothing.
       const same = mints.length === st.ryntra.length && mints.every((mint, i) => mint === st.ryntra[i]);

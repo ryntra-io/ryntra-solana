@@ -1,0 +1,376 @@
+/* Styles for «Дозор» (Watch), «Що змінилося» (What Changed), and «Перевірити ринок» (Check Market).
+   0px corners on panels/rows/fields here (kit controls own interactive radius). */
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+}
+
+.stripHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stripTitleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.strip[data-compact] .stripTitleGroup {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.strip[data-compact] .stripHeadline {
+  white-space: normal;
+}
+
+.stripHeadline {
+  margin: 0;
+  font-size: var(--type-body);
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stripActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--ice) 4%, transparent);
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--ice);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowDetail {
+  font-size: var(--type-small);
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowFigure {
+  font-size: var(--type-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ice);
+}
+
+.rowFigure[data-tone='up'] {
+  color: var(--mint);
+}
+
+.rowFigure[data-tone='down'] {
+  color: var(--flare);
+}
+
+.rowFigure[data-tone='warn'] {
+  color: var(--amber);
+}
+
+.rowArrow {
+  color: var(--dim);
+  display: inline-flex;
+  align-items: center;
+}
+
+.mutedLine {
+  margin: 0;
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+.statusNote {
+  margin: 0;
+  font-size: var(--type-small);
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.statusNote[data-tone='up'] {
+  color: var(--mint);
+}
+
+.statusNote[data-tone='down'] {
+  color: var(--flare);
+}
+
+/* ── Watch screen layout ── */
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headStack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.sectionBlock:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.subSwitches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+
+.channelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+/* ── Scheduled tasks ── */
+
+.taskList {
+  display: flex;
+  flex-direction: column;
+}
+
+.taskRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.taskRow:first-child {
+  border-top: 0;
+}
+
+.taskMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+.taskControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.taskForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.rhythmBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ── Side inbox list ── */
+
+.inboxRow {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.inboxRow:first-child {
+  border-top: 0;
+}
+
+.inboxRow:hover {
+  background: color-mix(in srgb, var(--ice) 4%, transparent);
+}
+
+.inboxBar {
+  width: 3px;
+  height: 100%;
+  min-height: 28px;
+  background: transparent;
+}
+
+.inboxBar[data-unread='true'] {
+  background: var(--amber);
+}
+
+/* ── Market Check 3-block grid ── */
+
+.checkTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.checkGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.checkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+
+.checkRow:first-child {
+  border-top: 0;
+}
+
+.checkRow:hover {
+  background: color-mix(in srgb, var(--ice) 4%, transparent);
+}
+
+.checkFigureCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.checkSubFig {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.checkFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1120px) {
+  .checkGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .gridTwo,
+  .subSwitches {
+    grid-template-columns: 1fr;
+  }
+  .stripHeadline {
+    white-space: normal;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .rowScope {
+    display: none;
+  }
+}

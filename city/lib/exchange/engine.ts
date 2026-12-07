@@ -4,7 +4,8 @@ import type { CollateralStates } from '../../../lib/phoenix/collateral.server.ts
 import type { FuturesFundingHistory, FuturesOrdersHistory, FuturesTrades, HistoryKind } from '../../../lib/phoenix/history.ts';
 import type { TicketMargin } from '../../../lib/phoenix/margin.ts';
 import type { FuturesAccount, FuturesBook, FuturesCandles, FuturesFunding, FuturesMarkets, FuturesTimeframe } from '../../../lib/phoenix/market-data.ts';
-import type { OrderRelay, OrderRelayState, OrderReview, OrderStates, PerpFill, PerpTif } from '../../../lib/phoenix/orders-model.ts';
+import type { OrderRelay, OrderRelayState, OrderReview, OrderStates, PerpFill, PerpPositionRead, PerpTif } from '../../../lib/phoenix/orders-model.ts';
+import type { ScaleShape } from '../../../lib/phoenix/scale.ts';
 import { postJson, type EngineResult, type FetchLike } from '../trade/engine.ts';
 
 /**
@@ -31,6 +32,7 @@ export type History =
  */
 export type OrderBody =
   | Readonly<{ kind: 'open'; owner: string; symbol: string; side: 'long' | 'short'; type: 'market' | 'limit'; tif?: PerpTif; size: string; price?: string; slippageBps?: number; tp?: string | null; sl?: string | null; tpPercent?: number; slPercent?: number; deposit?: string; format?: 'v1'; signer?: string }>
+  | Readonly<{ kind: 'scale'; owner: string; symbol: string; side: 'long' | 'short'; tif?: 'gtc' | 'post_only'; reduceOnly?: boolean; shape: ScaleShape; orders: readonly Readonly<{ size: string; price: string }>[]; deposit?: string; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'reduce'; owner: string; symbol: string; size: string; close?: boolean; slippageBps?: number; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'protect'; owner: string; symbol: string; tp: string | null; sl: string | null; tpPercent?: number; slPercent?: number; format?: 'v1'; signer?: string }>
   | Readonly<{ kind: 'cancel'; owner: string; symbol: string; order: string; format?: 'v1'; signer?: string }>
@@ -57,7 +59,7 @@ export type TicketQuery = Readonly<{
   walletUsdc?: string | null;
 }>;
 
-export type OrderSignatureState = Readonly<{ signature: string; state: OrderRelayState; reason: string | null; fills?: readonly PerpFill[] | null }>;
+export type OrderSignatureState = Readonly<{ signature: string; state: OrderRelayState; reason: string | null; fills?: readonly PerpFill[] | null; position?: PerpPositionRead | null }>;
 export type CollateralSignatureState = Readonly<{ signature: string; state: RelayState; reason: string | null; usdcMoved?: string | null }>;
 
 export type GetLike = (url: string, init: Readonly<{ method: 'GET'; headers: Record<string, string>; signal: AbortSignal }>) => Promise<Readonly<{ ok: boolean; status: number; json: () => Promise<unknown> }>>;
@@ -72,9 +74,10 @@ export type ExchangeEngine = Readonly<{
   orderStates: (owner: string) => Promise<EngineResult<OrderStates>>;
   collateralStates: (owner: string) => Promise<EngineResult<CollateralStates>>;
   history: (wallet: string, kind: HistoryKind, symbol: string | null) => Promise<EngineResult<History>>;
-  reviewOrder: (body: OrderBody) => Promise<EngineResult<OrderReview>>;
+  /** `ahead`: a Review built before the tap — counted in a window of its own, never an action's. */
+  reviewOrder: (body: OrderBody, options?: Readonly<{ ahead?: boolean }>) => Promise<EngineResult<OrderReview>>;
   submitOrder: (ticket: string, signed: readonly string[]) => Promise<EngineResult<OrderRelay>>;
-  orderStatus: (owner: string, signature: string) => Promise<EngineResult<Readonly<{ results: readonly OrderSignatureState[] }>>>;
+  orderStatus: (owner: string, signature: string, symbol?: string) => Promise<EngineResult<Readonly<{ results: readonly OrderSignatureState[] }>>>;
   reviewCollateral: (body: CollateralBody) => Promise<EngineResult<CollateralReview>>;
   submitCollateral: (ticket: string, signed: readonly string[]) => Promise<EngineResult<CollateralRelay>>;
   collateralStatus: (signature: string) => Promise<EngineResult<Readonly<{ results: readonly CollateralSignatureState[] }>>>;
@@ -147,9 +150,9 @@ export function createExchangeEngine(
     orderStates: (owner) => getJson(fetchImpl, `${BASE}/orders?owner=${q(owner)}`, READ_MS),
     collateralStates: (owner) => getJson(fetchImpl, `${BASE}/collateral?owner=${q(owner)}`, READ_MS),
     history,
-    reviewOrder: (body) => postJson<OrderReview>(fetchImpl, `${BASE}/orders/review`, body, REVIEW_MS),
+    reviewOrder: (body, options) => postJson<OrderReview>(fetchImpl, `${BASE}/orders/review${options?.ahead ? '?ahead=1' : ''}`, body, REVIEW_MS),
     submitOrder: (ticket, signed) => postJson<OrderRelay>(fetchImpl, `${BASE}/orders/submit`, { ticket, signed }, SUBMIT_MS),
-    orderStatus: (owner, signature) => getJson(fetchImpl, `${BASE}/orders/status?owner=${q(owner)}&signatures=${q(signature)}`, READ_MS),
+    orderStatus: (owner, signature, symbol) => getJson(fetchImpl, `${BASE}/orders/status?owner=${q(owner)}&signatures=${q(signature)}${symbol ? `&symbol=${q(symbol)}` : ''}`, READ_MS),
     reviewCollateral: (body) => postJson<CollateralReview>(fetchImpl, `${BASE}/collateral/review`, body, REVIEW_MS),
     submitCollateral: (ticket, signed) => postJson<CollateralRelay>(fetchImpl, `${BASE}/collateral/submit`, { ticket, signed }, SUBMIT_MS),
     collateralStatus: (signature) => getJson(fetchImpl, `${BASE}/collateral/status?signatures=${q(signature)}`, READ_MS),

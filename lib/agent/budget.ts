@@ -90,21 +90,21 @@ const positive = (raw: string | undefined, fallback: number): number => {
 };
 
 export function resolveAgentBudgetConfig(env: Readonly<Record<string, string | undefined>> = process.env): AgentBudgetConfig {
-  const globalDailyCalls = positive(env[AGENT_BUDGET_ENV.globalDaily], 300);
+  const globalDailyCalls = positive(env[AGENT_BUDGET_ENV.globalDaily], 1200);
   return {
-    /* Credits are the meter; the call counters are a safety cap well above a day of credits. */
-    dailyCalls: positive(env[AGENT_BUDGET_ENV.daily], 200),
-    monthlyCalls: positive(env[AGENT_BUDGET_ENV.monthly], 3000),
+    /* Credits are the meter; the call counters are a safety cap well above a day of credits (supports 5m tasks = 288 runs/day). */
+    dailyCalls: positive(env[AGENT_BUDGET_ENV.daily], 400),
+    monthlyCalls: positive(env[AGENT_BUDGET_ENV.monthly], 10000),
     inFlight: positive(env[AGENT_BUDGET_ENV.inFlight], 1),
     globalDailyCalls,
-    globalMonthlyCalls: positive(env[AGENT_BUDGET_ENV.globalMonthly], 3000),
+    globalMonthlyCalls: positive(env[AGENT_BUDGET_ENV.globalMonthly], 30000),
     leaseMs: 90_000,
     /* The key of the provider the assistant answers with (OpenAI unless another is named and keyed). */
     modelEnabled: env[AGENT_BUDGET_ENV.modelEnabled]?.trim() === "1" && providerKeyed(assistantProviderOf(env), env),
     guestDailyCalls: positive(env[AGENT_BUDGET_ENV.guestDaily], 5),
     guestGlobalDailyCalls: Math.max(1, Math.min(positive(env[AGENT_BUDGET_ENV.guestGlobalDaily], 100), Math.floor(globalDailyCalls / 2))),
-    /* `0` switches every task off; absent or not a number — 300. */
-    tasksGlobalDailyCalls: Math.max(0, Math.min(Number(env[AGENT_BUDGET_ENV.tasksGlobalDaily]?.trim() || "x") === 0 ? 0 : positive(env[AGENT_BUDGET_ENV.tasksGlobalDaily], 300), Math.floor(globalDailyCalls / 2))),
+    /* `0` switches every task off; absent or not a number — 600 (so one wallet's half-pool cap is 300 >= 288 runs/day for 5m). */
+    tasksGlobalDailyCalls: Math.max(0, Math.min(Number(env[AGENT_BUDGET_ENV.tasksGlobalDaily]?.trim() || "x") === 0 ? 0 : positive(env[AGENT_BUDGET_ENV.tasksGlobalDaily], 600), Math.floor(globalDailyCalls / 2))),
   };
 }
 

@@ -4,14 +4,20 @@
  *   giving every active pool beyond slot 64 live market activity without touching Supabase or Helius RPC.
  * - GeckoTerminal does NOT expose DLMM Pro limit-order fills or fee splits (`lp` vs `orders` vs `protocol`); those
  *   fields stay honestly `null` / zero so the UI shows volume & trades without fabricating fee splits.
+ * - With Ryntra's CoinGecko key the batch is read from the paid on-chain API inside the one CoinGecko budget;
+ *   the keyless GeckoTerminal read below stays the spare.
  * - Strictly rate-capped (3-minute TTL per pool, max 4 batch requests per refresh = 120 tail pools) so spot charts
  *   are never starved.
  */
 
+import { GECKOTERMINAL_PUBLIC_BASE } from "../coingecko/access.ts";
+import { readOnchainPro } from "../coingecko/client.server.ts";
 import type { ProPoolRow } from "./model.ts";
 import { STATS_HOURS, type ProDayEntry, type ProPoolStats, type TwoCoins } from "./tape.ts";
 
-const GECKO_MULTI_BASE = "https://api.geckoterminal.com/api/v2/networks/solana/pools/multi";
+/* The public address; with Ryntra's CoinGecko key the same path is asked of the paid on-chain API first
+   (`…/api/v3/onchain/networks/solana/pools/multi`), this keyless way the spare. */
+const GECKO_MULTI_BASE = `${GECKOTERMINAL_PUBLIC_BASE}/networks/solana/pools/multi`;
 const CACHE_TTL_MS = 3 * 60_000;
 const STALE_TTL_MS = 15 * 60_000;
 const CHUNK_SIZE = 30;
@@ -145,16 +151,24 @@ export async function readGeckoProDays(
       pending = (async () => {
         try {
           const url = `${GECKO_MULTI_BASE}/${chunk.map(encodeURIComponent).join(",")}`;
-          const res = await fetcher(url, {
-            headers: { accept: "application/json;version=20230302" },
-            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-          });
-          if (res.status === 429) {
-            rateLimitedUntil = now + COOLDOWN_ON_429_MS;
-            return;
+          const paid = await readOnchainPro(url, { priority: "read", fetcher, timeoutMs: FETCH_TIMEOUT_MS });
+          let body: { data?: unknown } | null;
+          if (paid?.ok) body = paid.body as { data?: unknown } | null;
+          /* A refusal keeps what is held, as the keyless read's does below; an unreadable body is an empty batch. */
+          else if (paid?.code === "NOT_FOUND") return;
+          else if (paid) body = null;
+          else {
+            const res = await fetcher(url, {
+              headers: { accept: "application/json;version=20230302" },
+              signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            });
+            if (res.status === 429) {
+              rateLimitedUntil = now + COOLDOWN_ON_429_MS;
+              return;
+            }
+            if (!res.ok) return;
+            body = (await res.json().catch(() => null)) as { data?: unknown } | null;
           }
-          if (!res.ok) return;
-          const body = (await res.json().catch(() => null)) as { data?: unknown } | null;
           const items = Array.isArray(body?.data) ? body.data : [];
           const seen = new Set<string>();
           for (const item of items) {

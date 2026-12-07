@@ -1072,8 +1072,10 @@ export type JupiterExecutableOrderRequest = Readonly<{
   taker: string;
   /** Ryntra's fee. Absent or null asks for no fee and says so in `ryntraFee`. */
   referral?: JupiterReferral | null;
-  /** Routers this request may not use; `jupiterz` is always among them here. */
+  /** Routers this request may not use; `jupiterz` is excluded by default unless `allowJupiterZ` is explicitly set. */
   excludeRouters?: readonly string[];
+  /** Explicit opt-in for co-signed JupiterZ RFQ rehearsal after verifying co-signer checks; defaults false. */
+  allowJupiterZ?: boolean;
   /**
    * A fixed slippage bound for the transaction, in basis points. Absent, the
    * venue's own estimate decides (RTSE, applied on `/order` by default);
@@ -1168,11 +1170,10 @@ export async function fetchJupiterExecutableOrder(
   url.searchParams.set("outputMint", request.outputMint);
   url.searchParams.set("amount", request.amountRaw);
   url.searchParams.set("taker", request.taker);
-  /* `jupiterz` is always excluded here — the swap path does not implement its
-     market-maker co-signature semantics — and anything the caller adds is a
-     router that already answered with a quote that did not agree with itself. */
-  const excluded = [...new Set(["jupiterz", ...(request.excludeRouters ?? [])])];
-  url.searchParams.set("excludeRouters", excluded.join(","));
+  /* `jupiterz` stays excluded by default until live wallet co-signature rehearsal passes; explicit opt-in allows rehearsal. */
+  const baseExcluded = request.allowJupiterZ === true ? [] : ["jupiterz"];
+  const excluded = [...new Set([...baseExcluded, ...(request.excludeRouters ?? [])])];
+  if (excluded.length > 0) url.searchParams.set("excludeRouters", excluded.join(","));
   /* A slippage bound is a rule the person wrote; a value that is not a whole
      number of basis points the venue accepts is refused here, never rounded
      into a bound nobody wrote. */
@@ -1192,7 +1193,7 @@ export async function fetchJupiterExecutableOrder(
   if (request.txFormat === "v1") url.searchParams.set("maxSupportedTransactionVersion", "1");
   const { referral, dropped: referralDropped } = referralOrNull(request.referral);
   const routeAffectingOptions = [
-    `excludeRouters=${excluded.join(",")}`,
+    ...(excluded.length > 0 ? [`excludeRouters=${excluded.join(",")}`] : []),
     ...(slippageBps !== undefined ? [`slippageBps=${slippageBps}`] : []),
     ...(request.txFormat === "v1" ? ["maxSupportedTransactionVersion=1"] : []),
     ...applyJupiterReferral(url, referral),

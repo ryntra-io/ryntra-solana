@@ -9,7 +9,7 @@ import { readBlockhashLife, web3ChainReader } from "../solana/blockhash-life.ts"
 
 import { collateralConnections } from "./collateral.server.ts";
 import { buildDelegate as build, readDelegate as read, sendDelegate as send, type DelegateDeps } from "./delegate-flow.ts";
-import { readPositionAuthority, readSwapLocked } from "./orders.server.ts";
+import { buildDeposit, readPositionAuthority, readSwapLocked } from "./orders.server.ts";
 
 const READ_MS = 8_000;
 
@@ -22,6 +22,7 @@ function deps(): DelegateDeps {
     readSwapLocked,
     blockhashLife: (connection, lastValidBlockHeight) => readBlockhashLife(web3ChainReader(connection, READ_MS), lastValidBlockHeight),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    buildDeposit,
   };
 }
 

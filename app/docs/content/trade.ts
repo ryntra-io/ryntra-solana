@@ -28,14 +28,14 @@ export const SWAP: DocPage = {
           ["Assets", "Any Solana token with a market; verified tokens are marked"],
           ["Quote", "Live, from the aggregated Solana liquidity; refreshes while you look"],
           ["Ryntra service fee", `${FEES.swap} of the amount by the token — none from dollar to dollar — with its amount in the quote you see`],
-          ["Your net cost", `${FEES.swapNetOfCashback} after the ${REWARDS.cashbackPercent}% cashback in Rewards when the whole fee reaches Ryntra; ${FEES.swapNetOfCashbackOrder} when Jupiter's order route carries the swap and keeps its share of the fee — major coins carry no Ryntra fee on that route`],
+          ["Your net cost", `${FEES.swapNetOfCashback} after the ${REWARDS.cashbackPercent}% cashback in Rewards when the whole fee reaches Ryntra; ${FEES.swapNetOfCashbackOrder} when Jupiter's order route carries the swap and keeps its share of the fee — only a new token's fee travels on that route, every lower rate carries no Ryntra fee there`],
           ["Signature", "Your wallet's, for the exact transaction you reviewed"],
         ],
         [
           ["Активи", "Будь-який токен Solana, що має ринок; перевірені токени позначено"],
           ["Котирування", "Живе, з агрегованої ліквідності Solana; оновлюється, поки ти дивишся"],
           ["Комісія Ryntra", `${FEES_UK.swap} від суми залежно від токена — між доларами немає — із сумою в котируванні, яке ти бачиш`],
-          ["Твоя чиста вартість", `${FEES_UK.swapNetOfCashback} після кешбеку ${REWARDS.cashbackPercent}% у Винагородах, коли вся комісія доходить до Ryntra; ${FEES_UK.swapNetOfCashbackOrder}, коли обмін іде маршрутом замовлень Jupiter і він лишає собі частку комісії — великі монети на цьому маршруті комісії Ryntra не мають`],
+          ["Твоя чиста вартість", `${FEES_UK.swapNetOfCashback} після кешбеку ${REWARDS.cashbackPercent}% у Винагородах, коли вся комісія доходить до Ryntra; ${FEES_UK.swapNetOfCashbackOrder}, коли обмін іде маршрутом замовлень Jupiter і він лишає собі частку комісії — цим маршрутом іде лише комісія нового токена, нижчі ставки там комісії Ryntra не мають`],
           ["Підпис", "Твого гаманця — рівно на ту транзакцію, що була в «Перевірці»"],
         ],
       ),
@@ -201,11 +201,11 @@ export const SPOT: DocPage = {
         { en: ["Venue", "How it fills", "Ryntra's fee"], uk: ["Майданчик", "Як виконується", "Комісія Ryntra"] },
         {
           en: [
-            ["Jupiter", `Jupiter's keeper swaps when the market reaches your price; from ${LIMITS.triggerMinimum} an order`, `The pair's rate, at least ${LIMITS.triggerFloor.en} — none on a dollar pair — in the token you receive and on top of the price; the Review says at which price the order really fills`],
+            ["Jupiter", `Jupiter's keeper swaps when the market reaches your price; from ${LIMITS.triggerMinimum} an order`, `${LIMITS.triggerFloor.en}, what Jupiter's own limit order takes — none where a swap pays none — in the token you receive and on top of the price; the Review says at which price the order really fills`],
             ["A Meteora pool", `The pool fills your bins as the price crosses them, up to ${LIMITS.dlmmMaxBins} bins; offered where a pool of the pair takes limits`, `None — you earn ${LIMITS.dlmmMakerShare} of the pool's fee on what your order fills`],
           ],
           uk: [
-            ["Jupiter", `Кіпер Jupiter робить обмін, коли ринок доходить до твоєї ціни; ордер від ${LIMITS.triggerMinimum}`, `Ставка пари, щонайменше ${LIMITS.triggerFloor.uk} — на доларовій парі немає, — у токені, який отримуєш, і понад ціну; «Перевірка» каже, за якою ціною ордер справді виконається`],
+            ["Jupiter", `Кіпер Jupiter робить обмін, коли ринок доходить до твоєї ціни; ордер від ${LIMITS.triggerMinimum}`, `${LIMITS.triggerFloor.uk}, як і власний лімітний ордер Jupiter, — немає там, де обмін без комісії, — у токені, який отримуєш, і понад ціну; «Перевірка» каже, за якою ціною ордер справді виконається`],
             ["Пул Meteora", `Пул виконує твої біни, коли ціна їх перетинає, до ${LIMITS.dlmmMaxBins} бінів; доступно там, де пул пари приймає ліміти`, `Немає — тобі йде ${LIMITS.dlmmMakerShare} комісії пулу з того, що виконав твій ордер`],
           ],
         },
@@ -336,14 +336,14 @@ export const TRADE_OVERVIEW: DocPage = {
     section("what", "What you can trade", "Чим можна торгувати", [
       list(
         [
-          `Crypto — SOL, BTC, ETH, JUP and every Solana token with a market; a major coin carries Ryntra's lowest rate, ${FEES.flow("MAJOR")}.`,
-          `Memes and new tokens — with their liquidity, age, holders and whether Jupiter verifies them shown beside the button; ${FEES.flow("MEME")} until a token is verified and a week old.`,
+          `Crypto — SOL, BTC, ETH, JUP and every Solana token with a market; SOL to a dollar carries Ryntra's lowest rate, ${FEES.flow("SOL_DOLLAR")}, staked SOL to a dollar ${FEES.flow("LST_DOLLAR")}, the rest ${FEES.flow("MAJOR")} — the rates of Jupiter's own app.`,
+          `Memes and new tokens — with their liquidity, age, holders and whether Jupiter verifies them shown beside the button; ${FEES.flow("MEME")} in a token's first day, ${FEES.flow("TRENDING")} after.`,
           `Tokenized stocks — tokens of xStocks, Backpack and Ondo that track a listed share, and PreStocks tokens of private companies; not shares. A company is bought in dollars from $${PURCHASE.minimum}, at ${FEES.company}.`,
           "Dollars — USDC, USDT and the other dollars on Solana; a dollar for a dollar carries no Ryntra fee.",
         ],
         [
-          `Крипта — SOL, BTC, ETH, JUP і кожен токен Solana, що має ринок; велика монета має найнижчу ставку Ryntra — ${FEES_UK.flow("MAJOR")}.`,
-          `Меми й нові токени — їхня ліквідність, вік, власники й чи верифікує їх Jupiter видно поруч із кнопкою; ${FEES_UK.flow("MEME")}, доки токен не верифіковано й йому не виповнився тиждень.`,
+          `Крипта — SOL, BTC, ETH, JUP і кожен токен Solana, що має ринок; найнижча ставка Ryntra — SOL на долар, ${FEES_UK.flow("SOL_DOLLAR")}, стейкінговий SOL на долар — ${FEES_UK.flow("LST_DOLLAR")}, решта — ${FEES_UK.flow("MAJOR")}: ставки застосунку Jupiter.`,
+          `Меми й нові токени — їхня ліквідність, вік, власники й чи верифікує їх Jupiter видно поруч із кнопкою; ${FEES_UK.flow("MEME")} у першу добу токена, ${FEES_UK.flow("TRENDING")} після.`,
           `Токенізовані акції — токени xStocks, Backpack і Ondo, що відстежують біржову акцію, і токени PreStocks приватних компаній; це не акції. Компанію купують у доларах від $${PURCHASE.minimum}, за ${FEES_UK.company}.`,
           "Долари — USDC, USDT та інші долари на Solana; долар на долар комісії Ryntra не має.",
         ],

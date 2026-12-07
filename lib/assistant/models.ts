@@ -25,7 +25,7 @@ export const MODEL_CLASSES = ["L0", "L1", "L2"] as const;
 export type ModelClass = (typeof MODEL_CLASSES)[number];
 
 /** What a call is for; the class follows from it, never from the question's words. */
-export const MODEL_TASKS = ["intent", "answer", "brief", "critic", "news_tag", "morning_brief", "talk", "talk_check", "plan", "plan_critic", "plan_check", "watch_explain"] as const;
+export const MODEL_TASKS = ["intent", "answer", "brief", "critic", "news_tag", "morning_brief", "talk", "talk_check", "plan", "plan_critic", "plan_check", "watch_explain", "futures_today"] as const;
 export type ModelTask = (typeof MODEL_TASKS)[number];
 
 export const TASK_CLASS: Readonly<Record<ModelTask, Exclude<ModelClass, "L0">>> = {
@@ -49,6 +49,8 @@ export const TASK_CLASS: Readonly<Record<ModelTask, Exclude<ModelClass, "L0">>> 
   plan_check: "L1",
   /* One sentence of context beside a market signal a deterministic engine already raised — over the engine's own figures, never a figure or a verdict of its own. */
   watch_explain: "L1",
+  /* The futures brief in words: a short paragraph per candidate and a line about the day over the engine's own figures — once per round and language for everyone, never a figure or a command of its own. */
+  futures_today: "L1",
 };
 
 export const MODEL_CLASS_ENV: Readonly<Record<Exclude<ModelClass, "L0">, string>> = {

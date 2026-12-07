@@ -38,6 +38,8 @@ import { AddressField, Bones, Welcome } from './Lookup';
 import { mayClose, unitsFigure } from './portfolio-view';
 import { PrivatePanel } from './Private';
 import { PnlPanel } from './pnl/PnlPanel';
+import { JournalDoor } from '@/terminal/futures/journal/JournalDoor';
+import { StockOpenOrders } from '@/terminal/stocks/orders/StockOpenOrders';
 import { setAct, setWatch, usePortfolioScreen, type Act } from './state';
 import { ActionBar, ThumbBar, TotalPanel, type Offer } from './Summary';
 import { useAgentsHeld } from './useAgentsHeld';
@@ -434,6 +436,7 @@ export function PortfolioScreen() {
             {money ? <div className={a.phoneOnly}>{<MoneyActions amber={act === null && primary === 'topUp'} sends={sends} busy={busy} onTopUp={topUp} phone />}</div> : null}
             <ActionBar offers={offers} primary={barPrimary} own={own} busy={busy} />
             {address ? <PnlPanel owner={address} own={own} /> : null}
+            {address ? <JournalDoor owner={address} own={own} /> : null}
             <Groups data={data} own={own} narrow={narrow} door={door} risk={risk} cleanRead={cleanRead} agents={agents} onTrade={trade} onCollect={(id) => exit('collect', id)} onExit={(id) => exit('exit', id)} onClean={() => open({ kind: 'clean' })} agentsAsk={askRow} />
             {foot}
           </ActionBody>
@@ -708,6 +711,8 @@ function History({ own, address, place }: { own: boolean; address: string | null
 
   return (
     <div ref={place} id="history" className={a.history}>
+      {/* A stock order placed and not yet filled holds the wallet's money: it is said here, where the wallet's doings are. */}
+      <StockOpenOrders address={address} />
       {own ? (
         <Recent title={w.history} edge />
       ) : (

@@ -1,0 +1,715 @@
+/* The agent's calls: the strip over the «Predictions» shelf, a call's page — the question, the two-sided scale with the
+   agent's chance, the market's chart with the level, the stakes apart from the agent's opening — the day without a call,
+   and the agent's score. Colours, spacings and type only by the terminal's tokens and scale (docs/terminal/DESIGN.md);
+   nothing rounds — the corners are the kit's. «Yes» leans to mint and «No» to flare, as the bets draw them. */
+
+.dim {
+  color: var(--dim);
+}
+
+.yes {
+  color: var(--mint);
+  font: 600 var(--type-body) / 1.2 var(--ui);
+}
+
+.no {
+  color: var(--flare);
+  font: 600 var(--type-body) / 1.2 var(--ui);
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.line {
+  margin: 0;
+  color: var(--warm);
+  font: 500 var(--type-small) / 1.35 var(--ui);
+}
+
+.clock {
+  color: var(--warm);
+  font: 600 var(--type-small) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.callNo {
+  color: var(--soft);
+  font: 600 var(--type-small) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── the two-sided scale ───────────────────────────────────────────────────────────────────────────────────── */
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.scaleWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font: 500 var(--type-small) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.agentSays {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.scaleBar {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.scaleL .scaleBar {
+  height: 10px;
+}
+
+.scaleL .scaleWords {
+  font-size: var(--type-body);
+}
+
+.scaleYes,
+.scaleNo {
+  flex-basis: 0;
+  min-width: 2px;
+  transition: flex-grow 0.2s ease-out;
+}
+
+.scaleYes {
+  background: var(--mint);
+}
+
+.scaleNo {
+  background: var(--flare);
+}
+
+/* The agent's own chance — a thin upright mark over the bar, taller than it. */
+.scaleMark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--ice);
+  transform: translateX(-1px);
+}
+
+/* ── the stakes ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.stakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+}
+
+.stakeRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.stakeFigure {
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.stakeFigure.dim {
+  color: var(--dim);
+}
+
+/* ── the chart ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.chart {
+  position: relative;
+  height: 240px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Side by side on a desk: the call's panel reaches the window's bottom and its chart takes the height the
+   panel leaves — never less than its own 240 px. */
+@media (min-width: 1100px) {
+  .chart {
+    flex: 1 0 auto;
+    min-height: 240px;
+  }
+}
+
+.chartSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fillTop {
+  stop-color: var(--violet);
+  stop-opacity: 0.18;
+}
+
+.fillFoot {
+  stop-color: var(--violet);
+  stop-opacity: 0;
+}
+
+.zoneYes {
+  fill: var(--mint);
+  fill-opacity: 0.05;
+}
+
+.zoneNo {
+  fill: var(--flare);
+  fill-opacity: 0.05;
+}
+
+.area {
+  stroke: none;
+}
+
+.chartSvg .line {
+  fill: none;
+  stroke: var(--lilac);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.levelLine {
+  stroke: var(--ice);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+
+.atLine {
+  stroke: var(--warm);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.levelTag,
+.nowTag {
+  position: absolute;
+  padding: 2px 6px;
+  font: 600 var(--type-caption) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.levelTag {
+  left: 0;
+  color: var(--ice);
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.nowTag {
+  color: var(--lilac);
+  background: var(--well);
+  transform: translate(8px, -50%);
+}
+
+.nowTag[data-edge] {
+  transform: translate(calc(-100% - 8px), -50%);
+}
+
+.chartDown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  color: var(--flare);
+  font: 500 var(--type-body) / 1.35 var(--ui);
+}
+
+.chartBones {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 4%, transparent), color-mix(in srgb, var(--violet) 10%, transparent), color-mix(in srgb, var(--violet) 4%, transparent));
+  background-size: 200% 100%;
+}
+
+/* ── facts behind an «i» ───────────────────────────────────────────────────────────────────────────────────── */
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.fact > dt {
+  color: var(--dim);
+}
+
+.fact > dd {
+  margin: 0;
+  color: var(--ice);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.fact a {
+  color: var(--lilac);
+  text-decoration: none;
+}
+
+.fact a:hover {
+  text-decoration: underline;
+}
+
+/* ── empty and did-not-load ────────────────────────────────────────────────────────────────────────────────── */
+
+.nothing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 44px;
+}
+
+.nothing > span {
+  color: var(--soft);
+  font: 600 var(--type-title) / 1.3 var(--ui);
+}
+
+.nothing[data-down] > span {
+  color: var(--flare);
+}
+
+/* ── the ticket ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 64px;
+}
+
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stakeLine {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-body) / 1.4 var(--ui);
+}
+
+.sideBone {
+  display: block;
+  min-height: 320px;
+  border: 1px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 4%, transparent), color-mix(in srgb, var(--violet) 10%, transparent), color-mix(in srgb, var(--violet) 4%, transparent));
+  background-size: 200% 100%;
+}
+
+/* ── a call's page ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.headTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.question {
+  margin: 0;
+  color: var(--ice);
+  font: 700 var(--type-page) / 1.2 var(--ui);
+  overflow-wrap: anywhere;
+}
+
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-body) / 1.45 var(--ui);
+}
+
+.why > span:last-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.lead {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-body) / 1.45 var(--ui);
+}
+
+.resultLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--ice);
+  font: 650 var(--type-lead) / 1.3 var(--ui);
+}
+
+.resultLine[data-hit] {
+  color: var(--mint);
+}
+
+.resultLine > .dim {
+  font: 500 var(--type-body) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.aboutRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.watching {
+  display: flex;
+}
+
+.lastLink {
+  color: var(--ice);
+  font: 650 var(--type-lead) / 1.3 var(--ui);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.lastLink:hover {
+  color: var(--lilac);
+}
+
+.scoreItem .lastLink {
+  font-size: var(--type-body);
+}
+
+/* ── reading ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.boneShort,
+.boneLong,
+.boneChart {
+  display: block;
+  height: 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 7%, transparent), color-mix(in srgb, var(--violet) 16%, transparent), color-mix(in srgb, var(--violet) 7%, transparent));
+  background-size: 200% 100%;
+}
+
+.boneShort {
+  width: 32%;
+}
+
+.boneLong {
+  width: 78%;
+  height: 28px;
+}
+
+.boneChart {
+  height: 240px;
+}
+
+[aria-busy='true'] .boneShort,
+[aria-busy='true'] .boneLong,
+[aria-busy='true'] .boneChart,
+.chartBones[aria-busy='true'],
+.sideBone[aria-busy='true'],
+.stripBone[aria-busy='true'] {
+  animation: glide 1.4s linear infinite;
+}
+
+@keyframes glide {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ── the strip over the shelf ──────────────────────────────────────────────────────────────────────────────── */
+
+.strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr) auto;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+.stripQuiet {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.stripMain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stripTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.stripQuestion {
+  overflow: hidden;
+  color: var(--ice);
+  font: 650 var(--type-lead) / 1.3 var(--ui);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stripQuestion:hover {
+  color: var(--lilac);
+}
+
+.stripScale {
+  min-width: 0;
+}
+
+.stripSide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.pickYes {
+  color: var(--mint);
+}
+
+.pickNo {
+  color: var(--flare);
+}
+
+.stripBone {
+  display: block;
+  height: 88px;
+  border: 1px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 4%, transparent), color-mix(in srgb, var(--violet) 10%, transparent), color-mix(in srgb, var(--violet) 4%, transparent));
+  background-size: 200% 100%;
+}
+
+/* ── the agent's score ─────────────────────────────────────────────────────────────────────────────────────── */
+
+.scoreHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 32px;
+}
+
+.scoreMain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scoreMain > .dim {
+  font: 600 var(--type-body) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.tiles {
+  display: grid;
+  flex: 1 1 520px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.tileWithInfo {
+  position: relative;
+  min-width: 0;
+}
+
+.tileWithInfo > :first-child {
+  height: 100%;
+  padding-right: 40px;
+}
+
+.tileWithInfo > :last-child {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.scoreDesk {
+  min-width: 0;
+}
+
+.qCell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scoreList {
+  display: none;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.scoreItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font: 500 var(--type-small) / 1.35 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreItem:last-child {
+  border-bottom: 0;
+}
+
+.scoreItemTop {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.moreRow {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 1279px) {
+  .strip {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .stripScale {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 1099px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .question {
+    font-size: var(--type-headline);
+  }
+
+  .chart {
+    height: 200px;
+  }
+
+  .boneChart {
+    height: 200px;
+  }
+
+  .nothing > span {
+    font-size: var(--type-lead);
+  }
+
+  .strip,
+  .stripQuiet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stripScale {
+    grid-row: auto;
+  }
+
+  .stripSide {
+    justify-content: flex-start;
+  }
+
+  .stripQuestion {
+    white-space: normal;
+  }
+
+  .scoreDesk {
+    display: none;
+  }
+
+  .scoreList {
+    display: flex;
+  }
+}
+
+/* «Open a perp with a plan»: a quiet action with its «i», and one line when the market did not answer. */
+.perpPlan {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.perpSaid {
+  color: var(--soft);
+  font: 500 var(--type-caption) / 1.3 var(--ui);
+}
+
+[data-call-perp='failed'] .perpSaid {
+  color: var(--flare);
+}

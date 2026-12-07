@@ -31,6 +31,22 @@
   border: 1px solid var(--line);
 }
 
+/* A desk's window: the bones reach the window's bottom, as the page they stand for does. */
+@media (min-width: 768px) {
+  .wrap,
+  .grid {
+    flex: 1 0 auto;
+  }
+
+  .grid {
+    grid-template-rows: auto minmax(320px, 1fr);
+  }
+
+  .boneTall {
+    height: auto;
+  }
+}
+
 .errorBox {
   max-width: 520px;
 }

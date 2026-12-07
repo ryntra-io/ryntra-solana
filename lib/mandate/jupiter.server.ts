@@ -250,7 +250,7 @@ export function jupiterVenue(connection: Connection, selection: JupiterSwapEndpo
       const feeAccount = feeAccountRefusal(await connection.getAccountInfo(fee.account, "confirmed"), feeMint, mandate.terms.feeWallet);
       if (feeAccount) throw new Error(feeAccount);
       /* A coin the agent keeps lands in the vault's own account of it — as every coin of her copy. */
-      const receiverOwner = mandate.terms.heldCoin || mandate.terms.copyCoins ? mandate.vault : payeeOf(mandate.terms);
+      const receiverOwner = mandate.terms.heldCoin || mandate.terms.copyCoins || mandate.terms.openCoins ? mandate.vault : payeeOf(mandate.terms);
       const { route, setup, lookupTables } = await routeUnderMandate(connection, selection, dependencies, { mandate, outputMint: coin, outputProgram: bought.coin.program, amount, receiver, fee, receiverOwner });
       return { instruction: route.swap, setup, promisedOut: route.outAmount, feeSides, lookupTables, coin: bought.coin, ...(epoch === undefined ? {} : { epoch }) };
     },
@@ -263,7 +263,9 @@ export function jupiterVenue(connection: Connection, selection: JupiterSwapEndpo
       const held = mandate.terms.heldCoin;
       /* Or a coin of her copy, under its group's sale policy (the caller names it, `agentTrade`'s `salePolicy`). */
       const copied = Boolean(mandate.terms.copyCoins?.some((entry) => entry.mint.equals(coin)) && mandate.salePolicies?.length);
-      if (!copied && (!held || !held.mint.equals(coin) || !mandate.salePolicy)) throw new Error("the mandate keeps no such coin to sell");
+      /* Or any coin of the vault of an agent that finds its coins, under its open sale's policy. */
+      const found = Boolean(mandate.terms.openCoins && mandate.openSalePolicy && !coin.equals(mandate.terms.budgetMint));
+      if (!copied && !found && (!held || !held.mint.equals(coin) || !mandate.salePolicy)) throw new Error("the mandate keeps no such coin to sell");
       const coinMint = await connection.getAccountInfo(coin, "confirmed");
       const epoch = coinMint?.owner.equals(TOKEN_2022_PROGRAM_ID) ? BigInt((await connection.getEpochInfo("confirmed")).epoch) : undefined;
       const sold = await readShelfCoin(coin, coinMint, epoch, dependencies.stocks ?? stocksOf("mainnet"));

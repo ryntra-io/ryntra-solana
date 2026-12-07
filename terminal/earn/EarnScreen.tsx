@@ -97,7 +97,7 @@ const LEND_ASSET: ReadonlyMap<string, 'USDC' | 'SOL'> = new Map([
  */
 export function EarnScreen() {
   return (
-    <Page kind="desk">
+    <Page kind="desk" grid>
       <EarnDesk />
     </Page>
   );
@@ -585,7 +585,8 @@ export function EarnDesk() {
       <SideCard title={w.connectTitle} act={w.findPool} onAct={() => go('pools')} />
     ) : null;
   // A list whose source did not answer: one line and «Try again» across the desk, no filters that filter nothing and no
-  // empty ticket's place beside it (G6, fault 45).
+  // empty ticket's place beside it (G6, fault 45). A tab with nothing for that place at all keeps no empty column either:
+  // its list takes the desk's whole width, never pressed to one side.
   const failed = (view === 'pools' && poolsRead === 'failed') || (view === 'pro' && proRead.read.status === 'failed');
   const side: ReactNode = ticketBody ? (
     <Panel tone="hi" gap={12} label={label} className={e.hi}>
@@ -877,14 +878,14 @@ export function EarnDesk() {
         }
       />
 
-      <div className={e.desk} data-earn-desk={view} data-solo={failed || undefined}>
+      <div className={e.desk} data-earn-desk={view} data-solo={failed || !side || undefined}>
         <div className={e.deskMain} data-earn-main="">
           <StrategyCards cards={cards} />
           {failed ? null : bar}
           <div className={cx(e.mainCol, e.desktopOnly)}>{mainOf(false)}</div>
           <div className={cx(e.phoneOnly, e.phoneCol)}>{mainOf(true)}</div>
         </div>
-        {narrow || failed ? null : (
+        {narrow || failed || !side ? null : (
           <aside className={e.deskSide} data-earn-side="" aria-label={label || w.title}>
             <div ref={ticketBox} className={e.deskTicket} data-tall={tall || undefined}>
               {side}

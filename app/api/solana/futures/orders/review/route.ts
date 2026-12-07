@@ -1,4 +1,5 @@
-import { openCollateralDoor } from "@/lib/phoenix/http.server";
+import { doorFor } from "@/lib/phoenix/http.server";
+import { orderReviewLane } from "@/lib/phoenix/lanes";
 import { reviewOrder } from "@/lib/phoenix/orders.server";
 import { orderReviewHandler } from "@/lib/phoenix/orders-routes";
 
@@ -12,4 +13,4 @@ export const maxDuration = 30;
  * whole is simulated with Phoenix's own view of the account after it (margin, liquidation price, funding). The answer is
  * what Review shows with a ticket that seals those exact bytes. Nothing is signed or sent here.
  */
-export const POST = orderReviewHandler({ openDoor: openCollateralDoor, review: reviewOrder });
+export const POST = orderReviewHandler({ openDoor: doorFor(orderReviewLane), review: reviewOrder });

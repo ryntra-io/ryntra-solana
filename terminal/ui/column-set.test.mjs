@@ -49,7 +49,8 @@ test("each table remembers under its own key, and the old switch's key is only r
 test("«Columns» stands on the Market's and Earn's own bars, and a phone is offered none", () => {
   const market = read("../market/DepthMarket.tsx");
   assert.match(market, /useColumnSet\('market'\)/);
-  assert.match(market, /\{narrow \? null : \(\s*<Columns\s+value=\{columnSet\}/);
+  // A table that picks a coin for a form holds its few columns and offers no «Columns» either.
+  assert.match(market, /\{narrow \|\| pick \? null : \(\s*<Columns\s+value=\{columnSet\}/);
   // No order by a column that left the table: the list's own order comes back only then.
   assert.match(market, /const sortShown = sort\.key === DEFAULT_SORT\.key \|\| columns\.some\(\(c\) => c\.key === sort\.key\);/);
   assert.match(market, /if \(width && !sortShown\) onSort\(DEFAULT_SORT\);/);
@@ -76,7 +77,8 @@ test("no screen reads a mode: usePro() is gone from the terminal", () => {
 test("the home page shows one field for the agent: the header's line steps aside where the page has its own", () => {
   const frame = read("../shell/shell.module.css");
   assert.match(frame, /\.app:has\(\[data-terminal='hero'\]\) \.top \.say \{\s*display: none;\s*\}/);
-  assert.match(read("../market/HomeHero.tsx"), /data-terminal="hero"/);
+  // The Market's panel only: the Agent's screen draws it on a phone, where the header has no line at all.
+  assert.match(read("../market/HomeHero.tsx"), /data-terminal=\{place === 'market' \? 'hero' : 'agent-hero'\}/);
   // Ctrl K goes to the field that is on the screen.
   assert.match(read("../shell/AgentLine.tsx"), /querySelector<HTMLInputElement>\("\[data-terminal='hero'\] input"\)/);
 });

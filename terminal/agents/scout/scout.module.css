@@ -59,7 +59,8 @@
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A day, a trade and a term side by side on a desk; on a phone the term takes a line of its own. */
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
 
@@ -162,13 +163,6 @@
   gap: 12px;
   min-height: 56px;
   border-bottom: 1px solid var(--line);
-}
-
-/* «With money» on a phone — a line of its own under the coin, a whole-width target. */
-.listMoney {
-  grid-column: 1 / -1;
-  display: flex;
-  padding-bottom: 12px;
 }
 
 .listRow:last-child {

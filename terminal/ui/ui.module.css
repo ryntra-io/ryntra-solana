@@ -114,10 +114,14 @@
 }
 
 .pad {
+  --pad-x: 16px;
+  --pad-b: 16px;
   padding: 16px;
 }
 
 .padL {
+  --pad-x: 24px;
+  --pad-b: 24px;
   padding: 24px;
 }
 
@@ -490,6 +494,49 @@
   color: rgba(152, 153, 166, 0.55);
 }
 
+/* A field of words (`TextField`): the same box, the face of words inside it. The field around it shows the focus. */
+.fieldWords {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--ice);
+  font: 600 var(--type-lead) / 1.35 var(--ui);
+  background: transparent;
+  border: 0;
+  resize: none;
+}
+
+.fieldWords:focus-visible {
+  outline: none;
+}
+
+/* A sentence takes the lines it needs and no more: one while it fits, the next as it wraps. */
+textarea.fieldWords {
+  field-sizing: content;
+}
+
+/* A sample in a field reads as a sample, never as words typed: the face's regular weight, fainter than a label. */
+.fieldWords::placeholder,
+.fieldWhen[data-empty] {
+  color: color-mix(in srgb, var(--dim) 55%, transparent);
+  font-weight: 400;
+  opacity: 1;
+}
+
+/* A date and a time, in the browser's own control drawn for a dark page; its digits stand in columns. */
+.fieldWhen {
+  min-height: 24px;
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+/* What is typed cannot go on: the edge warms, and the screen says why beside the field. */
+.field[data-bad] {
+  border-color: color-mix(in srgb, var(--warm) 60%, transparent);
+}
+
 /* The same field at a tile's size, two in a row (an agent's trade and term). */
 .fieldS {
   gap: 8px;
@@ -500,6 +547,26 @@
 .amountS {
   min-width: 0;
   font-size: var(--type-lead);
+}
+
+/* Single-line numeric field flush with a row of Share chips (custom order count or step). */
+.fieldInline {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 8px;
+  border-color: var(--glass-edge);
+}
+
+.amountInline {
+  min-width: 0;
+  font-size: var(--type-body);
+  font-weight: 600;
+  font-stretch: normal;
+  letter-spacing: 0;
+  text-align: center;
 }
 
 .fieldUnit {
@@ -1020,43 +1087,104 @@
   }
 }
 
-/* ── the page: one template for every section ──────────────────────────────────────────────────────────────
-   Two kinds. An action page is one container `--page` wide on the working area's left line, its content from the
-   top; every tab of its section stands in the same container. A desk takes the whole working width. The head is one
-   line in both: the name, the tabs straight after it, a quiet mark on the right. */
+/* ── the page: four clean archetypes across tablet → laptop → 22″–45″ ───────────────────────────────────────────── */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   width: 100%;
   min-width: 0;
-  padding-top: 24px;
+  padding-top: 12px;
 }
 
-/* One axis from the menu and the whole screen on every width. An action page keeps the laptop's measure on every screen — the form `--page-main` (720) and
-   the side `--page-side` (376) — and stands in the middle of the working area: never stretched across a wide screen,
-   never left in its corner. The page's width never
-   depends on its state — with a side column or without one, its head stands at the same place. */
-.page[data-page='action'] {
-  max-width: calc(var(--page-main) + 24px + var(--page-side));
-  margin-inline: auto;
+@media (min-width: 768px) {
+  .page {
+    flex: 1 0 auto;
+  }
+
+  .page > .actionBody,
+  .page > * > .actionBody {
+    flex: 1 0 auto;
+  }
+
+  /* Every page's content zone centers cleanly on wide / ultrawide monitors without stretching small forms or tables:
+     - `desk`: full trading desk up to `--zone-desk` (3120 px on 45″);
+     - `desk[data-grid]`: wide data catalogue / screener up to `--zone-grid` (1760 px);
+     - `studio` & `cabinet` & `desk[data-zone]`: balanced two-column workspace `--zone-studio` (1320 px);
+     - `action`: focused compact column `--page-compact` (500 px) centered.
+     Meanwhile `.pageHead` stays on one motionless top subbar line across every multi-tab section (`--zone-desk`), so
+     switching between tabs of different kinds (e.g. AI-trader desk ↔ Scout studio ↔ Watch cabinet) moves the tabs 0 px. */
+  .page > .pageHead {
+    width: 100%;
+    max-width: var(--zone-desk);
+    margin-inline: auto;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .page[data-page='desk'] > :not(.pageHead) {
+    width: 100%;
+    max-width: var(--zone-desk);
+    margin-inline: auto;
+  }
+
+  .page[data-page='desk'][data-grid] > :not(.pageHead) {
+    max-width: var(--zone-grid);
+  }
+
+  .page[data-page='desk'] > .actionBody[data-studio] {
+    max-width: var(--zone-studio);
+  }
+
+  .page:is([data-page='studio'], [data-page='cabinet'], [data-zone]) > :not(.pageHead) {
+    width: 100%;
+    max-width: var(--zone-studio);
+    margin-inline: auto;
+  }
+
+  .page[data-page='action'] > :not(.pageHead) {
+    width: 100%;
+    max-width: var(--page-compact);
+    margin-inline: auto;
+  }
 }
 
-/* A cabinet — the person's own (Portfolio, Agents, Rewards; one system of widths, 29.11): wider than a form, in the
-   middle of the working area as a form is; its tables get room for their columns and the side column stands beside
-   them. Never the form's narrow strip with the screen empty around it. */
-.page[data-page='cabinet'] {
-  max-width: var(--page-wide);
-  margin-inline: auto;
+.page > .pageHead[data-compact-head] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page:is([data-page='cabinet'], [data-zone]) {
+  --zone: var(--zone-cabinet);
+}
+
+/* Mini-laptops & low windows (1280×800, 1366×768): tighter vertical rhythm so primary actions stand 100% above the fold. */
+@media (min-width: 768px) and (max-height: 830px) {
+  .page {
+    gap: 12px;
+    padding-top: 6px;
+  }
+
+  .page > .pageHead {
+    min-height: 38px;
+    padding-bottom: 6px;
+  }
 }
 
 .pageHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
-  min-height: 44px;
+  gap: 10px 20px;
+  min-height: 42px;
   min-width: 0;
 }
 
@@ -1064,8 +1192,8 @@
   flex: none;
   margin: 0;
   font-family: var(--ui);
-  font-size: var(--type-page);
-  font-weight: 650;
+  font-size: var(--type-title-l);
+  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.15;
 }
@@ -1088,46 +1216,37 @@
   margin-left: auto;
 }
 
-/* An action page of a section whose other tabs are desks (`head="desk"` — the Bots' forms beside the Grid):
-   the page runs the working width as the desk does, so the head and its tabs stand on the desk's line on every tab; what
-   is under the head keeps the action page's width and stands on the same line, under the head's first letter — one axis
-   for the head and the form (QA 19.11: the head at the desk's line, the form in the middle, two axes). */
-.page[data-page='action'][data-head='desk'] {
-  max-width: none;
-  margin-inline: 0;
-}
-
-.page[data-head='desk'] > :not(.pageHead) {
-  width: 100%;
-  max-width: none;
-  margin-inline: 0;
-}
-
-/* The two columns of an action page — the same on every one of them; without a side column the main one takes the
-   page's whole width. */
+/* Two-column layouts:
+   - `cabinet` & `desk[data-side]`: wide main content on left (`1fr`) + `--page-side` (380 px) ticket/summary on right;
+   - `studio`: action form `--page-main` (500 px) on left + live preview / radar / transfers (`1fr`) on right;
+   - `action`: single centered compact column (`500 px`) — card on top, compact pair/activity strip directly beneath at the exact same width. */
 .actionBody {
   display: grid;
-  /* The laptop's measure on every screen: the main column up to `--page-main`, the side at `--page-side`; a narrower
-     working area takes from the main column first. */
-  grid-template-columns: minmax(0, var(--page-main)) var(--page-side);
-  justify-content: start;
+  grid-template-columns: minmax(0, 1fr) var(--page-side);
   align-items: start;
   gap: 24px;
 }
 
-.actionBody:not([data-side]) {
+.page[data-page='studio'] > .actionBody[data-side],
+.page[data-page='studio'] > * > .actionBody[data-side],
+.actionBody[data-studio][data-side] {
+  grid-template-columns: minmax(420px, var(--page-main)) minmax(0, 1fr);
+}
+
+/* Without a side column the main one takes the zone's whole width — a section's lists and tables. */
+.actionBody:not([data-side]),
+.page[data-page='studio'] > .actionBody:not([data-side]),
+.page[data-page='studio'] > * > .actionBody:not([data-side]) {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* An action page's own body without a side column keeps the form's measure, on the page's left line under the head; a
-   desk-headed page's body (the Bots catalogue) and a body nested in a view (Launch's lists) run their whole width. */
-.page[data-page='action']:not([data-head='desk']) > .actionBody:not([data-side]) {
-  grid-template-columns: minmax(0, var(--page-main));
+.page[data-page='desk'] > .actionBody[data-side] > .actionSide {
+  position: sticky;
+  top: calc(var(--top) + 16px);
 }
 
-/* A cabinet's body: the main column takes all the side column leaves; without a side column, the whole container. */
-.page[data-page='cabinet'] > .actionBody[data-side] {
-  grid-template-columns: minmax(0, 1fr) var(--page-side);
+.page[data-page='desk'] > .actionBody[data-studio][data-side] > .actionSide {
+  position: static;
 }
 
 .actionMain,
@@ -1138,53 +1257,145 @@
   min-width: 0;
 }
 
-/* The one action of the page reads as one family on every section: the panel's room, and the action's height and size
-   (`--act-h`, `--act-size`: the action reads them, so a screen's own measure still wins). */
 @media (min-width: 768px) {
-  .page:is([data-page='action'], [data-page='cabinet']) {
-    --act-h: 56px;
-    --act-size: var(--type-action);
+  .page[data-page='action'] > .actionBody,
+  .page[data-page='action'] > * > .actionBody {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .page[data-page='action'] > .actionBody > .actionMain,
+  .page[data-page='action'] > * > .actionBody > .actionMain,
+  .page[data-page='action'] > .actionBody > .actionSide,
+  .page[data-page='action'] > * > .actionBody > .actionSide {
+    width: 100%;
+    flex: none;
+  }
+}
+
+/* Panels side by side (`PanelRow`): equal columns with ~320 px minimum, no orphan holes. */
+.panelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 20px;
+  min-width: 0;
+}
+
+.panelRow > * {
+  flex: 1 1 var(--row-min, 320px);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .panelRow[data-lead] > :first-child {
+    flex: 0 1 var(--page-side);
+  }
+}
+
+@media (min-width: 768px) {
+  .page:is([data-page='action'], [data-page='studio'], [data-page='cabinet']) {
+    --act-h: 52px;
+    --act-size: var(--type-lead);
   }
 
   .actionMain .hi.padL {
-    padding: 32px;
+    --pad-x: 24px;
+    --pad-b: 24px;
+    padding: 24px;
   }
 }
 
-/* A wide desk: the brand's soft light behind the page's top — one tile of the same height on every tab, the page never
-   shorter than it, so the light fades out inside the page's own box and never ends on an edge. Nothing over or under the
-   frame. */
+@media (min-width: 768px) and (max-height: 830px) {
+  .page:is([data-page='action'], [data-page='studio'], [data-page='cabinet']) {
+    --act-h: 46px;
+  }
+
+  .actionMain .hi.padL {
+    --pad-x: 20px;
+    --pad-b: 18px;
+    padding: 18px 20px;
+  }
+}
+
+/* `PanelFoot` (`.foot`): clean bottom separator inside Studio/Action cards without slicing across form fields;
+   sticky inside scrollable chart-desk side forms (`desk`) so a bot's primary CTA never drops below the fold on laptops. */
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 1024px) {
+  .page[data-page='desk'] .hi > .foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: auto;
+    padding-top: 12px;
+    background: var(--panel-up);
+  }
+}
+
+@media (min-width: 1024px) {
+  .page[data-page='desk'] > .actionBody > .actionMain {
+    align-self: stretch;
+  }
+
+  .page[data-page='desk'] > .actionBody > .actionMain > :is(.fit, [data-fill]):last-child,
+  .page:is([data-page='studio'], [data-page='cabinet']) > .actionBody > :is(.actionMain, .actionSide) > :is(.fit, [data-fill]):last-child,
+  .page:is([data-page='studio'], [data-page='cabinet']) > * > .actionBody > :is(.actionMain, .actionSide) > :is(.fit, [data-fill]):last-child {
+    flex-grow: 1;
+  }
+
+  .page:is([data-page='studio'], [data-page='cabinet']) > .actionBody > :is(.actionMain, .actionSide) > .fit:last-child,
+  .page:is([data-page='studio'], [data-page='cabinet']) > * > .actionBody > :is(.actionMain, .actionSide) > .fit:last-child {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 @media (min-width: 1440px) {
-  .page:is([data-page='action'], [data-page='cabinet']) {
-    min-height: 640px;
+  .page:is([data-page='action'], [data-page='studio'], [data-page='cabinet']) {
     background:
-      radial-gradient(closest-side at 34% 42%, color-mix(in srgb, var(--violet) 22%, transparent), color-mix(in srgb, var(--violet) 6%, transparent) 55%, transparent 90%) 0 0 / 100% 640px no-repeat,
-      radial-gradient(closest-side at 52% 66%, color-mix(in srgb, var(--amber) 8%, transparent), transparent 80%) 0 0 / 100% 640px no-repeat;
-  }
-
-  /* The light stays behind the container, on the head's line, not the whole working width. */
-  .page[data-page='action'][data-head='desk'] {
-    background-position: left top;
-    background-size: 100% 640px;
+      radial-gradient(closest-side at 50% 42%, color-mix(in srgb, var(--violet) 18%, transparent), color-mix(in srgb, var(--violet) 5%, transparent) 55%, transparent 90%) 0 0 / 100% 620px no-repeat,
+      radial-gradient(closest-side at 52% 66%, color-mix(in srgb, var(--amber) 7%, transparent), transparent 80%) 0 0 / 100% 620px no-repeat;
   }
 }
 
-/* A narrow desk: the whole page as wide as a form — its head, its lists and its two columns, the side one under the
-   main one — on the same left line. */
-@media (max-width: 1099px) {
-  .page[data-page='action'] {
-    max-width: max(var(--page-main), (var(--page-main) + 128px - 100%) * 10000);
-    margin-inline: 0;
-  }
-
-  .page[data-head='desk'] > :not(.pageHead) {
-    max-width: var(--page-main);
-  }
-
+/* Portrait tablet (768–1023px): clean single centered column (640px) on Studio & Cabinet so panels never squeeze or leave dead holes. */
+@media (min-width: 768px) and (max-width: 1023px) {
   .actionBody,
-  .page[data-page='action']:not([data-head='desk']) > .actionBody:not([data-side]),
-  .page[data-page='cabinet'] > .actionBody[data-side] {
+  .actionBody[data-studio][data-side],
+  .page:is([data-page='studio'], [data-page='cabinet'], [data-page='desk']) > .actionBody[data-side],
+  .page[data-page='studio'] > * > .actionBody[data-side] {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .page:is([data-page='studio'], [data-page='cabinet'], [data-zone]) > :not(.pageHead),
+  .page[data-page='desk'] > .actionBody[data-studio] {
+    max-width: 640px;
+  }
+
+  .page[data-page='desk'] > .actionBody[data-side] > .actionSide,
+  .page[data-page='desk'] .hi > .foot {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .actionBody,
+  .actionBody[data-studio][data-side],
+  .page:is([data-page='studio'], [data-page='cabinet'], [data-page='desk']) > .actionBody[data-side],
+  .page[data-page='studio'] > * > .actionBody[data-side] {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
 }
 
@@ -1220,6 +1431,10 @@
 
   .actionMain,
   .actionSide {
+    gap: 14px;
+  }
+
+  .panelRow {
     gap: 14px;
   }
 }
@@ -1271,6 +1486,7 @@
 
   .segItem,
   .pill,
+  .fieldInline,
   .shares button {
     height: 44px;
   }
@@ -1285,5 +1501,106 @@
       radial-gradient(120% 90px at 50% 0, rgba(255, 178, 63, 0.14), rgba(255, 178, 63, 0) 100%) border-box,
       linear-gradient(180deg, rgba(34, 27, 56, 0.8), rgba(15, 12, 27, 0.9)) border-box;
     clip-path: none;
+  }
+}
+
+/* ── a note and several picks (NoteField, Picks) ──────────────────────────────────────────────────────────────── */
+
+.note {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 72px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: var(--type-base);
+  line-height: 1.45;
+  color: var(--ice);
+  background: var(--well);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-ctl);
+  resize: vertical;
+  transition: border-color 0.15s;
+}
+
+.note:focus-visible {
+  outline: none;
+  border-color: var(--chosen-edge);
+}
+
+.note::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--type-small);
+  color: var(--soft);
+  background: transparent;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.pick[aria-pressed='true'] {
+  color: var(--ice);
+  background: var(--chosen);
+  border-color: var(--chosen-edge);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+.select {
+  min-height: 36px;
+  padding: 0 10px;
+  font-family: var(--display);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  background: var(--well);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+.select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 16 px: a phone's browser zooms into a smaller field on focus; 44 px meets the touch-target minimum. */
+@media (max-width: 767px) {
+  .note,
+  .select {
+    font-size: 16px;
+  }
+
+  .select {
+    min-height: 44px;
   }
 }

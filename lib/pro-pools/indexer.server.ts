@@ -27,14 +27,14 @@
  * 4. **The counts.** The day of every pool that changed (or whose count grew old) is counted again from the database's
  *    rows of the last twenty-four hours — by the database itself where it can (`ProStore.day`, then `summaryOfCount`),
  *    else from the records it gives (`summaryOf`) — and written to the pool's row.
- * 5. **The broom.** Transactions older than `keepDays` are let go (the last `tapeMin` of each pool stay).
+ * 5. **The broom.** Transactions older than `keepDays` are let go (the newest `tapeKeep` of each pool stay).
  *
  * Reads only: nothing here signs or sends, and no key is held.
  */
 
 import type { EarnProNetwork } from "../earn-pro/gate.ts";
 import type { ProPoolRow } from "./model.ts";
-import { dayStartOf, ProStoreUnavailable, sidesIn, summaryOf, summaryOfCount, type PendingTx, type PoolCursor, type PoolState, type PoolStateWrite, type PoolSummary, type ProStore, type StoredTx } from "./store.ts";
+import { dayStartOf, PRO_POOL_ROW_CAP, ProStoreUnavailable, sidesIn, summaryOf, summaryOfCount, type PendingTx, type PoolCursor, type PoolState, type PoolStateWrite, type PoolSummary, type ProStore, type StoredTx } from "./store.ts";
 import { recordsOf, tapePoolOf, type TapePool } from "./tape.ts";
 import { TAPE_LIMITS, withTimeout, type TapeListing, type TapeSource } from "./tape.server.ts";
 
@@ -96,8 +96,20 @@ export type IndexerLimits = Readonly<{
    */
   countEvery: number;
   countConcurrency: number;
-  /** Days a transaction is kept. */
+  /**
+   * Days a transaction is kept; 1 is the database's 26 hours — the day counted (24 hours) and two to spare. Nothing
+   * a person reads looks past it: a pool's day is its last 24 hours, and an order collected in the day was placed
+   * inside it (06.12: none of 72 thousand collects). Two days on a market three times busier stood the table at
+   * 900 MB of a small database.
+   */
   keepDays: number;
+  /** The newest transactions of a pool the broom never lets go, whatever their age: a quiet pool's page keeps its tape (`TAPE_PAGE_MAX`). */
+  tapeKeep: number;
+  /**
+   * A pool's newest rows the database keeps at most (`PRO_POOL_ROW_CAP`, the broom's v7): a pool counted at that many
+   * rows or more has lost its day's oldest to the cap, and its day is a floor («≥»), never whole.
+   */
+  dayCap: number;
   /** Rows in one write. */
   batch: number;
   /** Listed rows in one write: a write of the lists after a long pause stays well inside the database's time. */
@@ -133,7 +145,9 @@ export const INDEXER_LIMITS: IndexerLimits = Object.freeze({
   recount: 10 * 60_000,
   countEvery: 5 * 60_000,
   countConcurrency: 2,
-  keepDays: 2,
+  keepDays: 1,
+  tapeKeep: 100,
+  dayCap: PRO_POOL_ROW_CAP,
   batch: 60,
   listBatch: 100,
 });
@@ -420,7 +434,7 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
     let totalPurged = 0;
     for (let pass = 0; pass < MAX_PURGE_PASSES && clock() < deadline + limits.countTime; pass += 1) {
       try {
-        const deleted = await store.purge(network, holder, limits.keepDays, limits.tapeMin);
+        const deleted = await store.purge(network, holder, limits.keepDays, limits.tapeKeep);
         totalPurged += deleted;
         if (deleted < PURGE_PASS_CEILING) break;
       } catch (error) {
@@ -704,7 +718,9 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
     const since = dayStartOf(now);
     const counted = store.day ? await store.day(network, address, { since, tries: limits.tries, collectedIn: work.pool.collectedIn }) : null;
     if (counted) {
-      work.summary = summaryOfCount(work.pool, counted, { cursor: work.cursor, checkedAt: work.checkedAt, newest: work.newest }, now);
+      /* A pool at the cap kept only its newest rows: its day is a floor, not whole. */
+      const capped = counted.transactions + counted.pending >= limits.dayCap;
+      work.summary = summaryOfCount(work.pool, capped ? { ...counted, truncated: true } : counted, { cursor: work.cursor, checkedAt: work.checkedAt, newest: work.newest }, now);
     } else {
       const day = await store.recent(network, address, { kind: "any", since, limit: limits.kept, tries: limits.tries });
       const sides = sidesIn(day.txs);

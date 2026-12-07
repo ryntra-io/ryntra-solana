@@ -113,6 +113,12 @@ export type CardWords = Readonly<{
   pageRisk: string;
   pageRiskStock: string;
   open: (symbol: string) => string;
+  /* A perpetual's trade on Phoenix (the futures journal): its side, where its figures come from, its line and its note. */
+  perpKind: Readonly<{ long: string; short: string }>;
+  perpThrough: string;
+  perpAlt: (symbol: string, side: "long" | "short", figure: string) => string;
+  perpLine: (symbol: string, side: "long" | "short", figure: string, days: number | null) => string;
+  perpPageRisk: string;
   howCashback: string;
 
   /* The sheet that makes a card. */
@@ -168,6 +174,11 @@ const EN: CardWords = {
   pageRisk: "Figures from the trade's receipts. Not advice. Capital at risk.",
   pageRiskStock: "Tokenized stocks are not shares. Figures from the trade's receipts. Not advice. Capital at risk.",
   open: (symbol) => `Open ${symbol} in Ryntra`,
+  perpKind: { long: "Long closed", short: "Short closed" },
+  perpThrough: "On Phoenix · from the trade's fills",
+  perpAlt: (symbol, side, figure) => `A trade card: a ${side} on ${symbol} closed on Phoenix, result ${figure}`,
+  perpLine: (symbol, side, figure, days) => `${symbol} ${side} on Phoenix: ${figure}${days === null ? "" : days === 0 ? ", same day" : ` in ${days === 1 ? "1 day" : `${days} days`}`}`,
+  perpPageRisk: "Figures from the trade's fills on Phoenix, after fees and funding, before leverage. Not advice. Capital at risk.",
   howCashback: "How cashback works",
 
   share: "Share",
@@ -220,6 +231,12 @@ const UK: CardWords = {
   pageRisk: `Цифри — з${NBSP}квитанцій угоди. Не${NBSP}порада. Капітал під${NBSP}ризиком.`,
   pageRiskStock: `Токенізовані акції — не${NBSP}акції. Цифри — з${NBSP}квитанцій угоди. Не${NBSP}порада. Капітал під${NBSP}ризиком.`,
   open: (symbol) => `Відкрити ${symbol} у Ryntra`,
+  perpKind: { long: "Лонг закрито", short: "Шорт закрито" },
+  perpThrough: `На Phoenix · за${NBSP}виконаннями угоди`,
+  perpAlt: (symbol, side, figure) => `Картка угоди: ${side === "long" ? "лонг" : "шорт"} ${symbol} закрито на Phoenix, результат ${figure}`,
+  perpLine: (symbol, side, figure, days) =>
+    `${side === "long" ? "Лонг" : "Шорт"} ${symbol} на Phoenix: ${figure}${days === null ? "" : days === 0 ? ", того ж дня" : ` за${NBSP}${days}${NBSP}${ukCount(days, "день", "дні", "днів")}`}`,
+  perpPageRisk: `Цифри — з${NBSP}виконань угоди на Phoenix, після комісій і${NBSP}фандингу, без плеча. Не${NBSP}порада. Капітал під${NBSP}ризиком.`,
   howCashback: "Як працює кешбек",
 
   share: "Поділитися",

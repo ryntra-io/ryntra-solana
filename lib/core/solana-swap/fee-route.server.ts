@@ -22,6 +22,7 @@
 
 import { associatedTokenAccount } from "../../attribution/ata.ts";
 import { feeWalletOf } from "../../attribution/registry.ts";
+import { kitChainReader } from "../../solana/blockhash-life.ts";
 import {
   dflowSpotModeInForce,
   fetchDFlowSpotOrder,
@@ -47,6 +48,7 @@ import {
 } from "../../solana/quotes.ts";
 import { verifiedJupiterReferral } from "../../solana/referral-account.server.ts";
 import { withRpcDiscipline, type SolanaRpcHandle } from "../../solana/rpc.ts";
+import { inspectJupiterSwapTransaction } from "../../solana/swap-transaction-check.ts";
 import { readSpotMarket } from "../../spot/markets.server.ts";
 import { findStockRow } from "../../stocks/universe.server.ts";
 import { serviceFeeAbsent, type ServiceFeeConfig } from "../../swap/service-fee.ts";
@@ -312,6 +314,14 @@ export type LaneChoiceDeps = Readonly<{
   dflowMode?: DFlowSpotMode;
   fetchDFlowQuote?: typeof fetchDFlowSpotQuote;
   fetchDFlowOrder?: typeof fetchDFlowSpotOrder;
+  /** Pre-selection byte & simulation check for DFlow executable orders before choosing them over Jupiter. */
+  verifyDFlow?: (
+    order: JupiterExecutableOrder,
+    handle: SolanaRpcHandle,
+    allowV1: boolean,
+  ) => Promise<Readonly<{ ok: true }> | Readonly<{ ok: false; reason: string }>>;
+  /** Confirmed chain block height reader for clamping DFlow `lastValidBlockHeight` to `height + 150`. */
+  chainBlockHeight?: () => Promise<bigint | null>;
   jupiterLow?: () => boolean;
 }>;
 
@@ -364,6 +374,65 @@ const DFLOW_PRIMARY_ORDER_TIMEOUT_MS = 4_500;
 
 function isV1SizeOrFormatError(failure: Readonly<{ code: string; reason: string }>): boolean {
   return failure.code === "BUILD_FAILED" && !/does not simulate for this wallet/i.test(failure.reason);
+}
+
+/** Reads confirmed chain block height (never a slot) so DFlow `lastValidBlockHeight` is clamped to `height + 150`. */
+async function readChainBlockHeight(handle: SolanaRpcHandle): Promise<bigint | null> {
+  if (!handle?.rpc || typeof handle.rpc.getEpochInfo !== "function") return null;
+  try {
+    const info = await kitChainReader(handle).epochInfo();
+    const height = typeof info.blockHeight === "bigint" ? info.blockHeight : typeof info.blockHeight === "number" && Number.isSafeInteger(info.blockHeight) ? BigInt(info.blockHeight) : null;
+    const slot = typeof info.absoluteSlot === "bigint" ? info.absoluteSlot : typeof info.absoluteSlot === "number" && Number.isSafeInteger(info.absoluteSlot) ? BigInt(info.absoluteSlot) : null;
+    if (height === null || slot === null || height <= 0n || height >= slot) return null;
+    return height;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verifies a DFlow executable order's wire bytes and RPC simulation before choosing it over Jupiter, so an
+ * invalid or non-simulating DFlow transaction falls back cleanly to Jupiter instead of surfacing HTTP 409.
+ */
+async function defaultVerifyDFlowOrder(
+  order: JupiterExecutableOrder,
+  handle: SolanaRpcHandle,
+  allowV1: boolean,
+): Promise<Readonly<{ ok: true }> | Readonly<{ ok: false; reason: string }>> {
+  if (typeof order.transactionBase64 !== "string" || order.transactionBase64.length === 0) {
+    return { ok: false, reason: "DFlow order carried empty transaction bytes." };
+  }
+  const inspection = await inspectJupiterSwapTransaction({
+    wireBase64: order.transactionBase64,
+    expectedTaker: order.taker,
+    allowV1,
+  });
+  if (!inspection.ok) {
+    return { ok: false, reason: `DFlow order failed byte check (${inspection.code}): ${inspection.reason}` };
+  }
+  if (!handle?.rpc || typeof handle.rpc.simulateTransaction !== "function") {
+    return { ok: true };
+  }
+  try {
+    const simulated = await withRpcDiscipline(handle, (abortSignal) =>
+      handle.rpc
+        .simulateTransaction(order.transactionBase64 as never, {
+          encoding: "base64",
+          sigVerify: false,
+          replaceRecentBlockhash: false,
+          commitment: "confirmed",
+        })
+        .send({ abortSignal }),
+    );
+    if (simulated.value.err !== null && simulated.value.err !== undefined) {
+      const err = JSON.stringify(simulated.value.err, (_key, entry) => (typeof entry === "bigint" ? entry.toString() : entry)).slice(0, 300);
+      return { ok: false, reason: `DFlow order failed simulation: ${err}` };
+    }
+    return { ok: true };
+  } catch {
+    /* RPC outage is handled by the downstream effect firewall as 503 SIMULATION_UNAVAILABLE rather than a venue refusal. */
+    return { ok: true };
+  }
 }
 
 export async function chooseExecutableOrder(args: Readonly<{
@@ -421,11 +490,23 @@ export async function chooseExecutableOrder(args: Readonly<{
   const dflowEndpoint = dflowMode === "closed" ? null : deps.dflow === undefined ? resolveDFlowSpotEndpoint() : deps.dflow;
   const jupiterIsLow = deps.jupiterLow ? deps.jupiterLow() : jupiterBudget("shared").low;
   const askBuildFee = rule.lane === "BUILD" || dflowEndpoint !== null;
-  /* Neither waits on the other: the fee wallet's accounts and the referral are read at once. */
-  const [fee, referral] = await Promise.all([
+  /* Neither waits on the other: the fee wallet's accounts, referral, and chain height are read at once. */
+  const [fee, referral, tipHeight] = await Promise.all([
     askBuildFee ? (deps.fee ?? buildFeeFor)(flow, inputMint, outputMint, handle, buildBps) : Promise.resolve(null),
     (deps.referral ?? referralFor)(flow, config, orderBps),
+    dflowEndpoint !== null ? (deps.chainBlockHeight ? deps.chainBlockHeight() : readChainBlockHeight(handle)).catch(() => null) : Promise.resolve(null),
   ]);
+  const checkDFlowOrder = async (order: JupiterExecutableOrder): Promise<boolean> => {
+    const verdict = await (deps.verifyDFlow ?? defaultVerifyDFlowOrder)(order, handle, txFormat === "v1").catch(() => ({
+      ok: false as const,
+      reason: "DFlow verification threw.",
+    }));
+    return verdict.ok;
+  };
+  const dflowOrderDeps = {
+    timeoutMs: DFLOW_PRIMARY_ORDER_TIMEOUT_MS,
+    ...(tipHeight !== null ? { chainBlockHeight: tipHeight } : {}),
+  };
 
   const shouldOrderWin = (candidate: Pick<JupiterOrderQuote, "outAmountRaw" | "ryntraFee">, orderUsable: JupiterExecutableOrder | null): boolean =>
     orderUsable !== null &&
@@ -451,15 +532,13 @@ export async function chooseExecutableOrder(args: Readonly<{
         ...(txFormat ? { txFormat } : {}),
       };
       if (dflowMode === "primary" || jupiterIsLow) {
-        const dflowRes = await (deps.fetchDFlowOrder ?? fetchDFlowSpotOrder)(dflowReq, dflowEndpoint, {
-          timeoutMs: DFLOW_PRIMARY_ORDER_TIMEOUT_MS,
-        });
-        if (dflowRes.ok) {
+        const dflowRes = await (deps.fetchDFlowOrder ?? fetchDFlowSpotOrder)(dflowReq, dflowEndpoint, dflowOrderDeps);
+        if (dflowRes.ok && (await checkDFlowOrder(dflowRes.order))) {
           return { ok: true, order: await withInputDollars(dflowRes.order, null, dollars), flow, lane: "BUILD" };
         }
       } else {
         const [dflowRes, orderRes] = await Promise.all([
-          (deps.fetchDFlowOrder ?? fetchDFlowSpotOrder)(dflowReq, dflowEndpoint, { timeoutMs: DFLOW_PRIMARY_ORDER_TIMEOUT_MS }),
+          (deps.fetchDFlowOrder ?? fetchDFlowSpotOrder)(dflowReq, dflowEndpoint, dflowOrderDeps),
           askOrder(referral),
         ]);
         const orderUsable = orderRes.ok && orderSignableByTaker(orderRes.order) ? orderRes.order : null;
@@ -467,7 +546,9 @@ export async function chooseExecutableOrder(args: Readonly<{
           if (shouldOrderWin(dflowRes.order, orderUsable) && orderUsable) {
             return { ok: true, order: withFlowFee(orderUsable, flow), flow, lane: "ORDER" };
           }
-          return { ok: true, order: await withInputDollars(dflowRes.order, orderRes.ok ? orderRes.order : null, dollars), flow, lane: "BUILD" };
+          if (await checkDFlowOrder(dflowRes.order)) {
+            return { ok: true, order: await withInputDollars(dflowRes.order, orderRes.ok ? orderRes.order : null, dollars), flow, lane: "BUILD" };
+          }
         }
         return orderRes.ok ? { ok: true, order: orderRes.order, flow, lane: "ORDER" } : { ok: false, failure: orderRes, flow };
       }
@@ -534,9 +615,7 @@ export async function chooseExecutableOrder(args: Readonly<{
   };
   const askDFlowOrder = () =>
     dflowEndpoint
-      ? (deps.fetchDFlowOrder ?? fetchDFlowSpotOrder)(baseBuildReq, dflowEndpoint, {
-          timeoutMs: DFLOW_PRIMARY_ORDER_TIMEOUT_MS,
-        })
+      ? (deps.fetchDFlowOrder ?? fetchDFlowSpotOrder)(baseBuildReq, dflowEndpoint, dflowOrderDeps)
       : Promise.resolve(null);
 
   if (skipJupiterFirst) {
@@ -551,9 +630,11 @@ export async function chooseExecutableOrder(args: Readonly<{
       if (shouldOrderWin(dflowRes.order, orderUsable) && orderUsable) {
         return { ok: true, order: withFlowFee(orderUsable, flow), flow, lane: "ORDER" };
       }
-      return { ok: true, order: await withInputDollars(dflowRes.order, beside?.ok ? beside.order : null, dollars), flow, lane: "BUILD" };
+      if (await checkDFlowOrder(dflowRes.order)) {
+        return { ok: true, order: await withInputDollars(dflowRes.order, beside?.ok ? beside.order : null, dollars), flow, lane: "BUILD" };
+      }
     }
-    /* DFlow failed when asked first — fall back transparently to Jupiter /build → /order. */
+    /* DFlow failed or did not pass pre-selection checks — fall back transparently to Jupiter /build → /order. */
     let build = await askBuildWithRetry();
     if (!build.ok && txFormat === "v1" && (build.code === "NO_ROUTE" || build.code === "REFUSED")) {
       build = await askV0FallbackBuild();
@@ -579,23 +660,39 @@ export async function chooseExecutableOrder(args: Readonly<{
     askDFlowOrder(),
     orderAskedBeside(rule, lanes) ? askOrder(referral) : Promise.resolve(null),
   ]);
-  /* If both venues failed and Jupiter was rate-limited with a bounded pause, sleep that pause and ask once more. */
-  let build =
-    dflowEndpoint && !initialBuild.ok && initialBuild.code === "RATE_LIMITED" && (!dflowRes || !dflowRes.ok)
-      ? await retryBuildAfterRate(initialBuild, askBuildOnce, JUPITER_ORDER_RETRY_WAIT_MAX_MS)
-      : initialBuild;
-  if (!build.ok && (!dflowRes || !dflowRes.ok) && txFormat === "v1" && (build.code === "NO_ROUTE" || build.code === "REFUSED")) {
-    build = await askV0FallbackBuild();
-  }
+  const recoverJupiterBuild = async (current: typeof initialBuild): Promise<typeof initialBuild> => {
+    let next = current;
+    if (dflowEndpoint && !next.ok && next.code === "RATE_LIMITED") {
+      next = await retryBuildAfterRate(next, askBuildOnce, JUPITER_ORDER_RETRY_WAIT_MAX_MS);
+    }
+    if (!next.ok && txFormat === "v1" && (next.code === "NO_ROUTE" || next.code === "REFUSED")) {
+      next = await askV0FallbackBuild();
+    }
+    return next;
+  };
+  /* If DFlow did not answer, immediately run Jupiter /build's bounded rate-limit retry and v1->v0 fallback. */
+  let build = !dflowRes || !dflowRes.ok ? await recoverJupiterBuild(initialBuild) : initialBuild;
   const hasBuildCandidate = build.ok || Boolean(dflowRes?.ok);
   const order = beside ?? (!hasBuildCandidate && orderStandsIn(build, lanes) ? await askOrder(referral) : null);
   const orderUsable = order?.ok && orderSignableByTaker(order.order) ? order.order : null;
+  let dflowVerified: boolean | null = null;
+  const dflowPasses = async (): Promise<boolean> => {
+    if (!dflowRes?.ok) return false;
+    if (dflowVerified === null) dflowVerified = await checkDFlowOrder(dflowRes.order);
+    return dflowVerified;
+  };
 
   if (dflowRes?.ok && (!build.ok || BigInt(dflowRes.order.outAmountRaw) >= BigInt(build.answer.quote.outAmountRaw))) {
     if (shouldOrderWin(dflowRes.order, orderUsable) && orderUsable) {
       return { ok: true, order: withFlowFee(orderUsable, flow), flow, lane: "ORDER" };
     }
-    return { ok: true, order: await withInputDollars(dflowRes.order, order?.ok ? order.order : null, dollars), flow, lane: "BUILD" };
+    if (await dflowPasses()) {
+      return { ok: true, order: await withInputDollars(dflowRes.order, order?.ok ? order.order : null, dollars), flow, lane: "BUILD" };
+    }
+  }
+  /* DFlow failed pre-selection verification while Jupiter /build had deferred its rate-limit retry or v1->v0 fallback: recover Jupiter /build now. */
+  if (!build.ok && dflowVerified === false) {
+    build = await recoverJupiterBuild(build);
   }
   if (build.ok) {
     if (shouldOrderWin(build.answer.quote, orderUsable) && orderUsable) {
@@ -603,8 +700,8 @@ export async function chooseExecutableOrder(args: Readonly<{
     }
     const assembled = await assembleBuild(build.answer);
     if (assembled.ok) return { ok: true, order: await withInputDollars(assembled.order, order?.ok ? order.order : null, dollars), flow, lane: "BUILD" };
-    /* Jupiter /build failed to assemble: compare DFlow against any already-fetched signable /order before choosing DFlow. */
-    if (dflowRes?.ok) {
+    /* Jupiter /build failed to assemble: verify DFlow and compare against any already-fetched signable /order before choosing DFlow. */
+    if (dflowRes?.ok && (await dflowPasses())) {
       if (shouldOrderWin(dflowRes.order, orderUsable) && orderUsable) {
         return { ok: true, order: withFlowFee(orderUsable, flow), flow, lane: "ORDER" };
       }
@@ -616,9 +713,11 @@ export async function chooseExecutableOrder(args: Readonly<{
     if (standIn?.ok) return { ok: true, order: withFlowFee(standIn.order, flow), flow, lane: "ORDER" };
     return { ok: false, failure: assembled, flow };
   }
+  /* DFlow failed verification and Jupiter /build also failed — give `/order` one fallback chance under `build` lane. */
+  const finalOrder = order ?? (lanes === "build" && dflowVerified === false && orderStandsIn(build, lanes) ? await askOrder(referral) : null);
   /* `/order`'s own answer stands as it always did when neither router could price — the guard judges it. */
-  if (order?.ok) return { ok: true, order: withFlowFee(order.order, flow), flow, lane: "ORDER" };
-  return { ok: false, failure: laneFailure(order && !order.ok ? order : null, build), flow };
+  if (finalOrder?.ok) return { ok: true, order: withFlowFee(finalOrder.order, flow), flow, lane: "ORDER" };
+  return { ok: false, failure: laneFailure(finalOrder && !finalOrder.ok ? finalOrder : null, build), flow };
 }
 
 /**
@@ -770,4 +869,16 @@ export async function chooseQuote(args: Readonly<{
   if (buildFailure) return { ok: false, failure: laneFailure(order && !order.ok ? order : null, buildFailure), flow };
   /* Unreachable when winnerQuote is null, kept type-safe. */
   return { ok: false, failure: dflowRes && !dflowRes.ok ? dflowRes : { ok: false, code: "NO_ROUTE", reason: "No swap route found.", errorCode: null, status: 400, access: "production", router: null }, flow };
+}
+
+/**
+ * Whether a 409 gate refusal came from DFlow's provider bytes, simulation, fee proof, or intent — as opposed to
+ * wallet lock, asset pause, or plan rules — so prepare can cleanly retry once on Jupiter.
+ */
+export function isDFlowProviderGateRefusal(
+  refusal: Readonly<{ status: number; code: string }>,
+  order: Readonly<{ provider?: string }> | null,
+): boolean {
+  if (order?.provider !== "dflow" || refusal.status !== 409) return false;
+  return /^(?:TRANSACTION_|SIMULATION_FAILED$|SIMULATION_EFFECT_|INTENT_REFUSED$)/.test(refusal.code);
 }

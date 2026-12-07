@@ -1,0 +1,703 @@
+/* The futures journal: the five figures over the running result, the days beside where the money goes, the trades by
+   day, and one trade on its chart. Colours are tokens, spacings steps of the scale, corners the kit's own (0, and
+   --r-ctl on what is pressed). */
+
+.panel {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.kickRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+/* How far back the journal is whole, beside the period: the date it is whole from and the way to read on. Once shown it
+   keeps its place — out of sight, never out of the row — so the row under it does not jump when the period is covered. */
+.reach {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.reach[data-off] {
+  visibility: hidden;
+}
+
+.since {
+  font-family: var(--display);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ice);
+}
+
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.looking {
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+.lead {
+  margin: 0;
+  max-width: 560px;
+  font-size: var(--type-base);
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.connect {
+  display: flex;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+.fail {
+  font-size: var(--type-body);
+  color: var(--flare);
+}
+
+.up {
+  color: var(--mint);
+}
+
+.down {
+  color: var(--flare);
+}
+
+/* The five figures: the result big, four tiles beside it; under them, the running result. */
+.figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* A signed figure stays on one line: its sign never stands alone over it. */
+.tiles :global(*) {
+  white-space: nowrap;
+}
+
+.curve {
+  display: block;
+  width: 100%;
+  height: 120px;
+}
+
+.zero {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.curveLine {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.curveLine[data-tone='up'] {
+  stroke: var(--mint);
+}
+
+.curveLine[data-tone='down'] {
+  stroke: var(--flare);
+}
+
+/* The days and where the money goes, side by side on a desk. */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.month {
+  min-width: 128px;
+  font-size: var(--type-body);
+  font-weight: 600;
+  text-align: center;
+  color: var(--ice);
+}
+
+.week,
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.week {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  text-align: center;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+  font-family: var(--ui);
+  text-align: left;
+}
+
+button.day {
+  cursor: pointer;
+}
+
+button.day:hover {
+  outline: 1px solid var(--chosen-edge);
+}
+
+button.day[aria-pressed='true'] {
+  outline: 1px solid var(--ice);
+}
+
+.day[data-out] {
+  outline: none;
+}
+
+.day[data-v='up'] {
+  outline: none;
+  background: color-mix(in srgb, var(--mint) 18%, transparent);
+}
+
+.day[data-v='up'][data-l='2'] {
+  background: color-mix(in srgb, var(--mint) 32%, transparent);
+}
+
+.day[data-v='up'][data-l='3'] {
+  background: color-mix(in srgb, var(--mint) 48%, transparent);
+}
+
+.day[data-v='down'] {
+  outline: none;
+  background: color-mix(in srgb, var(--flare) 18%, transparent);
+}
+
+.day[data-v='down'][data-l='2'] {
+  background: color-mix(in srgb, var(--flare) 32%, transparent);
+}
+
+.day[data-v='down'][data-l='3'] {
+  background: color-mix(in srgb, var(--flare) 48%, transparent);
+}
+
+.day[data-v='flat'] {
+  background: var(--chosen);
+}
+
+button.day:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: -2px;
+}
+
+.date {
+  font-size: var(--type-caption);
+  color: var(--soft);
+}
+
+.dayNet {
+  font-family: var(--display);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  white-space: nowrap;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+/* Where the money goes. */
+.slices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sliceHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.slice {
+  display: grid;
+  grid-template-columns: minmax(72px, 0.9fr) minmax(60px, 1.4fr) auto minmax(84px, auto);
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  font-size: var(--type-body);
+}
+
+.sliceName {
+  overflow: hidden;
+  color: var(--ice);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sliceBar {
+  display: block;
+  height: 6px;
+  background: var(--well);
+}
+
+.sliceBar > i {
+  display: block;
+  height: 100%;
+}
+
+.sliceBar > i[data-v='up'],
+.hour > i[data-v='up'] {
+  background: color-mix(in srgb, var(--mint) 70%, transparent);
+}
+
+.sliceBar > i[data-v='down'],
+.hour > i[data-v='down'] {
+  background: color-mix(in srgb, var(--flare) 70%, transparent);
+}
+
+.sliceCount {
+  font-size: var(--type-caption);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.sliceNet {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hours {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+  height: 56px;
+}
+
+.hour {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  background: var(--well);
+}
+
+.hour > i {
+  display: block;
+  width: 100%;
+  background: var(--line);
+}
+
+.hourMarks {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-caption);
+  color: var(--dim);
+}
+
+/* The trades by day. */
+.dayGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.dayHeadNet {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.tripName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.tripName > b {
+  font-weight: 600;
+  color: var(--ice);
+}
+
+.side {
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.side[data-side='long'] {
+  color: var(--mint);
+}
+
+.side[data-side='short'] {
+  color: var(--flare);
+}
+
+.liq {
+  font-size: var(--type-caption);
+  color: var(--flare);
+}
+
+/* «from call #N»: a quiet mark beside the side; on the trade's card, the way to the call. */
+.fromCall {
+  color: var(--lilac);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+a.fromCall:hover {
+  color: var(--ice);
+}
+
+.markTag {
+  font-size: var(--type-caption);
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.rBadge {
+  font-family: var(--display);
+  font-size: var(--type-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.whyBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--well);
+  border-left: 2px solid var(--lilac);
+}
+
+.whyText {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.45;
+  color: var(--ice);
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.filterPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-small);
+  color: var(--ice);
+}
+
+.netCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rowClip {
+  position: relative;
+  z-index: 1;
+}
+
+.phoneRowWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phoneRowGrow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.phoneList {
+  display: flex;
+  flex-direction: column;
+}
+
+.moreDays {
+  align-self: flex-start;
+}
+
+/* The frame while Phoenix is read: the figures' height and five rows. */
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bone {
+  display: block;
+  background: color-mix(in srgb, var(--dim) 14%, transparent);
+}
+
+.boneKick {
+  width: 120px;
+  height: 12px;
+}
+
+.boneFig {
+  width: 220px;
+  height: 36px;
+}
+
+.boneCurve {
+  width: 100%;
+  height: 120px;
+}
+
+.boneRow {
+  width: 100%;
+  height: 20px;
+}
+
+/* One trade. */
+.tripCard {
+  min-width: 0;
+}
+
+.tripFigs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+
+.when {
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+/* The trade's facts: name and figure on one row each, two columns where there is room. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 20px;
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fact > dt {
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+.fact > dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--type-base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.infoRow {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.fills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fill {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-small);
+}
+
+.fillLeft,
+.fillRight {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fillRight {
+  align-items: flex-end;
+}
+
+.fillTime {
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.fillPrice,
+.fillNet {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.noteBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.onDevice {
+  font-size: var(--type-small);
+  color: var(--dim);
+}
+
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.cardBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.cardImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.cardActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1100px) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pair {
+    gap: 14px;
+  }
+
+  .day {
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  .dayNet {
+    font-size: var(--type-micro);
+  }
+
+
+  .slice {
+    grid-template-columns: minmax(64px, 1fr) minmax(40px, 1fr) minmax(76px, auto);
+  }
+
+  .sliceCount {
+    display: none;
+  }
+
+  .phoneClipBtn {
+    min-height: 44px;
+  }
+}

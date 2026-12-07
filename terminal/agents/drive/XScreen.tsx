@@ -53,7 +53,7 @@ export function XScreen({ card }: { card: XCard }) {
     </Panel>
   );
   return (
-    <Page data-drive-card={card.id}>
+    <Page kind="cabinet" data-drive-card={card.id}>
       <PageHead title={w.xTitle} />
       <ActionBody side={facts} sideLabel={w.closedTrade}>
         <Panel tone="hi" pad="l" gap={16} label={w.xTitle}>

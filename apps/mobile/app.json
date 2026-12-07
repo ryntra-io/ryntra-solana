@@ -3,14 +3,14 @@
     "name": "Ryntra",
     "slug": "ryntra",
     "scheme": "ryntra",
-    "version": "1.22.0",
+    "version": "1.23.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0B0A14",
     "android": {
       "package": "io.ryntra.app",
-      "versionCode": 28,
+      "versionCode": 29,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -45,10 +45,19 @@
             { "scheme": "https", "host": "ryntra.io", "path": "/portfolio" },
             { "scheme": "https", "host": "ryntra.io", "path": "/money" },
             { "scheme": "https", "host": "ryntra.io", "path": "/rewards" },
+            { "scheme": "https", "host": "ryntra.io", "path": "/futures" },
+            { "scheme": "https", "host": "ryntra.io", "path": "/stocks" },
+            { "scheme": "https", "host": "ryntra.io", "path": "/predictions" },
+            { "scheme": "https", "host": "ryntra.io", "path": "/agent/pulse" },
+            { "scheme": "https", "host": "ryntra.io", "path": "/watch" },
             { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/c/" },
             { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/coin/" },
             { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/pool/" },
-            { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/bots/" }
+            { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/bots/" },
+            { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/futures/" },
+            { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/predictions/" },
+            { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/wallet/" },
+            { "scheme": "https", "host": "ryntra.io", "pathPrefix": "/x/" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
         }

@@ -47,6 +47,7 @@ import type { TradeIntent } from "../contracts.ts";
 import { definePipeline, NEXT, need, runPipeline, type PipelineRun, type PipelineStep, type StepResult } from "../pipeline.ts";
 import { readRefereeDiscountBps } from "../referee-discount.ts";
 import { createJupiterSwapVenue } from "../venues/jupiter.ts";
+import { isDFlowProviderGateRefusal } from "./fee-route.server.ts";
 import {
   SOLANA_SWAP_REVIEW_GUARD,
   handleOf,
@@ -80,6 +81,7 @@ export type SwapPrepareContext = SwapPrepareRequest &
     reads: Record<string, MintReadSuccess>;
     decimals: Record<string, number>;
     venueAsk: Promise<VenueAsk> | null;
+    excludeDFlow?: boolean;
   };
 
 const refuse = (status: number, code: string, message: string, extra?: object): StepResult<SwapRefusal> => ({
@@ -257,7 +259,12 @@ async function askVenue(context: SwapPrepareContext): Promise<VenueAsk> {
       endpoint: need(context.endpoint, "endpoint"),
       referral,
       config,
-      lanes: { handle: handleOf(context), feeDiscountBps, ...(context.format ? { txFormat: context.format } : {}) },
+      lanes: {
+        handle: handleOf(context),
+        feeDiscountBps,
+        ...(context.format ? { txFormat: context.format } : {}),
+        ...(context.excludeDFlow ? { excludeDFlow: true } : {}),
+      },
     });
     const account = { kind: "WALLET", network: "solana", address: input.taker } as const;
     const intent: TradeIntent = {
@@ -404,6 +411,26 @@ export const SOLANA_SWAP_PREPARE = definePipeline<SwapPrepareContext, SwapRefusa
   ],
 });
 
+const POST_PASSPORT_STEPS = [
+  venueOrder,
+  riskFactsAsk,
+  transactionCheck,
+  effectFirewall,
+  reviewPolicy,
+  planReviewStep,
+  tradeRisk,
+  reviewProof,
+  ownerLockReserve,
+] as const;
+
+export { isDFlowProviderGateRefusal };
+
+export const SOLANA_SWAP_PREPARE_AFTER_PASSPORTS = definePipeline<SwapPrepareContext, SwapRefusal>({
+  line: "solana-swap-fallback",
+  part: "prepare",
+  steps: POST_PASSPORT_STEPS,
+});
+
 /** A fresh context for one admitted request. */
 export function swapPrepareContext(request: SwapPrepareRequest): SwapPrepareContext {
   return {
@@ -417,6 +444,7 @@ export function swapPrepareContext(request: SwapPrepareRequest): SwapPrepareCont
     reads: {},
     decimals: {},
     venueAsk: null,
+    excludeDFlow: false,
     order: null,
     unsigned: null,
     inspection: null,
@@ -435,7 +463,36 @@ export function swapPrepareContext(request: SwapPrepareRequest): SwapPrepareCont
   };
 }
 
-/** Runs the prepare half; the context holds everything the Review answer needs. */
-export function prepareSolanaSwap(context: SwapPrepareContext): Promise<PipelineRun<SwapRefusal>> {
-  return runPipeline(SOLANA_SWAP_PREPARE, context);
+/**
+ * Runs the prepare half; the context holds everything the Review answer needs.
+ * If a DFlow order fails downstream byte/simulation/fee-proof gates with 409, retries once transparently on Jupiter
+ * reusing already-verified passports and intent checks before anything touches the owner lock.
+ */
+export async function prepareSolanaSwap(context: SwapPrepareContext): Promise<PipelineRun<SwapRefusal>> {
+  const first = await runPipeline(SOLANA_SWAP_PREPARE, context);
+  if (first.completed || context.excludeDFlow || !isDFlowProviderGateRefusal(first.stop, context.order)) {
+    return first;
+  }
+  context.excludeDFlow = true;
+  context.venueAsk = null;
+  context.order = null;
+  context.unsigned = null;
+  context.inspection = null;
+  context.simulation = null;
+  context.outputAssetVerdict = null;
+  context.intent = null;
+  context.verdict = null;
+  context.risk = null;
+  context.planReview = null;
+  context.bundleOrigin = undefined;
+  context.review = null;
+  context.bundle = null;
+  context.proof = null;
+  context.preSign = null;
+  const fallback = await runPipeline(SOLANA_SWAP_PREPARE_AFTER_PASSPORTS, context);
+  const trace = [...first.trace, ...fallback.trace];
+  const timings = [...first.timings, ...fallback.timings];
+  return fallback.completed
+    ? { completed: true, trace, timings }
+    : { completed: false, stop: fallback.stop, stoppedAt: fallback.stoppedAt, trace, timings };
 }

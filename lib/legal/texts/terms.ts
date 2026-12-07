@@ -4,7 +4,9 @@ import { LAUNCH_SECTION_ID, launchTerms } from "./launch.ts";
 import { link, list, p, strong, type LegalDocument, type LegalLang } from "./model.ts";
 
 /**
- * The Terms of Use, word for word as published at `/legal/terms` (effective 7 October 2026). The Terms are English
+ * The Terms of Use, word for word as published at `/legal/terms` (effective 7 October 2026; the service fees of section 6
+ * revised 1 December 2026, to the rates of Jupiter's own app; section 4 on 2 December 2026, the terms of the market
+ * makers' prices for tokenized stocks — written here, never enforced in code). The Terms are English
  * until a lawyer gives them Ukrainian; their section on the tokens a person launches is written in both and follows
  * the reader's language (`launch.ts`). The figures — the service fees, the Rewards split, the claim floor — are read
  * from the policy the product charges and accrues with (`figures.ts`).
@@ -16,7 +18,7 @@ export function termsOfUse(lang: LegalLang = "en"): LegalDocument {
     id: "terms",
     path: "/legal/terms",
     title: "Terms of Use",
-    effective: "Effective date: October 7, 2026",
+    effective: "Effective date: December 2, 2026",
     intro: [
       p(
         "These Terms of Use (“Terms”) govern your access to and use of the Ryntra website at ",
@@ -69,6 +71,7 @@ export function termsOfUse(lang: LegalLang = "en"): LegalDocument {
           list(
             ["You must be at least 18 years old (or the age of majority in your jurisdiction) to use the Service."],
             ["Tokenized stocks and other tokenized assets are issued by third parties under their own terms, which restrict who may hold them by jurisdiction and otherwise. The Service shows the issuer of each such asset; you are responsible for checking that you are eligible under the issuer’s terms before acquiring one."],
+            ["Prices for tokenized stocks from market makers are offered under the liquidity provider’s own terms, which do not serve persons in the United States; pools serve everyone. The Service does not check where you are: you are responsible for following those terms."],
             ["You are solely responsible for ensuring that your use of the Service complies with the laws of your jurisdiction, including any restriction on trading digital or tokenized assets. Do not use the Service to circumvent geographic or regulatory restrictions."],
           ),
         ],

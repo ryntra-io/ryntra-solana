@@ -15,7 +15,7 @@ const bpsToPercent = (bps: number): string => {
   return `${Number.isInteger(value) ? value.toFixed(0) : value.toFixed(2).replace(/0$/, "")}%`;
 };
 
-/** A range of rates, «0.1–1%», from the lowest and the highest of the flows named. */
+/** A range of rates, «0.02–0.5%», from the lowest and the highest of the flows named. */
 const rangeOf = (flows: readonly FeeFlow[]): string => {
   const rates = flows.map((flow) => FEE_POLICY_V2[flow].bps).filter((bps) => bps > 0);
   const low = Math.min(...rates);
@@ -23,7 +23,7 @@ const rangeOf = (flows: readonly FeeFlow[]): string => {
   return low === high ? bpsToPercent(low) : `${bpsToPercent(low).replace("%", "")}–${bpsToPercent(high)}`;
 };
 
-const TOKEN_FLOWS: readonly FeeFlow[] = ["MEME", "TRENDING", "MAJOR"];
+const TOKEN_FLOWS: readonly FeeFlow[] = ["MEME", "TRENDING", "MAJOR", "SOL_DOLLAR", "LST_DOLLAR"];
 const referralL1ByRank = REWARD_RANKS.map((rank) => REWARD_RULES_CURRENT.referralL1BpsByRank[rank] / 100);
 
 export const LEGAL_FEES = {

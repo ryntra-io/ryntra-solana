@@ -91,6 +91,8 @@ export function createJupiterSwapVenue(args: Readonly<{
     feeDiscountBps?: number;
     /** Transaction wire format (`v1` for wallets advertising Solana v1, `v0` otherwise). */
     txFormat?: "v0" | "v1";
+    /** Disables DFlow for this quote (used when falling back to Jupiter after a DFlow gate refusal). */
+    excludeDFlow?: boolean;
   }>;
 }>): JupiterSwapVenue {
   const { endpoint, referral, config, lanes } = args;
@@ -98,18 +100,21 @@ export function createJupiterSwapVenue(args: Readonly<{
     venue: "jupiter",
     async quote(intent: TradeIntent): Promise<JupiterQuote> {
       if (lanes) {
-        const choice = await chooseExecutableOrder({
-          inputMint: intent.inputAsset,
-          outputMint: intent.outputAsset,
-          amountRaw: intent.amountRaw,
-          taker: intent.account.address,
-          ...(intent.slippageBps !== undefined ? { slippageBps: intent.slippageBps } : {}),
-          endpoint,
-          handle: lanes.handle,
-          config,
-          ...(lanes.feeDiscountBps ? { feeDiscountBps: lanes.feeDiscountBps } : {}),
-          ...(lanes.txFormat ? { txFormat: lanes.txFormat } : {}),
-        });
+        const choice = await chooseExecutableOrder(
+          {
+            inputMint: intent.inputAsset,
+            outputMint: intent.outputAsset,
+            amountRaw: intent.amountRaw,
+            taker: intent.account.address,
+            ...(intent.slippageBps !== undefined ? { slippageBps: intent.slippageBps } : {}),
+            endpoint,
+            handle: lanes.handle,
+            config,
+            ...(lanes.feeDiscountBps ? { feeDiscountBps: lanes.feeDiscountBps } : {}),
+            ...(lanes.txFormat ? { txFormat: lanes.txFormat } : {}),
+          },
+          lanes.excludeDFlow ? { dflow: null } : {},
+        );
         if (!choice.ok) throw new JupiterOrderRefusal(choice.failure);
         lanes.onChoice?.({ flow: choice.flow, lane: choice.lane });
         return quoteFromJupiterOrder(intent, choice.order);

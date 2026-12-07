@@ -1187,6 +1187,34 @@
   }
 }
 
+/* A desk's window (from the corners): the desk reaches the window's bottom and the page never scrolls — the
+   head, its tabs, the ways to earn, the tab's bar and filters and the ticket stand; the tab's list scrolls inside its own
+   box, and a ticket taller than the window inside its column. Neither sets the page's height (`contain: size`). A narrow
+   desk and a phone keep everything in the page's flow. */
+@media (min-width: 1200px) {
+  .desk {
+    flex: 1 1 auto;
+  }
+
+  .deskMain > .mainCol.desktopOnly {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: size;
+  }
+
+  .deskSide {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: size;
+  }
+
+  .deskTicket {
+    position: static;
+  }
+}
+
 /* A narrow desk: the ticket under the list, the list the whole width. */
 @media (max-width: 1199px) {
   .desk {

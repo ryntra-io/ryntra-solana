@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 
 import { buildV1Wire, kitInstruction } from "../../../lib/solana/v1-tx.ts";
-import { collateralReceipt, expectsFills, orderReceipt, sendCollateral, sendOrder, signatureOfWire, walletSignature } from "./flow.ts";
+import { collateralReceipt, expectsFills, orderReceipt, pacedReview, REVIEW_RATE_PAUSES_MS, sendCollateral, sendOrder, signatureOfWire, walletSignature } from "./flow.ts";
 import { clock, collateralReview, FILL, no, ok, orderReview, OTHER, OWNER, scriptedEngine, wire, wireV0, wireV1 } from "./test-fixtures.mjs";
 
 const SIGNED = wire(9);
@@ -118,6 +118,48 @@ test("the engine's refusals before its send mean nothing moved; an expired ticke
   assert.deepEqual(await sendOrder(orderReview(), expired.deps.now(), OWNER, expired.deps), { kind: "aged" });
 });
 
+test("a relay refused for the rate gets the same signed bytes again after a pause — one signature, never a second window", async () => {
+  const { deps, routes, signed } = setup({ submitOrder: [no("RATE_LIMITED"), ok(landed([FILL]))] });
+  const at = deps.now();
+  const sent = await sendOrder(orderReview(), at, OWNER, deps);
+  assert.equal(sent.kind, "sent");
+  assert.equal(signed.length, 1, "the wallet signed once");
+  const relays = routes("submitOrder");
+  assert.equal(relays.length, 2);
+  assert.deepEqual(relays[1].args, relays[0].args, "the very same ticket and bytes");
+  assert.ok(deps.now() - at >= 700, "after a pause");
+  /* Bytes about to age are not sent again: the Review is built anew instead. */
+  const late = setup({ submitOrder: [no("RATE_LIMITED")] }, async () => {
+    late.time.pass(9_900);
+    return { ok: true, signed: SIGNED };
+  });
+  const aging = await sendOrder(orderReview({ signableMs: 10_500 }), late.deps.now(), OWNER, late.deps);
+  assert.deepEqual(aging, { kind: "refused", code: "RATE_LIMITED", message: "refused" });
+  assert.equal(late.routes("submitOrder").length, 1);
+});
+
+test("a Review refused for the rate is asked for again after a pause; another refusal is said at once", async () => {
+  const waits = [];
+  const sleep = async (ms) => { waits.push(ms); };
+  const answers = [{ ok: false, failure: { code: "RATE_LIMITED", message: null } }, { ok: true, value: "review" }];
+  let asked = 0;
+  const got = await pacedReview(async () => answers[asked++], sleep);
+  assert.deepEqual(got, { ok: true, value: "review" });
+  assert.equal(asked, 2);
+  assert.deepEqual(waits, [REVIEW_RATE_PAUSES_MS[0]]);
+  let refusedAsks = 0;
+  const refused = await pacedReview(async () => { refusedAsks += 1; return { ok: false, failure: { code: "MARGIN_SHORT", message: null } }; }, sleep);
+  assert.equal(refused.ok, false);
+  assert.equal(refusedAsks, 1, "only a refusal for the rate is asked again");
+  let busyAsks = 0;
+  const busy = await pacedReview(async () => { busyAsks += 1; return { ok: false, failure: { code: "PHOENIX_RATE_LIMITED", message: null } }; }, sleep);
+  assert.equal(busy.ok, false);
+  assert.equal(busyAsks, REVIEW_RATE_PAUSES_MS.length + 1, "a few tries, then the person's word");
+  let goneAsks = 0;
+  await pacedReview(async () => { goneAsks += 1; return { ok: false, failure: { code: "RATE_LIMITED", message: null } }; }, sleep, () => false);
+  assert.equal(goneAsks, 1, "a ticket the person left is not asked again");
+});
+
 test("a relay whose answer was lost is never sent again: the chain and Phoenix's record are asked instead", async () => {
   const { deps, routes } = setup({
     submitOrder: [no("NETWORK")],
@@ -127,8 +169,22 @@ test("a relay whose answer was lost is never sent again: the chain and Phoenix's
   assert.equal(sent.kind, "sent");
   assert.equal(routes("submitOrder").length, 1);
   assert.equal(routes("orderStatus").length, 3);
-  assert.deepEqual(routes("orderStatus")[0].args, [OWNER, SIGNATURE]);
+  assert.deepEqual(routes("orderStatus")[0].args, [OWNER, SIGNATURE, "SOL"]);
   assert.equal(orderReceipt(orderReview(), sent.relay).outcome, "filled");
+});
+
+test("a landed close whose record came back empty is read again with its market: the position decides, never the empty list", async () => {
+  const close = orderReview({ kind: "reduce", before: { ...orderReview().before, positionUnits: "15.59" } });
+  const { deps, routes } = setup({
+    submitOrder: [ok(landed([]))],
+    orderStatus: [ok({ results: [{ signature: SIGNATURE, state: "LANDED", reason: null, fills: null }] }), ok({ results: [{ signature: SIGNATURE, state: "LANDED", reason: null, fills: null, position: { units: 0, slot: 477104512 } }] }), ok({ results: [{ signature: SIGNATURE, state: "LANDED", reason: null, fills: [{ ...FILL, sizeUnits: -15.59, priceUsd: 67.36 }] }] })],
+  });
+  const sent = await sendOrder(close, deps.now(), OWNER, deps);
+  assert.deepEqual(routes("orderStatus")[0].args, [OWNER, SIGNATURE, "SOL"], "the market rides along, so the answer can bring the position");
+  const receipt = orderReceipt(close, sent.relay);
+  assert.equal(receipt.outcome, "filled");
+  assert.equal(receipt.fills.sizeUnits, 15.59);
+  assert.equal(receipt.landed, true);
 });
 
 test("an answer the chain never gives stays pending: the receipt never claims the position is open", async () => {
@@ -145,7 +201,15 @@ test("the engine's outcome of a landed order: partly filled, resting, TP/SL set,
   // A resting limit landed with nothing filled is placed; a market order that filled nothing is cancelled.
   assert.equal(orderReceipt(orderReview({ type: "limit", tif: "gtc" }), landed([])).outcome, "accepted");
   assert.equal(orderReceipt(orderReview({ type: "limit", tif: "gtc" }), landed(undefined)).outcome, "accepted");
-  assert.equal(orderReceipt(orderReview({ tif: "ioc" }), landed([])).outcome, "cancelled");
+  // An empty record is not «nothing filled»: only the position read after the landing slot, unmoved, says so.
+  assert.equal(orderReceipt(orderReview({ tif: "ioc" }), landed([])).outcome, "pending");
+  const after = (units, fills) => ({ results: [{ signature: SIGNATURE, state: "LANDED", reason: null, fills, position: { units, slot: 9 } }], settled: true });
+  assert.equal(orderReceipt(orderReview({ tif: "ioc" }), after(4, [])).outcome, "cancelled");
+  assert.equal(orderReceipt(orderReview({ tif: "ioc" }), after(4.2, null)).outcome, "filled", "the position moved by the whole order");
+  assert.equal(orderReceipt(orderReview({ tif: "ioc" }), after(4.1, null)).outcome, "partial");
+  assert.equal(orderReceipt(orderReview({ kind: "reduce", sizeUnits: "15.59", before: { ...orderReview().before, positionUnits: "15.59" } }), after(0, [])).outcome, "filled", "a close the record has not written yet");
+  // A move the other way is another's — a stop, a resting order — never this close's fill, nor «nothing».
+  assert.equal(orderReceipt(orderReview({ kind: "reduce", sizeUnits: "15.59", before: { ...orderReview().before, positionUnits: "15.59" } }), after(20, [])).outcome, "pending");
   // A market order landed before Phoenix showed its fills is still pending: it does not claim either way.
   assert.equal(orderReceipt(orderReview(), landed(undefined)).outcome, "pending");
   assert.equal(orderReceipt(orderReview({ kind: "protect", tif: null, sizeUnits: "0" }), landed(undefined)).outcome, "set");
@@ -172,4 +236,27 @@ test("a collateral move is signed and relayed once; the receipt states the USDC 
   const refused = setup({ submitCollateral: [no("ACTIONS_CLOSED")] });
   assert.equal((await sendCollateral(collateralReview(), refused.deps.now(), OWNER, refused.deps)).kind, "refused");
   assert.equal(collateralReceipt({ results: [{ signature: SIGNATURE, state: "FAILED", reason: "x" }], settled: false }).outcome, "failed");
+});
+
+test("multi-batch scale receipt classifies LANDED+NOT_SENT as partial and LANDED+UNKNOWN as pending (not landed)", () => {
+  const scaleRev = orderReview({ kind: "scale", tif: "post_only", sizeUnits: "10", transactions: [{ wireBase64: "a", rungs: 5 }, { wireBase64: "b", rungs: 5 }] });
+  const partialNotSent = orderReceipt(scaleRev, {
+    results: [
+      { signature: SIGNATURE, state: "LANDED", reason: null },
+      { signature: "sig2", state: "NOT_SENT", reason: null },
+    ],
+    settled: false,
+  });
+  assert.equal(partialNotSent.outcome, "partial");
+  assert.equal(partialNotSent.landed, false);
+
+  const mixedUnknown = orderReceipt(scaleRev, {
+    results: [
+      { signature: SIGNATURE, state: "LANDED", reason: null },
+      { signature: "sig2", state: "UNKNOWN", reason: null },
+    ],
+    settled: false,
+  });
+  assert.equal(mixedUnknown.outcome, "pending");
+  assert.equal(mixedUnknown.landed, false, "must not claim landed while any batch is UNKNOWN");
 });

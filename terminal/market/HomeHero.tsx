@@ -8,14 +8,18 @@ import type { Tower } from '@/city/lib/market/types';
 import { clearAnswer, useAsk } from '@/terminal/shell/ask';
 import { clearClarify, useAskNote } from '@/terminal/shell/ask-note';
 import { AskAnswer } from '@/terminal/shell/AskAnswer';
-import { NEW_COINS, SCOUT_AGENT, askRows, newCoinsRow, scoutRow } from '@/terminal/shell/ask-route';
+import { NEW_COINS, SCOUT_AGENT, askRows, newCoinsRow, perpRow, scoutRow } from '@/terminal/shell/ask-route';
 import { scoutReady } from '@/terminal/agents/scout/AgentTabs';
 import { engineGates } from '@/terminal/shell/engine';
 import { takeLinkLeft, useLinkLeft } from '@/terminal/shell/LinkSay';
 import { useSay } from '@/terminal/shell/say';
 import { shelfOn, type ShelfId } from '@/terminal/shell/shelves';
-import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Icon, Panel, scaleOf } from '@/terminal/ui';
+import { NARROW, useNarrow } from '@/terminal/shell/useNarrow';
+import { Icon, Panel, cx } from '@/terminal/ui';
+import { Voice } from '@/terminal/shell/voice/Voice';
+import { floorOpen } from '@/terminal/futures/hedge/floor-link';
+import { SAY_FLOOR } from '@/terminal/futures/hedge/link-words';
+import { useMarkets } from '@/terminal/predict/useShelf';
 import { DEPTH } from './depth-words';
 import { HERO, heroCoin, readySentences, type Sentence } from './sentences';
 import { MARKET } from './words';
@@ -34,8 +38,12 @@ const scoutTarget = () => (scoutReady() ? SCOUT_AGENT : NEW_COINS);
  *
  * A sentence goes to the agent's line of the terminal (`useSay`): its shelf opens with the card; the wallet is asked for
  * there, once the person has decided. Each ready sentence stands only when a shelf that is on takes it.
+ *
+ * Where it stands: on a desk, at the top of the Market (`place="market"`); on a phone, on the
+ * Agent's own screen (`place="agent"`) — the phone's Market opens on its tiles, and the agent stands in one place only.
+ * Both are drawn and the width picks one, so the first paint never jumps.
  */
-export function HomeHero({ towers }: { towers: readonly Tower[] }) {
+export function HomeHero({ towers, place = 'market' }: { towers: readonly Tower[]; place?: 'market' | 'agent' }) {
   const w = useWords(DEPTH);
   const m = useWords(MARKET);
   const say = useSay();
@@ -50,35 +58,25 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
   const titleId = useId();
   const [text, setText] = useState('');
   const [missed, setMissed] = useState(false);
-  // The phone's dock over the tab bar: the page keeps that much room after its last block (`--sheet-h`, as a screen's
-  // sheet does — shell.module.css), so nothing of the market stays under it. A desk draws no dock: no room is kept.
-  const dock = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = dock.current;
-    const body = box?.closest('main');
-    if (!box || !body) return;
-    const look = () => {
-      const tall = Math.ceil(box.getBoundingClientRect().height / scaleOf(box));
-      if (tall > 0) body.style.setProperty('--sheet-h', `${tall}px`);
-      else body.style.removeProperty('--sheet-h');
-    };
-    look();
-    const watch = new ResizeObserver(look);
-    watch.observe(box);
-    return () => {
-      watch.disconnect();
-      body.style.removeProperty('--sheet-h');
-    };
-  }, []);
   // A link's sentence that does not open a screen by itself (a transfer, a question): it stands here for the person to read
-  // and say — the header's line is hidden on this page.
+  // and say — the header's line is hidden on this page, and a phone has none at all: the field shown takes it.
   const left = useLinkLeft((st) => st.left);
   useEffect(() => {
-    const said = left ? takeLinkLeft() : null;
+    if (!left || window.matchMedia(NARROW).matches !== (place === 'agent')) return;
+    const said = takeLinkLeft();
     if (said) setText(said);
-  }, [left]);
+  }, [left, place]);
   const book = useMemo(() => bookOf(towers), [towers]);
   const named = useRef<string | null>(null);
+  // «Long SOL with a floor», last, while the Futures shelf is on — and only once the markets, read once, show one of
+  // Ryntra's own on SOL standing for the floor now: nothing is held for it, so the sentences before it never move.
+  const floorWords = useWords(SAY_FLOOR);
+  const futuresOn = onShelf('futures');
+  const shelf = useMarkets(futuresOn ? '' : null, null);
+  const solMark = towers.find((tower) => tower.symbol.toUpperCase() === 'SOL')?.price ?? null;
+  const floorText = floorWords.sentence('SOL');
+  const floorRows = shelf.value?.markets ?? null;
+  const floorReady = futuresOn && floorRows !== null && Boolean(perpRow(floorText, onShelf)?.perp?.floor) && floorOpen(floorRows, 'SOL', 'long', solMark !== null && solMark > 0 ? solMark : null, Date.now());
   const sentences = useMemo(() => {
     const gates = engineGates();
     const offered = agentCoins(book, 8);
@@ -86,9 +84,9 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
     if (traded) named.current = traded.symbol;
     // No sum in an example — the budget is the person's, chosen in the agent's card.
     // «Find new coins» opens the Scout once its screen stands; before it, the market's new coins.
-    const candidates: Sentence[] = [...(onShelf(scoutTarget().shelf) ? [{ id: 'scout' as const, text: m.sayScout }] : []), ...(traded ? [{ id: 'tradeDaily' as const, text: m.sayTradeDaily(traded.symbol) }] : []), { id: 'launch', text: m.sayLaunch }, { id: 'earn', text: m.sayEarn('SOL') }];
-    return readySentences(candidates, (said) => askRows(said, book, { subject: null }, onShelf, gates)[0]?.command.kind ?? null, HERO.length);
-  }, [book, m]);
+    const candidates: Sentence[] = [...(onShelf(scoutTarget().shelf) ? [{ id: 'scout' as const, text: m.sayScout }] : []), ...(traded ? [{ id: 'tradeDaily' as const, text: m.sayTradeDaily(traded.symbol) }] : []), { id: 'launch', text: m.sayLaunch }, { id: 'earn', text: m.sayEarn('SOL') }, ...(floorReady ? [{ id: 'floor' as const, text: floorText }] : [])];
+    return readySentences(candidates, (said) => askRows(said, book, { subject: null }, onShelf, gates)[0]?.command.kind ?? null, HERO.length + (floorReady ? 1 : 0));
+  }, [book, m, floorReady, floorText]);
   const example = sentences.find((s) => s.id === 'tradeDaily')?.text ?? sentences[0]?.text ?? null;
 
   // A ready sentence goes to the agent's line; «Find new coins» opens the agent that finds them, the Scout, at once — or,
@@ -108,11 +106,9 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
     } else setMissed(true);
   };
 
-  /* The agent's field and its amber «Say». On a phone it stands in the thumb's reach — a dock over the
-     tab bar, outside the panel, whose cut corner would clip it — and the panel keeps the promise, the sentences and the
-     edge; a desk keeps it in the panel. Both are drawn and the width picks one, so the first paint never jumps. */
-  const ask = (docked: boolean) => (
-    <form className={docked ? `${h.ask} ${h.askDock}` : h.ask} onSubmit={submit} data-missed={missed ? '' : undefined} aria-labelledby={titleId}>
+  /* The agent's field and its amber «Say», in the panel. */
+  const ask = () => (
+    <form className={h.ask} onSubmit={submit} data-missed={missed ? '' : undefined} aria-labelledby={titleId}>
       <span className={h.askBox}>
         <Icon name="agents" className={h.askMark} />
         <input
@@ -124,11 +120,12 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
             clearClarify();
             clearAnswer();
           }}
-          placeholder={example && !narrow && !docked ? w.homeAsk(example) : w.homeAskShort}
+          placeholder={example && !narrow ? w.homeAsk(example) : w.homeAskShort}
           aria-label={w.homeAskShort}
           enterKeyHint="go"
           autoComplete="off"
         />
+        <Voice put={(said) => (setText(said), setMissed(false))} />
       </span>
       <button type="submit" className={h.askGo}>
         {w.homeSay}
@@ -139,13 +136,14 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
 
   return (
     <>
-      <Panel tone="hi" pad="none" className={h.hero} label={w.homeTitle1}>
-        <div className={h.inner} data-terminal="hero">
+      <Panel tone="hi" pad="none" className={cx(h.hero, place === 'market' ? h.onMarket : h.onAgent)} label={w.homeTitle1}>
+        {/* `hero` on the Market: the desk's header steps its line aside for it (shell.module.css). */}
+        <div className={h.inner} data-terminal={place === 'market' ? 'hero' : 'agent-hero'}>
           {/* The promise is not the page's heading: «Market» stays its one h1. */}
           <p id={titleId} className={h.title}>
             <span>{w.homeTitle1}</span> <span className={h.titleSoft}>{w.homeTitle2}</span>
           </p>
-          {ask(false)}
+          {ask()}
           <div className={h.under}>
             {sentences.length ? (
               <div className={h.says}>
@@ -157,8 +155,7 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
                 ))}
               </div>
             ) : null}
-            {/* The agent's answer (reading, «Clarify: …») in its own line of plain size: on a desk in the edge's place, on a
-                phone over the dock, by the field it answers (`.dockNote`) — the edge stays in the panel there. */}
+            {/* The agent's answer (reading, «Clarify: …») in its own line of plain size, in the edge's place. */}
             {note ? <AskNote note={note} className={h.note} /> : told(h.answer, true)}
             <p className={h.safe} data-hero-limit="" data-under-note={note ? '' : undefined}>
               <Shield />
@@ -178,11 +175,6 @@ export function HomeHero({ towers }: { towers: readonly Tower[] }) {
           </div>
         </div>
       </Panel>
-      <div ref={dock} className={h.dock} data-terminal="ask-dock">
-        {note ? <AskNote note={note} className={h.dockNote} /> : null}
-        {told(h.dockAnswer)}
-        {ask(true)}
-      </div>
     </>
   );
 }

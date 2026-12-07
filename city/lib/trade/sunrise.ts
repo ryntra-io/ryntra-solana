@@ -45,9 +45,14 @@ const KEY = /^[0-9a-f]{64}$/;
 
 /* ------------------------------------------------------------------ what the door answers */
 
-/** The door's `quote`: Sunrise's price for the trade against the engine's (`lane.server.ts`, `SunriseCandidate`). */
+/**
+ * The door's `quote`: an exchange lane's price for the trade against the engine's (`lane.server.ts`,
+ * `SunriseCandidate`). `venue` — whose door gave it (`exchange-door.ts` holds the two together); `settles` — where a
+ * door says it before the order is built: at once, or placed now and filled later.
+ */
 export type SunriseCandidateBody = Readonly<{
-  candidate: Readonly<{ venue: 'sunrise'; inRaw: string; outRaw: string }>;
+  candidate: Readonly<{ venue: 'sunrise' | 'equities'; inRaw: string; outRaw: string }>;
+  settles?: 'now' | 'later';
   wins: boolean;
   edgeBps: number | null;
   feeBps: number;
@@ -69,7 +74,17 @@ export type SunriseOrderBody = Readonly<{
   estimatedDurationMs: number | null;
   filledInTransaction: boolean;
   programs: readonly string[];
+  /** How the order settles, as its door states it — the facts of an order that fills later, for the one line before the signature. */
+  settles?: OrderSettles;
 }>;
+
+/**
+ * How an order settles: at once in the transaction the person signs, or placed now and filled later — then she cannot
+ * cancel it meanwhile, what is not filled comes back to her wallet, and `fillWithinMs` is about how long it may wait.
+ */
+export type OrderSettles =
+  | Readonly<{ mode: 'now' }>
+  | Readonly<{ mode: 'later'; cancellable: false; unfilled: 'returned'; fillBySlot: string | null; fillWithinMs: number | null }>;
 
 export type SunriseOrderStatus = 'PENDING' | 'OPEN' | 'FILLED' | 'PARTIALLY_FILLED' | 'CANCELLED' | 'REFUNDED' | 'FAILED';
 
@@ -99,7 +114,8 @@ export type SunriseSendBody = Readonly<{
   shortRaw: string | null;
 }>;
 
-export type SunriseQuoteAsk = Readonly<{ inputMint: string; outputMint: string; amountRaw: string; engine: Readonly<{ inRaw: string; outRaw: string }> | null }>;
+/** `person` — the connected wallet, where a door prices for a wallet (the market makers' lane); Sunrise's door is asked without it. */
+export type SunriseQuoteAsk = Readonly<{ inputMint: string; outputMint: string; amountRaw: string; engine: Readonly<{ inRaw: string; outRaw: string }> | null; person?: string | null }>;
 
 export type SunriseDoor = Readonly<{
   quote: (input: SunriseQuoteAsk) => Promise<EngineResult<Readonly<{ candidate: SunriseCandidateBody | null }>>>;
@@ -120,7 +136,7 @@ export function createSunriseDoor(fetchImpl: FetchLike = (url, init) => fetch(ur
   const timers = options.timers ?? DEFAULT_TIMERS;
   const post = <T>(body: unknown, ms: number) => postJson<T>(fetchImpl, SUNRISE_DOOR, body, ms, timers);
   return {
-    quote: (input) => post({ action: 'quote', ...input }, SUNRISE_TIMEOUT_MS.quote),
+    quote: ({ inputMint, outputMint, amountRaw, engine }) => post({ action: 'quote', inputMint, outputMint, amountRaw, engine }, SUNRISE_TIMEOUT_MS.quote),
     order: (input) => post({ action: 'order', ...input }, SUNRISE_TIMEOUT_MS.order),
     execute: (input) => post({ action: 'execute', ...input }, SUNRISE_TIMEOUT_MS.execute),
     status: (input) => post({ action: 'status', ...input }, SUNRISE_TIMEOUT_MS.status),
@@ -387,7 +403,9 @@ export type SunriseDeps = Readonly<{
 export type SunrisePrepared =
   | Readonly<{ kind: 'ready'; order: SunriseOrderBody; receivedAt: number }>
   /** Sunrise takes no part in this trade now: the card trades on the engine's route, as always. */
-  | Readonly<{ kind: 'aside'; code: string }>;
+  | Readonly<{ kind: 'aside'; code: string }>
+  /** An earlier order of this pair is still on its way: no second one is built — neither here nor on the engine's route. */
+  | Readonly<{ kind: 'refused'; code: string; message: string }>;
 
 export type SunriseOutcome =
   | SunrisePrepared
@@ -429,6 +447,7 @@ export function walletRefusedV1(reason: string): boolean {
 export async function prepareSunrise(intent: SunriseIntent, deps: SunriseDeps): Promise<SunrisePrepared> {
   deps.onPhase?.('preparing');
   const answer = await deps.door.order({ inputMint: intent.inputMint, outputMint: intent.outputMint, amountRaw: intent.amountRaw, person: intent.taker });
+  // An earlier order of the pair still landing steps aside too: the engine's route serves this one.
   if (!answer.ok) return { kind: 'aside', code: answer.failure.code };
   const order = orderOf(answer.value);
   if (!order) return { kind: 'aside', code: 'SUNRISE_ANSWER' };
@@ -493,6 +512,14 @@ async function signAndSend(intent: SunriseIntent, order: SunriseOrderBody, recei
   return followSunrise(record, deps, sent);
 }
 
+/*
+ * Two doors speak here, each with its own first word: Sunrise's (`SUNRISE_`) and the market makers' lane's
+ * (`EQUITIES_`, `lib/core/venues/dflow-equities/lane.server.ts`). A code means the same whichever door said it.
+ */
+const laneCode = (code: string): string => code.replace(/^EQUITIES_/, 'SUNRISE_');
+/** The market makers' door: an earlier order of the same pair may still land or fill, so no new one is built. */
+export const ORDER_IN_FLIGHT = 'EQUITIES_IN_FLIGHT';
+
 /* The order can't go through as signed (the docs' `422`s, and bytes that do not match the quote): nothing traded. */
 const CANNOT_GO = /^SUNRISE_(INSUFFICIENT_SOL|INSUFFICIENT_BALANCE|SIMULATION_FAILED|TRANSACTION_EXPIRED|INVALID_TRANSACTION)$/;
 /* Refused before it was sent (the docs' `409`s): nothing traded — but only while Sunrise has not said it took the order. */
@@ -507,7 +534,7 @@ const REQUEST_REFUSED = /^SUNRISE_(INVALID_REQUEST|UNAUTHORIZED|FORBIDDEN|GEO_BL
 const ASK_AGAIN = /^(TIMEOUT|NETWORK|HTTP_5\d\d|SUNRISE_RATE_LIMITED|SUNRISE_VERIFICATION_RATE_LIMITED|SUNRISE_INTERNAL_ERROR|SUNRISE_BAD_GATEWAY|SUNRISE_SERVICE_UNAVAILABLE|SUNRISE_EXECUTE_STATUS_UNKNOWN|SUNRISE_EXECUTION_EXPIRED|RATE_LIMITED)$/;
 
 /** Whether the signed bytes may have reached Sunrise by this answer of the door's `execute`: any but a refusal before. */
-const mayHaveGone = (answer: EngineResult<SunriseSendBody>): boolean => answer.ok || ASK_AGAIN.test(answer.failure.code);
+const mayHaveGone = (answer: EngineResult<SunriseSendBody>): boolean => answer.ok || ASK_AGAIN.test(laneCode(answer.failure.code));
 
 /**
  * An order handed to the door, followed to its end: the door's `status` every two seconds — the same execute request
@@ -552,18 +579,18 @@ export async function followSunrise(record: SunriseRecord, deps: SunriseDeps, fi
     await deps.sleep(SUNRISE_FOLLOW_EVERY_MS);
     answer = await deps.door.status({ key: record.key });
     // The door holds the order but never received its signed bytes: the very same bytes, at most a few times.
-    if (!answer.ok && answer.failure.code === 'SUNRISE_UNKNOWN' && !taken && resent < 3) {
+    if (!answer.ok && laneCode(answer.failure.code) === 'SUNRISE_UNKNOWN' && !taken && resent < 3) {
       resent += 1;
       // The door says it never relayed them: until this send answers, they have not reached Sunrise.
       reached = false;
       answer = await deps.door.execute({ key: record.key, signedBase64: record.signedBase64 });
       if (mayHaveGone(answer)) reached = true;
-      if (!answer.ok && answer.failure.code === 'SUNRISE_UNKNOWN') return { kind: 'unknown', signature: record.signature, message: w.cantRead, open: false };
+      if (!answer.ok && laneCode(answer.failure.code) === 'SUNRISE_UNKNOWN') return { kind: 'unknown', signature: record.signature, message: w.cantRead, open: false };
     }
   }
 
   function refusalOutcome(failure: EngineFailure, entry: SunriseRecord, took: boolean, gone: boolean, words: typeof w): SunriseOutcome | null {
-    const code = failure.code;
+    const code = laneCode(failure.code);
     if (code === 'SUNRISE_TRANSACTION_FAILED') {
       deps.records.clear();
       return { kind: 'failed', signature: entry.signature };
@@ -572,7 +599,7 @@ export async function followSunrise(record: SunriseRecord, deps: SunriseDeps, fi
     const refusedBefore = !gone && (REQUEST_REFUSED.test(code) || code === 'SUNRISE_SIGNED' || code === 'SUNRISE_OFF' || code === 'NOT_FOUND');
     if (CANNOT_GO.test(code) || (!took && REFUSED_BEFORE_SENT.test(code)) || refusedBefore) {
       deps.records.clear();
-      return code === 'SUNRISE_SIGNED' ? { kind: 'refused', code, message: words.checkFailed } : { kind: 'nothing', message: words.notTraded };
+      return code === 'SUNRISE_SIGNED' ? { kind: 'refused', code: failure.code, message: words.checkFailed } : { kind: 'nothing', message: words.notTraded };
     }
     if (ASK_AGAIN.test(code) || code === 'SUNRISE_UNKNOWN') return null;
     // Anything else once the bytes may have reached Sunrise says nothing of the order: asked again until the time runs out.

@@ -2,7 +2,7 @@ import { words } from '../../../city/lib/i18n/dict.ts';
 
 /**
  * The words of the Stocks shelf, in English and Ukrainian: the head, the issuers, the exchange's state, the
- * table's columns and the shelf's states. The issuers keep their own names in both languages.
+ * table's columns, the shelf's states and the quiet figure of the exchange price's hours — outside them pools trade. The issuers keep their own names in both languages.
  */
 export const STOCKS_SHELF = words(
   {
@@ -44,6 +44,12 @@ export const STOCKS_SHELF = words(
     noMatch: 'Nothing here matches.',
     reset: 'Show all',
     more: 'Show more',
+    marketOpen: 'Exchange price',
+    marketClosed: 'Pools trade',
+    marketOpenUntil: (time: string) => `Exchange price · until ${time}`,
+    marketClosedUntil: (time: string) => `Pools trade · exchange price from ${time}`,
+    aboutHours: 'From Sunday to Friday evening, New York time, a stock can trade at the exchange’s price from market makers. Outside those hours every stock still trades, through pools.',
+    aboutTerms: 'The market makers’ prices follow their provider’s terms, which do not serve people in the United States. Pools serve everyone.',
   },
   {
     title: 'Акції',
@@ -84,5 +90,11 @@ export const STOCKS_SHELF = words(
     noMatch: 'Нічого не знайдено.',
     reset: 'Показати всі',
     more: 'Показати ще',
+    marketOpen: 'Біржова ціна',
+    marketClosed: 'Торгують пули',
+    marketOpenUntil: (time: string) => `Біржова ціна · до ${time}`,
+    marketClosedUntil: (time: string) => `Торгують пули · біржова ціна з ${time}`,
+    aboutHours: 'З неділі до вечора п’ятниці за Нью-Йорком акція може йти за біржовою ціною від маркет-мейкерів. Поза цими годинами кожна акція торгується далі — через пули.',
+    aboutTerms: 'Ціни маркет-мейкерів ідуть за умовами їхнього постачальника, які не обслуговують людей у США. Пули — для всіх.',
   },
 );

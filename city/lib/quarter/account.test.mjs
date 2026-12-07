@@ -151,6 +151,20 @@ test("one wallet in the browser connects straight away; a wallet already signed 
   assert.deepEqual(signed.srv.claims, [A]);
 });
 
+test("a wallet that answers late in its own window takes the last line with it, and signs nothing by itself", async () => {
+  // Solflare asks for its password first: the window can outlive the prompt's patience, and the «yes» arrives after.
+  const late = setup({ connectAs: null });
+  late.state.error = "The wallet’s window is still open — answer there.";
+  await late.account.getState().begin("claim", "card");
+  assert.equal(await late.account.getState().pick("Solflare"), false);
+  assert.equal(late.account.getState().error, late.state.error);
+  late.state.connection = { wallet: "Solflare", address: A };
+  late.switchTo(A);
+  assert.equal(late.account.getState().error, null, "connected: the line about the open window goes");
+  assert.equal(late.account.getState().step, null, "nothing is signed by itself: the next step waits for the person");
+  assert.equal(late.state.signIns, 0);
+});
+
 test("closing the wallet or refusing the message changes nothing, and says so", async () => {
   const closed = setup({ connectAs: null });
   await closed.account.getState().begin("claim", "card");

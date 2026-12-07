@@ -161,20 +161,45 @@ export function traderFactsFrom(raw: unknown, symbol: string): TraderFacts {
 }
 
 /**
- * The fills of one signature from Phoenix's trade history: the size from the lots (Phoenix's own count, exact), the price
- * and the fee as Phoenix writes them. A price far from the market's mark, or a fee far from Phoenix's rate, is a unit
- * this page does not know: such a fill keeps its size and drops the figure rather than print one a million times off.
+ * The size one history row moved, in the asset's own units. Phoenix names the field «lots» (`baseLotsDelta`) and sends
+ * the asset's units in it — checked live (03.12.2026) on a trader's SOL close: −15.59 at $67.36 moved $1,049.5188 of
+ * quote, which is 15.59 SOL, not 0.1559. Lots are whole, so a fraction is the asset's units. A whole number may be
+ * either: the row's own quote move decides — the reading whose size at the fill's price stands nearer that quote, within
+ * half the power of ten between the two. On a cut that quote is the position's cost at its entry, not at the fill
+ * (−5.81 SOL closed at $67.95 moved $366.3892, the entry's $63.06), so a close far from its entry still reads. A row
+ * that fits neither reading is a unit this page does not know, and the size is not stated — never read as zero.
  */
-export function fillsFrom(raw: unknown, signature: string, units: Readonly<{ baseLotsDecimals: number }>, markUsd: number | null, takerRate: number | null): PerpFill[] {
+function unitsMoved(item: Json, price: number | null, decimals: number): number | null {
+  const sent = num(item.baseLotsDelta);
+  if (sent === null) return null;
+  if (!Number.isInteger(sent) || decimals === 0) return sent;
+  const quote = num(item.virtualQuoteLotsDelta);
+  if (quote === null || price === null || quote === 0 || price <= 0) return sent;
+  const asLots = sent / 10 ** decimals;
+  const off = (size: number) => (size === 0 ? Infinity : Math.abs(Math.log10((Math.abs(size) * price) / Math.abs(quote))));
+  const half = Math.abs(decimals) / 2;
+  const [asSent, asWhole] = [off(sent), off(asLots)];
+  if (asSent <= asWhole) return asSent < half ? sent : null;
+  return asWhole < half ? asLots : null;
+}
+
+/**
+ * The fills of one signature from Phoenix's trade history — the account that traded, whoever signed: its own wallet or
+ * its one-tap key, the rows are the trader's. The size in the asset's units (`unitsMoved`), the price and the fee as
+ * Phoenix writes them. `[]` — the signature has no row in the record (yet). Null — it has rows this page cannot read
+ * whole (a size or a price in a unit it does not know): the fill is not known, and never «filled nothing». A fee far
+ * from Phoenix's rate, or a result far from the size, keeps the fill and drops that figure.
+ */
+export function fillsFrom(raw: unknown, signature: string, units: Readonly<{ baseLotsDecimals: number }>, markUsd: number | null, takerRate: number | null): PerpFill[] | null {
   const items = isObject(raw) && Array.isArray(raw.data) ? raw.data : Array.isArray(raw) ? raw : [];
   const out: PerpFill[] = [];
   for (const item of items) {
     if (!isObject(item) || item.signature !== signature) continue;
-    const delta = integer(item.baseLotsDelta);
-    if (delta === null || delta === 0n) continue;
-    const size = Number(delta) / 10 ** units.baseLotsDecimals;
-    const price = positive(item.price);
-    if (price === null || (markUsd !== null && (price < markUsd * 0.75 || price > markUsd * 1.25))) continue;
+    const listed = positive(item.price);
+    const price = listed !== null && (markUsd === null || (listed >= markUsd * 0.75 && listed <= markUsd * 1.25)) ? listed : null;
+    const size = unitsMoved(item, price, units.baseLotsDecimals);
+    if (size === 0) continue;
+    if (size === null || price === null) return null;
     const notional = Math.abs(size) * price;
     const fee = num(item.fees);
     /* A fee is Phoenix's rate at most twice over (a builder's share rides on it), never a rebate this page cannot place. */
@@ -185,4 +210,27 @@ export function fillsFrom(raw: unknown, signature: string, units: Readonly<{ bas
     out.push({ sizeUnits: size, priceUsd: price, feeUsd: feeOk ? fee : null, realizedPnlUsd: pnl !== null && Math.abs(pnl) <= notional * 2 + 1 ? pnl : null, liquidity: item.liquidity === "taker" ? "taker" : "maker" });
   }
   return out;
+}
+
+/**
+ * The wallet's position on one market from Phoenix's trader state (`GET /v1/trader/state/{wallet}`), with the slot the
+ * state was read at: signed units, a long above zero. A market with no position row is flat — Phoenix lists open
+ * positions only; a row whose size is in a unit this page does not know is `units: null`, never flat.
+ */
+export function positionReadFrom(raw: unknown, symbol: string, decimals: number): Readonly<{ units: number | null; slot: number | null }> {
+  const body = isObject(raw) ? raw : {};
+  const slotRead = num(body.slot);
+  const slot = slotRead !== null && Number.isSafeInteger(slotRead) && slotRead > 0 ? slotRead : null;
+  const snapshot = isObject(body.snapshot) ? body.snapshot : {};
+  const subaccounts = Array.isArray(snapshot.subaccounts) ? snapshot.subaccounts.filter(isObject) : [];
+  const first = subaccounts.find((sub) => (num(sub.subaccountIndex) ?? 0) === 0);
+  if (!first) return { units: subaccounts.length === 0 && isObject(body.snapshot) ? 0 : null, slot };
+  for (const entry of Array.isArray(first.positions) ? first.positions : []) {
+    if (!isObject(entry) || typeof entry.symbol !== "string" || symbolKey(entry.symbol) !== symbolKey(symbol)) continue;
+    const named = num(entry.basePositionUnits);
+    if (named !== null) return { units: named, slot };
+    const lots = integer(entry.basePositionLots);
+    return { units: lots === null ? null : Number(lots) / 10 ** decimals, slot };
+  }
+  return { units: 0, slot };
 }

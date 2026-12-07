@@ -1,4 +1,5 @@
 import { ACCOUNT_WORDS } from '../../city/lib/quarter/words.ts';
+import { LINE } from '../../city/lib/trade/words.ts';
 import { SEEKER_CONNECT_WALLET } from '../../lib/solana/seeker-connect.ts';
 
 /**
@@ -25,8 +26,12 @@ export function walletsInOrder<T extends Readonly<{ name: string }>>(wallets: re
 
 /**
  * Whether the last step's line is a person's own «no», not a fault: the sign-in's second window closed — «Nothing was
- * signed. Nothing changed.» It is said calmly, never in the error's red (it read as something broken).
+ * signed. Nothing changed.» It is said calmly, never in the error's red (it read as something broken). So is
+ * the first window closed — «No wallet connected. Nothing changed.» —, the wallet's own «no» to connecting — «The
+ * wallet said no. Nothing was shared.» —, and a wallet's window still open past the prompt's patience: the person is
+ * answering there, nothing is broken.
  */
 export function walletLineCalm(line: string | null): boolean {
-  return line !== null && (line === ACCOUNT_WORDS.en.declined || line === ACCOUNT_WORDS.uk.declined);
+  if (line === null) return false;
+  return [ACCOUNT_WORDS.en.declined, ACCOUNT_WORDS.uk.declined, ACCOUNT_WORDS.en.noWallet, ACCOUNT_WORDS.uk.noWallet, LINE.en.walletSaidNo, LINE.uk.walletSaidNo, LINE.en.walletWaiting, LINE.uk.walletWaiting].includes(line);
 }

@@ -4,8 +4,15 @@ import { planCommand } from '../../city/lib/command/plan.ts';
 import { readDraft, type SentenceNeed } from '../../lib/sentence/plan.ts';
 import { agentRow, crewOpen, planRecurring } from '../agents/read.ts';
 import { futuresHref } from '../futures/market.ts';
+import { TODAY_PATH } from '../futures/views.ts';
 import { readPerp, type PerpSay } from '../futures/say.ts';
-import { AI_TRADER_PATH, ANSWERED, BOTS_PATH, COPY_PATH, GRID_PATH, SCOUT_PATH, PRIVATE_OPEN, PRIVATE_SEND_PATH, STAKE_PATH, dayUsd, keptSaid, liveIntent, privateSaid, solOfUsd, stockSentence, usdSaid, type AskIntent } from './ask-live.ts';
+import { CALLS_PATH, callHref } from '../predict/calls/model.ts';
+import { readCallSay, type CallSay } from '../predict/calls/say.ts';
+import { futuresAgentHref, readFuturesAgent, type FuturesAgentSay } from '../agents/futures/say.ts';
+import { CREATE_PATH } from '../predict/actions.ts';
+import { readCreateMarket, type MarketSay } from '../predict/say.ts';
+import { botDoors, botOpen } from '../bots/kinds.ts';
+import { AI_TRADER_PATH, ANSWERED, BOTS_PATH, COPY_PATH, FUNDING_PATH, GRID_PATH, MARKET_CHECK_PATH, SCOUT_PATH, PRIVATE_OPEN, PRIVATE_SEND_PATH, STAKE_PATH, WATCH_PATH, dayUsd, keptSaid, liveIntent, privateSaid, solOfUsd, stockSentence, usdSaid, type AskIntent } from './ask-live.ts';
 import { PRO_PATH, coinHref, shelfHref, type ShelfId, type View } from './shelves.ts';
 
 /**
@@ -162,7 +169,42 @@ export function gatesFor(on: (id: ShelfId) => boolean, engine: Gates): Gates {
  * A row under the line. `perp` — a perpetual said: the market's Futures screen, its ticket filled from the
  * sentence there (`terminal/futures/say.ts`); its command is the sentence itself, as for any screen that reads it.
  */
-export type AskRow = Readonly<{ key: string; command: Command; target: AskTarget; perp?: PerpSay; intent?: AskIntent; usd?: string }>;
+export type AskRow = Readonly<{ key: string; command: Command; target: AskTarget; perp?: PerpSay; perpAgent?: FuturesAgentSay; newMarket?: MarketSay; call?: CallSay; intent?: AskIntent; usd?: string; today?: true }>;
+
+/**
+ * A prediction market's row: «створи ринок: … до 31 грудня» opens the creation's form with the question and the end
+ * filled; the person sets the rest and signs there. Null when the sentence asks for no market or the shelf is off.
+ */
+export function newMarketRow(input: string, on: (id: ShelfId) => boolean, now: Date = new Date()): AskRow | null {
+  if (!on('predict')) return null;
+  const said = readCreateMarket(input, now);
+  if (!said) return null;
+  return { key: 'predict:create', command: { kind: 'ask', question: input.trim() }, target: { shelf: 'predict', mint: null, path: CREATE_PATH }, newMarket: said };
+}
+
+/**
+ * «Analyse the market», «розбери ринок», «what to trade today»: the Futures shelf's day analysis, which opens running.
+ * A sentence that names a side or an amount is a trade, not this.
+ */
+const ANALYSE = [
+  /(?<![\p{L}\p{N}])(?:analy[sz]e|review|scan|break\s+down)\s+(?:me\s+|for\s+me\s+)?(?:the\s+|today['’]s\s+)?(?:markets?|futures|perps?)(?:\s+(?:for\s+)?today)?(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])(?:розбер(?:и|іть)|проаналізуй(?:те)?|проскануй|переглянь)\s+(?:мені\s+)?(?:сьогодні\s+)?(?:ринок|ринки|ринку|ф['’]ючерси|перпи)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])(?:розбір|аналіз)\s+(?:ринку|ринків|ф['’]ючерсів|перпів)(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])what\s+(?:should\s+i\s+|to\s+|can\s+i\s+)?trade\s+today(?![\p{L}\p{N}])/iu,
+  /(?<![\p{L}\p{N}])що\s+(?:мені\s+)?(?:торгувати|торгуватиму|взяти|брати)\s+сьогодні(?![\p{L}\p{N}])/iu,
+];
+
+/** Whether a sentence asks for the day's analysis of the market. */
+export function analyseSaid(input: string): boolean {
+  const said = input.normalize('NFC').trim();
+  return said.length > 0 && said.length <= 80 && ANALYSE.some((pattern) => pattern.test(said));
+}
+
+/** The day analysis's row: the Futures shelf's «Today», opened running. Null when not asked or the shelf is off. */
+export function todayRow(input: string, on: (id: ShelfId) => boolean): AskRow | null {
+  if (!on('futures') || !analyseSaid(input)) return null;
+  return { key: 'futures-today', command: { kind: 'ask', question: input.trim() }, target: { shelf: 'futures', mint: null, path: TODAY_PATH }, today: true };
+}
 
 /**
  * The perpetual's row: «лонг SOL 5x на 50» opens that market's Futures with the ticket filled —
@@ -173,7 +215,33 @@ export function perpRow(input: string, on: (id: ShelfId) => boolean): AskRow | n
   if (!on('futures')) return null;
   const perp = readPerp(input);
   if (!perp) return null;
-  return { key: `perp:${perp.symbol}:${perp.side}`, command: { kind: 'ask', question: input.trim() }, target: { shelf: 'futures', mint: null, path: futuresHref(perp.symbol) }, perp };
+  // «… з підлогою» opens the same ticket with «With a floor» on (the screen reads the sentence again): its own row.
+  return { key: `perp:${perp.symbol}:${perp.side}${perp.floor ? ':floor' : ''}`, command: { kind: 'ask', question: input.trim() }, target: { shelf: 'futures', mint: null, path: futuresHref(perp.symbol) }, perp };
+}
+
+/**
+ * The agent's call row: «стань за виклик на 20», «back the call with 20», «стань проти виклику №42 на 10» opens the call's
+ * page on the «Predictions» shelf with its ticket filled — the side and the stake; the person presses the one action
+ * there. Null when the sentence is no call's or the shelf is off.
+ */
+export function callRow(input: string, on: (id: ShelfId) => boolean): AskRow | null {
+  if (!on('predict')) return null;
+  const call = readCallSay(input);
+  if (!call) return null;
+  const path = call.n === null ? CALLS_PATH : callHref(call.n);
+  return { key: `call:${call.n ?? 'today'}:${call.side ?? call.stance ?? ''}`, command: { kind: 'ask', question: input.trim() }, target: { shelf: 'predict', mint: null, path }, call };
+}
+
+/**
+ * The futures agent's row: «торгуй SOL-PERP на 50 USDC з плечем 3» hands the trading to the agent — its budget ticket on
+ * the Agents shelf with these numbers; her one approval there turns it on. Null when the sentence is no such job or the
+ * Agents shelf is off.
+ */
+export function futuresAgentRow(input: string, on: (id: ShelfId) => boolean): AskRow | null {
+  if (!on('agents')) return null;
+  const said = readFuturesAgent(input);
+  if (!said) return null;
+  return { key: `agent-perp:${said.symbol}`, command: { kind: 'ask', question: input.trim() }, target: { shelf: 'agents', mint: null, path: futuresAgentHref(input) }, perpAgent: said };
 }
 
 /**
@@ -181,13 +249,25 @@ export function perpRow(input: string, on: (id: ShelfId) => boolean): AskRow | n
  * a budget a day, one plan for the money, a hire — stands first, as in the city's own line (`../agents/read.ts`): the
  * Agents shelf takes it.
  */
-export function askRows(input: string, book: Book, context: Context, on: (id: ShelfId) => boolean, engine: Gates): AskRow[] {
+export function askRows(input: string, book: Book, context: Context, on: (id: ShelfId) => boolean, engine: Gates, fundingOpen: boolean = botOpen('funding', botDoors())): AskRow[] {
+  // The trading of a perpetual handed to the agent is its budget's, first and alone: «торгуй SOL-PERP на 50 з плечем 3».
+  const agentPerp = futuresAgentRow(input, on);
+  if (agentPerp) return [agentPerp];
+  // A stake on the agent's call is the call's ticket, first and alone: «стань за виклик на 20» is never a buy of a coin.
+  const call = callRow(input, on);
+  if (call) return [call];
   // A perpetual said is the Futures ticket's, first and alone: «long SOL 5x» is never a spot buy of SOL.
   const perp = perpRow(input, on);
   if (perp) return [perp];
+  // A prediction market asked for is its form's, first and alone: «create a market: …» is never a question for Ryntra.
+  const newMarket = newMarketRow(input, on);
+  if (newMarket) return [newMarket];
+  // «Analyse the market»: the day's analysis on the Futures shelf, opened running — never a question for the analyst.
+  const today = todayRow(input, on);
+  if (today) return [today];
   // A live sentence the city's reader does not take — stop, exit everything, a grid, a wallet to copy, new coins,
   // staking, «what can you do» — first and alone: it never reaches the analyst as a question.
-  const live = liveRow(input, book, context, on);
+  const live = liveRow(input, book, context, on, fundingOpen);
   if (live) return [live];
   // «Everything except X» the line did not open: the city's reader would take X for the coin sold («sell everything
   // except SOL» → «Sell SOL · 100 %») — never its reading; Ryntra is asked in the person's own words.
@@ -218,27 +298,36 @@ export function askRows(input: string, book: Book, context: Context, on: (id: Sh
  * you do» and «earn on SOL» — the answer the line gives itself (`ANSWERED`). Null when the city's reader is to read it,
  * or the screen's shelf is off.
  */
-export function liveRow(input: string, book: Book, context: Context, on: (id: ShelfId) => boolean): AskRow | null {
+export function liveRow(input: string, book: Book, context: Context, on: (id: ShelfId) => boolean, fundingOpen: boolean = botOpen('funding', botDoors())): AskRow | null {
   const intent = liveIntent(input, book, context);
   if (!intent) return null;
-  const target = liveTarget(intent, on);
+  const target = liveTarget(intent, on, fundingOpen);
   if (!target || !on(target.shelf)) return null;
   const command: Command = intent.kind === 'stake' || intent.kind === 'earnHow' ? { kind: 'earn' } : { kind: 'ask', question: input.trim() };
   return { key: `live:${intent.kind}`, command, target, intent };
 }
 
 /** Where a live sentence opens. */
-function liveTarget(intent: AskIntent, on: (id: ShelfId) => boolean): AskTarget | null {
+function liveTarget(intent: AskIntent, on: (id: ShelfId) => boolean, fundingOpen: boolean): AskTarget | null {
   switch (intent.kind) {
     case 'help':
       return at(on('agents') ? 'agents' : 'market');
     // Where its «Stop» stands: the AI trader's agents at work, the Scout, the bot named, or all the bots.
     case 'stop':
-      return { shelf: 'agents', mint: null, path: { agent: AI_TRADER_PATH, scout: SCOUT_PATH, grid: GRID_PATH, copy: COPY_PATH, bots: BOTS_PATH }[intent.who] };
+      if (intent.who === 'funding' && !fundingOpen) return null;
+      return { shelf: 'agents', mint: null, path: { agent: AI_TRADER_PATH, scout: SCOUT_PATH, grid: GRID_PATH, funding: FUNDING_PATH, copy: COPY_PATH, bots: BOTS_PATH }[intent.who] };
     case 'exit':
       return at('portfolio');
     case 'grid':
       return { shelf: 'agents', mint: null, path: GRID_PATH };
+    case 'funding': {
+      if (!fundingOpen) return null;
+      const qs = new URLSearchParams();
+      if (intent.symbol) qs.set('symbol', intent.symbol);
+      if (intent.usd) qs.set('amount', intent.usd);
+      if (intent.shadow) qs.set('mode', 'shadow');
+      return { shelf: 'agents', mint: null, path: qs.size ? `${FUNDING_PATH}?${qs.toString()}` : FUNDING_PATH };
+    }
     case 'copy':
       return { shelf: 'agents', mint: null, path: COPY_PATH };
     case 'scout':
@@ -249,6 +338,17 @@ function liveTarget(intent: AskIntent, on: (id: ShelfId) => boolean): AskTarget 
       return at('earn');
     case 'launchIdea':
       return at('launch');
+    case 'marketCheck':
+      return { shelf: 'agents', mint: null, path: MARKET_CHECK_PATH };
+    case 'whatChanged':
+      return { shelf: 'agents', mint: null, path: WATCH_PATH };
+    case 'watchTask': {
+      const qs = new URLSearchParams({ ai: 'watch', every: intent.every });
+      if (intent.time) qs.set('time', intent.time);
+      if (intent.coin) qs.set('coin', intent.coin.symbol);
+      if (intent.text) qs.set('ask', intent.text);
+      return { shelf: 'agents', mint: null, path: `/agent?${qs.toString()}` };
+    }
     case 'private':
       return null;
   }
@@ -334,7 +434,7 @@ export function modelWanted(sentence: string, first: AskRow | null): boolean {
   const said = sentence.trim();
   if (!said || /\?\s*$/u.test(said)) return false;
   // A perpetual the line read itself, a live sentence: the screen takes it as said, no model is asked.
-  if (first?.perp || first?.intent) return false;
+  if (first?.perp || first?.perpAgent || first?.call || first?.intent || first?.newMarket || first?.today) return false;
   if (!first || first.command.kind === 'ask') return true;
   const command = first.command;
   // Dollars a day («торгуй JUP на $20 на день»): the AI trader's card turns them into SOL at the price now.

@@ -19,6 +19,7 @@ import { useAskRows, useSay } from './say';
 import type { ShelfId } from './shelves';
 import { useMarket } from './useMarket';
 import { useNarrow, useTiny } from './useNarrow';
+import { Voice } from './voice/Voice';
 import { SHELL } from './words';
 import s from './shell.module.css';
 
@@ -167,6 +168,7 @@ export function AgentLine() {
             }
           }}
         />
+        <Voice />
         <span className={s.key} aria-hidden="true">
           {w.key(mac)}
         </span>

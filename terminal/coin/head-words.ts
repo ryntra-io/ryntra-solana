@@ -27,7 +27,7 @@ export const HEAD = words(
     trades: 'Угоди',
     holders: 'Власники',
     pools: 'Пули',
-    about: 'Про монету',
+    about: 'Деталі',
     mine: 'Мої',
     quick: 'Швидка сума',
     quickBuy: (sum: string) => `Купити на ${sum}`,

@@ -1,11 +1,14 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { opensFromLink, SAY_PARAM, sentenceOfQuery } from '../../lib/mcp/say.ts';
 import { modelWanted } from './ask-route.ts';
 import { beginSentence } from './ask.ts';
 import { useAskRows, useSay } from './say';
+import { shelfHref, shelfOn } from './shelves.ts';
+import { NARROW } from './useNarrow';
 
 /**
  * A sentence that came in a link — `ryntra.io/?say=trade 1 SOL a day`, the link another AI writes for the person through
@@ -17,9 +20,10 @@ import { useAskRows, useSay } from './say';
  * person to read and say themselves. No model is asked on a link's word, and nothing here signs.
  */
 /**
- * A link's sentence left for the person to say themselves, for the home page's own field: there the header's line is
- * hidden (`./shell.module.css`), so the Market's agent panel takes it (`terminal/market/HomeHero.tsx`). Fresh for a few
- * seconds — the page the link opens — and taken once.
+ * A link's sentence left for the person to say themselves, for the agent's own field: on a desk's home page the header's
+ * line is hidden (`./shell.module.css`), so the Market's agent panel takes it (`terminal/market/HomeHero.tsx`); a phone
+ * has no header's line at all, so the sentence goes to the Agent's screen and its panel takes it there. Fresh
+ * for a few seconds — the page the link opens — and taken once.
  */
 export const useLinkLeft = create<{ left: Readonly<{ said: string; at: number }> | null }>(() => ({ left: null }));
 
@@ -38,6 +42,7 @@ export function LinkSay() {
   const [said, setSaid] = useState<string | null>(null);
   const rows = useAskRows(said ?? '');
   const say = useSay();
+  const router = useRouter();
 
   // Once, as the frame opens: the sentence out of the address, in place (the router follows the browser's own history),
   // so Back and a reload never say it again.
@@ -58,8 +63,9 @@ export function LinkSay() {
     else {
       beginSentence(said);
       useLinkLeft.setState({ left: { said, at: Date.now() } });
+      if (window.matchMedia(NARROW).matches && shelfOn('agents') && window.location.pathname !== shelfHref('agents', 'live')) router.push(shelfHref('agents', 'live'));
     }
-  }, [said, rows, say]);
+  }, [said, rows, say, router]);
 
   return null;
 }

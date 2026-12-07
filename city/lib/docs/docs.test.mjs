@@ -109,10 +109,10 @@ test("the fees page prints the fee table the product charges by", () => {
   for (const lang of LANGS) {
     const say = sayIn(lang);
     const text = sectionText(buildSection("fees", lang, facts, everyStatus[1]));
-    for (const flow of ["MEME", "TRENDING", "MAJOR", "STABLE", "XSTOCK", "ONDO", "AS_NOW"]) assert.ok(text.includes(say.pct(FEE_POLICY_V2[flow].bps)), `${flow} ${lang}`);
+    for (const flow of ["MEME", "TRENDING", "MAJOR", "SOL_DOLLAR", "LST_DOLLAR", "PEGGED", "STABLE", "XSTOCK", "BACKPACK", "PRESTOCK", "ONDO", "AS_NOW"]) assert.ok(text.includes(say.pct(FEE_POLICY_V2[flow].bps)), `${flow} ${lang}`);
     assert.ok(text.includes(say.pct(RYNTRA_SERVICE_FEE_POLICY.RELAY_APP_FEE)), `bridge ${lang}`);
   }
-  assert.deepEqual(facts.fees, { meme: FEE_POLICY_V2.MEME.bps, trending: FEE_POLICY_V2.TRENDING.bps, major: FEE_POLICY_V2.MAJOR.bps, stable: FEE_POLICY_V2.STABLE.bps, stock: FEE_POLICY_V2.XSTOCK.bps, otherStock: FEE_POLICY_V2.ONDO.bps, unread: FEE_POLICY_V2.AS_NOW.bps });
+  assert.deepEqual(facts.fees, { meme: FEE_POLICY_V2.MEME.bps, trending: FEE_POLICY_V2.TRENDING.bps, major: FEE_POLICY_V2.MAJOR.bps, solDollar: FEE_POLICY_V2.SOL_DOLLAR.bps, lstDollar: FEE_POLICY_V2.LST_DOLLAR.bps, pegged: FEE_POLICY_V2.PEGGED.bps, stable: FEE_POLICY_V2.STABLE.bps, stock: FEE_POLICY_V2.XSTOCK.bps, otherStock: FEE_POLICY_V2.ONDO.bps, unread: FEE_POLICY_V2.AS_NOW.bps });
 });
 
 test("a fee that changes in its table reads differently on the page", () => {

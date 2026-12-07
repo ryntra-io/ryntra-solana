@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { STOCK_ISSUER_IDS } from "../../../lib/stocks/representations.ts";
 import { MENU } from "../../shell/menu.ts";
 import { shelfAt, STOCKS_PATH } from "../../shell/shelves.ts";
-import { DEFAULT_SORT, DEFAULT_VIEW, ISSUER_TABS, STOCKS_READ, compare, exchangeOf, issuerTabs, matchOf, nothingOf, shelfRows, sortBy, stockOf, stocksOf } from "./model.ts";
+import { DEFAULT_SORT, DEFAULT_VIEW, ISSUER_TABS, STOCKS_KEPT_MS, STOCKS_READ, compare, keptStocks, exchangeOf, issuerTabs, matchOf, nothingOf, shelfRows, sortBy, stockOf, stocksOf } from "./model.ts";
 import { STOCKS_SHELF } from "./words.ts";
 
 /* The Stocks shelf at /stocks: every issuer the engine knows, the exchange open or closed now, the companies
@@ -171,4 +171,22 @@ test("the page, the menu and the words: /stocks in «Trade», a row is the stock
   for (const issuer of STOCK_ISSUER_IDS) assert.equal(typeof STOCKS_SHELF.en[issuer], "string", issuer);
   for (const lang of ["en", "uk"]) for (const said of Object.values(STOCKS_SHELF[lang])) if (typeof said === "string") assert.doesNotMatch(said, /soon|скоро/i, "nothing «coming»");
   assert.equal(stockOf({ ...row({}), issuer: "xstocks" }, NOW).exchange, "open");
+});
+
+test("the first frame stands on the rows kept from the last read, within the hour, judged again now", () => {
+  const rows = [row({}), row({ mint: "Mint2222222222222222222222222222222222222222", symbol: "NVDAx", name: "NVIDIA" })];
+  const kept = keptStocks({ at: NOW - 60_000, rows }, NOW);
+  assert.equal(kept?.length, 2);
+  assert.equal(kept?.[1].symbol, "NVDAx");
+  assert.equal(keptStocks({ at: NOW - STOCKS_KEPT_MS - 1, rows }, NOW), null, "older than the hour: the read is waited for");
+  assert.equal(keptStocks({ at: NOW + 60_000, rows }, NOW), null, "a clock from the future is not trusted");
+  assert.equal(keptStocks({ at: NOW, rows: [] }, NOW), null, "nothing kept is no first frame");
+  assert.equal(keptStocks(null, NOW), null);
+  assert.equal(keptStocks({ rows }, NOW), null, "no time, no trust");
+});
+
+test("a company's logo comes through Ryntra's proxy from the token's own picture, the letter only when none loads", () => {
+  const screen = read("terminal/stocks/shelf/StocksScreen.tsx");
+  assert.match(screen, /logoChain\(stock\.mint, stock\.icon, logoOf\(/);
+  assert.doesNotMatch(screen, /icon=\{stock\.icon\}/, "a picture from another site is refused by the page's own rules");
 });

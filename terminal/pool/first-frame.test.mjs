@@ -52,7 +52,7 @@ test("the ticket, the tables, DLMM Pro's trades and Earn's pick are not in the p
   assert.match(screen, /^import \{ FILLS, FRAMED, TicketHold \} from '\.\/ticket-frame';$/m);
   // Earn's reads stand in the page's first code from a module of their own, without a ticket.
   assert.match(screen, /^import \{ EarnHereReads \} from '@\/terminal\/coin\/earn-here\/EarnHereReads';$/m);
-  assert.match(read("terminal/coin/earn-here/EarnHere.tsx"), /^export \{ EarnHereReads \} from '\.\/EarnHereReads';$/m, "the coin's screen reads them where it did");
+  assert.match(read("terminal/coin/earn-here/EarnHere.tsx"), /^export \{ EarnHereReads(?:, \w+)* \} from '\.\/EarnHereReads';$/m, "the coin's screen reads them where it did");
   // The position's way stays in the page: the column's «Be the first» reads it before the ticket's code is there.
   assert.match(screen, /^import \{ usePositionWay \} from '\.\/position-way';$/m);
   assert.doesNotMatch(read("terminal/pool/position-way.ts"), /from '[^']*(?:PoolSide|Ticket|LadderTicket|ProTicket|PoolTicket)'/, "the way is read without the ticket's code");
@@ -105,8 +105,8 @@ test("a fall is the part's own by its error: its code come since, the part stand
   const { laterCode, fallOf } = await import("./later-code.ts");
   let net = "down";
   let asked = 0;
-  const module = { Part: "the part" };
-  const code = laterCode(() => ((asked += 1), net === "down" ? Promise.reject(new Error("Loading chunk 47037 failed.")) : Promise.resolve(module)), 5);
+  const loaded = { Part: "the part" };
+  const code = laterCode(() => ((asked += 1), net === "down" ? Promise.reject(new Error("Loading chunk 47037 failed.")) : Promise.resolve(loaded)), 5);
   // Pool A: the network down — three asks, then the part's own fall.
   const fallA = await code.get().then(() => null, (error) => error);
   assert.equal(asked, 3, "asked three times");
@@ -122,9 +122,9 @@ test("a fall is the part's own by its error: its code come since, the part stand
   assert.equal(warm, part, "one ask in flight, shared");
   // Meanwhile A's fall, where a part still holds it, is still the part's own — not the page's.
   assert.equal(fallOf(code, fallA), "again");
-  assert.equal(await part, module);
+  assert.equal(await part, loaded);
   assert.equal(asked, 4);
-  assert.equal(code.here(), module, "kept once it came: a part mounted now stands at once");
+  assert.equal(code.here(), loaded, "kept once it came: a part mounted now stands at once");
   assert.equal(fallOf(code, fallA), "back", "the code came: a part that fell stands again, its old fall never sent up");
   assert.equal(code.get(), code.get(), "asked once, kept");
   assert.equal(asked, 4);
@@ -258,7 +258,8 @@ test("the build merges stylesheets in their own order, never a page's with the w
      pool's code regrouped every page's (the grid: 98 → 119 KB gzip). «strict» keeps each page to its own, in import
      order. Measured on the build: the terminal's pages 53–83 KB of styles before the first frame, from 76–98 KB. */
   const config = read("next.config.ts").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.match(config, /experimental: \{\s*optimizePackageImports: \["@phosphor-icons\/react"\],\s*cssChunking: "strict",\s*\}/);
+  /* Between the two stands only the switch of the build worker for CI: where the compilers run, never how styles merge. */
+  assert.match(config, /experimental: \{\s*optimizePackageImports: \["@phosphor-icons\/react"\],\s*(?:\.\.\.\(process\.env\.RYNTRA_BUILD_WORKER === "1" \? \{ webpackBuildWorker: true \} : \{\}\),\s*)?cssChunking: "strict",\s*\}/);
   /* Compared element by element with the default merging, on 16 pages at 390, 820, 1280, 1440 and 1920: one rule had
      leaned on the merged order — the pool's head on a laptop's desk took the coin's head's gap (14 px) over its own. It now wins by its own weight. */
   assert.match(css, /@media \(min-width: 1361px\) and \(max-width: 1680px\) \{\s*\/\*[^]*?\*\/\s*\.poolHead\[data-pool-head\] \{\s*gap: 12px;/);

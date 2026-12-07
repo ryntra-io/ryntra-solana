@@ -62,13 +62,13 @@ test("the terms behind «i» are the partner deck's own rows: one source with /p
 });
 
 test("Ryntra's fee per $1 000 comes from the fee policy, and the partner's base is what Ryntra received after the discount", () => {
-  assert.equal(feePer1000("majors"), 1.05);
-  assert.equal(feePer1000("mixed"), 3.6);
-  assert.equal(feePer1000("memes"), 6.7);
-  assert.equal(receivedPer1000("mixed"), 3.24, "$3.60 less the friend's 10 %");
-  assert.equal(receivedPer1000("mixed", null), 3.6, "no terms, no discount");
+  assert.equal(feePer1000("majors"), 0.85);
+  assert.equal(feePer1000("mixed"), 1.75);
+  assert.equal(feePer1000("memes"), 3.3);
+  assert.equal(receivedPer1000("mixed"), 1.58, "$1.75 less the friend's 10 %");
+  assert.equal(receivedPer1000("mixed", null), 1.75, "no terms, no discount");
   for (const weights of Object.values(MIXES)) assert.equal(Object.values(weights).reduce((a, b) => a + b, 0), 100, "a mix is all of the volume");
-  assert.equal(FEE_POLICY_V2.MEME.bps, 100, "if the policy moves, the mixes move with it — this test then says so");
+  assert.equal(FEE_POLICY_V2.MEME.bps, 50, "if the policy moves, the mixes move with it — this test then says so");
 });
 
 test("the creator's coin reads the launch preset's terms: 1 % × 32 % = 0.32 % of curve volume, the pool an example", () => {
@@ -87,18 +87,19 @@ test("products: swaps counted, launches coming; the guild's roles stand without 
 });
 
 test("the partner earns 40 % of what Ryntra received for each person's first 90 days, then 30 % — one level, no ranks", () => {
-  // One person, $1 000 a month of mixed trading, kept for a year, no newcomers: $3.24 received a month.
+  // One person, $1 000 a month of mixed trading, kept for a year, no newcomers: $1.58 received a month.
+  const R = 1.58;
   const one = calculate({ audience: 1, sharePct: 100, volumeUsd: 1_000, mix: "mixed", retentionPct: 100 });
-  assert.ok(Math.abs(one.perPerson - 3.24) < 1e-9);
-  assert.ok(Math.abs(one.months[0].partner - 3.24 * 0.4) < 1e-9, "month 1: 40 %");
+  assert.ok(Math.abs(one.perPerson - R) < 1e-9);
+  assert.ok(Math.abs(one.months[0].partner - R * 0.4) < 1e-9, "month 1: 40 %");
   assert.equal(one.months[0].first, true);
   assert.equal(one.months[2].first, true, "months 1–3 are the first 90 days");
   assert.equal(one.months[3].first, false);
   // Month 4: the first person at 30 %; the newcomers of months 2–4 (15 % each) still at 40 %.
-  const m4 = 3.24 * 0.3 + 3 * 0.15 * 3.24 * 0.4;
+  const m4 = R * 0.3 + 3 * 0.15 * R * 0.4;
   assert.ok(Math.abs(one.months[3].partner - m4) < 1e-9, `${one.months[3].partner} ≈ ${m4}`);
-  // The friend kept 10 % of the full fee: $0.36 a month on $3.60.
-  assert.ok(Math.abs(one.months[0].saved - 0.36) < 1e-9);
+  // The friend kept 10 % of the full fee: about $0.18 a month on $1.75.
+  assert.ok(Math.abs(one.months[0].saved - (R / 0.9) * 0.1) < 1e-9);
   assert.equal(one.months.length, MONTHS);
   assert.ok(Math.abs(one.year - one.months.reduce((s, m) => s + m.partner, 0)) < 1e-9);
   assert.equal(one.month12, one.months[11].partner);

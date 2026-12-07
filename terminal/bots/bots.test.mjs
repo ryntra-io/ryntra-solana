@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { straightBars } from "../../city/lib/bots/path.ts";
 import { MENU } from "../shell/menu.ts";
-import { BOTS_PATH, BOT_IDS, EVERY_BOT_DOOR, PAPER_KIND, botHref, botOpen, botsOpen, isBotId, isPaperBot, keeperDoor } from "./kinds.ts";
+import { BOTS_PATH, BOT_IDS, EVERY_BOT_DOOR, PAPER_KIND, botHref, botOpen, botsOpen, fundingDoor, isBotId, isPaperBot, keeperDoor } from "./kinds.ts";
 import { KEEPER_START, careKept, keptEmpty, keptRows, keptWorking, stockKept } from "./keeper-rows.ts";
 import { CHOICES_MOST, LADDER_STEP_CHOICES, PACES, coinChoices, ladderDraft, ladderRows, ladderStart, paceOf, paperRows, paperStart, paperWorking, searchable, typedNumber, venueOf, weekOnPaper } from "./rows.ts";
 import { BOT_PAGE } from "./kinds.ts";
@@ -46,16 +46,22 @@ test("the bots are the menu's, in its order, each at its own page", () => {
 });
 
 test("a bot stands where its engine runs; the paper ones everywhere", () => {
-  assert.deepEqual(botsOpen(EVERY_BOT_DOOR), ["recurring", "grid", "ladder", "copy", "signals", "keeper", "autopilot"]);
-  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: false }), ["grid", "copy", "signals"], "the copy stands on paper everywhere");
-  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: true }), ["grid", "copy", "signals", "keeper"], "the pool keeper by its own door alone");
-  assert.equal(botOpen("recurring", { trader: true, ladder: false, pilot: false }), true);
-  assert.equal(botOpen("ladder", { trader: true, ladder: false, pilot: true }), false);
-  assert.equal(botOpen("autopilot", { trader: true, ladder: true, pilot: false }), false, "the money autopilot opens with its engine");
+  assert.deepEqual(botsOpen(EVERY_BOT_DOOR), ["recurring", "grid", "ladder", "funding", "copy", "signals", "keeper", "autopilot"]);
+  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: false, funding: false }), ["grid", "copy", "signals"], "the copy stands on paper everywhere");
+  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: true, funding: false }), ["grid", "copy", "signals", "keeper"], "the pool keeper by its own door alone");
+  assert.deepEqual(botsOpen({ trader: false, ladder: false, pilot: false, keeper: false, funding: true }), ["grid", "funding", "copy", "signals"], "the funding bot by its own door alone");
+  assert.equal(botOpen("recurring", { trader: true, ladder: false, pilot: false, keeper: false, funding: false }), true);
+  assert.equal(botOpen("ladder", { trader: true, ladder: false, pilot: true, keeper: false, funding: false }), false);
+  assert.equal(botOpen("autopilot", { trader: true, ladder: true, pilot: false, keeper: false, funding: false }), false, "the money autopilot opens with its engine");
+  assert.equal(fundingDoor(undefined, true), true, "funding bot open by default when futures are open");
+  assert.equal(fundingDoor("closed", true), false, "emergency close hides funding bot");
+  assert.equal(fundingDoor("off", true), false);
+  assert.equal(fundingDoor(undefined, false), false, "hidden when futures shelf is closed");
   assert.deepEqual(Object.keys(PAPER_KIND), ["signals"]);
   assert.equal(isPaperBot("signals"), true);
   assert.equal(isPaperBot("grid"), false);
   assert.equal(isPaperBot("ladder"), false);
+  assert.equal(isPaperBot("funding"), false);
 });
 
 test("every bot has its name and one line of what it does, in both languages; no coin is advertised", () => {
@@ -123,7 +129,7 @@ test("a coin's venue: DLMM Pro first, the classic pool next, «no pool» only on
 
 test("each bot stands on the page of its category: every bot a terminal with a chart", () => {
   // The pool keeper works on a pool, not on a coin: a list on the section's desk; the chart is the pool's page's.
-  assert.deepEqual(BOT_PAGE, { recurring: "chart", grid: "chart", ladder: "chart", copy: "chart", signals: "chart", keeper: "list", autopilot: "chart" });
+  assert.deepEqual(BOT_PAGE, { recurring: "chart", grid: "chart", ladder: "chart", funding: "list", copy: "chart", signals: "chart", keeper: "list", autopilot: "chart" });
   const grid = source("./Grid.tsx");
   assert.match(grid, /const MET = MET_MINT/, "MET opens the grid where DLMM Pro is open: its pool is Pro's");
   /** The props a screen gives its one coin field, however the line wraps. */
@@ -252,10 +258,11 @@ test("the pool keeper's door is open unless the deployment closes it", () => {
   for (const named of ["mainnet", "devnet", "open", "yes"]) assert.equal(keeperDoor(named), true, named);
   for (const off of ["closed", "off", " Closed ", "OFF"]) assert.equal(keeperDoor(off), false, off);
   assert.equal(botOpen("keeper", { ...EVERY_BOT_DOOR, keeper: false }), false);
-  assert.equal(botOpen("keeper", { trader: false, ladder: false, pilot: false, keeper: true }), true, "it waits for no other engine's door");
+  assert.equal(botOpen("keeper", { trader: false, ladder: false, pilot: false, keeper: true, funding: false }), true, "it waits for no other engine's door");
   const kinds = source("./kinds.ts");
   assert.match(kinds, /keeper: keeperDoor\(process\.env\.NEXT_PUBLIC_RYNTRA_AGENT_CARE\)/, "the care's own public switch, written out in full so the build inlines it");
-  assert.deepEqual([...new Set(kinds.match(/process\.env\.\w+/g))].sort(), ["process.env.NEXT_PUBLIC_RYNTRA_AGENT_CARE", "process.env.NEXT_PUBLIC_RYNTRA_CITY_LADDER"], "no new switch of its own");
+  assert.match(kinds, /funding: fundingDoor\(process\.env\.NEXT_PUBLIC_RYNTRA_FUNDING_BOT, FUTURES_OPEN\)/, "the funding bot's own public switch, written out in full so the build inlines it");
+  assert.deepEqual([...new Set(kinds.match(/process\.env\.\w+/g))].sort(), ["process.env.NEXT_PUBLIC_RYNTRA_AGENT_CARE", "process.env.NEXT_PUBLIC_RYNTRA_CITY_LADDER", "process.env.NEXT_PUBLIC_RYNTRA_FUNDING_BOT"]);
 });
 
 const careRow = (key, extra = {}) => ({ key: `keeper:${key}`, role: "keeper", coin: null, pool: "earning", poolAddress: "Pool", daysLeft: null, state: "working", budget: null, trades: null, result: { raw: "1200000" }, span: "day", dayRaw: "1200000", stop: { care: key }, ...extra });

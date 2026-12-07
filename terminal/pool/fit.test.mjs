@@ -14,8 +14,8 @@ const side = read("./PoolSide.tsx");
 test("fault 23: the pool's desk takes the window's height its one-row head leaves", () => {
   assert.match(css, /\.deskBox > div \{\s*--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 156px\)\);/);
   assert.match(screen, /<div className=\{p\.deskBox\} data-pool-desk="">\s*<Desk\s/);
-  // The coin's own desk keeps its two-row head's measure (terminal/coin is not this page's).
-  assert.match(read("../coin/desk.module.css"), /--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 214px\)\);/);
+  // The kit's desk keeps its two-row head's default measure.
+  assert.match(read("../ui/desk/desk.module.css"), /--desk-h: max\(600px, calc\(100dvh \/ var\(--scale\) - var\(--top\) - 214px\)\);/);
 });
 
 test("fault 23: on a short desk the ticket's rows close a step, so the Limit's action stands on the first screen", () => {
@@ -28,6 +28,7 @@ test("fault 23: on a short desk the ticket's rows close a step, so the Limit's a
 test("fault 24: the book ends on a row's own edge — after it is centred, and whenever its column's height changes", () => {
   assert.match(screen, /function snapBook\(box: HTMLElement, rows: string = 'li, p'\): void/);
   assert.match(screen, /box\.style\.maxHeight = `\$\{Math\.ceil\(cut\)\}px`/);
-  assert.match(screen, /snapBook\(box\);\s*\}\);/, "after the centring scroll");
+  assert.match(screen, /function centerPoolBook[\s\S]*?snapBook\(box\);\s*\}/, "after the centring scroll");
+  assert.match(screen, /requestAnimationFrame\(\(\) => centerPoolBook\(columnRef\.current\)\)/, "after the centring scroll");
   assert.match(screen, /size\.observe\(column\);/, "the column is watched, never the book it sets");
 });

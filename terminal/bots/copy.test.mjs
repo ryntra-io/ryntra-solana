@@ -166,7 +166,7 @@ test("the screen: a bot of the section at its own page; one amber action; money 
   assert.match(COPY.uk.slipLine, /1%/);
   assert.match(screen, /data-copy-fees/, "the month's fees in one line over the action");
   assert.doesNotMatch(screen, /sendTransaction|signTransaction|signAllTransactions|signMessage|\/execute|jupiter/i, "the screen signs and trades nothing");
-  assert.match(read("terminal/bots/BotsScreen.tsx"), /bot === 'copy' \? \(\s*<CopyBot lay=\{lay\} \/>/);
+  assert.match(read("terminal/bots/BotsScreen.tsx"), /bot === 'copy' \? \(\s*<CopyBot[\s\S]*?<ActionBody studio side=/);
   for (const lang of ["en", "uk"]) {
     assert.deepEqual(Object.keys(COPY[lang]).sort(), Object.keys(COPY.en).sort(), `${lang}: the same keys`);
     const all = Object.values(COPY[lang])

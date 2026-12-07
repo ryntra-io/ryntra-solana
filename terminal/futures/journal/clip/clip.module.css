@@ -1,0 +1,74 @@
+/* 720 × 1280 vertical replay clip panel: tokens only, scale spacings only, square geometry (0 corners). */
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: var(--type-small);
+  color: var(--soft);
+  cursor: pointer;
+}
+
+@media (max-width: 959px) {
+  .touchBtn {
+    min-height: 44px;
+  }
+}
+
+.previewWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.videoFrame {
+  display: block;
+  width: min(100%, 260px);
+  aspect-ratio: 9 / 16;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.cardImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--soft);
+}
+
+.fail {
+  margin: 0;
+  font-size: var(--type-small);
+  color: var(--flare);
+}

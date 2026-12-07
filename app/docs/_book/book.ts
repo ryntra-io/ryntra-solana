@@ -500,9 +500,9 @@ export const SECTIONS: readonly Section[] = [
     shot: null,
     href: null,
     en: {
-      title: 'Futures',
+      title: 'Perps',
       line: 'Perpetual futures on Solana via Phoenix: open long or short directly from your wallet with a stop guard.',
-      open: 'Futures',
+      open: 'Perps',
       does: [
         { title: 'One signature from your wallet', line: 'Fund margin from your wallet and open the trade in one signature.' },
         { title: 'Guard', line: 'Set a protective stop price before liquidation in the same flow, and move it anytime.' },
@@ -510,7 +510,7 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Live order book', line: 'See depth, funding, liquidation price and open positions on one desk.' },
       ],
       how: [
-        'Open Futures from the menu and pick a market.',
+        'Open Perps from the menu and pick a market.',
         'Choose Long or Short, your leverage and the margin you put in.',
         'Optionally set Guard — the stop price before liquidation.',
         'Read the liquidation price and fee, then sign in your wallet.',
@@ -525,9 +525,9 @@ export const SECTIONS: readonly Section[] = [
       ],
     },
     uk: {
-      title: 'Ф’ючерси',
+      title: 'Перпи',
       line: 'Безстрокові ф’ючерси в Solana на Phoenix: відкривай лонг чи шорт просто з гаманця із захисним стопом.',
-      open: 'Ф’ючерси',
+      open: 'Перпи',
       does: [
         { title: 'Один підпис із гаманця', line: 'Застава з гаманця й відкриття позиції проходять одним підписом.' },
         { title: 'Guard', line: 'Постав захисний стоп до ліквідації в тому ж вікні й пересувай його будь-коли.' },
@@ -535,7 +535,7 @@ export const SECTIONS: readonly Section[] = [
         { title: 'Живий стакан', line: 'Глибина ринку, фандінг, ціна ліквідації й відкриті позиції на одному екрані.' },
       ],
       how: [
-        'Відкрий «Ф’ючерси» в меню й обери ринок.',
+        'Відкрий «Перпи» в меню й обери ринок.',
         'Обери Лонг чи Шорт, плече й заставу.',
         'За бажанням постав Guard — захисну ціну до ліквідації.',
         'Перевір ціну ліквідації та комісію — і підпиши в гаманці.',

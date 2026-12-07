@@ -4,38 +4,41 @@ import Link from 'next/link';
 import { useWords } from '@/city/lib/i18n/dict';
 import { Icon } from '@/terminal/ui';
 import { useWhere } from './frame';
-import { walletPage } from './menu';
-import { BOTS_ALSO, PHONE_CENTER, PHONE_TABS, shelfHref, shelfOn } from './shelves';
-import { SHELF_WORDS, SHELL } from './words';
+import { MenuIcon } from './menu-icons';
+import { tabHref, tabLit, tabsShown, type PhoneTabId } from './phone-tabs';
+import { usePhoneTabs } from './usePhoneTabs';
+import { PHONE_TAB_WORDS, SHELL } from './words';
 import s from './shell.module.css';
 
 /**
- * The phone's tab bar: Market · Swap · Agent · Earn · Portfolio, the agent in the middle on its amber diamond. A tab
- * stands once its shelf is on (on the kit page, all five); with none on, there is no bar. A bot is not the agent: the bots' pages stand on the Agents shelf, but light no tab here (QA 19.11 ніч, m14).
+ * The phone's tab bar: five equal tabs of one height — Market · Trade · Agent · Earn · Portfolio
+ * by default, or the person's own five («Tabs at the bottom» in the menu). The Agent is a tab like its neighbours; the
+ * amber is only on the tab that is lit. A tab stands once its screen is on; with none on, there is no bar.
  */
 export function PhoneBar() {
-  const { view, shelf, pathname } = useWhere();
-  const onBots = BOTS_ALSO.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-  // A wallet's own pages (`/watch`, `/wallet/…`) stand in the Portfolio, as the rail lights them.
-  const lit = shelf ?? (walletPage(pathname) ? 'portfolio' : null);
-  const names = useWords(SHELF_WORDS);
+  const { view, pathname } = useWhere();
+  const { tabs, lastTrade } = usePhoneTabs();
+  const names = useWords(PHONE_TAB_WORDS);
   const w = useWords(SHELL);
-  const tabs = PHONE_TABS.filter((id) => view === 'preview' || shelfOn(id));
-  if (!tabs.length) return null;
+  const shown = tabsShown(tabs, view);
+  if (!shown.length) return null;
+  const lit = tabLit(pathname, shown);
   return (
     <nav className={s.tabbar} data-terminal="tabs" aria-label={w.sections}>
-      {tabs.map((id) => (
-        <Link key={id} className={s.tab} href={shelfHref(id, view)} aria-current={id === lit && !(id === PHONE_CENTER && onBots) ? 'page' : undefined}>
-          {id === PHONE_CENTER ? (
-            <span className={s.gem}>
-              <Icon name={id} size="l" />
-            </span>
-          ) : (
-            <Icon name={id} size="l" />
-          )}
-          {id === PHONE_CENTER ? w.agent : names[id]}
+      {shown.map((id) => (
+        <Link key={id} className={s.tab} href={tabHref(id, view, lastTrade)} data-tab={id} aria-current={id === lit ? 'page' : undefined}>
+          <TabIcon id={id} />
+          {names[id]}
         </Link>
       ))}
     </nav>
   );
+}
+
+/** A tab's icon: the shelf's own, Trade with Swap's arrows; the Spot, the stocks and the bots with the menu's. */
+export function TabIcon({ id }: { id: PhoneTabId }) {
+  if (id === 'trade') return <Icon name="swap" size="l" />;
+  if (id === 'spot' || id === 'stocks') return <MenuIcon name={id} />;
+  if (id === 'bots') return <MenuIcon name="group-bots" />;
+  return <Icon name={id} size="l" />;
 }

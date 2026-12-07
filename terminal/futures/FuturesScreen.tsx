@@ -1,22 +1,29 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BUSY, currentMarket, useExchange } from '@/city/lib/exchange/store';
 import { useWords } from '@/city/lib/i18n/dict';
-import { tickUsd } from '@/lib/phoenix/market-data';
+import { useLang } from '@/city/lib/i18n/lang';
+import { dayChange, symbolKey, tickUsd, type FuturesMarket } from '@/lib/phoenix/market-data';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Page, Tabs } from '@/terminal/ui';
-import { Desk } from '@/terminal/coin/Desk';
-import { setDeskFolded, useDesk } from '@/terminal/coin/desk-store';
+import { CoinLogo, Desk, DeskReset, Page, Tabs, changeText, changeTone, deskStyles as k, getDeskMemory, priceText, setDeskFolded } from '@/terminal/ui';
 import { DESK } from '@/terminal/coin/desk-words';
+import { AccountLine, useLineKind } from './AccountLine';
 import { FuturesBook } from './FuturesBook';
 import { FuturesHead } from './FuturesHead';
 import { FuturesTicket } from './FuturesTicket';
 import { FuturesUnder, type UnderTab } from './FuturesUnder';
-import { DEFAULT_MARKET, futuresHref } from './market';
+import { FuturesViews } from './FuturesViews';
+import { DeskAside } from './today/DeskAside';
+import { draftOf, dropFill, forgetOrigin, noteOrigin, orderOf, refuseFill, takeFill, useTicketFill } from './prefill';
+import { DEFAULT_MARKET, futuresHref, marketLogo } from './market';
+import { wantFloor } from './hedge/floor';
+import { floorAsked, withoutFloor } from './hedge/floor-link';
+import { useFloor } from './hedge/floor-store';
 import { legsFor, readPerp, sizeFor, type PerpSay } from './say';
 import { tickText } from './guard-order';
 import { useFutures } from './useFutures';
@@ -72,7 +79,33 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
   // Long or Short; nothing is signed here. A market Phoenix does not list fills nothing on another one.
   const [said, setSaid] = useState<PerpSay | null>(null);
   const [filled, setFilled] = useState(0);
-  useAskHere((ask) => setSaid(readPerp(ask.said)));
+  useAskHere((ask) => {
+    const perp = readPerp(ask.said);
+    // «… підлога 58», «floor at 58»: the market at that line first, while it fits; any other sentence names none.
+    if (perp) wantFloor(perp.floor?.line ? { line: perp.floor.line } : null);
+    setSaid(perp);
+  });
+
+  // A perp with a floor by address — `?side=long&floor=1`, or `&floor=<market>` for that market while it fits: the ticket
+  // fills as a sentence would, on a market order with «With a floor» on. The parts are read once and taken out of the
+  // address, so a reload or a shared link of the page asks nothing again.
+  useEffect(() => {
+    const asked = floorAsked(window.location.search);
+    if (!asked || !symbol) return;
+    const href = withoutFloor(window.location.href);
+    // `null` lets the router take the address in as its own.
+    if (href !== window.location.href) window.history.replaceState(null, '', href);
+    wantFloor(asked.market ? { market: asked.market } : null);
+    setSaid({ side: asked.side ?? useExchange.getState().draft.side ?? 'long', symbol, leverage: null, usd: null, floor: { line: null } });
+  }, [symbol]);
+  // The screen left: the floor it was asked for goes with it; the switch stays as the person set it.
+  useEffect(
+    () => () => {
+      wantFloor(null);
+      useFloor.getState().ask(null);
+    },
+    [],
+  );
   const standing = useExchange((st) => st.symbol);
   const standingListed = useExchange((st) => currentMarket(st)?.symbol ?? null);
   const listed = useExchange((st) => st.markets.status === 'ready');
@@ -89,31 +122,90 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
     setSaid(null);
     if (BUSY.has(st.phase)) return;
     if (!st.pending && (st.result || st.asking)) st.back();
-    st.setDraft({ side: said.side, type: 'market', ...(said.leverage ? { leverage: said.leverage } : {}) });
-    const size = sizeFor(said, useExchange.getState().draft.leverage);
-    if (size) useExchange.getState().setDraft({ size: { kind: 'usd', text: size } });
-    // «стоп −5 %», «тейк +10 %»: prices at the mark the ticket stands at, on the whole position.
-    const legs = legsFor(said, market.markPrice);
-    if (legs.sl !== null || legs.tp !== null) {
-      const tick = tickUsd(market);
-      useExchange.getState().setDraft({ tpsl: true, tp: legs.tp !== null ? tickText(legs.tp, tick) : '', sl: legs.sl !== null ? tickText(legs.sl, tick) : '', tpPercent: 100, slPercent: 100 });
+    forgetOrigin();
+    // «… with a floor» on a market order: the switch turned on for this market's ticket; the ticket counts the floor itself
+    // and says in one line when no market stands for one now. Anything else said lets an earlier ask go.
+    useFloor.getState().ask(said.floor && !said.scale ? market.symbol : null);
+    if (said.scale) {
+      st.setDraft({
+        side: said.side,
+        type: 'scale',
+        ...(said.leverage ? { leverage: said.leverage } : {}),
+        scaleFrom: said.scale.from ?? '',
+        scaleTo: said.scale.to ?? '',
+        ...(said.scale.count ? { scaleCount: said.scale.count } : {}),
+        scaleShape: said.scale.shape,
+        scaleReduceOnly: said.scale.reduceOnly,
+      });
+      const size = said.scale.reduceOnly || said.leverage === null ? said.usd : sizeFor(said, useExchange.getState().draft.leverage);
+      if (size) useExchange.getState().setDraft({ size: { kind: 'usd', text: size } });
+    } else {
+      st.setDraft({ side: said.side, type: 'market', ...(said.leverage ? { leverage: said.leverage } : {}) });
+      const size = sizeFor(said, useExchange.getState().draft.leverage);
+      if (size) useExchange.getState().setDraft({ size: { kind: 'usd', text: size } });
+      // «стоп −5 %», «тейк +10 %»: prices at the mark the ticket stands at, on the whole position.
+      const legs = legsFor(said, market.markPrice);
+      if (legs.sl !== null || legs.tp !== null) {
+        const tick = tickUsd(market);
+        useExchange.getState().setDraft({ tpsl: true, tp: legs.tp !== null ? tickText(legs.tp, tick) : '', sl: legs.sl !== null ? tickText(legs.sl, tick) : '', tpPercent: 100, slPercent: 100 });
+      }
     }
     setFilled((n) => n + 1);
   }, [said, standing, standingListed, listed]);
 
+  // A plan handed from «Today»: the market's ticket filled once that market stands — the order decided here, from the
+  // price that stands now (`orderOf`): a market order in the plan's zone, a limit at its edge past it, nothing when the
+  // plan is old or the price went toward its stop. A fill the desk cannot take at once is dropped with one line said,
+  // never kept for a later visit. The person reads the ticket and signs or not; nothing is sent here.
+  const fill = useTicketFill((st) => st.fill);
+  useEffect(() => {
+    if (!fill) return;
+    const st = useExchange.getState();
+    const market = currentMarket(st);
+    if (!market || symbolKey(market.symbol) !== symbolKey(fill.symbol)) {
+      if (st.markets.status === 'ready' && st.symbol && symbolKey(st.symbol) !== symbolKey(fill.symbol)) dropFill();
+      return;
+    }
+    if (BUSY.has(st.phase)) {
+      refuseFill(market.symbol, { kind: 'busy' });
+      return;
+    }
+    const taken = takeFill(market.symbol);
+    if (!taken) return;
+    const tick = tickUsd(market);
+    const order = orderOf(taken, market.markPrice, Date.now(), tick === null ? 0 : tick / 2);
+    if (order.kind !== 'order') {
+      refuseFill(market.symbol, order);
+      return;
+    }
+    if (!st.pending && (st.result || st.asking)) st.back();
+    st.setDraft(draftOf(taken, order, tick));
+    noteOrigin(taken);
+    setFilled((n) => n + 1);
+  }, [fill, standing, standingListed, listed]);
+
   // A tab picked on a folded bottom panel opens it.
   const pickTab = useCallback((next: UnderTab) => {
     setTab(next);
-    if (useDesk.getState().memory.folded.bottom) setDeskFolded('bottom', false);
+    if (getDeskMemory('futures').folded.bottom) setDeskFolded('futures', 'bottom', false);
   }, []);
 
   return (
     <Page kind="desk" data-futures="">
-      <FuturesHead />
+      {/* One switch for the shelf's views: on a desk in the head's own row, on a phone a row over it. */}
+      {narrow ? (
+        <FuturesViews>
+          <DeskAside />
+        </FuturesViews>
+      ) : null}
+      <FuturesHead views={narrow ? undefined : <FuturesViews inHead />} reset={narrow ? undefined : <DeskReset screen="futures" desktopOnly />} />
       {narrow ? (
         <PhoneDesk view={view} onView={setView} connected={connected} filled={filled} />
       ) : (
         <Desk
+          screen="futures"
+          lead={<FuturesWatchlist title={d.market} />}
+          leadLabel={d.market}
           chart={<FuturesChart />}
           tape={<FuturesBook />}
           ticket={
@@ -121,7 +213,8 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
               <FuturesTicket desk />
             </div>
           }
-          bottom={<FuturesUnder tab={!wide || tab !== 'book' ? tab : 'positions'} onTab={pickTab} book={!wide} />}
+          ticketLabel={fw.ticket}
+          bottom={<FuturesUnder tab={!wide || tab !== 'book' ? tab : 'positions'} onTab={pickTab} book={!wide} side={<DeskAside />} />}
           head="one"
           tapeLabel={fw.book}
           bottomLabel={connected ? fw.under : d.market}
@@ -129,6 +222,42 @@ export function FuturesScreen({ symbol }: { symbol: string | null }) {
         />
       )}
     </Page>
+  );
+}
+
+function FuturesWatchlist({ title }: { title: string }) {
+  const lang = useLang();
+  const active = useExchange((st) => st.symbol);
+  const markets = useExchange((st) => st.markets.value?.markets ?? null);
+  const list = useMemo(
+    () => (markets ?? []).filter((m): m is FuturesMarket & { markPrice: number } => m.markPrice !== null && m.markPrice > 0),
+    [markets],
+  );
+  return (
+    <>
+      <div className={k.watchHead}>{title}</div>
+      <div className={k.watchList}>
+        {list.map((m) => {
+          const on = active !== null && symbolKey(active) === symbolKey(m.symbol);
+          const rawChg = dayChange(m);
+          const chg = typeof rawChg === 'number' && Number.isFinite(rawChg) ? rawChg : null;
+          return (
+            <Link key={m.symbol} href={futuresHref(m.symbol)} className={k.watchRow} aria-current={on ? 'page' : undefined}>
+              <span className={k.watchLeft}>
+                <CoinLogo src={marketLogo(m.symbol)} symbol={m.symbol} size="s" />
+                <span className={k.watchSym}>{`${m.symbol}-PERP`}</span>
+              </span>
+              <span className={k.watchRight}>
+                <span className={k.watchPrice}>{priceText(m.markPrice, lang)}</span>
+                <span className={k.watchChg} data-tone={chg !== null ? changeTone(chg) : undefined}>
+                  {chg !== null ? changeText(chg, lang) : '—'}
+                </span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -141,6 +270,7 @@ function PhoneDesk({ view, onView, connected, filled }: { view: PhoneView; onVie
   const result = useExchange((st) => st.result);
   const asking = useExchange((st) => st.asking);
   const sheet = useRef<HTMLDivElement>(null);
+  const line = useLineKind();
   // Every new action — a close, TP/SL, a cancel from a position, its outcome, a refusal — brings the sheet up: each is a
   // new object of the store's, so a second close after the first one's outcome opens it again.
   useEffect(() => {
@@ -200,12 +330,15 @@ function PhoneDesk({ view, onView, connected, filled }: { view: PhoneView; onVie
         ) : null}
         {shown === 'positions' || shown === 'orders' || shown === 'history' ? (
           <div className={u.phonePane} data-view={shown}>
-            <FuturesUnder tab={shown} onTab={(next) => onView(next)} compact />
+            {/* The phone's agent stands on its Agents tab: the compact lists name no tab of their own. */}
+            <FuturesUnder tab={shown} onTab={(next) => next !== 'agent' && onView(next)} compact />
           </div>
         ) : null}
       </div>
-      <div className={u.barRoom} aria-hidden="true" />
+      {/* The account rides over Long and Short: what is free and the two moves of USDC, from any view. */}
+      <div className={u.barRoom} data-quick={line ? '' : undefined} aria-hidden="true" />
       <div className={u.buyBar}>
+        <AccountLine onMoney={() => setOpen(true)} />
         <button type="button" className={u.buyBtn} data-side="buy" onClick={() => start('long')}>
           {fw.long}
         </button>

@@ -1,6 +1,7 @@
 import { reviewCollateral } from "@/lib/phoenix/collateral.server";
 import { collateralReviewHandler } from "@/lib/phoenix/collateral-routes";
-import { openCollateralDoor } from "@/lib/phoenix/http.server";
+import { doorFor } from "@/lib/phoenix/http.server";
+import { collateralReviewLane } from "@/lib/phoenix/lanes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,4 +12,4 @@ export const maxDuration = 30;
  * SDK builds the transaction, every instruction is checked against the action and the whole is simulated, and the answer
  * is what Review shows with a ticket that seals those exact bytes. Nothing is signed or sent here; no fee of Ryntra's.
  */
-export const POST = collateralReviewHandler({ openDoor: openCollateralDoor, review: reviewCollateral });
+export const POST = collateralReviewHandler({ openDoor: doorFor(collateralReviewLane), review: reviewCollateral });

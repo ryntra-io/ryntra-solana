@@ -16,16 +16,17 @@ import b from './bots.module.css';
 type W = (typeof BOTS)['en'];
 
 /** The catalogue's order is the tabs' over it and the menu's (QA 20.11, вада 36: Grid → Recurring here, Recurring → Grid
-    in the tabs); the grid's card leads by its width, not by its place. */
+    in the tabs). */
 const ORDER: readonly BotId[] = BOT_IDS;
 
 /** The market each bot suits, in one tag — as the catalogues at Pionex, OKX and Bybit tag theirs. */
-const FIT: Readonly<Record<BotId, 'fitSideways' | 'fitTrend' | 'fitAny'>> = { grid: 'fitSideways', recurring: 'fitAny', ladder: 'fitSideways', copy: 'fitAny', signals: 'fitTrend', keeper: 'fitAny', autopilot: 'fitAny' };
+const FIT: Readonly<Record<BotId, 'fitSideways' | 'fitTrend' | 'fitAny'>> = { grid: 'fitSideways', recurring: 'fitAny', ladder: 'fitSideways', funding: 'fitSideways', copy: 'fitAny', signals: 'fitTrend', keeper: 'fitAny', autopilot: 'fitAny' };
 
 /** Where a bot's orders stand, where it is one place. */
 function runsOn(w: W, id: BotId): string | null {
   if (id === 'grid') return GRID_NET !== null ? w.runsMeteoraPro : w.runsMeteora;
   if (id === 'ladder') return w.runsMeteora;
+  if (id === 'funding') return w.runsFunding;
   /* The copy with money opens only with the screen's switch. */
   if (id === 'copy' && copyMoneyOpen(process.env.NEXT_PUBLIC_RYNTRA_AGENT_COPY)) return w.copyMoneyKick;
   if (isPaperBot(id) || id === 'copy') return w.paperKick;
@@ -47,9 +48,7 @@ export function BotsCatalog({ open, working }: { open: readonly BotId[]; working
     if (gridOpen && GRID_NET !== null) void useGrid.getState().loadMarket(MET_MINT);
   }, [gridOpen]);
   const shown = ORDER.filter((id) => open.includes(id));
-  // How many cards stand decides the rows (QA 19.11, вада 19; QA 20.11, вада 109): on a desk of any width three to a row,
-  // the grid's card taking what the row of three leaves — no hole at the end of a row, whichever bots are open here —
-  // and on a wide desk the two rows stand taller.
+  // One even grid: every card as wide as the others and as tall as what it says; a wider desk adds columns.
   return (
     <div className={b.catalog} data-bots-catalog="" data-count={shown.length}>
       {shown.map((id) => {

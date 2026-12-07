@@ -5,7 +5,7 @@ import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import type { EarnBinsVenue } from '@/lib/earn-pools/bins';
 import { useBins, type BinsState } from '@/terminal/earn/range/useBins';
-import { Info, Tabs, sumText, usdText } from '@/terminal/ui';
+import { Info, SourceCredit, Tabs, sumText, usdText } from '@/terminal/ui';
 import { DESK } from './desk-words';
 import { agoOf, buyShareOf, depthBook, dexName, marksOf, signsOf, tapePrice, type DepthRow, type TokenPool, type WalletLabel } from './tape-view';
 import { UNDER } from './under-words';
@@ -85,6 +85,10 @@ export function Trades({ tape, rows = 60 }: { tape: TapeRead; rows?: number }) {
         })}
       </ol>
       {share !== null ? <Balance share={share} /> : null}
+      {/* A pool's trades are CoinGecko's on-chain data: its credit at the column's foot. A tape that says
+          whose its trades are (the coin's desk) keeps the line from the first paint — the list above takes what is
+          left, so nothing moves when the credit comes; a tape that does not (a pool's own trades) has no such line. */}
+      {tape.credit === undefined ? null : <SourceCredit row shown={tape.credit} />}
     </>
   );
 }
@@ -291,6 +295,8 @@ function PoolList({ mint }: { mint: string }) {
           </li>
         ))}
       </ol>
+      {/* The pools a coin trades in and their depth are CoinGecko's on-chain data. */}
+      <SourceCredit row />
     </>
   );
 }

@@ -7,7 +7,7 @@ import { readPoolCatalog } from "@/lib/liquidity/catalog/service.server";
 import { readProMarket } from "@/lib/pro-limits/service.server";
 import type { ProPoolRow } from "@/lib/pro-pools/model";
 import { readProPools } from "@/lib/pro-pools/read.server";
-import { proStore, restProStore } from "@/lib/pro-pools/store.server";
+import { noteProStoreOk, proStore, restProStore } from "@/lib/pro-pools/store.server";
 import { readOnchainMintCached } from "@/lib/stocks/asset.server";
 import { noShelf, proDaysOf, shelfDeposits, shelfOf, type PoolsShelf, type ProDay, type ShelfLadder } from "@/lib/stocks/pools-shelf";
 import { readStockUniverse } from "@/lib/stocks/universe.server";
@@ -105,12 +105,15 @@ async function build(mint: string, nowMs: number, env: Env): Promise<PoolsShelf 
     const network = gate.network;
     const [states, market] = await Promise.all([
       (async () => {
-        const store = proStore(nowMs);
+        const storeStartedAt = Date.now();
+        const store = proStore(storeStartedAt);
         if (!store) return null;
         try {
-          return await store.states(network);
+          const rows = await store.states(network);
+          noteProStoreOk(storeStartedAt);
+          return rows;
         } catch {
-          restProStore(nowMs);
+          restProStore(Date.now());
           return null;
         }
       })(),

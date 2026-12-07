@@ -12,15 +12,16 @@ import "server-only";
 import type { EarnProNetwork } from "../earn-pro/gate.ts";
 import { reportError } from "../monitor.ts";
 import { rpcResult, type RpcTarget } from "../supabase-rpc.ts";
+import { createProStoreBackoff, poolSlow } from "./backoff.ts";
 import { indexerStep, stepLine, type StepReport } from "./indexer.server.ts";
 import { readProPools } from "./read.server.ts";
 import type { ProStore, StoreHealth } from "./store.ts";
 import { createSupabaseProStore } from "./supabase-store.ts";
 import { nodeTapeSource } from "./tape.server.ts";
 
-const REST_STEPS_MS = [30_000, 120_000, 300_000] as const;
 const HEALTH_EVERY_MS = 10 * 60_000;
-const TABLE_ALERT_BYTES = 200 * 1024 * 1024;
+/* 26 hours of every pool's transactions stand under 450 MB on mainnet at 06.12's pace (~430 thousand a day); the alert is for growth past that, not for the steady size. */
+const TABLE_ALERT_BYTES = 450 * 1024 * 1024;
 const DB_ALERT_BYTES = 1_200 * 1024 * 1024;
 const SLOW_STEP_MS = 35_000;
 const PURGE_LAG_CEILING = 2_000;
@@ -35,8 +36,7 @@ const INDEXER_ONLY = new Set(["pro_pool_txs_put", "pro_pool_state_put", "pro_poo
 
 let store: ProStore | null = null;
 let storeKey = "";
-let restUntil = 0;
-let consecutiveFails = 0;
+const backoff = createProStoreBackoff();
 let consecutivePurgeLag = 0;
 let lastHealthAt = 0;
 let lastHealth: StoreHealth | null = null;
@@ -59,8 +59,13 @@ export function proPoolsIndexerOpen(env: NodeJS.ProcessEnv = process.env): boole
 /** The deployment's store; null where it has none, or while it rests after not answering. */
 export function proStore(now: number = Date.now()): ProStore | null {
   const cfg = proStoreTarget();
-  if (!cfg || now < restUntil) return null;
+  if (!cfg) return null;
   const key = cfg.dedicated ? `${cfg.target!.url}:${cfg.target!.anonKey.slice(-8)}` : "shared";
+  if (storeKey && storeKey !== key) {
+    backoff.reset();
+    store = null;
+  }
+  if (backoff.isResting(now)) return null;
   if (!store || storeKey !== key) {
     storeKey = key;
     store = createSupabaseProStore((fn, args) =>
@@ -73,11 +78,14 @@ export function proStore(now: number = Date.now()): ProStore | null {
   return store;
 }
 
-/** The store did not answer: yield to money/auth workloads with exponential back-off (30s → 2m → 5m). */
+/** The store did not answer: yield to money/auth workloads with bounded exponential back-off (30s -> 2m -> 5m). */
 export function restProStore(now: number = Date.now()): void {
-  const idx = Math.min(consecutiveFails, REST_STEPS_MS.length - 1);
-  consecutiveFails += 1;
-  restUntil = now + REST_STEPS_MS[idx]!;
+  backoff.recordFailure(now);
+}
+
+/** The store answered cleanly: clear back-off so the next outage starts at 30s even on read-only instances. */
+export function noteProStoreOk(startedAt?: number): void {
+  backoff.recordSuccess(startedAt);
 }
 
 /** One step of the network's indexer (`./indexer.server.ts`); it does nothing where another runs or the store is away. */
@@ -88,10 +96,10 @@ export async function runProPoolsStep(network: EarnProNetwork): Promise<StepRepo
     ? await indexerStep({ network, store: kept, source: nodeTapeSource(network), pools: async () => (await readProPools(network)).pools })
     : { ran: false, reason: "store", leased: false, pools: 0, lists: 0, unlisted: 0, listed: 0, read: 0, lost: 0, counted: 0, purged: 0, ms: 0 };
 
-  if (kept && (report.reason === "store" || (report.failed && /timeout|unavailable|wait/i.test(report.failed)))) {
+  if (kept && (report.reason === "store" || (report.failed && /timeout|unavailable|wait/i.test(report.failed) && !poolSlow(report)))) {
     restProStore(Date.now());
-  } else if (report.ran && !report.failed) {
-    consecutiveFails = 0;
+  } else if (kept && !report.failed && (report.ran || report.reason === "lease")) {
+    noteProStoreOk(now);
   }
 
   /* Alert operator (throttled in lib/monitor.ts) on DB trouble, slow steps, backlog, or purge lag. */

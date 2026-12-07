@@ -1,0 +1,527 @@
+{
+ "source": "api.jup.ag/prediction/v1, read 2026-12-01 (events trimmed; positions owner replaced, the second set claimable for the test)",
+ "events": {
+  "data": [
+   {
+    "eventId": "POLY-1459218",
+    "isActive": true,
+    "isLive": false,
+    "category": "crypto",
+    "subcategory": "btc",
+    "tags": [
+     "crypto",
+     "bitcoin",
+     "weekly",
+     "neg-risk",
+     "crypto-prices",
+     "recurring",
+     "hide-from-new"
+    ],
+    "metadata": {
+     "slug": "bitcoin-price-on-december-2-2026",
+     "title": "Bitcoin price on December 2?",
+     "isLive": false,
+     "series": "polymarket",
+     "eventId": "POLY-1459218",
+     "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/BTC+fullsize.png",
+     "subtitle": "",
+     "closeTime": "2026-12-02T17:00:00Z"
+    },
+    "volumeUsd": "10246000000",
+    "volume24hr": "7153000000",
+    "beginAt": null,
+    "closeCondition": "This market will close and expire after a winner is declared.",
+    "rulesPdf": "",
+    "markets": [
+     {
+      "provider": "polymarket",
+      "marketId": "POLY-7350058",
+      "status": "open",
+      "result": null,
+      "marketResultPubkey": null,
+      "title": "60,000-62,000",
+      "openTime": 1795626021,
+      "closeTime": 1796230800,
+      "isTeamMarket": false,
+      "rulesPrimary": "This market will resolve according to the final \"Close\" price of the Binance 1 minute candle for BTC/USDT closing at 12:00 in the ET timezone (noon) on the date specified in the title. Otherwise, this market will resolve to \"No\".\n\nThe resol",
+      "rulesSecondary": "",
+      "resolveAt": null,
+      "pricing": {
+       "buyYesPriceUsd": 470000,
+       "sellYesPriceUsd": 460000,
+       "sellNoPriceUsd": 530000,
+       "buyNoPriceUsd": 540000,
+       "volume": 873
+      },
+      "imageUrl": null,
+      "team": null,
+      "outcomes": [
+       "Yes",
+       "No"
+      ],
+      "comboStatus": "disabled",
+      "marketOptions": [
+       {
+        "label": "Yes",
+        "buyYes": true
+       },
+       {
+        "label": "No",
+        "buyYes": false
+       }
+      ],
+      "sportsMarketType": null,
+      "sportsLine": null,
+      "periodType": null,
+      "periodNumber": null,
+      "gameNumber": null
+     },
+     {
+      "provider": "polymarket",
+      "marketId": "POLY-7350055",
+      "status": "open",
+      "result": null,
+      "marketResultPubkey": null,
+      "title": "58,000-60,000",
+      "openTime": 1795626021,
+      "closeTime": 1796230800,
+      "isTeamMarket": false,
+      "rulesPrimary": "This market will resolve according to the final \"Close\" price of the Binance 1 minute candle for BTC/USDT closing at 12:00 in the ET timezone (noon) on the date specified in the title. Otherwise, this market will resolve to \"No\".\n\nThe resol",
+      "rulesSecondary": "",
+      "resolveAt": null,
+      "pricing": {
+       "buyYesPriceUsd": 330000,
+       "sellYesPriceUsd": 310000,
+       "sellNoPriceUsd": 670000,
+       "buyNoPriceUsd": 690000,
+       "volume": 997
+      },
+      "imageUrl": null,
+      "team": null,
+      "outcomes": [
+       "Yes",
+       "No"
+      ],
+      "comboStatus": "disabled",
+      "marketOptions": [
+       {
+        "label": "Yes",
+        "buyYes": true
+       },
+       {
+        "label": "No",
+        "buyYes": false
+       }
+      ],
+      "sportsMarketType": null,
+      "sportsLine": null,
+      "periodType": null,
+      "periodNumber": null,
+      "gameNumber": null
+     },
+     {
+      "provider": "polymarket",
+      "marketId": "POLY-7350061",
+      "status": "open",
+      "result": null,
+      "marketResultPubkey": null,
+      "title": "62,000-64,000",
+      "openTime": 1795626021,
+      "closeTime": 1796230800,
+      "isTeamMarket": false,
+      "rulesPrimary": "This market will resolve according to the final \"Close\" price of the Binance 1 minute candle for BTC/USDT closing at 12:00 in the ET timezone (noon) on the date specified in the title. Otherwise, this market will resolve to \"No\".\n\nThe resol",
+      "rulesSecondary": "",
+      "resolveAt": null,
+      "pricing": {
+       "buyYesPriceUsd": 140000,
+       "sellYesPriceUsd": 130000,
+       "sellNoPriceUsd": 860000,
+       "buyNoPriceUsd": 870000,
+       "volume": 206
+      },
+      "imageUrl": null,
+      "team": null,
+      "outcomes": [
+       "Yes",
+       "No"
+      ],
+      "comboStatus": "disabled",
+      "marketOptions": [
+       {
+        "label": "Yes",
+        "buyYes": true
+       },
+       {
+        "label": "No",
+        "buyYes": false
+       }
+      ],
+      "sportsMarketType": null,
+      "sportsLine": null,
+      "periodType": null,
+      "periodNumber": null,
+      "gameNumber": null
+     }
+    ],
+    "sportsMarketGroups": []
+   },
+   {
+    "eventId": "POLY-89525",
+    "isActive": true,
+    "isLive": false,
+    "category": "crypto",
+    "subcategory": "sol",
+    "tags": [
+     "yearly",
+     "solana",
+     "hit-price",
+     "crypto",
+     "crypto-prices",
+     "earn-4"
+    ],
+    "metadata": {
+     "slug": "what-price-will-solana-hit-before-2027",
+     "title": "What price will Solana hit in 2026?",
+     "isLive": false,
+     "series": "polymarket",
+     "eventId": "POLY-89525",
+     "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/SOL-logo.png",
+     "subtitle": "",
+     "closeTime": "2027-01-01T05:00:00Z"
+    },
+    "volumeUsd": "2903144000000",
+    "volume24hr": "16843000000",
+    "beginAt": "1764013386.419",
+    "closeCondition": "This market will close and expire after a winner is declared.",
+    "rulesPdf": "",
+    "markets": [
+     {
+      "provider": "polymarket",
+      "marketId": "POLY-701578",
+      "status": "open",
+      "result": null,
+      "marketResultPubkey": null,
+      "title": "↓ 60",
+      "openTime": 1764013079,
+      "closeTime": 1798779600,
+      "isTeamMarket": false,
+      "rulesPrimary": "This market will immediately resolve to “Yes” if any Binance 1-minute candle for Solana (SOL/USDT) between November 24, 2025, 14:30 and December 31, 2026, 23:59 in the ET timezone has a final “Low” price equal to or lower than the price spe",
+      "rulesSecondary": "",
+      "resolveAt": null,
+      "pricing": {
+       "buyYesPriceUsd": 378000,
+       "sellYesPriceUsd": 334000,
+       "sellNoPriceUsd": 622000,
+       "buyNoPriceUsd": 666000,
+       "volume": 319272
+      },
+      "imageUrl": null,
+      "team": null,
+      "outcomes": [
+       "Yes",
+       "No"
+      ],
+      "comboStatus": "disabled",
+      "marketOptions": [
+       {
+        "label": "Yes",
+        "buyYes": true
+       },
+       {
+        "label": "No",
+        "buyYes": false
+       }
+      ],
+      "sportsMarketType": null,
+      "sportsLine": null,
+      "periodType": null,
+      "periodNumber": null,
+      "gameNumber": null
+     },
+     {
+      "provider": "polymarket",
+      "marketId": "POLY-2467467",
+      "status": "open",
+      "result": null,
+      "marketResultPubkey": null,
+      "title": "↓ 50",
+      "openTime": 1780895400,
+      "closeTime": 1798779600,
+      "isTeamMarket": false,
+      "rulesPrimary": "This market will resolve to \"Yes\" if any Binance 1 minute candle for Solana (SOL/USDT) between the creation of this market through 11:59 PM ET on the last day of the year specified in the title has a final “Low” price equal to or lower than",
+      "rulesSecondary": "",
+      "resolveAt": null,
+      "pricing": {
+       "buyYesPriceUsd": 136000,
+       "sellYesPriceUsd": 119000,
+       "sellNoPriceUsd": 864000,
+       "buyNoPriceUsd": 881000,
+       "volume": 221037
+      },
+      "imageUrl": null,
+      "team": null,
+      "outcomes": [
+       "Yes",
+       "No"
+      ],
+      "comboStatus": "disabled",
+      "marketOptions": [
+       {
+        "label": "Yes",
+        "buyYes": true
+       },
+       {
+        "label": "No",
+        "buyYes": false
+       }
+      ],
+      "sportsMarketType": null,
+      "sportsLine": null,
+      "periodType": null,
+      "periodNumber": null,
+      "gameNumber": null
+     },
+     {
+      "provider": "polymarket",
+      "marketId": "POLY-2467468",
+      "status": "open",
+      "result": null,
+      "marketResultPubkey": null,
+      "title": "↓ 30",
+      "openTime": 1780895339,
+      "closeTime": 1798779600,
+      "isTeamMarket": false,
+      "rulesPrimary": "This market will resolve to \"Yes\" if any Binance 1 minute candle for Solana (SOL/USDT) between the creation of this market through 11:59 PM ET on the last day of the year specified in the title has a final “Low” price equal to or lower than",
+      "rulesSecondary": "",
+      "resolveAt": null,
+      "pricing": {
+       "buyYesPriceUsd": 54000,
+       "sellYesPriceUsd": 31000,
+       "sellNoPriceUsd": 946000,
+       "buyNoPriceUsd": 969000,
+       "volume": 103240
+      },
+      "imageUrl": null,
+      "team": null,
+      "outcomes": [
+       "Yes",
+       "No"
+      ],
+      "comboStatus": "disabled",
+      "marketOptions": [
+       {
+        "label": "Yes",
+        "buyYes": true
+       },
+       {
+        "label": "No",
+        "buyYes": false
+       }
+      ],
+      "sportsMarketType": null,
+      "sportsLine": null,
+      "periodType": null,
+      "periodNumber": null,
+      "gameNumber": null
+     }
+    ],
+    "sportsMarketGroups": []
+   }
+  ],
+  "pagination": {
+   "start": 0,
+   "end": 2,
+   "hasNext": true
+  }
+ },
+ "positions": {
+  "data": [
+   {
+    "pubkey": "ERgGrSFyAeJh24gZzSeG2bM5taYCfuW1d9tcwXvKdo8Q",
+    "owner": "Person1111111111111111111111111111111111111",
+    "market": "32y5xPkHQeMewc4eRK2jAzoXmbucbWPXbyGmLHK3ThCy",
+    "marketId": "POLY-7372216",
+    "marketIdHash": "9bedda9296e3d3ab31c028a2993ff3fb",
+    "isYes": true,
+    "contracts": "2063",
+    "contractsMicro": "2063980000",
+    "contractsDecimal": "2063.98",
+    "totalCostUsd": "18553660",
+    "openOrders": 0,
+    "feesPaidUsd": "371840",
+    "realizedPnlUsd": 0,
+    "claimed": false,
+    "claimedUsd": "0",
+    "openedAt": 1796148406,
+    "updatedAt": 1796148406,
+    "bump": 252,
+    "ownerPubkey": "Person1111111111111111111111111111111111111",
+    "eventId": "POLY-1464374",
+    "sizeUsd": "18553660",
+    "valueUsd": "8255920",
+    "avgPriceUsd": "8989",
+    "markPriceUsd": "4000",
+    "maxSlippageBps": 2500,
+    "pnlUsd": "-10297740",
+    "pnlUsdPercent": -55.5,
+    "pnlUsdAfterFees": "-10669580",
+    "pnlUsdAfterFeesPercent": -56.37,
+    "eventMetadata": {
+     "eventId": "POLY-1464374",
+     "title": "Bitcoin price on December 3?",
+     "subtitle": "",
+     "isActive": true,
+     "beginAt": null,
+     "category": "crypto",
+     "subcategory": "btc",
+     "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/BTC+fullsize.png",
+     "isLive": false,
+     "closeCondition": "",
+     "tags": [
+      "crypto",
+      "bitcoin",
+      "weekly",
+      "neg-risk",
+      "crypto-prices",
+      "recurring",
+      "hide-from-new"
+     ],
+     "closeTime": 1796317200
+    },
+    "marketMetadata": {
+     "marketId": "POLY-7372216",
+     "eventId": "POLY-1464374",
+     "provider": "polymarket",
+     "title": "<52,000",
+     "subtitle": "<52,000",
+     "description": "<52,000",
+     "status": "open",
+     "result": null,
+     "closeTime": 1796317200,
+     "openTime": 1795712421,
+     "isTeamMarket": false,
+     "team": null,
+     "sportsLine": null,
+     "providerSportsLine": null,
+     "sportsMarketType": null,
+     "periodType": null,
+     "periodNumber": null,
+     "gameNumber": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ]
+    },
+    "claimable": false,
+    "claimableAt": null,
+    "payoutUsd": "2063980000",
+    "settlementDate": 1796317200,
+    "sellPriceUsd": "4000",
+    "integratorFeeUsd": "0",
+    "source": "program"
+   },
+   {
+    "pubkey": "671DMfzESm2SPQHvYCkC1QrUextuC6MUdLGWWzFTdnTe",
+    "owner": "Person1111111111111111111111111111111111111",
+    "market": "CSR7qUFi9VXf6xgPNqVF9zP7jq1JsKZCcanF2TiaP5pX",
+    "marketId": "POLY-7350049",
+    "marketIdHash": "54edd57e299d1fa3bc7c960acc7a6aad",
+    "isYes": true,
+    "contracts": "559",
+    "contractsMicro": "559870000",
+    "contractsDecimal": "559.87",
+    "totalCostUsd": "5609420",
+    "openOrders": 1,
+    "feesPaidUsd": "136819",
+    "realizedPnlUsd": 0,
+    "claimed": false,
+    "claimedUsd": "0",
+    "openedAt": 1796146276,
+    "updatedAt": 1796148302,
+    "bump": 254,
+    "ownerPubkey": "Person1111111111111111111111111111111111111",
+    "eventId": "POLY-1459218",
+    "sizeUsd": "5609420",
+    "valueUsd": "5598700",
+    "avgPriceUsd": "10019",
+    "markPriceUsd": "10000",
+    "maxSlippageBps": 2500,
+    "pnlUsd": "-10720",
+    "pnlUsdPercent": -0.19,
+    "pnlUsdAfterFees": "-147539",
+    "pnlUsdAfterFeesPercent": -2.56,
+    "eventMetadata": {
+     "eventId": "POLY-1459218",
+     "title": "Bitcoin price on December 2?",
+     "subtitle": "",
+     "isActive": true,
+     "beginAt": null,
+     "category": "crypto",
+     "subcategory": "btc",
+     "imageUrl": "https://polymarket-upload.s3.us-east-2.amazonaws.com/BTC+fullsize.png",
+     "isLive": false,
+     "closeCondition": "",
+     "tags": [
+      "crypto",
+      "bitcoin",
+      "weekly",
+      "neg-risk",
+      "crypto-prices",
+      "recurring",
+      "hide-from-new"
+     ],
+     "closeTime": 1796230800
+    },
+    "marketMetadata": {
+     "marketId": "POLY-7350049",
+     "eventId": "POLY-1459218",
+     "provider": "polymarket",
+     "title": "54,000-56,000",
+     "subtitle": "54,000-56,000",
+     "description": "54,000-56,000",
+     "status": "closed",
+     "result": "yes",
+     "closeTime": 1796230800,
+     "openTime": 1795626021,
+     "isTeamMarket": false,
+     "team": null,
+     "sportsLine": null,
+     "providerSportsLine": null,
+     "sportsMarketType": null,
+     "periodType": null,
+     "periodNumber": null,
+     "gameNumber": null,
+     "marketOptions": [
+      {
+       "label": "Yes",
+       "buyYes": true
+      },
+      {
+       "label": "No",
+       "buyYes": false
+      }
+     ]
+    },
+    "claimable": true,
+    "claimableAt": null,
+    "payoutUsd": "559870000",
+    "settlementDate": 1796230800,
+    "sellPriceUsd": "10000",
+    "integratorFeeUsd": "0",
+    "source": "program"
+   }
+  ],
+  "pagination": {
+   "start": 0,
+   "end": 2,
+   "total": 2,
+   "hasNext": false
+  }
+ }
+}

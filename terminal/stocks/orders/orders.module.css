@@ -1,0 +1,27 @@
+/* A wallet's stock orders that are not over: quiet lines at the head of the history, each as wide as its place. */
+.orders {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+
+.order {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 12px 8px 18px;
+}
+
+.order + .order {
+  border-top: 1px solid var(--line);
+}
+
+.line {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--type-body);
+  color: var(--soft);
+}

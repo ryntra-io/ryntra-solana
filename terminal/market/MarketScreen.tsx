@@ -12,6 +12,7 @@ import { HomeHero } from './HomeHero';
 import { Pulse } from './Pulse';
 import { useQuick } from './QuickTrigger';
 import { Tiles } from './Tiles';
+import { ChangedStrip } from '@/terminal/agents/watch/ChangedStrip';
 import d from './depth.module.css';
 import m from './market.module.css';
 
@@ -49,12 +50,13 @@ export function MarketScreen() {
   const names = useWords(SHELF_WORDS);
   const towers = useMarket().towers;
   return (
-    <Page kind="desk" className={d.page}>
+    <Page kind="desk" grid className={d.page}>
       <HomeStopsWatch />
       {/* The page's one heading, for the reader and the index; the eye reads the promise first. */}
       <h1 className={m.hidden}>{names.market}</h1>
       <HomeHero towers={towers} />
       <HomePrivateArrivals />
+      <ChangedStrip />
       <Tiles towers={towers} />
       <Pulse towers={towers} />
       <DepthMarket />

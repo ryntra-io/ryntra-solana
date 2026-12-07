@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { run } from '@/city/lib/command/run';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
@@ -20,10 +20,15 @@ import { logoChain } from '@/terminal/market/depth-view';
 import { coinHref, shelfOn } from '@/terminal/shell/shelves';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
-import { ActionBody, CoinLogo, Icon, Page, PageHead, Panel, changeText, changeTone, priceText, usdText } from '@/terminal/ui';
+import { ActionBody, CoinLogo, Icon, Page, PageHead, Panel, Tabs, changeText, changeTone, priceText, usdText } from '@/terminal/ui';
+import { BridgeForm } from './BridgeForm';
+import { BridgeRoutes } from './BridgeRoutes';
+import { BridgeTransfers } from './BridgeTransfers';
+import { loadChains, loadTransfers, startFollowing } from './bridge-store';
+import { RELAY_BRIDGE } from './bridge-words';
 import { swapDoors, type Place } from './doors';
 import { lookalikeOf } from '@/lib/world/text-safety/lookalike';
-import { BRIDGE_PATH, FILL_LIFE_MS, SOL_REF, addFill, sayTrade, showMoney, useSwapScreen } from './state';
+import { BRIDGE_PATH, FILL_LIFE_MS, SOL_REF, SWAP_PATH, addFill, sayTrade, showMoney, useSwapScreen } from './state';
 import { amountOfLink, leaveOf, pairOfLink } from './swap-view';
 import { Recent } from './Recent';
 import { SwapTicket } from './SwapTicket';
@@ -32,30 +37,51 @@ import { useLeave } from './useLeave';
 import { SWAP } from './words';
 import s from './swap.module.css';
 
+/** The form's two tabs: a coin for a coin on Solana, or money between networks. */
+export type TradeTab = 'swap' | 'bridge';
+
 /**
- * The Swap screen as the owner asked for it on 17.11 at night, on the one page every section shares: the section's name at the head, the big form — the
- * screen's one action panel, any coin for any coin — in the page's action column, and beside it the pair's two coins
- * and the recent swaps. No tabs: a limit is the coin's own page (the spot), the bridge has its page (`/bridge`), a
- * transfer stands in the Portfolio. No chart: that is the coin's page too, a tap away on the pair's two tiles.
+ * The Swap screen: one form for a swap and a bridge, on the one
+ * page every section shares: the tab's name at the head, the form's card at the top in the middle with its
+ * two tabs — «Swap · Bridge» — at its top, switching in place, and under it what lives beside that tab: the pair's two
+ * coins, the recent swaps and the market's coins; or the popular ways into Solana and the person's transfers. `/swap`
+ * and `/bridge` open the same screen on their tab, and a switch writes the tab's own address without leaving the page.
+ * A limit is the coin's own page (the spot), a transfer stands in the Portfolio; the chart is the coin's page too.
  *
- * Everything under it is the city's logic as it stands — the trade card (`city/lib/trade/**`). A sentence for the agent
- * that leads here fills the form's own fields; the person confirms there. A sentence about the bridge or a transfer
- * leads on to its page in one step.
+ * Everything under it is the city's logic as it stands — the trade card (`city/lib/trade/**`) and the bridge's store
+ * (`./bridge-store`). A sentence for the agent that leads here fills the form's own fields; the person confirms there.
  */
-export function SwapScreen() {
+export function SwapScreen({ tab: start = 'swap' }: { tab?: TradeTab } = {}) {
   const w = useWords(SWAP);
-  const go = useLeave();
-  const router = useRouter();
+  const wb = useWords(RELAY_BRIDGE);
+  const leave = useLeave();
+  const bridgeOpen = flowLive('bridge') || flowLive('deposit');
+  const [tab, setShown] = useState<TradeTab>(start === 'bridge' && bridgeOpen ? 'bridge' : 'swap');
+  // A switch stays on the page: the address becomes the tab's own, so a reload or a shared link opens it again.
+  const setTab = useCallback((next: TradeTab) => {
+    setShown(next);
+    const path = next === 'bridge' ? BRIDGE_PATH : SWAP_PATH;
+    if (window.location.pathname !== path) window.history.replaceState(null, '', path);
+  }, []);
+  // The bridge is a tab of this screen now: a door to it switches the tab; any other door leads on as before.
+  const go = useCallback((place: Place) => (place === 'bridge' ? (bridgeOpen ? setTab('bridge') : undefined) : leave(place)), [bridgeOpen, leave, setTab]);
   const deposit = flowLive('deposit');
   // A sentence handed to this screen fills its own fields; nothing is ordered or signed.
   useAskHere((ask) => run(ask.command, swapDoors(Date.now, go)));
   useOldTab(go);
   useLinkPair();
-  // No USDC to pay with: the bridge into Solana, a step the person takes — «Back» returns to the swap.
+  // The bridge's networks and the person's transfers are read while its tab stands open.
+  useEffect(() => {
+    if (tab !== 'bridge') return;
+    void loadChains();
+    loadTransfers();
+    return startFollowing();
+  }, [tab]);
+  // No USDC to pay with: the bridge into Solana, a tab away.
   const topUp = deposit
     ? () => {
         showMoney('bridge', 'in');
-        router.push(BRIDGE_PATH);
+        setTab('bridge');
       }
     : undefined;
 
@@ -77,23 +103,44 @@ export function SwapScreen() {
     };
   }, []);
 
-  // One page for every section: the section's name at the head, the form in the action column — the panel
-  // says no name of its own —, and beside it the pair's two coins and the recent swaps.
+  const bridge = tab === 'bridge';
+  const name = bridge ? wb.title : w.title;
+  // Compact 500 px centered column (Type B): the form's card with «Swap · Bridge» integrated at its top, and directly
+  // beneath it at the exact same 500 px width — the pair's two coins and recent swaps, or the bridge routes and transfers.
   return (
-    <Page>
-      {/* The private mode is the header's one switch: the form below reads it. */}
-      <PageHead title={w.title} />
+    <Page data-bridge-screen={bridge ? '' : undefined} data-trade-tab={tab}>
+      <PageHead compact={bridgeOpen} title={name} />
       <ActionBody
-        sideLabel={w.side}
+        sideLabel={bridge ? wb.transfers : w.side}
         side={
-          <>
-            <Pair />
-            {owner ? <Recent title={w.recent} edge /> : null}
-          </>
+          bridge ? (
+            <>
+              <BridgeRoutes />
+              <BridgeTransfers />
+            </>
+          ) : (
+            <>
+              <Pair />
+              {owner ? <Recent title={w.recent} edge /> : null}
+            </>
+          )
         }
       >
-        <Panel tone="hi" pad="l" gap={16} edge label={w.title} className={s.card}>
-          {TICKET_OPEN ? <SwapTicket onTopUp={topUp} /> : null}
+        <Panel tone="hi" pad="l" gap={16} edge label={name} className={s.card}>
+          {bridgeOpen ? (
+            <Tabs
+              fill
+              items={[
+                { id: 'swap', label: w.title },
+                { id: 'bridge', label: wb.title },
+              ]}
+              value={tab}
+              onChange={setTab}
+              label={w.tabs}
+              className={s.formTabs}
+            />
+          ) : null}
+          {bridge ? <BridgeForm /> : TICKET_OPEN ? <SwapTicket onTopUp={topUp} /> : null}
         </Panel>
       </ActionBody>
     </Page>

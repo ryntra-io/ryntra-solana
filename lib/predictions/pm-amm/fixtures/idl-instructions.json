@@ -1,0 +1,858 @@
+{
+ "source": "sparkfun-labs/pm-amm idl/pm_amm.json at d5b407b6 (MIT): the instructions and accounts the adapter builds and reads",
+ "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+ "instructions": {
+  "swap": {
+   "discriminator": [
+    248,
+    198,
+    158,
+    145,
+    225,
+    117,
+    135,
+    200
+   ],
+   "args": [
+    {
+     "name": "direction",
+     "type": "SwapDirection"
+    },
+    {
+     "name": "amount_in",
+     "type": "u64"
+    },
+    {
+     "name": "min_output",
+     "type": "u64"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": true,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "collateral_mint",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "vault",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_collateral",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_yes",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_no",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "dao_usdc",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "creator_usdc",
+     "writable": true,
+     "signer": false,
+     "optional": true,
+     "address": null
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    }
+   ]
+  },
+  "claim_winnings": {
+   "discriminator": [
+    161,
+    215,
+    24,
+    59,
+    14,
+    236,
+    242,
+    221
+   ],
+   "args": [
+    {
+     "name": "amount",
+     "type": "u64"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": true,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "collateral_mint",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "vault",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_yes",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_no",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_collateral",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    }
+   ]
+  },
+  "initialize_market": {
+   "discriminator": [
+    35,
+    35,
+    189,
+    193,
+    155,
+    48,
+    170,
+    203
+   ],
+   "args": [
+    {
+     "name": "market_id",
+     "type": "u64"
+    },
+    {
+     "name": "end_ts",
+     "type": "i64"
+    },
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "initial_price_bps",
+     "type": "u16"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "authority",
+     "writable": true,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "collateral_mint",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "vault",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_metadata",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_metadata",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "token_metadata_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+    },
+    {
+     "name": "system_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "11111111111111111111111111111111"
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    },
+    {
+     "name": "rent",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "SysvarRent111111111111111111111111111111111"
+    }
+   ]
+  },
+  "deposit_liquidity": {
+   "discriminator": [
+    245,
+    99,
+    59,
+    25,
+    151,
+    71,
+    233,
+    249
+   ],
+   "args": [
+    {
+     "name": "amount",
+     "type": "u64"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": true,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "collateral_mint",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "vault",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_collateral",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "lp_position",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "system_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "11111111111111111111111111111111"
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    }
+   ]
+  },
+  "resolve_market": {
+   "discriminator": [
+    155,
+    23,
+    80,
+    173,
+    46,
+    74,
+    23,
+    239
+   ],
+   "args": [
+    {
+     "name": "winning_side",
+     "type": "Side"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": false,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    }
+   ]
+  },
+  "claim_lp_residuals": {
+   "discriminator": [
+    245,
+    137,
+    197,
+    230,
+    204,
+    93,
+    183,
+    28
+   ],
+   "args": [],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": false,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "lp_position",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_yes",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_no",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    }
+   ]
+  },
+  "withdraw_liquidity": {
+   "discriminator": [
+    149,
+    158,
+    33,
+    185,
+    47,
+    243,
+    253,
+    31
+   ],
+   "args": [
+    {
+     "name": "shares_to_burn",
+     "type": "u128"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": true,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "collateral_mint",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "lp_position",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_yes",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_no",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    }
+   ]
+  },
+  "redeem_pair": {
+   "discriminator": [
+    157,
+    102,
+    125,
+    192,
+    31,
+    48,
+    165,
+    114
+   ],
+   "args": [
+    {
+     "name": "amount",
+     "type": "u64"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "signer",
+     "writable": true,
+     "signer": true,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "collateral_mint",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "yes_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "no_mint",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "vault",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_yes",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_no",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "user_collateral",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "token_program",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    }
+   ]
+  },
+  "resolve_group_leg": {
+   "discriminator": [
+    177,
+    186,
+    101,
+    235,
+    171,
+    48,
+    122,
+    23
+   ],
+   "args": [
+    {
+     "name": "leg_index",
+     "type": "u8"
+    }
+   ],
+   "accounts": [
+    {
+     "name": "group_market",
+     "writable": false,
+     "signer": false,
+     "optional": false,
+     "address": null
+    },
+    {
+     "name": "market",
+     "writable": true,
+     "signer": false,
+     "optional": false,
+     "address": null
+    }
+   ]
+  }
+ },
+ "accounts": {
+  "Market": [
+   219,
+   190,
+   213,
+   55,
+   0,
+   227,
+   198,
+   154
+  ],
+  "LpPosition": [
+   105,
+   241,
+   37,
+   200,
+   224,
+   2,
+   252,
+   90
+  ],
+  "GroupMarket": [
+   64,
+   120,
+   105,
+   242,
+   92,
+   182,
+   3,
+   113
+  ]
+ },
+ "errors": [
+  {
+   "code": 6000,
+   "name": "MarketAlreadyResolved"
+  },
+  {
+   "code": 6001,
+   "name": "MarketNotResolved"
+  },
+  {
+   "code": 6002,
+   "name": "MarketExpired"
+  },
+  {
+   "code": 6003,
+   "name": "MarketNotExpired"
+  },
+  {
+   "code": 6004,
+   "name": "InsufficientLiquidity"
+  },
+  {
+   "code": 6005,
+   "name": "InsufficientOutput"
+  },
+  {
+   "code": 6006,
+   "name": "InsufficientBalance"
+  },
+  {
+   "code": 6007,
+   "name": "SlippageExceeded"
+  },
+  {
+   "code": 6008,
+   "name": "Unauthorized"
+  },
+  {
+   "code": 6009,
+   "name": "InvalidPrice"
+  },
+  {
+   "code": 6010,
+   "name": "MathOverflow"
+  },
+  {
+   "code": 6011,
+   "name": "NoResidualsToClaim"
+  },
+  {
+   "code": 6012,
+   "name": "InvalidDuration"
+  },
+  {
+   "code": 6013,
+   "name": "InvalidBudget"
+  },
+  {
+   "code": 6014,
+   "name": "InvalidWinningMint"
+  },
+  {
+   "code": 6015,
+   "name": "InsufficientVault"
+  },
+  {
+   "code": 6016,
+   "name": "InvalidName"
+  },
+  {
+   "code": 6017,
+   "name": "InvalidLegCount"
+  },
+  {
+   "code": 6018,
+   "name": "InvalidLegIndex"
+  },
+  {
+   "code": 6019,
+   "name": "LegAlreadyAttached"
+  },
+  {
+   "code": 6020,
+   "name": "LegMismatch"
+  },
+  {
+   "code": 6021,
+   "name": "GroupAlreadyResolved"
+  },
+  {
+   "code": 6022,
+   "name": "GroupNotResolved"
+  },
+  {
+   "code": 6023,
+   "name": "GroupNotExpired"
+  },
+  {
+   "code": 6024,
+   "name": "GroupIncomplete"
+  },
+  {
+   "code": 6025,
+   "name": "LegEndTsMismatch"
+  },
+  {
+   "code": 6026,
+   "name": "LegMustCascadeResolve"
+  },
+  {
+   "code": 6027,
+   "name": "GroupCancelTooEarly"
+  }
+ ]
+}

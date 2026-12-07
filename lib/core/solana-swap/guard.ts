@@ -54,7 +54,7 @@ import {
 import { readRentParameters, simulatedAccountStates } from "../../solana/rent.ts";
 import { createIndependentReadHandle, createSolanaRpcHandle, withRpcDiscipline, type SolanaRpcHandle } from "../../solana/rpc.ts";
 import { serverSendPolicy } from "../../solana/send-safety.ts";
-import { verifySignatureOnly } from "../../solana/signature.ts";
+import { verifyPresignedCoSigners, verifySignatureOnly } from "../../solana/signature.ts";
 import { assessSwapWalletAdoption, type SwapAdoptionResult } from "../../solana/swap-adoption.ts";
 import { assessSwapClientReview } from "../../solana/swap-client-safety.ts";
 import { assessSwapSimulationEffects } from "../../solana/swap-effect-firewall.ts";
@@ -239,6 +239,16 @@ const transactionCheck: PipelineStep<SwapReviewGuardContext, SwapRefusal> = {
     });
     if (!inspection.ok) {
       return refuse(409, `TRANSACTION_${inspection.code}`, inspection.reason);
+    }
+    if (inspection.providerPresignedCount > 0) {
+      const coSignerCheck = verifyPresignedCoSigners({
+        signedWireBase64: unsigned.wireBase64,
+        expectedTaker: context.input.taker,
+        expectedPresignedCount: inspection.providerPresignedCount,
+      });
+      if (!coSignerCheck.ok) {
+        return refuse(409, `TRANSACTION_${coSignerCheck.code}`, coSignerCheck.reason);
+      }
     }
     context.inspection = inspection;
     return NEXT;
@@ -697,6 +707,27 @@ const signedBytesChecked: PipelineStep<SwapSignedGuardContext, SwapRefusal> = {
       return refuseBeforeSubmit(409, "SIGNATURE_REFUSED", `The taker signature did not verify: ${signatureCheck.verdict}.`, {
         comparisons: signatureCheck.comparisons,
       });
+    }
+    if (bundle.inspection.providerPresignedCount > 0) {
+      if (reviewedTransactionBase64 && signedInspection.messageHashHex === bundle.inspection.messageHashHex) {
+        const reviewedInspection = await inspectJupiterSwapTransaction({
+          wireBase64: reviewedTransactionBase64,
+          expectedTaker: bundle.taker,
+          allowV1,
+        });
+        if (!reviewedInspection.ok || reviewedInspection.messageHashHex !== bundle.inspection.messageHashHex) {
+          return refuseBeforeSubmit(409, "REVIEWED_BYTES_MISMATCH", "The bytes offered as the reviewed message are not the ones this Review was issued over.");
+        }
+      }
+      const coSignerCheck = verifyPresignedCoSigners({
+        signedWireBase64: signedTransactionBase64,
+        expectedTaker: bundle.taker,
+        expectedPresignedCount: bundle.inspection.providerPresignedCount,
+        reviewedWireBase64: reviewedTransactionBase64 ?? null,
+      });
+      if (!coSignerCheck.ok) {
+        return refuseBeforeSubmit(409, coSignerCheck.code, coSignerCheck.reason);
+      }
     }
 
     /* The transaction signature is the taker's signature over these bytes. */

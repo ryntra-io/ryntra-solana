@@ -270,6 +270,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'up'
 const INTENT_TITLE = (intent: Intent, w: W): string => {
   switch (intent.kind) {
     case 'open':
+    case 'scale':
       return w.newPosition;
     case 'close':
       return w.closePosition(intent.symbol);
@@ -327,6 +328,7 @@ function orderTitle(review: OrderReview, w: W): string {
   const size = units(Number(review.sizeUnits), review.symbol);
   switch (review.kind) {
     case 'open':
+    case 'scale':
       return review.side === 'long' ? w.longSize(size) : w.shortSize(size);
     case 'reduce':
       return w.closeSize(size);

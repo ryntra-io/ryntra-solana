@@ -45,7 +45,7 @@ function sayings(half) {
 test("the terminal has dictionaries, and the rail names every shelf in both languages", async () => {
   assert.ok(WORDS.length >= 2);
   for (const lang of LANGS) assert.deepEqual(Object.keys(SHELF_WORDS[lang]).sort(), [...SHELF_IDS].sort(), lang);
-  assert.deepEqual(Object.values(SHELF_WORDS.uk), ["Ринок", "Обмін", "Ф’ючерси", "Прогнози", "Заробіток", "Агенти", "Запуск", "Портфель"], "the approved design's names");
+  assert.deepEqual(Object.values(SHELF_WORDS.uk), ["Ринок", "Обмін", "Перпи", "Прогнози", "Заробіток", "Агенти", "Запуск", "Портфель"], "the approved design's names");
 });
 
 test("both halves of every dictionary have the same words", async () => {
@@ -73,12 +73,48 @@ const NEVER = [
   /гарант|без ризику|двигун|ендпоінт/i,
 ];
 
+/**
+ * A data provider's credit, word for word as its terms give it — the one place the terminal says «API»: there it is
+ * the provider's name for what it gave («CoinGecko API»), not a technical word of ours. The exemption is these exact
+ * lines, in the one dictionary of credits, and nothing else: what stands around a credit is still read, and the same
+ * words anywhere else are still refused.
+ */
+const PROVIDER_CREDITS = Object.freeze({
+  path: "terminal/ui/words.ts",
+  name: "SOURCE_CREDIT",
+  lines: Object.freeze(["Data by CoinGecko API", "Дані: CoinGecko API"]),
+});
+
+/** What a saying leaves for the guard: itself, or — in the dictionary of credits — itself without the credit lines. */
+function judged(said, path, name) {
+  if (path !== PROVIDER_CREDITS.path || name !== PROVIDER_CREDITS.name) return said;
+  return PROVIDER_CREDITS.lines.reduce((rest, line) => rest.split(line).join(""), said);
+}
+
 test("nothing the terminal says is hype or technical", async () => {
   for (const { path, name, dict } of await dictionaries()) {
     for (const lang of LANGS) {
-      for (const said of sayings(dict[lang])) for (const word of NEVER) assert.doesNotMatch(said, word, `${path} ${name}.${lang}: «${said}»`);
+      for (const said of sayings(dict[lang])) for (const word of NEVER) assert.doesNotMatch(judged(said, path, name), word, `${path} ${name}.${lang}: «${said}»`);
     }
   }
+});
+
+test("the provider's credit is its own wording, and the only line that may say «API»", async () => {
+  const { SOURCE_CREDIT } = await import(pathToFileURL(join(REPO, PROVIDER_CREDITS.path)).href);
+  assert.equal(SOURCE_CREDIT.en.coingecko, "Data by CoinGecko API", "the wording the provider's terms give, word for word");
+  for (const lang of LANGS) {
+    assert.match(SOURCE_CREDIT[lang].coingecko, /CoinGecko API$/, `${lang}: the provider's name whole`);
+    assert.ok(PROVIDER_CREDITS.lines.includes(SOURCE_CREDIT[lang].coingecko), `${lang}: the credit is one of the exempted lines`);
+    assert.ok(SOURCE_CREDIT[lang].coingeckoLabel.startsWith(SOURCE_CREDIT[lang].coingecko), `${lang}: the label says the credit first`);
+  }
+  const technical = NEVER.find((word) => word.test("API"));
+  const { path, name } = PROVIDER_CREDITS;
+  /* Not a loophole: the same word beside the credit, in another wording, or in another dictionary is still refused. */
+  assert.doesNotMatch(judged("Data by CoinGecko API — opens coingecko.com", path, name), technical);
+  assert.match(judged("Data by CoinGecko API, read through our API", path, name), technical);
+  assert.match(judged("Powered by CoinGecko API", path, name), technical);
+  assert.match(judged("Data by CoinGecko API", "terminal/market/words.ts", name), technical);
+  assert.match(judged("Data by CoinGecko API", path, "FEE"), technical);
 });
 
 /** Words that are the same in every language: the brand, the network, coins and wallets by their names. */

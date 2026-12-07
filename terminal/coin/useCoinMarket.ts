@@ -125,11 +125,12 @@ export function useSpotMarketRead(mint: string): Readonly<{ status: Status; valu
 
 /**
  * `stale` — the last read failed and the trades on screen are the last good ones. `mint` — the coin they are of; `marks`
- * — what the trades' marks stand on, null where the read carried none.
+ * — what the trades' marks stand on, null where the read carried none. `credit` — the trades are a pool's, read from
+ * CoinGecko's on-chain data (not the chain's own events): the list says so.
  */
-export type Tape = Readonly<{ status: Status; trades: readonly TokenTrade[]; fresh: ReadonlySet<string>; stale: boolean; mint?: string; marks?: TapeMarks | null }>;
+export type Tape = Readonly<{ status: Status; trades: readonly TokenTrade[]; fresh: ReadonlySet<string>; stale: boolean; mint?: string; marks?: TapeMarks | null; credit?: boolean }>;
 
-type TradesRead = Readonly<{ trades: readonly TokenTrade[]; marks: TapeMarks | null }>;
+type TradesRead = Readonly<{ trades: readonly TokenTrade[]; marks: TapeMarks | null; credit: boolean }>;
 
 const NO_FRESH: ReadonlySet<string> = new Set();
 
@@ -143,14 +144,14 @@ export function useTape(mint: string, on = true, price: number | null = null): T
   priceRef.current = price;
   const held = useRef<Readonly<{ mint: string; trades: readonly TokenTrade[] }>>({ mint, trades: [] });
   const [tape, setTape] = useState<Readonly<{ mint: string; trades: readonly TokenTrade[]; fresh: ReadonlySet<string> }>>({ mint, trades: [], fresh: NO_FRESH });
-  const read = usePolled<TradesRead, Readonly<{ trades?: readonly TokenTrade[]; labelBasis?: LabelBasis } & NoneAnswer>>(
+  const read = usePolled<TradesRead, Readonly<{ trades?: readonly TokenTrade[]; labelBasis?: LabelBasis; source?: string } & NoneAnswer>>(
     on ? `/api/spot/token?mint=${encodeURIComponent(mint)}&part=trades` : null,
     TRADES_MS,
-    (body) => (body.none ? 'none' : Array.isArray(body.trades) ? { trades: body.trades, marks: tapeMarksOf(body.labelBasis) } : null),
+    (body) => (body.none ? 'none' : Array.isArray(body.trades) ? { trades: body.trades, marks: tapeMarksOf(body.labelBasis), credit: body.source === 'geckoterminal' } : null),
     // The engine refused with none held — the same pools' trades, read by this browser (no cookie, no referrer).
     async (refusal, signal) => {
       const trades = await readTradesDirect(mint, namedPools(refusal), priceRef.current, { fetch: directFetch, now: () => Date.now(), signal });
-      return trades ? { trades, marks: null } : null;
+      return trades ? { trades, marks: null, credit: true } : null;
     },
   );
   useEffect(() => {
@@ -161,7 +162,7 @@ export function useTape(mint: string, on = true, price: number | null = null): T
     setTape({ mint, trades: next.trades, fresh: next.fresh });
   }, [read.value, mint]);
   const trades = tape.mint === mint ? tape.trades : [];
-  return { status: trades.length ? 'ready' : read.status, trades, fresh: tape.mint === mint ? tape.fresh : NO_FRESH, stale: read.stale, mint, marks: read.value?.marks ?? null };
+  return { status: trades.length ? 'ready' : read.status, trades, fresh: tape.mint === mint ? tape.fresh : NO_FRESH, stale: read.stale, mint, marks: read.value?.marks ?? null, credit: read.value?.credit ?? false };
 }
 
 /** `reach` — how far the list reaches, where the engine says it. */
@@ -172,12 +173,15 @@ export function useHolders(mint: string, on: boolean): Readonly<{ status: Status
   return usePolled<HoldersRead, HoldersRead & NoneAnswer>(on ? `/api/spot/token?mint=${encodeURIComponent(mint)}&part=holders` : null, HOLDERS_MS, (body) => (body.none ? 'none' : Array.isArray(body.holders) ? { holders: body.holders, programPct: body.programPct ?? null, supply: body.supply ?? null, reach: body.reach ?? null } : null));
 }
 
-/** The coin's traders as the engine counts them: bought, sold, average prices, the result; and what the table stands on. */
-export type TradersRead = Readonly<{ traders: readonly TraderRow[]; basis: TradersBasis | null }>;
+/**
+ * The coin's traders as the engine counts them: bought, sold, average prices, the result; and what the table stands on.
+ * `credit` — the trades it is counted from are CoinGecko's on-chain data.
+ */
+export type TradersRead = Readonly<{ traders: readonly TraderRow[]; basis: TradersBasis | null; credit?: boolean }>;
 
 /** The coin's traders with their results; read while a tab shows them. `mint` null reads nothing. */
 export function useTraders(mint: string | null, on: boolean): Readonly<{ status: Status; value: TradersRead | null; stale: boolean }> {
-  return usePolled<TradersRead, Readonly<{ traders?: readonly TraderRow[]; basis?: TradersBasis }> & NoneAnswer>(on && mint ? `/api/spot/token?mint=${encodeURIComponent(mint)}&part=traders` : null, TRADERS_MS, (body) => (body.none ? 'none' : Array.isArray(body.traders) ? { traders: body.traders, basis: body.basis ?? null } : null));
+  return usePolled<TradersRead, Readonly<{ traders?: readonly TraderRow[]; basis?: TradersBasis; source?: string }> & NoneAnswer>(on && mint ? `/api/spot/token?mint=${encodeURIComponent(mint)}&part=traders` : null, TRADERS_MS, (body) => (body.none ? 'none' : Array.isArray(body.traders) ? { traders: body.traders, basis: body.basis ?? null, credit: body.source === 'geckoterminal' } : null));
 }
 
 /** Where the coin trades, the deepest pool first; read while a tab shows them. */

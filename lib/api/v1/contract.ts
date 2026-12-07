@@ -1229,6 +1229,11 @@
  * funding settlements from Phoenix's public reads; the order routes take a time in force (`tif`) and the kinds
  * `cancelAll` and `cancelConditional`, and a Review carries `tif`, `impact`, `book`, `cancelAll`, `conditional` and
  * `fees.venueLiquidity`. New refusals of the order routes: `POST_ONLY_CROSS` 422, `NO_ORDERS` · `NO_CONDITIONAL` 409.
+ * The history reads on page by page (the futures journal): `&limit=` — a page's size, 1 … 1000, the table's fifty when
+ * absent; `&cursor=` — the `next` of the answer before, for the older page; every answer carries `next`, null on the
+ * oldest page. A wallet Phoenix has never seen answers 200 with no rows. A fill's `sizeUnits` is the asset's own amount;
+ * its `feeUsd` keeps Phoenix's sign (below zero — a rebate). `GET /api/solana/futures/candles` takes `&to=<ms>` — the bars
+ * up to that moment instead of up to now.
  *
  * **1.83.0 — Ryntra Launch: a launch in a pair with a checked pair currency.** Additive.
  * One new route, `GET /api/v1/launch/quote-assets` — the pair currencies this deployment checked, each as any pair is
@@ -4928,8 +4933,8 @@ export type AssistantMemoryUpdate = z.infer<typeof AssistantMemoryUpdateSchema>;
 
 /* ---- 1.59.0 — «Доручення»: a question the server asks on a schedule, its answer to the inbox, Telegram and push */
 
-export const ASSISTANT_TASK_EVERY = ["10m", "30m", "1h", "1d"] as const;
-export const ASSISTANT_TASKS_MAX = 5;
+export const ASSISTANT_TASK_EVERY = ["5m", "10m", "30m", "1h", "1d"] as const;
+export const ASSISTANT_TASKS_MAX = 600;
 const TaskMint = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 
 export const AssistantTaskAskSchema = z.discriminatedUnion("kind", [
@@ -4992,7 +4997,7 @@ export type AssistantTask = z.infer<typeof AssistantTaskSchema>;
 
 export const AssistantTasksResponseSchema = z
   .object({
-    tasks: z.array(AssistantTaskSchema).max(ASSISTANT_TASKS_MAX),
+    tasks: z.array(AssistantTaskSchema),
     limit: z.number().int().min(1),
     /** The price of one run now, in credits — what `acceptCredits` must say. */
     pricePerRun: z.number().int().min(0),

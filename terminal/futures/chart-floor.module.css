@@ -1,0 +1,106 @@
+/*
+ * The prediction markets over the futures chart. The core draws each level as a dotted line with its name on the left
+ * of the plot; these wear their own: the floor in lilac — dashed while the ticket counts it, solid once its perp is
+ * open — and the day's odds quieter, in the dim ink. Each name is the way to its market.
+ */
+
+.pane :global(.ryntra-trade__row[data-chart-level] .ryntra-trade__rule) {
+  opacity: 1;
+}
+
+.pane :global(.ryntra-trade__row[data-chart-level='floor-plan'] .ryntra-trade__rule) {
+  border-top: 1px dashed var(--lilac);
+}
+
+.pane :global(.ryntra-trade__row[data-chart-level='floor-open'] .ryntra-trade__rule) {
+  border-top: 1px solid var(--lilac);
+}
+
+.pane :global(.ryntra-trade__row[data-chart-level='odds'] .ryntra-trade__rule) {
+  border-top: 1px dotted var(--dim);
+  opacity: 0.55;
+}
+
+/* The core's name says «Level: …» (and the coin's chart hides it); these say their own words, from `data-say`. */
+/* Over the other lines' rules (their tags stay over it), so no rule runs through its words. */
+.pane :global(.ryntra-trade__row--level .ryntra-trade__level[data-say]) {
+  z-index: 1;
+  display: block;
+  /* A hair above its own line, so a tag just under the line never meets the words. */
+  margin-top: -2px;
+  font-size: 0;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.pane :global(.ryntra-trade__level[data-say])::after {
+  content: attr(data-say);
+  display: block;
+  font-family: var(--ui);
+  font-size: var(--type-micro);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pane :global(.ryntra-trade__row[data-chart-level^='floor'] .ryntra-trade__level)::after {
+  color: var(--lilac);
+  font-weight: 600;
+}
+
+.pane :global(.ryntra-trade__row[data-chart-level='odds'] .ryntra-trade__level)::after {
+  color: var(--dim);
+}
+
+.pane :global(.ryntra-trade__level[data-say]:hover)::after,
+.pane :global(.ryntra-trade__level[data-say]:focus-visible)::after {
+  color: var(--ice);
+}
+
+.pane :global(.ryntra-trade__level[data-say]:focus-visible) {
+  outline: 1px solid var(--lilac);
+  outline-offset: 1px;
+}
+
+/* An open position's floor under the chart: the kit's quiet link to its bet's market, in the floor's lilac. */
+.held {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-self: center;
+}
+
+/* On a phone's card it stands under the figures, from the left as they do. */
+.held[data-card] {
+  align-self: flex-start;
+}
+
+.held .heldLink {
+  color: var(--lilac);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.held .heldLink:hover,
+.held .heldLink:focus-visible {
+  color: var(--ice);
+}
+
+/* «Odds»: a quiet word and its switch in the chart's foot, at the right of the row the drawing tools fold into — only
+   while the coin has open markets, so the chart's own bar stays as it was. */
+.pane {
+  position: relative;
+}
+
+.odds {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: var(--type-caption);
+  white-space: nowrap;
+}

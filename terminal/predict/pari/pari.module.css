@@ -1,0 +1,607 @@
+/* Bets between people: the list as cards across the working width, a bet's page — the question, the two
+   sides of the bank and the ticket beside them —, the form of a new bet, and «Mine» as rows. Colours, spacings and type
+   only by the terminal's tokens and scale (docs/terminal/DESIGN.md); nothing rounds — the corners are the kit's. «Yes»
+   leans to mint and «No» to flare, as the shelf draws them. */
+
+.dim {
+  color: var(--dim);
+}
+
+.yes {
+  color: var(--mint);
+  font: 600 var(--type-body) / 1.2 var(--ui);
+}
+
+.no {
+  color: var(--flare);
+  font: 600 var(--type-body) / 1.2 var(--ui);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── the two sides of the bank ─────────────────────────────────────────────────────────────────────────────── */
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.scaleWords {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scaleWords > .no {
+  text-align: right;
+}
+
+.scaleBar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.scaleL .scaleBar {
+  height: 10px;
+}
+
+.scaleL .scaleWords > span {
+  font-size: var(--type-lead);
+}
+
+.scaleYes,
+.scaleNo {
+  flex-basis: 0;
+  min-width: 2px;
+  transition: flex-grow 0.2s ease-out;
+}
+
+.scaleYes {
+  background: var(--mint);
+}
+
+.scaleNo {
+  background: var(--flare);
+}
+
+.scale[data-even] .scaleYes,
+.scale[data-even] .scaleNo {
+  background: var(--line);
+}
+
+.bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.bankFigure {
+  color: var(--ice);
+  font: 700 var(--type-lead) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  color: var(--warm);
+  font: 600 var(--type-small) / 1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── cards ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 220px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--edge);
+  background-color: var(--chosen);
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 28px;
+}
+
+.cardTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ice);
+  font: 650 var(--type-lead) / 1.3 var(--ui);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cardTitle::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cardTitle:focus-visible {
+  outline: none;
+}
+
+.cardTitle:focus-visible::after {
+  outline: 2px solid var(--lilac);
+  outline-offset: -2px;
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: auto;
+}
+
+/* The first frame of an empty list: ready bets on the prices now, as quiet cards under one line. */
+.ready {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The ready bets share the working width among them, as many as there are; each only as tall as what it says. */
+.ready > .cards {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.ready .card {
+  min-height: 0;
+}
+
+.readyCoin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ice);
+  font: 650 var(--type-body) / 1.2 var(--ui);
+}
+
+.readyNow {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.readyPrice {
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.readyGo {
+  color: var(--lilac);
+  font: 600 var(--type-small) / 1.3 var(--ui);
+}
+
+.mineMark {
+  color: var(--lilac);
+  font: 600 var(--type-caption) / 1.2 var(--ui);
+}
+
+.cardBone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 220px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+
+.bone {
+  display: block;
+  width: 72%;
+  height: 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 7%, transparent), color-mix(in srgb, var(--violet) 16%, transparent), color-mix(in srgb, var(--violet) 7%, transparent));
+  background-size: 200% 100%;
+}
+
+.boneShort {
+  width: 32%;
+}
+
+[aria-busy='true'] .bone {
+  animation: glide 1.4s linear infinite;
+}
+
+@keyframes glide {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+.moreRow {
+  display: flex;
+  justify-content: center;
+}
+
+.nothing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 44px;
+}
+
+.nothing > span {
+  color: var(--soft);
+  font: 600 var(--type-title) / 1.3 var(--ui);
+}
+
+.nothing[data-down] > span {
+  color: var(--flare);
+}
+
+.line {
+  margin: 0;
+  color: var(--warm);
+  font: 500 var(--type-small) / 1.35 var(--ui);
+}
+
+/* ── a bet's page ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.headTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.question {
+  margin: 0;
+  color: var(--ice);
+  font: 700 var(--type-page) / 1.2 var(--ui);
+  overflow-wrap: anywhere;
+}
+
+.decides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+  font: 500 var(--type-base) / 1.35 var(--ui);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.aboutRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.fact > dt {
+  color: var(--dim);
+}
+
+.fact > dd {
+  margin: 0;
+  color: var(--ice);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+/* ── the ticket ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 64px;
+}
+
+.risk,
+.refused {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font: 500 var(--type-small) / 1.4 var(--ui);
+}
+
+.risk {
+  color: var(--soft);
+}
+
+.refused {
+  color: var(--flare);
+}
+
+.risk > span,
+.refused > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The ticket's fields stand together under its name, its one action right under them: the ticket is as tall as what
+   it says, and on a desk it stays in view at the top while the page scrolls (the kit's desk side). */
+.ticketFields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.stakeLine {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-body) / 1.4 var(--ui);
+}
+
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── fields ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s;
+}
+
+.field:focus-within {
+  border-color: var(--chosen-edge);
+}
+
+.field[data-bad] {
+  border-color: var(--act-edge);
+}
+
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldWords {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--ice);
+  font: 600 var(--type-lead) / 1.35 var(--ui);
+  background: transparent;
+  border: 0;
+  resize: none;
+}
+
+.fieldWords:focus-visible {
+  outline: none;
+}
+
+.fieldWords::placeholder {
+  color: var(--dim);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.fieldWhen {
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lacks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--warm);
+  font: 500 var(--type-small) / 1.4 var(--ui);
+}
+
+/* ── «Mine» ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mineHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 0;
+}
+
+.betCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.betLink {
+  overflow: hidden;
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.3 var(--ui);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.betLink:hover {
+  color: var(--lilac);
+}
+
+.sub {
+  overflow: hidden;
+  color: var(--dim);
+  font: 500 var(--type-caption) / 1.3 var(--ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phoneRows {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+}
+
+.phoneRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.phoneRow:last-child {
+  border-bottom: 0;
+}
+
+.phoneSide {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .question {
+    font-size: var(--type-headline);
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .card,
+  .cardBone {
+    min-height: 0;
+  }
+
+  .nothing > span {
+    font-size: var(--type-lead);
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

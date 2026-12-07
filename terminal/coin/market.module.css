@@ -275,6 +275,19 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* The caption's end: a source's credit and the «i», side by side. */
+.captionEnd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A source's credit in a line that has other things in it: it keeps its width and never wraps. */
+.credit {
+  flex: none;
+}
+
 /* The result's head turns the order. */
 .sort {
   display: inline-flex;

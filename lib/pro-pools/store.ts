@@ -175,6 +175,13 @@ export type StoreHealth = Readonly<{
 
 /* ── the day from stored rows ────────────────────────────────────────────────────────────────────────────────────── */
 
+/**
+ * A pool's newest rows the database keeps at most, whatever their age (`public.pro_pool_purge` v7, its `v_cap`): a pool
+ * busier than that has its day counted as a floor. 06.12 six order-bot pools ran 60–90 thousand transactions a day each;
+ * kept whole, the table headed for a gigabyte of a small database.
+ */
+export const PRO_POOL_ROW_CAP = 10_000;
+
 export const dayStartOf = (now: number): number => Math.floor(now / 1000) - STATS_HOURS * 3600;
 
 const inDay = (blockTime: number | null, dayStart: number): boolean => blockTime === null || blockTime >= dayStart;
@@ -301,7 +308,8 @@ const fillsAny = (records: TapeTxRecords, sides: ReadonlyMap<string, "ask" | "bi
  * process only: the tests' store, never a deployment's. `{ v1: true }` — the store before `pro_pool_day` and
  * `pro_pool_fills` were there: it answers them with null, and the callers go the old way.
  */
-export function createMemoryProStore(clock: () => number = Date.now, options: Readonly<{ v1?: boolean }> = {}): ProStore {
+export function createMemoryProStore(clock: () => number = Date.now, options: Readonly<{ v1?: boolean; rowCap?: number }> = {}): ProStore {
+  const rowCap = options.rowCap ?? PRO_POOL_ROW_CAP;
   /** The transactions of each pool, by network and pool, then by signature. */
   const txs = new Map<string, Map<string, Row>>();
   const rowsOf = (network: string, pool: string): Map<string, Row> => {
@@ -430,15 +438,18 @@ export function createMemoryProStore(clock: () => number = Date.now, options: Re
 
     async purge(network, holder, days, keep) {
       if (!held(network, holder)) return 0;
-      const before = clock() - Math.max(days, 2) * 86_400_000;
+      /* The database's own rule (v6): a day asked is 26 hours — the day counted and two to spare; more days are days. */
+      const before = clock() - (days <= 1 ? 26 * 3_600_000 : days * 86_400_000);
       let gone = 0;
       for (const [at, own] of txs) {
         if (!at.startsWith(`${network}:`)) continue;
-        const old = [...own.values()].filter((row) => (row.blockTime === null ? row.seenAt : row.blockTime * 1000) < before);
-        if (old.length === 0) continue;
-        const edge = keep > 0 ? [...own.values()].sort(newestFirst)[keep - 1]?.slot : undefined;
-        for (const row of old) {
-          if (keep === 0 || (edge !== undefined && row.slot < edge)) {
+        const newest = [...own.values()].sort(newestFirst);
+        const edge = keep > 0 ? newest[keep - 1]?.slot : undefined;
+        /* v7: past a pool's newest `rowCap`, whatever their age. */
+        const cap = newest[rowCap - 1]?.slot;
+        for (const row of newest) {
+          const old = (row.blockTime === null ? row.seenAt : row.blockTime * 1000) < before && (keep === 0 || (edge !== undefined && row.slot < edge));
+          if (old || (cap !== undefined && row.slot < cap)) {
             own.delete(row.signature);
             gone += 1;
           }

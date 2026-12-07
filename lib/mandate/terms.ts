@@ -137,6 +137,21 @@ const U64_MAX = (1n << 64n) - 1n;
  */
 export type CopyCoin = HeldCoin & Readonly<{ pool?: PublicKey | undefined }>;
 
+/**
+ * The Scout's own vault of her smart account: the Scout's budget and the coins it bought, and nothing of her other agents —
+ * the budget's agents keep vault 0, the pools' care 1, futures 60–98, income 99, autopays 128 and up.
+ */
+export const SCOUT_VAULT_INDEX = 2;
+
+/**
+ * A budget whose agent finds its coins by itself (`openSalePolicyOf`): it buys any coin into its own vault and sells any coin
+ * of that vault back into her own account of the budget's token. `vaultIndex` — the vault it lives in, the Scout's.
+ */
+export type OpenCoins = Readonly<{ vaultIndex: number }>;
+
+/** The vault index a mandate's policies and executions run on: the Scout's own, or the budget's vault 0. */
+export const vaultIndexOf = (terms: Pick<MandateTerms, "openCoins">): number => terms.openCoins?.vaultIndex ?? 0;
+
 /** The most coins a copy names: ten — two sales' policies, each its own transaction in the same approval. */
 export const COPY_COINS_MAX = 10;
 
@@ -250,6 +265,11 @@ export type MandateTerms = Readonly<{
   /** The coins her copy repeats a leader's trades in, kept in her vault and sold on its own; absent — no copy. */
   copyCoins?: readonly CopyCoin[] | undefined;
   /**
+   * Coins the agent finds by itself: any coin bought into its own vault and sold back on its own — no coin named when she
+   * signs (`openSalePolicyOf`); absent — the coins are named, or none is kept.
+   */
+  openCoins?: OpenCoins | undefined;
+  /**
    * Her income goes into her private balance by itself — what the agent brings her (a buy's coin, a sale's money)
    * lands in the income vault instead of her wallet, and the income policy puts it into the ring in the same transaction.
    */
@@ -304,6 +324,7 @@ export function termsRefusal(terms: MandateTerms, nowSeconds: bigint): string | 
   if (terms.feeWallet && !isAgentFeeWallet(terms.feeWallet)) return "Ryntra's fee goes to Ryntra's fee wallet";
   const income = terms.income ? incomeTermsRefusal(terms, terms.income) : null;
   if (income) return income;
+  if (terms.openCoins) return openRefusal(terms, terms.openCoins, nowSeconds);
   if (terms.copyCoins) return copyRefusal(terms, terms.copyCoins, nowSeconds);
   if (terms.budgetCoin) return terms.heldCoin ? "a coin she sells is no coin the agent keeps" : saleRefusal(terms, terms.budgetCoin, nowSeconds);
   const token = budgetToken(terms.budgetMint);
@@ -367,10 +388,25 @@ function copyRefusal(terms: MandateTerms, coins: readonly CopyCoin[], nowSeconds
   return null;
 }
 
+/** Why the terms are not a budget whose agent finds its coins by itself; null when they are. */
+function openRefusal(terms: MandateTerms, open: OpenCoins, nowSeconds: bigint): string | null {
+  if (terms.budgetCoin || terms.heldCoin || terms.fixedBuy || terms.copyCoins) return "an agent that finds its coins names none in advance";
+  if (terms.income) return "an agent that finds its coins pays its sales into her wallet";
+  if (open.vaultIndex !== SCOUT_VAULT_INDEX) return "an agent that finds its coins lives in the Scout's own vault";
+  if (terms.venue.kind !== "jupiter") return "an agent that finds its coins trades through Jupiter";
+  if (!budgetToken(terms.budgetMint)) return "the budget is SOL or USDC";
+  if (terms.human.equals(terms.agent)) return "the agent's key is not the person's wallet";
+  if (terms.perTrade <= 0n || terms.perDay <= 0n) return "the caps are above zero";
+  if (terms.perTrade > terms.perDay) return "a trade is at most the day's cap";
+  if (!Number.isInteger(terms.slippageBps) || terms.slippageBps < 1 || terms.slippageBps > SLIPPAGE_MAX_BPS) return "slippage is at most 1 %";
+  return termRefusal(terms, nowSeconds);
+}
+
 /* ------------------------------------------------------------------ constraint builders */
 
 const keys = (index: number, ...pinned: PublicKey[]): AccountConstraint => ({ index, rule: { kind: "keys", keys: pinned }, owner: null });
 const slice = (offset: number, bytes: Uint8Array): DataConstraint => ({ offset, value: { kind: "bytes", value: bytes }, operator: "equals" });
+const notSlice = (offset: number, bytes: Uint8Array): DataConstraint => ({ offset, value: { kind: "bytes", value: bytes }, operator: "notEquals" });
 const u64 = (offset: number, value: bigint, operator: DataConstraint["operator"]): DataConstraint => ({ offset, value: { kind: "u64", value }, operator });
 const u16 = (offset: number, value: number, operator: DataConstraint["operator"]): DataConstraint => ({ offset, value: { kind: "u16", value }, operator });
 const u8 = (offset: number, value: number, operator: DataConstraint["operator"]): DataConstraint => ({ offset, value: { kind: "u8", value }, operator });
@@ -393,6 +429,8 @@ function receiverRule(index: number, terms: MandateTerms, vault: PublicKey): Acc
   if (terms.heldCoin) return keys(index, heldAccountOf(vault, terms.heldCoin));
   /* A copy's buy lands in a token account of her vault — the signer holds it to the vault's own of a coin of hers. */
   if (terms.copyCoins) return tokenAccountOf(index, vault);
+  /* A coin the agent found lands in a token account of its own vault — the signer holds it to the vault's own of that coin. */
+  if (terms.openCoins) return tokenAccountOf(index, vault);
   const fixed = terms.fixedBuy;
   /* With her income going private, her coin lands in the income vault — pinned the same way. */
   const payee = payeeOf(terms);
@@ -485,7 +523,7 @@ export function mandatePolicy(terms: MandateTerms, accounts: MandateAccounts): P
     ];
   }
   return {
-    accountIndex: 0,
+    accountIndex: vaultIndexOf(terms),
     constraints,
     spendingLimits: [{ mint: terms.budgetMint, start: 0n, expiration: terms.expiresAt, period: "daily", maxPerPeriod: terms.perDay }],
   };
@@ -609,6 +647,54 @@ export function copySalePolicyOf(terms: MandateTerms, accounts: MandateAccounts,
     accountIndex: 0,
     constraints,
     spendingLimits: coins.map((coin) => ({ mint: coin.mint, start: 0n, expiration: terms.expiresAt, period: "daily" as const, maxPerPeriod: coin.dailyMax })),
+  };
+}
+
+/**
+ * The sale's policy of an agent that finds its coins by itself, beside the buy's on the same vault, signed in the same
+ * approval: the agent may sell any coin of its own vault — one bought after she signed too — and nothing else.
+ *
+ * **No limit, on purpose.** The program counts a vault's token accounts only for a policy with limits, and then lets none
+ * of them fall but by a limit of its own mint (`program_interaction.rs` of the smart account program, `0e51082`: the
+ * balances are tracked only `if !self.spending_limits.is_empty()`). A limit names its mint, and a coin the agent finds
+ * tomorrow has no name today: so this policy names none, and the program tracks nothing under it. What holds it instead,
+ * on chain, each a rule of every instruction it allows:
+ * - only Jupiter's two routes, the vault the authority;
+ * - the account sold from is a token account the vault owns, of a coin that is **not** the budget's (the account's own
+ *   bytes: its owner field the vault, its mint field not the budget's) — so no sale spends the budget, and the buy's
+ *   limit on the budget, her day's cap, stays the whole of what the agent can spend in a day;
+ * - the money lands only in her own account of the budget's token, pinned by address; the route's output mint is the
+ *   budget's; slippage at most the mandate's, no share of positive slippage; Ryntra's fee in that money, into Ryntra's
+ *   account, at most the table's highest rate.
+ * The vault is the Scout's own (`SCOUT_VAULT_INDEX`): the coins of her other agents are out of its reach. The worst day
+ * with a stolen agent key: buys within her day's cap, and the Scout's coins sold at a bad price within the slippage of a
+ * quote the key writes — every lamport of it into her own wallet.
+ */
+export function openSalePolicyOf(terms: MandateTerms, accounts: MandateAccounts): ProgramInteractionPolicy {
+  if (!terms.openCoins || terms.venue.kind !== "jupiter") throw new Error("A mandate whose agent does not find its coins has no open sale's policy.");
+  const { vault, budgetAccount } = accounts;
+  const proceeds = proceedsAccountOf(terms);
+  const route = LAYOUT.routeV2;
+  const shared = LAYOUT.sharedRouteV2;
+  const routeFee = jupiterFeeRules(terms, route);
+  const sharedFee = jupiterFeeRules(terms, shared);
+  /* The account sold from: the vault's own token account of any coin but the budget's — read from its bytes. */
+  const coinOfVault = (index: number): AccountConstraint => ({ index, rule: { kind: "data", constraints: [slice(32, vault.toBytes()), notSlice(0, terms.budgetMint.toBytes())] }, owner: null });
+  return {
+    accountIndex: vaultIndexOf(terms),
+    constraints: [
+      {
+        programId: JUPITER_PROGRAM_ID,
+        accounts: [keys(route.authority, vault), coinOfVault(route.source), keys(route.own, budgetAccount), keys(route.outputMint, terms.budgetMint), keys(route.receiver, proceeds), routeFee.account],
+        data: [slice(0, ROUTE_V2), u16(route.slippage, terms.slippageBps, "lessThanOrEqualTo"), routeFee.data, u16(route.positiveSlippage, 0, "equals")],
+      },
+      {
+        programId: JUPITER_PROGRAM_ID,
+        accounts: [keys(shared.authority, vault), coinOfVault(shared.source), keys(shared.receiver, proceeds), sharedFee.account],
+        data: [slice(0, SHARED_ACCOUNTS_ROUTE_V2), u16(shared.slippage, terms.slippageBps, "lessThanOrEqualTo"), sharedFee.data, u16(shared.positiveSlippage, 0, "equals")],
+      },
+    ],
+    spendingLimits: [],
   };
 }
 

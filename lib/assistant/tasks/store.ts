@@ -21,7 +21,7 @@ import type { GuardStore } from "../../guard/store.ts";
 import { TASK_EVERY } from "./schedule.ts";
 
 export const TASKS_COLLECTION = "assistantWatches" as const;
-export const TASKS_MAX = 5;
+export const TASKS_MAX = 600;
 export const TASK_TEXT_MAX = 300;
 const PREFIX = "task:solana:mainnet:";
 

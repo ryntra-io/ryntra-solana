@@ -1,0 +1,103 @@
+/* The microphone in the agent's line: a quiet button at the line's right end, and while it works one short line beside it
+   — «Listening…», «Got it — check and send», «Microphone blocked». Never amber: the line's action is the person's sentence. */
+
+.voice {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 62%;
+}
+
+/* While a line is shown, the keyboard hint beside it steps aside: one thing to read at the line's end. */
+.voice[data-said] + span {
+  display: none;
+}
+
+.said {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.said:empty {
+  display: none;
+}
+
+.said > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.said[data-tone='on'],
+.said[data-tone='done'] {
+  color: var(--ice);
+}
+
+.said[data-tone='miss'] {
+  color: var(--flare);
+}
+
+/* The kit's quiet button, square in the line: its corner and its states are the kit's own. */
+.voice .mic {
+  flex: none;
+  width: 36px;
+  padding: 0;
+  color: var(--dim);
+  background: transparent;
+  border-color: transparent;
+}
+
+.voice .mic:hover {
+  color: var(--ice);
+  background: var(--chosen);
+}
+
+.voice .mic:focus-visible {
+  outline: 2px solid var(--chosen-edge);
+  outline-offset: 2px;
+}
+
+.voice .mic[aria-pressed='true'] {
+  color: var(--ice);
+  background: var(--chosen);
+  border-color: var(--chosen-edge);
+}
+
+.voice[data-voice='denied'] .mic,
+.voice[data-voice='missed'] .mic {
+  color: var(--flare);
+}
+
+/* A phone's field is narrow: the line stands under it, whole, for its few seconds, in the place of what stands under
+   the field (the ready sentences), which steps aside by fading out and comes back after. Nothing moves, nothing lies over
+   a half-seen word; the field keeps its words. */
+@media (max-width: 767px) {
+  form:has(.voice) {
+    position: relative;
+  }
+
+  .said {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 0;
+    max-width: calc(100vw - 64px);
+  }
+
+  form:has(.voice[data-said]) + * > :first-child {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  form:has(.voice) + * > :first-child {
+    transition: opacity 0.15s;
+  }
+}

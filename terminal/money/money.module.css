@@ -2,14 +2,27 @@
    transfers beside it. Every colour, face and size is the terminal's own token (docs/terminal/DESIGN.md); the page,
    its head and its columns are the kit's (Page, PageHead, ActionBody). */
 
-/* The tab's panel holds the same height on every tab, so switching tabs moves nothing below it. */
-.form {
-  min-height: 520px;
+/* On a phone the tab's panel holds the same height on every tab, so switching tabs moves nothing below it. From a
+   tablet up it is as tall as what the tab holds (the standard of the window) — a short state, a link that does not
+   read, is a short card, never a box of emptiness. */
+@media (max-width: 767px) {
+  .form {
+    min-height: 520px;
+  }
 }
 
 /* No wallet yet: the panel is as tall as its sign, its words and its one press (QA 19.11, eyes 31). */
 .form.formBlank {
   min-height: 0;
+}
+
+/* On a desk the form's card is as tall as what the tab holds, its one action right under it — never a column of
+   emptiness down to the window's bottom. */
+@media (min-width: 768px) {
+  .form .grow,
+  .form.formBlank > .blank {
+    flex: none;
+  }
 }
 
 .grow {

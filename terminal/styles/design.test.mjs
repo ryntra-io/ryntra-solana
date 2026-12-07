@@ -187,9 +187,9 @@ const SPACING_OFF_SCALE = {
   "terminal/market/depth.module.css": 11,
   "terminal/market/home.module.css": 2,
   "terminal/portfolio/all.module.css": 1,
-  "terminal/shell/shell.module.css": 10,
+  "terminal/shell/shell.module.css": 9,
   "terminal/shell/split.module.css": 1,
-  "terminal/swap/swap.module.css": 5,
+  "terminal/swap/swap.module.css": 4,
   "terminal/ui/ui.module.css": 2,
 };
 

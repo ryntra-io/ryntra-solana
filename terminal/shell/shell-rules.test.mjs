@@ -45,3 +45,15 @@ test("a closed sign-in window is said calmly, not in red; a real fault keeps the
   assert.equal(walletLineCalm("The wallet did not answer."), false);
   assert.equal(walletLineCalm(null), false);
 });
+
+test("the wallet's own window closed, or still open past the patience, is said calmly too", () => {
+  // Solflare rejects with no value when its window is closed: the account says no wallet connected — a person's «no».
+  assert.equal(walletLineCalm("No wallet connected. Nothing changed."), true);
+  assert.equal(walletLineCalm("Гаманець не підключено. Нічого не змінилося."), true);
+  assert.equal(walletLineCalm("The wallet’s window is still open — answer there."), true);
+  assert.equal(walletLineCalm("Вікно гаманця ще відкрите — відповідай там."), true);
+  // The wallet's explicit «no» to connecting is the person's answer as well.
+  assert.equal(walletLineCalm("The wallet said no. Nothing was shared."), true);
+  assert.equal(walletLineCalm("Гаманець відмовив. Нічого не передано."), true);
+  assert.equal(walletLineCalm("Solflare did not connect: Network error."), false);
+});

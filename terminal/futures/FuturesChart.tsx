@@ -4,7 +4,8 @@ import '@ryntra/core/tokens.css';
 import '@ryntra/core/ui.css';
 import '@ryntra/core/chart.css';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { RyntraChart } from '@ryntra/core/chart';
 import { CHART_MS, withLiveMark } from '@/city/lib/exchange/candles';
 import { FuturesChartFeed, LAST_BASIS, resolutionOf, timeframeOf } from '@/city/lib/exchange/core-feed';
@@ -14,10 +15,15 @@ import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { lotUnits, tickUsd } from '@/lib/phoenix/market-data';
 import { EX } from '@/city/components/exchange/words';
-import { Chip } from '@/terminal/ui';
+import { marketHref } from '@/terminal/predict/model';
+import { Chip, Switch, cx } from '@/terminal/ui';
+import { CHART_FLOOR } from './chart-floor-words';
+import { useChartTrading } from './useChartTrading';
+import { levelAt, useChartFloor, useFloorShelf, useLevelDress } from './useChartFloor';
 import { FUT } from './words';
 import c from '@/terminal/coin/chart.module.css';
 import f from './futures.module.css';
+import x from './chart-floor.module.css';
 
 /** The indicators are counted in the city's own worker, as on the coin's chart. */
 const indicatorWorker = () => new Worker(new URL('../../city/components/chart/indicator-worker.ts', import.meta.url), { type: 'module' });
@@ -25,7 +31,8 @@ const indicatorWorker = () => new Worker(new URL('../../city/components/chart/in
 /**
  * The open market on the core chart — the Exchange's chart as it worked in the city (`CoreChart.tsx`): Phoenix's bars
  * from the engine through the futures feed, the forming bar at the live mark, the core's own intervals, indicators and
- * drawings. Here it stands in the terminal's pane and tokens; nothing of it is sent.
+ * drawings. Here it stands in the terminal's pane and tokens, with the person's position, orders and the ticket's own
+ * lines over the candles; the chart itself sends nothing.
  */
 export function FuturesChart({ phone = false }: { phone?: boolean }) {
   const symbol = useExchange((st) => st.symbol);
@@ -64,6 +71,25 @@ export function FuturesChart({ phone = false }: { phone?: boolean }) {
     return () => window.clearInterval(every);
   }, [symbol, timeframe]);
 
+  // The person's position, resting orders and the ticket's own lines over the candles.
+  const instrument = useMemo(() => feed?.instrument ?? null, [feed]);
+  const { trading, onIntent, onDraftMove } = useChartTrading(instrument, LAST_BASIS);
+
+  // The prediction markets on this coin: the floor's line, over the candles as the chart's own levels.
+  const router = useRouter();
+  const pane = useRef<HTMLDivElement>(null);
+  const shelf = useFloorShelf();
+  const { levels, odds, oddsOn, setOddsOn } = useChartFloor(symbol, LAST_BASIS, shelf);
+  const ow = useWords(CHART_FLOOR);
+  const oddsId = useId();
+  const marks = useMemo(() => (levels.length ? { view: LAST_BASIS, marks: [], levels } : null), [levels]);
+  useLevelDress(pane, levels);
+  const openLevel = (target: EventTarget | null): boolean => {
+    const level = levelAt(target, levels);
+    if (level) router.push(marketHref(level.provider, level.event));
+    return level !== null;
+  };
+
   // Each read goes to the feed with its newest bar at the live mark: the chart moves with the price on screen.
   const live = useMemo(() => (read.value ? withLiveMark(read.value, mark) : null), [read.value, mark]);
   useEffect(() => {
@@ -75,7 +101,15 @@ export function FuturesChart({ phone = false }: { phone?: boolean }) {
 
   return (
     <div className={c.wrap} data-phone={phone ? '' : undefined}>
-      <div className={c.pane} data-futures-chart="">
+      <div
+        ref={pane}
+        className={cx(c.pane, x.pane)}
+        data-futures-chart=""
+        onClick={(event) => void openLevel(event.target)}
+        onKeyDown={(event) => {
+          if ((event.key === 'Enter' || event.key === ' ') && openLevel(event.target)) event.preventDefault();
+        }}
+      >
         {!feed || !symbol ? (
           <div className={f.chartWait} aria-busy="true" />
         ) : (
@@ -100,10 +134,20 @@ export function FuturesChart({ phone = false }: { phone?: boolean }) {
             }
             label={w.perp(symbol)}
             drawings={{ profile: null }}
+            trading={trading}
+            marks={marks}
+            onIntent={onIntent}
+            onDraftMove={onDraftMove}
             indicatorWorker={indicatorWorker}
             className={f.core}
           />
         )}
+        {odds && feed && symbol ? (
+          <span className={x.odds} data-chart-odds="" title={ow.switchLabel}>
+            <span id={oddsId}>{ow.switch}</span>
+            <Switch on={oddsOn} onChange={setOddsOn} labelledBy={oddsId} />
+          </span>
+        ) : null}
       </div>
     </div>
   );

@@ -9,21 +9,21 @@
 import type { AssistantCredits, AssistantTask, AssistantTaskCreate, AssistantTaskUpdate, AssistantTasksResponse } from "../../api/v1/contract.ts";
 import type { GuardStore } from "../../guard/store.ts";
 import { nextRunAt, runsPerDay, TASK_EVERY } from "./schedule.ts";
-import { TASKS_MAX, type TaskRecord, deleteTask, listAllTasks, listTasks, newTaskId, readTask, writeTask } from "./store.ts";
+import { type TaskRecord, deleteTask, listAllTasks, listTasks, newTaskId, readTask, writeTask } from "./store.ts";
 
 /**
- * All of a wallet's active tasks together run at most this many times a day: two tasks every 10 minutes (288), or one
- * and a few hourly ones — so tasks never spend the day's model calls a person's own questions need.
+ * All of a wallet's active tasks together run at most this many times a day: two tasks every 5 minutes (576), or one
+ * plus hourly/daily checks — so tasks never spend the day's model calls a person's own questions need.
  */
-export const TASK_RUNS_PER_DAY_MAX = 300;
+export const TASK_RUNS_PER_DAY_MAX = 600;
 
 /** Of a wallet's daily model calls, the person's own questions always keep at least this many — or half, when that is more. */
 export const TASK_PERSON_KEEPS = 50;
 
 /**
  * The cap for a wallet: what is left of its daily model calls once the person's own share is kept — at least half of
- * them, at most 300 — and never more than half of every wallet's tasks together a day (`tasksPool`), so one person
- * never takes the others' runs. With the defaults (200 a day, a pool of 300) one task every 10 minutes (144) fits.
+ * them, at most 600 — and never more than half of every wallet's tasks together a day (`tasksPool`), so one person
+ * never takes the others' runs. With the defaults (400 a day, a pool of 600) one task every 5 minutes (288) fits.
  */
 export function taskRunsCap(dailyCalls: number, tasksPool = Number.POSITIVE_INFINITY): number {
   return Math.max(0, Math.min(TASK_RUNS_PER_DAY_MAX, Math.floor(tasksPool / 2), Math.max(Math.floor(dailyCalls / 2), dailyCalls - TASK_PERSON_KEEPS)));
@@ -81,7 +81,7 @@ export async function readTaskSurface(store: GuardStore, owner: string, credits:
   cap = room.cap;
   return {
     tasks: tasks.map(taskView),
-    limit: TASKS_MAX,
+    limit: TASK_RUNS_PER_DAY_MAX,
     pricePerRun: price,
     rhythms: TASK_EVERY.map((every) => ({ every, runsPerDay: runsPerDay(every), perDayCredits: price * runsPerDay(every), fits: used + runsPerDay(every) <= cap })),
     runs: { used, cap },
@@ -92,8 +92,6 @@ export async function readTaskSurface(store: GuardStore, owner: string, credits:
 export async function createTask(store: GuardStore, owner: string, body: AssistantTaskCreate, price: number, nowMs: number, cap = TASK_RUNS_PER_DAY_MAX, pool = Number.POSITIVE_INFINITY): Promise<Readonly<{ ok: true; task: TaskRecord }> | TaskFailure> {
   if (body.acceptCredits !== price) return { ok: false, code: "TASK_PRICE_NOT_SHOWN", reason: "The price of a run changed; read it again before turning the task on." };
   if (body.every === "1d" && !body.time) return { ok: false, code: "VALIDATION_ERROR", reason: "A daily task needs its time." };
-  const existing = await listTasks(store, owner);
-  if (existing.length >= TASKS_MAX) return { ok: false, code: "TASK_LIMIT_REACHED", reason: `A wallet keeps up to ${TASKS_MAX} tasks; remove one first.` };
   const room = await roomOf(store, owner, cap, pool);
   if (room.used + runsPerDay(body.every) > room.cap) return { ok: false, code: "TASK_RUNS_CAP", reason: `The tasks together run at most ${room.cap} times a day now; pick a slower rhythm or pause one.` };
   const at = new Date(nowMs).toISOString();

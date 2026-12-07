@@ -762,6 +762,75 @@ export const GUARD_COLLECTIONS = [
      person was shown, and what Sunrise said of it since. The execute door relays only a transaction whose message is one
      of these. Public data only (addresses, amounts, signatures); a value in the same column; no DDL. */
   "sunriseOrders",
+  /* Stocks through DFlow's market makers (`lib/core/venues/dflow-equities/lane.server.ts`): one row per order Ryntra
+     reviewed, keyed `<sha256 of the message the person signs>` — the coins, what the person was shown, where the signed
+     bytes go and what was last known of the order; one row per order a wallet signed and that is not over,
+     `person:<address>:<key>`; and one claim per hand-over of the signed bytes, `relay:<key>:<n>`, inserted once. The
+     send hands on only a transaction whose message is one of these. Public data only (addresses, amounts,
+     signatures); a value in the same column; no DDL. */
+  "dflowEquityOrders",
+  /* The paid CoinGecko key's calls, counted once for every instance: three rows whose keys never change — `paid:minute`, `paid:day`, `paid:month` — each a rate count
+     `{ version, windowStartMs, used, key }` stepped by the store in one atomic operation (`countStep`) and started
+     again when its window turns, so no row is added and nothing is swept. Counts only; a value in the same column; no
+     DDL. */
+  "coingeckoCalls",
+  /* Funding and open interest by venue, an hour at a time (`lib/coingecko/snapshot.server.ts`): a ring of
+     168 rows — a week of hours — keyed `hour:<hour of the epoch mod 168>`, each the hour's compact table of the
+     perpetuals Phoenix lists and the same assets on the compared venues (venue, symbol, funding, open interest), at
+     most 64 KB a row. An hour replaces the row of the same hour a week before, so the collection never grows past the
+     ring. Public market data only; a value in the same column; no DDL. */
+  "fundingHours",
+  /* The futures brief in words (`lib/futures-brief/reading.server.ts`): one row a language — `reading:en`,
+     `reading:uk` — holding the sentences a model wrote over the brief's own figures, the ten-minute window and the
+     candidates they were written for, replaced in place when either changes; and `calls:day`, the reading's own count
+     of model calls for the UTC day. Three rows, versioned, never more. Public market words only; a value in the same
+     column; no DDL. */
+  "futuresReadings",
+  /* The futures brief's deep reads of Phoenix, kept warm for every instance (`lib/futures-brief/warm.server.ts`): one
+     row a market read deep — `deep:<symbol>`, its candles, book and funding rates cut to what the parsers use and
+     gzipped, some 10 KB and never past 96 KB — and one row `state`, a versioned record of whose turn the warm-up is,
+     Phoenix's rest and when each market was read. Thirty-odd rows, each replaced in place every few minutes; a market
+     no longer read deep leaves within the hour. Public market data only; a value in the same column; no DDL. */
+  "futuresBriefWarm",
+  /* The day's review in the futures journal (`lib/futures-journal/review.server.ts`): one row a wallet's day and
+     language — `review:<wallet>:<day>:<offset>:<locale>` — the three sentences written over the figures the code
+     counted from that wallet's public Phoenix trades, and the figures they were written for; replaced in place when
+     the day is reviewed again. Versioned. A value in the same column; no DDL. */
+  "futuresReviews",
+  /* The pari keys' journal (`lib/predictions/signer/journal.server.ts`): one row for every signature of the
+     `markets` or `judge` key and every request refused, keyed `solana:<cluster>:<role>:<UTC day>:<time>:<hash>:<outcome>`
+     — what it named, what it cost, the signature. A day's rows are what the day's ceilings of our own wallets count.
+     Beside them `rentsig:<cluster>:<vault>:<signature>` — each signed return of a pari's rent, read back by vault.
+     Public data only; a value in the same column; no DDL. */
+  "pariSignatures",
+  /* The pari sentinel's state (`lib/predictions/sentinel/**`): `lock:<cluster>` — whose turn it is to sign
+     with a pari role, the round's or the panel's, a versioned record; `rent:<cluster>:<vault>` — a launch rent's return
+     claimed once, with its blockhash's last height, then its signature, then final once it landed — a versioned record
+     changed only for its own message, `released` when let go; `verdict:<cluster>:<vault>` — the judge's final «no
+     result»; `done:<cluster>:<vault>` — a pari no step can come for again; `origin:<cluster>:<vault>` — what a pari's
+     creation wrote, kept once read; `hold:<cluster>:<step>:<vault>` — a step the bounds refused, asked again later;
+     `build:<cluster>:<step>:<vault>` — the core of the bytes the panel built for a step. A few rows a pari.
+     Public data only; a value in the same column; no DDL. */
+  "pariSentinel",
+  /* The agent's calls (`lib/predictions/calls/**`): `call:<cluster>:<n>` — one row a call: its number, its pari,
+     the inputs the engine read and the words written over them; `next:<cluster>` — the next number, versioned. Public
+     market data only; a value in the same column; no DDL. */
+  "pariCalls",
+  /* pm-AMM's numbers through Ryntra (`lib/predictions/numbers/**`): one row a successful transaction of the pm-AMM
+     program, `tx:<cluster>:<slot, twelve digits>:<signature>` — the event the chain holds (wallet, kind, USDC amounts,
+     whether a Ryntra memo marks it), some 300 bytes, written once with insertIfAbsent and never changed, since only
+     finalized blocks are read. As many rows as the program has transactions (some 150 in its first six months).
+     Public data only; a value in the same column; no DDL. */
+  "pmAmmNumbers",
+  /* Weekly leagues (`lib/leagues/**`): participant enrollments (`member:<league>:<wallet>`, created once with
+     insertIfAbsent, divisions updated on season close), weekly season snapshots (`season:<league>:<YYYY-MM-DD>`), and
+     immutable decoded pari stake commits (`pari-commits:<vault>`). Public data only; no keys, no money moves; no DDL. */
+  "leagues",
+  /* Two-leg Solana funding carry bot (`lib/bots/funding/**`): live & shadow position tracking keyed `p:<owner>:<id>`
+     so owner queries are a single prefix scan, plus one-shot atomic ticket replay claims keyed `<ticketId>` via
+     `insertIfAbsent`. Public addresses, rules, and execution signatures only; no private keys; no DDL. */
+  "fundingBots",
+  "fundingBotTickets",
 ] as const;
 
 export type GuardCollectionName = (typeof GUARD_COLLECTIONS)[number];
@@ -843,9 +912,11 @@ export type GuardCount = Readonly<{ version: number; windowStartMs: number; used
 
 /**
  * The collections whose rows are rate counts — disposable, counted one at a time, removed a window at a time: the
- * relay's `privacyRelayQuotas` and nothing else. `countStep` and `deleteWithPrefix` refuse every other collection: a payout, a claim, a ledger row is never counted this way, nor removed by a prefix.
+ * relay's `privacyRelayQuotas` and the paid data key's `coingeckoCalls`, and nothing else. `countStep`
+ * and `deleteWithPrefix` refuse every other collection: a payout, a claim, a ledger row is never counted
+ * this way, nor removed by a prefix.
  */
-export const RATE_COUNT_COLLECTIONS: ReadonlySet<string> = new Set(["privacyRelayQuotas"]);
+export const RATE_COUNT_COLLECTIONS: ReadonlySet<string> = new Set(["privacyRelayQuotas", "coingeckoCalls"]);
 
 /** Throws unless `name` is a rate-count collection. */
 export function assertRateCounts(name: string): void {

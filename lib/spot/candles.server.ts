@@ -35,6 +35,8 @@
 
 import { after } from "next/server.js";
 
+import { readOnchainPro } from "../coingecko/client.server.ts";
+import { GECKOTERMINAL_PUBLIC_BASE } from "../coingecko/access.ts";
 import { readMintAccount } from "../solana/mint.ts";
 import { createSolanaRpcHandle } from "../solana/rpc.ts";
 import { multiplierFromChain } from "../stocks/units.ts";
@@ -92,7 +94,9 @@ export async function scaledUnitMultiplier(mint: string, now: number): Promise<n
   return value;
 }
 
-export const GECKO_SOLANA_BASE = "https://api.geckoterminal.com/api/v2/networks/solana";
+/* The public address every read names; with Ryntra's CoinGecko key `getJson` asks the same path of the paid on-chain
+   API first (`…/api/v3/onchain/networks/solana`) and keeps this keyless way as the spare. */
+export const GECKO_SOLANA_BASE = `${GECKOTERMINAL_PUBLIC_BASE}/networks/solana`;
 const BASE = GECKO_SOLANA_BASE;
 const POOL_TTL_MS = 60 * 60_000;
 /* How long the last good bars are served, stated stale, while the source refuses: a day's bars two days, any other six
@@ -158,8 +162,17 @@ function takeCall(priority: "chart" | "page"): number {
   return 0;
 }
 
-/** One read of GeckoTerminal inside this instance's minute budget — the chart, the pools and the trades share it. */
+/**
+ * One read of GeckoTerminal's on-chain data. With Ryntra's CoinGecko key it goes to the paid on-chain API inside the one
+ * CoinGecko budget (500 a minute, not the public API's handful); when the paid read cannot be had — no key,
+ * its budget or pause, the provider failing — it takes the keyless way inside this instance's minute budget, as before
+ * — the chart, the pools and the trades share it.
+ */
 export async function getJson(url: string, priority: "chart" | "page" = "chart"): Promise<{ ok: true; body: unknown } | SpotCandlesFailure> {
+  const paid = await readOnchainPro(url, { priority: priority === "chart" ? "chart" : "read", ceilingBytes: RESPONSE_CEILING_BYTES });
+  if (paid?.ok) return { ok: true, body: paid.body };
+  if (paid?.code === "NOT_FOUND") return { ok: false, code: "REFUSED", reason: "The chart source refused the read: HTTP 404" };
+  if (paid?.code === "MALFORMED") return { ok: false, code: "MALFORMED", reason: paid.reason };
   /* After the source refused for rate, nothing is asked of it until its pause ends — a refused minute is not spent twice. */
   const paused = Math.max(ratePauseLeftMs("geckoterminal"), priority === "page" ? pagePausedUntil - Date.now() : 0);
   if (paused > 0) return { ok: false, code: "RATE_LIMITED", reason: "The chart source is pausing after a refusal for rate; the last read is shown.", retryAfterMs: paused };

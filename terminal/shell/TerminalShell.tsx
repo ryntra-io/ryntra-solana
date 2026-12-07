@@ -12,7 +12,9 @@ import { Keys } from './Keys';
 import { LinkSay } from './LinkSay';
 import { startMarket } from './market';
 import { PhoneBar } from './PhoneBar';
-import { Rail } from './Rail';
+import { DEFAULT_PHONE_TABS, PHONE_TABS_BOOT_SCRIPT, type PhoneTabId } from './phone-tabs';
+import { TradeSwitch } from './TradeSwitch';
+import { PhoneTabsGiven } from './usePhoneTabs';
 import { forgetMenu, hydrateMenu, MENU_BOOT_SCRIPT } from './menu-fold';
 import { forgetRail, hydrateRail, RAIL_BOOT_SCRIPT } from './rail-fold';
 import { usePlaceOnArrival } from './place';
@@ -20,6 +22,7 @@ import { useTabTitle } from './useTabTitle';
 import { SectionsSheet } from './SectionsSheet';
 import { MarketSeed } from './useMarket';
 import { PRIVATE_BOOT_SCRIPT, privateModeOpen, usePrivateRoot } from '@/terminal/ui';
+import { DESK_BOOT_SCRIPT } from '@/terminal/ui/desk/store';
 import s from './shell.module.css';
 
 /**
@@ -31,17 +34,24 @@ import s from './shell.module.css';
  * wallet and the sign-in (`city/lib/quarter/account-live.ts`), and the market read (`./market.ts`): a screen reads it with
  * `useMarket()`, which has the bundled snapshot from the server's page on.
  */
-export function TerminalShell({ initial, lang = DEFAULT_LANG, children }: { initial: CitySnapshot; lang?: Lang; children: ReactNode }) {
+export function TerminalShell({ initial, lang = DEFAULT_LANG, tabs = DEFAULT_PHONE_TABS, boot = '', children }: { initial: CitySnapshot; lang?: Lang; tabs?: readonly PhoneTabId[]; boot?: string; children: ReactNode }) {
   // The language the server painted the page in, for every word of the frame and the screens; a frame
-  // that does not read the request (the docs' book) paints English, as before.
+  // that does not read the request (the docs' book) paints English, as before. The phone's tab bar the same way: the person's own five from the first frame. `boot` is the frame's own script to run before the first
+  // paint (the route's language): it runs in the shell's one script, not as a sibling of the shell — a server-drawn
+  // script beside this client tree made the browser's hydration count the tree one level off now and then, and every id
+  // under it differed from the server's.
   return (
     <LangGiven lang={lang}>
-      <Shell initial={initial}>{children}</Shell>
+      <PhoneTabsGiven initial={tabs}>
+        <Shell initial={initial} boot={boot}>
+          {children}
+        </Shell>
+      </PhoneTabsGiven>
     </LangGiven>
   );
 }
 
-function Shell({ initial, children }: { initial: CitySnapshot; children: ReactNode }) {
+function Shell({ initial, boot, children }: { initial: CitySnapshot; boot: string; children: ReactNode }) {
   const { pathname } = useWhere();
   // The person's language before the first paint after hydration: the words repaint in it in the same frame.
   useLayoutEffect(() => void hydrateLang(), []);
@@ -69,15 +79,17 @@ function Shell({ initial, children }: { initial: CitySnapshot; children: ReactNo
   useEffect(() => closePanel(), [pathname]);
   return (
     <MarketSeed.Provider value={initial}>
-      {/* The folded rail on the root before the first paint: it does not jump for a person who keeps it folded; the
-          private mode the same, where this build has it. */}
-      <script dangerouslySetInnerHTML={{ __html: RAIL_BOOT_SCRIPT + MENU_BOOT_SCRIPT + (privateModeOpen() ? PRIVATE_BOOT_SCRIPT : '') }} />
+      {/* The route's language, then the folded rail on the root before the first paint: it does not jump for a person
+          who keeps it folded; the phone's own tab bar and the private mode the same, where this build has it. */}
+      <script dangerouslySetInnerHTML={{ __html: boot + RAIL_BOOT_SCRIPT + MENU_BOOT_SCRIPT + PHONE_TABS_BOOT_SCRIPT + DESK_BOOT_SCRIPT + (privateModeOpen() ? PRIVATE_BOOT_SCRIPT : '') }} />
       <div className={s.app}>
-        <Rail />
         <div className={s.main}>
           <div className={s.sky} aria-hidden="true" />
           <Header />
-          <main className={s.body}>{children}</main>
+          <main className={s.body}>
+            <TradeSwitch />
+            {children}
+          </main>
         </div>
         <PhoneBar />
         <SectionsSheet />

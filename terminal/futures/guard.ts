@@ -55,3 +55,14 @@ export function stopState(side: Side, stop: number | null | undefined, liquidati
   if (liquidation === null || liquidation === undefined || !(liquidation > 0)) return 'ok';
   return (side === 'long' ? stop <= liquidation : stop >= liquidation) ? 'past' : 'ok';
 }
+
+/**
+ * Whether the liquidation an order leaves already stands at or past the price: Phoenix would liquidate the position as
+ * the order fills. `leaves` is the side of the position after the order — a cut leaves the side it cuts, a flip the
+ * other one, a whole close none (nothing then to liquidate). Unknown figures never stop the order.
+ */
+export function liquidationPast(leaves: Side | null | undefined, liquidation: number | null | undefined, mark: number | null | undefined): boolean {
+  if (!leaves || liquidation === null || liquidation === undefined || mark === null || mark === undefined) return false;
+  if (!(liquidation > 0) || !(mark > 0)) return false;
+  return leaves === 'long' ? liquidation >= mark : liquidation <= mark;
+}

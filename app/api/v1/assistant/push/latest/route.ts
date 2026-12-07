@@ -6,6 +6,8 @@ import { listInbox } from "@/lib/monitoring/store";
 import { isStopNote } from "@/lib/stops/notes";
 import { isEarnNote } from "@/city/lib/earn/notes";
 import { isDriveNote } from "@/lib/agent-drive/note";
+import { isDayListWatchNote } from "@/lib/assistant/watch/day-list-words";
+import { isDozorNote } from "@/lib/assistant/watch/dozor-words";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
           title: (newest.text?.[newest.locale]?.title ?? newest.title).slice(0, 200),
           body: (newest.text?.[newest.locale]?.reason ?? newest.reason).slice(0, 400),
           /* A reached stop opens the city on its sale, an Earn note Earn, an agent's move its own page; every other note its own page. */
-          href: isStopNote(newest) || isEarnNote(newest) || isDriveNote(newest) ? newest.href : `/app/alerts/open?n=${encodeURIComponent(newest.id)}`,
+          href: isStopNote(newest) || isEarnNote(newest) || isDriveNote(newest) || isDayListWatchNote(newest) || isDozorNote(newest) ? newest.href : `/app/alerts/open?n=${encodeURIComponent(newest.id)}`,
         }
       : null,
   };

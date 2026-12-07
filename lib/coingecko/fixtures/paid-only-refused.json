@@ -1,0 +1,7 @@
+{
+ "status": {
+  "timestamp": "2026-12-01T18:08:10.281Z",
+  "error_code": 401,
+  "error_message": "This request is exclusive to Analyst plan or above subscribers only. Upgrade to Analyst plan or above to access: https://www.coingecko.com/en/api/pricing."
+ }
+}

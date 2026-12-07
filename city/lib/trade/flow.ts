@@ -206,9 +206,17 @@ async function lateReview(intent: Intent, deps: FlowDeps): Promise<TradeOutcome>
   return fresh.kind === 'ready' ? { kind: 'review', order: fresh.order, receivedAt: fresh.receivedAt, note: wordsNow(FLOW).late } : fresh;
 }
 
-/** Hardware wallets (e.g. Ledger connected via Phantom/Backpack) cannot sign Solana v1 yet; detect and retry once on v0. */
-function isUnsupportedV1WalletError(reason: string): boolean {
-  return /unsupported.*version|version.*not.*support|transaction version|v1.*not.*support|ledger/i.test(reason);
+const USER_CANCEL_OR_DEVICE_STATE =
+  /reject|denied|cancel|declin|abort|dismiss|closed|locked|disconnect|blind sign|condition of use not satisfied|0x6985/i;
+
+const UNSUPPORTED_V1_REASON =
+  /unsupported.*version|version.*not.*support|transaction version|v1.*not.*support|unknown.*version|message version|does not support v1|ledger.*(?:not supported|unsupported|invalid data|0x6a80|0x6d00)/i;
+
+/** Hardware wallets (e.g. Ledger connected via Phantom/Backpack) cannot sign Solana v1 yet; detect and retry once on v0 without re-prompting on user rejection. */
+export function isUnsupportedV1WalletError(reason: string): boolean {
+  const text = reason.trim();
+  if (!text || USER_CANCEL_OR_DEVICE_STATE.test(text)) return false;
+  return UNSUPPORTED_V1_REASON.test(text);
 }
 
 async function signAndSend(intent: Intent, order: OrderBody, receivedAt: number, deps: FlowDeps): Promise<TradeOutcome> {

@@ -15,7 +15,7 @@
 
 import type { AssistantPlanBody, AssistantPlanFees, AssistantPlanLevel, PlanAsset, PlanRules, PlanSizing } from "../../api/v1/contract.ts";
 import { PlanRulesSchema, planAssetKind } from "../../api/v1/contract.ts";
-import { FEE_POLICY_V2, FEE_POLICY_VERSION, MAJOR_MINTS } from "../../core/fee-policy.ts";
+import { FEE_POLICY_V2, FEE_POLICY_VERSION, classifySide, flowOfSides } from "../../core/fee-policy.ts";
 import { INVALIDATION_EXAMPLE_UNDER_ENTRY, MAX_PRICE_OVER_ENTRY } from "../../plans/builder-defaults.ts";
 import { sizingContextOf } from "../../plans/service.ts";
 import { computePlanSizing, type PlanIssue } from "../../plans/sizing.ts";
@@ -84,11 +84,15 @@ export function roundUnit(value: number): number {
 }
 const reserveFor = (budget: number): number => Math.max(0.1, Math.round(budget) / 100);
 
-/** Ryntra's fee for a buy and a sale of this asset under fee policy 2.0.0 — the flow's rate; a new token's is the meme rate. */
+/**
+ * Ryntra's fee for a buy and a sale of this asset against a dollar — the flow's rate, the sale's where the two differ (JUP
+ * bought for nothing, sold at the standard rate); a coin known by its mint by its own row, a new token's the meme rate.
+ */
 export function ryntraFeeBpsOf(asset: Pick<PlanAsset, "mint" | "kind">): number {
   const kind = planAssetKind(asset);
   if (kind === "stock") return FEE_POLICY_V2.XSTOCK.bps;
-  if (MAJOR_MINTS.has(asset.mint)) return FEE_POLICY_V2.MAJOR.bps;
+  const side = classifySide(asset.mint, null, 0);
+  if (side !== "UNREAD") return FEE_POLICY_V2[flowOfSides(side, "DOLLAR")].bps;
   return kind === "meme" ? FEE_POLICY_V2.MEME.bps : FEE_POLICY_V2.TRENDING.bps;
 }
 

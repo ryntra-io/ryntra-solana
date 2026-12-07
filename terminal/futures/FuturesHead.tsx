@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { marketFacts, marketMatchesText, marketRows, STATE_WORDS } from '@/city/lib/exchange/markets';
 import { currentMarket, LOCKED, useExchange } from '@/city/lib/exchange/store';
 import { digits, useWords } from '@/city/lib/i18n/dict';
@@ -37,9 +37,9 @@ function useSecond(): number {
  * lists, a search and two groups — then its mark price and the day's move, and the figures a perpetual's trader reads
  * first: the funding for the hour with the time to the next, the day's volume, the open interest and the highest
  * leverage. The index price, who pays the funding and when Phoenix was read stand behind one «i». Every figure is
- * Phoenix's, through the engine.
+ * Phoenix's, through the engine. On a desk the shelf's switch between its views stands at the row's right end (`views`).
  */
-export function FuturesHead() {
+export function FuturesHead({ views, reset }: { views?: ReactNode; reset?: ReactNode } = {}) {
   const fw = useWords(FUT);
   const w = useWords(EX);
   const lang = useLang();
@@ -101,6 +101,8 @@ export function FuturesHead() {
         {facts && !facts.tradable ? <span className={f.state}>{STATE_WORDS[facts.state]}</span> : null}
         {markets.status === 'failed' ? <span className={f.state}>{w.delayed}</span> : null}
         <span className={h.grow} />
+        {reset}
+        {views}
         {facts ? (
           <Info label={fw.marketInfo}>
             <span className={f.infoRows}>

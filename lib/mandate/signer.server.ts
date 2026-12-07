@@ -49,7 +49,7 @@ import { AGENT_FEE_RATES, agentFeeAccount, agentFeeRaw, isAgentFeeWallet, pairFe
 import { instructionRefusal, type AccountFacts, type InnerInstruction } from "./judge.ts";
 import { LIGHTHOUSE_PROGRAM_ID, heldIn, jupiterFeeOf, readReceivedAtLeast, tradeTerms, type TradeTerms } from "./result.ts";
 import { NATIVE_MINT, SSA_PROGRAM_ID, TOKEN_PROGRAM_ID, readPolicyExecute, type ProgramInteractionPolicy } from "./ssa.ts";
-import { DLMM_PROGRAM_ID, JUPITER_PROGRAM_ID, LAYOUT, ROUTE_V2, copyChunks, copySalePolicyOf, feeMintOf, heldAccountOf, payeeOf, proceedsAccountOf, salePolicyOf, type HeldCoin } from "./terms.ts";
+import { DLMM_PROGRAM_ID, JUPITER_PROGRAM_ID, LAYOUT, ROUTE_V2, budgetToken, copyChunks, copySalePolicyOf, feeMintOf, heldAccountOf, openSalePolicyOf, payeeOf, proceedsAccountOf, salePolicyOf, vaultIndexOf, type HeldCoin } from "./terms.ts";
 import { COIN_REFUSED, TOKEN_2022_PROGRAM_ID, afterTransferFee, isTokenProgram, readCoin, stockAccountRefusal, type Coin } from "./token-2022.ts";
 import { copySaleChunk, type Mandate } from "./human.ts";
 import { INCOME_VAULT_INDEX, RING_PROGRAM_ID, incomeAccountOf, incomeRefusal, ownerHashOf, readUserRecord, userRecordOf } from "./income.ts";
@@ -166,7 +166,8 @@ export function agentFeeRefusal(mandate: Mandate, instructions: readonly InnerIn
   if (!transfer.destination.equals(account)) return "the fee goes to an account other than Ryntra's";
   if (!transfer.source.equals(mandate.budgetAccount) || !transfer.mint.equals(mandate.terms.budgetMint) || !transfer.authority.equals(mandate.vault)) return "the fee is not paid from the budget";
   const gross = transfer.amount + trade.amountIn;
-  if (transfer.amount <= 0n || transfer.amount !== agentFeeRaw(gross, feeBps)) return "the fee is not the table's share of the trade";
+  /* Exactly the table's share — zero only where that share of a small trade rounds to nothing. */
+  if (transfer.amount !== agentFeeRaw(gross, feeBps)) return "the fee is not the table's share of the trade";
   const fixed = mandate.terms.fixedBuy;
   if (fixed ? gross !== fixed.amountIn : gross > mandate.terms.perTrade) return "the trade and its fee are over the trade cap";
   return null;
@@ -192,7 +193,7 @@ export function agentSaleFeeRefusal(mandate: Mandate, instructions: readonly Inn
   if (!transfer) return "the fee is not a transfer to Ryntra";
   if (!transfer.destination.equals(agentFeeAccount(held.mint, mandate.terms.feeWallet))) return "the fee goes to an account other than Ryntra's";
   if (!transfer.source.equals(heldAccountOf(mandate.vault, held)) || !transfer.mint.equals(held.mint) || !transfer.authority.equals(mandate.vault)) return "the fee is not paid from the coin sold";
-  if (transfer.amount <= 0n || transfer.amount !== agentFeeRaw(transfer.amount + trade.amountIn, feeBps)) return "the fee is not the table's share of the trade";
+  if (transfer.amount !== agentFeeRaw(transfer.amount + trade.amountIn, feeBps)) return "the fee is not the table's share of the trade";
   return null;
 }
 
@@ -209,6 +210,20 @@ function copyCoinAt(mandate: Mandate, account: PublicKey | null, chunk: number |
   if (!coins || !account) return null;
   const among = chunk === null ? coins : (copyChunks(coins)[chunk] ?? []);
   return among.find((coin) => heldAccountOf(mandate.vault, coin).equals(account)) ?? null;
+}
+
+/**
+ * The coin an agent that finds its coins sells, from the vault account a venue instruction names: a token account of the
+ * token programs, whose owner field is the vault, at the vault's own address of its coin, of a coin that is not SOL or USDC.
+ * Null — not such an account, or not read.
+ */
+function openCoinAt(mandate: Mandate, account: PublicKey | null, facts: AccountFacts): Pick<HeldCoin, "mint" | "program"> | null {
+  if (!mandate.terms.openCoins || !account) return null;
+  const read = facts.get(account.toBase58());
+  if (!read || read.data.length < 64 || !isTokenProgram(read.owner)) return null;
+  const mint = new PublicKey(read.data.subarray(0, 32));
+  if (!new PublicKey(read.data.subarray(32, 64)).equals(mandate.vault) || budgetToken(mint)) return null;
+  return heldAccountOf(mandate.vault, { mint, program: read.owner }).equals(account) ? { mint, program: read.owner } : null;
 }
 
 /**
@@ -239,6 +254,9 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
   }
   let executions = 0;
   let results = 0;
+  /* An open sale of an agent that finds its coins, and its rules that the budget stays whole (one, after the trade). */
+  let openSale = false;
+  let budgetRules = 0;
   let trade: TradeTerms | null = null;
   /* What the rule asked of the receiving account, the coin that landed there, and the income executions seen. */
   let ruleAmount: bigint | null = null;
@@ -270,9 +288,18 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       continue;
     }
     if (program.equals(LIGHTHOUSE_PROGRAM_ID)) {
-      results += 1;
       const rule = readReceivedAtLeast(instruction);
       if (!rule) return "a rule other than what reached the person";
+      /*
+       * An open sale's second rule: no limit counts the vault under its policy, so the budget's account must hold, after
+       * the sale, at least what it holds now — no step of the route takes from it.
+       */
+      if (openSale && trade && rule.account.equals(mandate.budgetAccount)) {
+        budgetRules += 1;
+        if (rule.amount < heldIn(facts.get(mandate.budgetAccount.toBase58())?.data)) return "the rule on the budget asks less than it holds now";
+        continue;
+      }
+      results += 1;
       if (!trade) return "the rule on what reached the person stands before the trade";
       if (!rule.account.equals(trade.receiver)) return "the rule looks at another account than the one receiving";
       const held = heldIn(facts.get(trade.receiver.toBase58())?.data);
@@ -311,7 +338,7 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       executions += 1;
       let view;
       try {
-        view = readPolicyExecute({ programId: program, keys: instruction.keys.map((key) => key.pubkey), data: instruction.data });
+        view = readPolicyExecute({ programId: program, keys: instruction.keys.map((key) => key.pubkey), data: instruction.data }, vaultIndexOf(mandate.terms));
       } catch (error) {
         return `a smart-account instruction other than this mandate's trade (${error instanceof Error ? error.message : "unreadable"})`;
       }
@@ -320,9 +347,11 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       const selling = Boolean(held && mandate.salePolicy?.equals(view.policy));
       /* Or one of her copy's sales' policies — its group's rules, written from the terms too. */
       const copyChunk = copySaleChunk(mandate, view.policy);
-      if (!view.policy.equals(mandate.policy) && !selling && copyChunk === null) return "an execution under another policy";
+      /* Or the open sale's policy of an agent that finds its coins — its rules, written from the terms too. */
+      const openSelling = Boolean(mandate.terms.openCoins && mandate.openSalePolicy?.equals(view.policy));
+      if (!view.policy.equals(mandate.policy) && !selling && copyChunk === null && !openSelling) return "an execution under another policy";
       const accounts = { vault: mandate.vault, budgetAccount: mandate.budgetAccount };
-      const rules = selling ? salePolicyOf(mandate.terms, accounts) : copyChunk !== null ? copySalePolicyOf(mandate.terms, accounts, copyChunk) : policy;
+      const rules = selling ? salePolicyOf(mandate.terms, accounts) : copyChunk !== null ? copySalePolicyOf(mandate.terms, accounts, copyChunk) : openSelling ? openSalePolicyOf(mandate.terms, accounts) : policy;
       if (view.signers.length !== 1 || !view.signers[0]!.equals(agent)) return "an execution signed by someone other than the agent";
       if (!view.constraintIndices || view.constraintIndices.length !== view.instructions.length) return "an execution that does not name its rules";
       const jupiter = mandate.terms.venue.kind === "jupiter";
@@ -342,7 +371,16 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
       const boughtMint = new PublicKey(bought.subarray(0, 32));
       tradeMint = boughtMint;
       /* A sale's money is the budget's token, in her own account of it — whatever the request says. */
-      if ((selling || copyChunk !== null) && (!trade.receiver.equals(proceedsAccountOf(mandate.terms)) || !boughtMint.equals(mandate.terms.budgetMint))) return "the sale's money does not land in the person's own account of the budget's token";
+      if ((selling || copyChunk !== null || openSelling) && (!trade.receiver.equals(proceedsAccountOf(mandate.terms)) || !boughtMint.equals(mandate.terms.budgetMint))) return "the sale's money does not land in the person's own account of the budget's token";
+      /* An agent that finds its coins sells a coin of its own vault, from the vault's own account of it — never the budget. */
+      const openSold = openSelling ? openCoinAt(mandate, soldAccountOf(view.instructions.at(-1)!), facts) : null;
+      if (openSelling && !openSold) return "the agent sells only a coin of its own vault, from the vault's own account of it, never the budget";
+      if (openSelling) openSale = true;
+      /* Its buy: a coin, not SOL or USDC, into the vault's own account of that coin under its program. */
+      if (mandate.terms.openCoins && !openSelling) {
+        if (budgetToken(boughtMint)) return "the agent buys a coin, not SOL or USDC";
+        if (!isTokenProgram(receiving.owner) || !trade.receiver.equals(heldAccountOf(mandate.vault, { mint: boughtMint, program: receiving.owner }))) return "the buy does not land in the vault's own account of the coin";
+      }
       /* A copy's sale sells a coin of this policy's group, from the vault's own account of it. */
       const copySold = copyChunk !== null ? copyCoinAt(mandate, soldAccountOf(view.instructions.at(-1)!), copyChunk) : null;
       if (copyChunk !== null && !copySold) return "the copy sells only a coin of this sale's group, from the vault's own account of it";
@@ -377,16 +415,22 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
         const input = sideCoin(copySold.mint, copySold.program, facts, request.epoch);
         if ("refusal" in input) return input.refusal;
       }
+      /* The coin an agent that finds its coins sells, judged as on its buy. */
+      if (openSold) {
+        const input = sideCoin(openSold.mint, openSold.program, facts, request.epoch);
+        if ("refusal" in input) return input.refusal;
+      }
       if (output.coin.transferFee && request.epoch === undefined) return "the epoch the coin's transfer fee is read at is not known";
       reaches = afterTransferFee(trade.minOut, output.coin, request.epoch ?? 0n);
       withholds = reaches !== trade.minOut;
       const floor = mandate.terms.fixedBuy?.minOut;
       if (output.coin.transferFee && floor !== undefined && reaches < floor) return "after the coin's transfer fee, less than the person's floor reaches her";
       /* A sale is priced by the table as the coin into the budget's token: its sides are named in that order. */
-      const soldMint = selling && held ? held.mint : copySold ? copySold.mint : mandate.terms.budgetMint;
+      const soldMint = selling && held ? held.mint : copySold ? copySold.mint : openSold ? openSold.mint : mandate.terms.budgetMint;
       const feeBps = pairFeeBps(soldMint.toBase58(), boughtMint.toBase58(), request.feeSides);
       if (feeBps === null) return "Ryntra's table names no router fee for this pair";
-      const feeRefusal = selling ? agentSaleFeeRefusal(mandate, view.instructions, feeBps) : copySold ? agentSaleFeeRefusal(mandate, view.instructions, feeBps, copySold) : agentFeeRefusal(mandate, view.instructions, feeBps);
+      const sold = copySold ?? openSold;
+      const feeRefusal = selling ? agentSaleFeeRefusal(mandate, view.instructions, feeBps) : sold ? agentSaleFeeRefusal(mandate, view.instructions, feeBps, sold) : agentFeeRefusal(mandate, view.instructions, feeBps);
       if (feeRefusal) return feeRefusal;
       continue;
     }
@@ -394,6 +438,7 @@ export function tradeRefusal(message: Uint8Array, mandate: Mandate, policy: Prog
   }
   if (executions !== 1) return "not exactly one trade under the mandate";
   if (results !== 1) return "not exactly one rule on what reached the person";
+  if (openSale && budgetRules !== 1) return "an open sale without the rule that keeps the budget whole";
   /* Money that lands in the income vault goes into her private balance in the same transaction, and only that money. */
   const income = mandate.terms.income;
   const pays = Boolean(income && trade && facts.get(trade.receiver.toBase58())?.data.subarray(32, 64).every((byte, index) => byte === income.vault.toBytes()[index]));
@@ -485,6 +530,21 @@ function opensProceeds(instructions: readonly TransactionInstruction[], mandate:
 }
 
 /**
+ * The coin an agent that finds its coins buys first, read off the opening of the vault's own account of it before the
+ * trade: an idempotent opening the agent pays for, for the vault, at the vault's own address of that coin under its
+ * program. Null — no such opening of `receiver`.
+ */
+function opensOpenCoin(instructions: readonly TransactionInstruction[], mandate: Mandate, receiver: PublicKey): PublicKey | null {
+  for (const instruction of instructions) {
+    if (!instruction.programId.equals(ASSOCIATED_TOKEN_PROGRAM) || instruction.data.length !== 1 || instruction.data[0] !== 1) continue;
+    const [payer, account, owner, mint, , tokenProgram] = instruction.keys.map((key) => key.pubkey);
+    if (!payer?.equals(mandate.terms.agent) || !account?.equals(receiver) || !owner?.equals(mandate.vault) || !mint || !tokenProgram || !isTokenProgram(tokenProgram)) continue;
+    if (heldAccountOf(mandate.vault, { mint, program: tokenProgram }).equals(receiver)) return mint;
+  }
+  return null;
+}
+
+/**
  * The coin of her copy whose vault account the instructions before the trade open — as the agent opens it before
  * its first buy of that coin: an idempotent opening the agent pays for, for the vault, of that coin under its program, at
  * the vault's own address of it. Null — no such opening of `receiver`.
@@ -514,15 +574,16 @@ export function tradeSides(message: Uint8Array, mandate: Mandate, request: Agent
     const at = instructions.findIndex((instruction) => instruction.programId.equals(SSA_PROGRAM_ID));
     if (at < 0) return null;
     const execution = instructions[at]!;
-    const view = readPolicyExecute({ programId: execution.programId, keys: execution.keys.map((key) => key.pubkey), data: execution.data });
+    const view = readPolicyExecute({ programId: execution.programId, keys: execution.keys.map((key) => key.pubkey), data: execution.data }, vaultIndexOf(mandate.terms));
     const trade = tradeTerms(view.instructions.at(-1)!);
     if (!trade) return null;
     const read = request.facts.get(trade.receiver.toBase58());
-    const selling = Boolean(mandate.terms.heldCoin && mandate.salePolicy?.equals(view.policy)) || copySaleChunk(mandate, view.policy) !== null;
+    const selling = Boolean(mandate.terms.heldCoin && mandate.salePolicy?.equals(view.policy)) || copySaleChunk(mandate, view.policy) !== null || Boolean(mandate.terms.openCoins && mandate.openSalePolicy?.equals(view.policy));
     let bought: PublicKey | null = null;
     if (read) bought = read.data.length >= 32 ? new PublicKey(read.data.subarray(0, 32)) : null;
     else if (selling && trade.receiver.equals(proceedsAccountOf(mandate.terms)) && opensProceeds(instructions.slice(0, at), mandate)) bought = mandate.terms.budgetMint;
     else if (!selling && mandate.terms.copyCoins) bought = opensCopyCoin(instructions.slice(0, at), mandate, trade.receiver); // A copy's first buy of a coin
+    else if (!selling && mandate.terms.openCoins) bought = opensOpenCoin(instructions.slice(0, at), mandate, trade.receiver); // the first buy of a coin it found
     if (!bought) return null;
     const accounts = [...instructions.flatMap((instruction) => instruction.keys.map((key) => key.pubkey)), ...view.instructions.flatMap((inner) => inner.accounts)];
     return { bought, accounts };

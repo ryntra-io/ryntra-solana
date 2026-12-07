@@ -11,16 +11,28 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
  */
 export function Action({ size = 'l', full = true, busy = false, className, type = 'button', children, ...rest }: ButtonProps & { size?: 'l' | 'm'; full?: boolean; busy?: boolean }) {
   return (
-    <button type={type} className={cx(s.act, size === 'm' && s.actM, !full && s.auto, className)} aria-busy={busy || undefined} {...rest}>
+    <button type={type} className={cx(s.act, size === 'm' && s.actM, !full && s.auto, className)} aria-busy={busy || undefined} data-act="" {...rest}>
       {children}
     </button>
   );
 }
 
-/** A quiet link that looks like a quiet button: a door to another screen («Launch» on the phone's market). */
-export function QuietLink({ href, size = 'm', className, children }: { href: string; size?: 'm' | 's'; className?: string; children: ReactNode }) {
+/**
+ * A quiet link that looks like a quiet button: a door to another screen («Launch» on the phone's market). `external` —
+ * a page outside Ryntra (a transaction on the explorer), opened in a new tab with nothing of Ryntra's sent with it;
+ * `label` — its name where it shows only an icon.
+ */
+export function QuietLink({ href, size = 'm', external = false, label, className, children }: { href: string; size?: 'm' | 's'; external?: boolean; label?: string; className?: string; children: ReactNode }) {
+  const look = cx(s.quiet, size === 's' && s.quietS, className);
+  if (external) {
+    return (
+      <a href={href} className={look} target="_blank" rel="noopener noreferrer nofollow" aria-label={label}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link href={href} className={cx(s.quiet, size === 's' && s.quietS, className)}>
+    <Link href={href} className={look} aria-label={label}>
       {children}
     </Link>
   );

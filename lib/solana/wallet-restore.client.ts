@@ -1,4 +1,4 @@
-import { reconnectWallet, registeredWallet, subscribeWallets, type ConnectResult, type WalletConnection } from "./wallet.client.ts";
+import { reconnectWallet, registeredWallet, subscribeWallets, watchWalletAccounts, type ConnectResult, type WalletConnection } from "./wallet.client.ts";
 
 /**
  * The silent restore, asked again until the wallet answers.
@@ -15,6 +15,17 @@ import { reconnectWallet, registeredWallet, subscribeWallets, type ConnectResult
  * question is `connect({ silent: true })`, which must not prompt: asking again
  * is never a popup. A second wallet registering never cancels an answer in
  * flight; only `stop` does, when the connection is there or the page is gone.
+ *
+ * Not every wallet keeps that promise. Solflare's `standard:connect` takes no
+ * argument and opens its window whenever it holds no account yet
+ * (`@solflare-wallet/wallet-adapter` 1.0.4, `#connect`; read 2026-12-04) — a
+ * locked Solflare is asked to unlock by the page loading. Asking it again would
+ * open that window again, every few seconds and on every return to the tab.
+ * So an answer that shows a window was shown — `PENDING` (a silent answer
+ * never takes the prompt's whole patience) or `CANCELLED` (only a window can be
+ * closed) — ends the asking for this page. After `PENDING` the window is still
+ * the person's to answer: the restore then only listens, and a «yes» given in
+ * it late is taken when the wallet reports the account itself.
  */
 
 /** The widening retries, about 25 s in all. */
@@ -26,6 +37,8 @@ export type RestoreDeps = Readonly<{
   reconnect: (name: string) => Promise<ConnectResult>;
   registered: (name: string) => boolean;
   subscribe: (listener: () => void) => () => void;
+  /** The wallet's own report of its account, without asking it anything (`watchWalletAccounts`). */
+  watch: (name: string, changed: (connection: WalletConnection | null) => void) => () => void;
   delays: readonly number[];
   setTimer: (run: () => void, ms: number) => unknown;
   clearTimer: (timer: unknown) => void;
@@ -35,6 +48,7 @@ const DEFAULTS: Omit<RestoreDeps, "hint"> = {
   reconnect: reconnectWallet,
   registered: (name) => registeredWallet(name) !== null,
   subscribe: subscribeWallets,
+  watch: (name, changed) => watchWalletAccounts(name, changed, { fromNothing: true }),
   delays: RESTORE_DELAYS_MS,
   setTimer: (run, ms) => setTimeout(run, ms),
   clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
@@ -49,6 +63,16 @@ export function restoreUntilAnswered(
   let inFlight = false;
   let attempt = 0;
   let timer: unknown = null;
+  let unwatch: (() => void) | null = null;
+  let unsubscribe: () => void = () => undefined;
+
+  /** No more questions: the timer, the registry's news and the tab's return are let go. */
+  const quiet = () => {
+    live = false;
+    if (timer !== null) deps.clearTimer(timer);
+    timer = null;
+    unsubscribe();
+  };
 
   const schedule = () => {
     if (!live || attempt >= deps.delays.length) return;
@@ -91,19 +115,33 @@ export function restoreUntilAnswered(
     if (result.ok) {
       live = false;
       restored(result.connection);
-    } else schedule();
+      return;
+    }
+    /* A window was shown: it is not opened again. One still open is the person's; its late «yes» is taken. */
+    if (result.state === "PENDING" || result.state === "CANCELLED") {
+      quiet();
+      if (result.state === "PENDING" && !unwatch) {
+        unwatch = deps.watch(name, (connection) => {
+          if (!connection || deps.hint() !== name) return;
+          unwatch?.();
+          unwatch = null;
+          restored(connection);
+        });
+      }
+      return;
+    }
+    schedule();
   };
 
   void ask();
-  const unsubscribe = deps.subscribe(() => void ask());
+  unsubscribe = deps.subscribe(() => void ask());
 
   return {
     again: () => void ask(),
     stop: () => {
-      live = false;
-      if (timer !== null) deps.clearTimer(timer);
-      timer = null;
-      unsubscribe();
+      quiet();
+      unwatch?.();
+      unwatch = null;
     },
   };
 }

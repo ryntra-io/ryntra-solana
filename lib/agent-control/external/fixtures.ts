@@ -23,7 +23,7 @@ import {
 export const FIXTURE_MINTS = Object.freeze({
   usdc: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
   sol: "So11111111111111111111111111111111111111112",
-  /** A token nobody verified: by the table's own rule, a meme. */
+  /** A token nobody verified, its first pool an hour old: by the table's own rule, a new token (MEME). */
   freshToken: "DqUfWUmyxzF8pstpzm6biNfKG55VBnF1HUFxeQBzns2C",
   /** A token a catalogue verified long ago: trending. */
   oldToken: "GmFNVt4tXsYXn5RQZJLWNix8ksd8XE69JGzZcd5X1rng",
@@ -33,9 +33,11 @@ export const FIXTURE_MINTS = Object.freeze({
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1_000;
 
-/** What a catalogue would say of a token nobody verified. */
-export function memeFacts(mint = FIXTURE_MINTS.freshToken): SideFacts {
-  return Object.freeze({ mint, verified: false, tags: Object.freeze([]), firstPoolAt: null });
+const HOUR_MS = 60 * 60 * 1_000;
+
+/** What a catalogue would say of a token nobody verified, whose first pool opened an hour before `nowMs`. */
+export function memeFacts(mint = FIXTURE_MINTS.freshToken, nowMs: number = Date.now()): SideFacts {
+  return Object.freeze({ mint, verified: false, tags: Object.freeze([]), firstPoolAt: new Date(nowMs - HOUR_MS).toISOString() });
 }
 
 /** A verified token whose first pool is a year old. */

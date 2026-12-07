@@ -14,6 +14,7 @@ import { promptVersionOf, safetyIdentifier, type MorningBriefResult } from "../.
 import { reserveScheduledCall, resolveAgentBudgetConfig, writeReceipt, type AgentBudgetConfig } from "../../agent/budget.ts";
 import type { AgentModel } from "../../agent/model.ts";
 import type { AgentReaders } from "../../agent/tools/readers.ts";
+import { readFuturesBrief } from "../../futures-brief/read.server.ts";
 import type { GuardStore } from "../../guard/store.ts";
 import { costMicroUsd } from "../models.ts";
 import { runBriefPass, type BriefDeps, type BriefModel } from "./run.ts";
@@ -58,7 +59,15 @@ export async function runMorningBriefs(input: Readonly<{ store: GuardStore; read
   const clock = input.clock ?? Date.now;
   /* The deployment's budget, or the one the stand's dependencies carry (its fixture model switched on). */
   const config = input.budget ?? resolveAgentBudgetConfig(input.env ?? process.env);
-  return runBriefPass({ store: input.store, readers: input.readers, model: briefModel(input.store, input.model, config, clock), clock, price: priceOf, ...(input.concurrency ? { concurrency: input.concurrency } : {}) });
+  return runBriefPass({
+    store: input.store,
+    readers: input.readers,
+    model: briefModel(input.store, input.model, config, clock),
+    clock,
+    price: priceOf,
+    readFutures: () => readFuturesBrief({ sizeUsd: 10_000, riskUsd: 100 }).then((r) => (r.ok ? r.value : null), () => null),
+    ...(input.concurrency ? { concurrency: input.concurrency } : {}),
+  });
 }
 
 export type { AgentReaders };

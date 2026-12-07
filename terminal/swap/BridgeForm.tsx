@@ -217,14 +217,16 @@ export function BridgeForm() {
   const getUsd = fresh && amountRaw && fresh.facts.get.usd !== null ? `≈ ${digits(dollarsOf(fresh.facts.get.usd) ?? '')}` : null;
   const cost = fresh ? dollarsOf(costOf(fresh.facts)) : null;
   const eta = fresh ? etaOf(fresh.facts.etaSeconds, w) : null;
-  const terms = fresh && amountRaw ? [eta, cost ? w.fee(digits(cost)) : null].filter(Boolean).join(' · ') : null;
+  const priced = fresh && amountRaw ? [eta, cost ? w.fee(digits(cost)) : null].filter(Boolean).join(' · ') : null;
+  // The route stands in the line from the first moment — the two networks — and the time and the fee join it with a
+  // price: one line, «route · time · fee», never an empty gap between the fields and the press.
+  const route = origin && destination ? `${origin.label} → ${destination.label}` : null;
+  const terms = [route, priced].filter(Boolean).join(' · ') || null;
   const loss = fresh?.facts.impactPercent ?? null;
   const impact = fresh && loss !== null && loss <= -2 ? w.loss(digits(Math.abs(loss).toFixed(1))) : null;
   const canMax = held !== null && held !== '0' && !(origin?.vm === 'evm' && from.address === '0x0000000000000000000000000000000000000000');
 
-  // The landing as its one plain line — the wallet it lands in and «Another address» — not the field.
-  const landPlain = destination !== null && destination.owner !== null && recipientTyped === null;
-  const info = <ExplainButton label={terms ? w.details : w.how} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />;
+  const info = <ExplainButton label={priced ? w.details : w.how} open={details} controls={detailsId} onToggle={() => setDetails((was) => !was)} />;
   return (
     <>
       <Field
@@ -268,15 +270,16 @@ export function BridgeForm() {
           {loading && !getValue ? <span className={cx(t.shimmer, s.bigShimmer)} aria-hidden="true" /> : <span className={cx(s.bigAmount, !getValue && s.bigNone)}>{getValue ?? '0'}</span>}
         </span>
       </Field>
-      {/* The form's one «i»: beside «Another address» while that line stands — never alone on a row of its own
-          under it, as a phone showed it; in the line of the time and the fee otherwise. */}
-      <Landing ownRecipient={parties.ownRecipient} info={landPlain ? info : null} />
-      {/* The time and the fee on the left, the form's one «i» on the right: one line in its own place before a price too
-          (eyes pass 20.11, №19: the «i» stood alone in the page's corner, away from the form) — no jump when the price
+      <Landing ownRecipient={parties.ownRecipient} />
+      {/* The route, the time and the fee on the left, the form's one «i» on the right: the line is
+          never empty — the route stands before a price — so the «i» never stands alone, and nothing jumps when the price
           comes. Before a price the «i» says how the bridge works; with one, the transfer's breakdown and then that. */}
       <div className={s.terms}>
-        <span className={s.termsLine}>{terms ?? (loading ? <span className={cx(t.shimmer, s.rateShimmer)} aria-hidden="true" /> : null)}</span>
-        {landPlain ? null : info}
+        <span className={cx(s.termsLine, b.termsLine)} data-bridge-terms="">
+          {terms}
+          {!chains || (loading && !priced) ? <span className={cx(t.shimmer, s.feeShimmer)} aria-hidden="true" /> : null}
+        </span>
+        {info}
       </div>
       {details ? (
         <ExplainBox id={detailsId}>
@@ -311,7 +314,7 @@ export function BridgeForm() {
 }
 
 /** Where the money lands: the person's own wallet there by default; another address only typed, checked and warned. */
-function Landing({ ownRecipient, info }: { ownRecipient: string | null; info: ReactNode }) {
+function Landing({ ownRecipient }: { ownRecipient: string | null }) {
   const w = useWords(RELAY_BRIDGE);
   const chains = useBridge((st) => st.chains);
   const to = useBridge((st) => st.to);
@@ -324,12 +327,15 @@ function Landing({ ownRecipient, info }: { ownRecipient: string | null; info: Re
   if (!shown) {
     return (
       <div className={b.land}>
-        <span className={b.landWho}>{ownRecipient ? <>{w.toWallet} <b translate="no">{shortOf(ownRecipient)}</b></> : null}</span>
+        {/* Before a wallet is connected the money still goes to the person's own wallet — the one the press connects. */}
+        <span className={b.landWho}>
+          {w.toWallet}
+          {ownRecipient ? <b translate="no">{shortOf(ownRecipient)}</b> : null}
+        </span>
         <span className={b.landEnd}>
           <button type="button" className={b.link} onClick={() => setRecipient('')} data-bridge-another>
             {ownRecipient ? w.change : w.another}
           </button>
-          {info}
         </span>
       </div>
     );

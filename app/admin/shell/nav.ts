@@ -8,6 +8,7 @@ export type AdminNavId =
   | "seo"
   | "operations"
   | "launch"
+  | "predictions"
   | "audit"
   | "settings"
   | "academy"
@@ -38,6 +39,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { id: "growth", label: "Перевірка Росту", href: "/admin/growth/review", group: "insights" },
   { id: "operations", label: "Операції", href: "/admin/operations", group: "system" },
   { id: "launch", label: "Виконавець лаунчу", href: "/admin/launch", group: "system" },
+  { id: "predictions", label: "Ринки прогнозів", href: "/admin/predictions", group: "system" },
   { id: "audit", label: "Журнал аудиту", href: "/admin/audit", group: "system" },
   { id: "settings", label: "Налаштування", href: "/admin/settings", group: "system" },
   { id: "academy", label: "Академія", href: "/admin/academy", group: "internal" },

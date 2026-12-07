@@ -38,7 +38,10 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const QUOTE_LOTS_PER_USD = 1_000_000;
-/** The share of the free margin the most leaves untouched: a price that moves between the ticket and the chain. */
+/**
+ * A per cent of room for a price that moves between the ticket and the chain: of the free margin the most leaves
+ * untouched, and of the tier's margin Phoenix's own check must still hold after the fill.
+ */
 export const MARGIN_ROOM_BPS = 100n;
 /** Room on the margin an order brings from the wallet: the price may move and the size be counted again before the signature. */
 export const DEPOSIT_ROOM_BPS = 600n;
@@ -225,6 +228,11 @@ export type TicketMargin = Readonly<{
   account: MarginHealth | null;
   /** The most the order may be in base lots at the picked leverage, its fees out and a per cent of room; null — unknown. */
   maxLots: string | null;
+  /**
+   * The most on the account's own free collateral alone, the wallet's USDC left out: what the trader's key
+   * opens without the wallet's window. The same as `maxLots` when the wallet brings nothing.
+   */
+  accountMaxLots: string | null;
   /** The typed size; null without one. */
   order: Readonly<{
     /** The initial margin Phoenix holds for what the order adds (protocol), and at the picked leverage. */
@@ -240,6 +248,8 @@ export type TicketMargin = Readonly<{
      */
     depositMicro: string | null;
     liquidation: TicketLiquidation;
+    /** The side of the position the order leaves — a cut leaves the side it cuts; null — none left. */
+    positionSide: "long" | "short" | null;
     /** The account after the order fills, by the calculator. */
     after: MarginHealth | null;
   }> | null;
@@ -291,42 +301,102 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
 
   const wallet = draft.walletMicro && draft.walletMicro > 0n ? draft.walletMicro : 0n;
   /* No state yet: the wallet's USDC may still carry a first order, on an empty account. */
-  if (!input.account && (wallet === 0n || input.stateless !== true)) return { symbol, account: null, maxLots: null, order: null, markUsd };
+  if (!input.account && (wallet === 0n || input.stateless !== true)) return { symbol, account: null, maxLots: null, accountMaxLots: null, order: null, markUsd };
   const { subaccount, spotUnvalued } = input.account ?? { subaccount: EMPTY_SUBACCOUNT, spotUnvalued: false };
   let before: ReturnType<typeof computeSubaccountMarginFromInputs>;
   try {
     before = computeSubaccountMarginFromInputs(subaccount, markets);
   } catch {
     /* A position on a market the calculator cannot count (no mark now): no figure rather than a wrong one. */
-    return { symbol, account: null, maxLots: null, order: null, markUsd };
+    return { symbol, account: null, maxLots: null, accountMaxLots: null, order: null, markUsd };
   }
   const account = healthOf(before.margin);
   const available = BigInt(before.margin.effectiveCollateralQuoteLots) - BigInt(before.margin.initialMarginQuoteLots);
   const held = BigInt(subaccount.markets.find((market) => symbolKey(market.symbol) === symbolKey(symbol))?.position?.basePositionLots ?? "0");
 
+  const own = available > 0n ? available : 0n;
+  const with_ = (extra: bigint): SubaccountMarginInputs => (extra > 0n ? { ...subaccount, collateralBalanceQuoteLots: (BigInt(subaccount.collateralBalanceQuoteLots) + extra).toString() } : subaccount);
+  /*
+   * What Phoenix's own check leaves of a market order on an account (`standing`): the account after the fill at the
+   * order's worst price — its bound, so a price that moves up to it before the signature still passes — with the fill's
+   * fees out of the collateral and its loss against the mark counted, less the initial margin of the market's tier the
+   * program holds (not the leverage picked: that one is the ticket's own) with a per cent of it more, for a mark that
+   * moves between the ticket and the chain. Below nothing, Phoenix refuses the order: «Invalid margin after trade», or
+   * Flight's builder share finding no free collateral after it. What a deposit brings adds to it one for one. A limit
+   * rests and a cut takes risk away: neither is checked here.
+   */
+  const phoenixLeft = (lots: bigint, standing: SubaccountMarginInputs): bigint | null => {
+    if (draft.type !== "market" || draft.reduceOnly || lots <= 0n) return null;
+    try {
+      const after = simulatePositionFillFromInputs({ subaccount: standing, symbol, side: sdkSide, baseLots: lots.toString(), priceTicks: priceTicks.toString(), feeQuoteLots: feeOf(lots).toString(), marginMode: "cross" }, markets).margin.margin;
+      const initial = BigInt(after.initialMarginQuoteLots);
+      return BigInt(after.effectiveCollateralQuoteLots) - initial - (initial * MARGIN_ROOM_BPS) / 10_000n;
+    } catch {
+      /* The calculator cannot count it: no word from this check — the leverage's own most stands, the Review simulates. */
+      return null;
+    }
+  };
+
   /* The most: the calculator's largest size whose margin at the picked leverage fits the free margin less a per cent of
-     room and the order's own fees — sized once, then again with those fees out (smaller, so its fees are smaller still). */
-  let maxLots: bigint | null = null;
-  /* The most counts what the wallet may bring as well: one signature carries both. */
-  const free = (available > 0n ? available : 0n) + wallet;
-  const room = free > 0n ? (free * (10_000n - MARGIN_ROOM_BPS)) / 10_000n : 0n;
+     room and the order's own fees — sized once, then again with those fees out (smaller, so its fees are smaller still) —
+     and no larger than Phoenix's own check takes (`phoenixLeft`): at the tier's top leverage that check is the tighter. */
   const topLeverage = params.leverageTiers.reduce((most, tier) => (tier.maxLeverage > most ? tier.maxLeverage : most), 1n);
-  const ceiling = quotePerLot > 0n ? (room * topLeverage) / quotePerLot + 1n : 0n;
-  const most = (free: bigint): bigint =>
-    computeMaxDraftOrderSizeForAvailableMarginFromInputs({
-      subaccount,
-      markets,
-      draftOrder: { symbol, side: sdkSide, orderType: draft.type, priceTicks, reduceOnly: draft.reduceOnly },
-      maxSizeBaseLots: draft.reduceOnly ? (held < 0n ? -held : held) : ceiling,
-      availableMarginQuoteLots: free,
-      options,
-    });
-  try {
+  /* The position the order's side cuts: Phoenix takes a cut of it whole whatever the margin — even on an account at risk,
+     which may not add exposure — so the most on that side is never under it. */
+  const cut = held !== 0n && (held > 0n) !== (draft.side === "long") ? (held < 0n ? -held : held) : 0n;
+  /* The account the whole cut leaves, closed at the order's worst price with its fee paid, and its free margin. */
+  const cutLeaves = (standing: SubaccountMarginInputs = subaccount): { closed: SubaccountMarginInputs; free: bigint } => {
+    const closed = simulatePositionFillFromInputs({ subaccount: standing, symbol, side: sdkSide, baseLots: cut.toString(), priceTicks: priceTicks.toString(), feeQuoteLots: feeOf(cut).toString(), marginMode: "cross" }, markets).projectedSubaccountInput;
+    const left = computeSubaccountMarginFromInputs(closed, markets).margin;
+    return { closed, free: BigInt(left.effectiveCollateralQuoteLots) - BigInt(left.initialMarginQuoteLots) };
+  };
+  /* The calculator's largest size on `account` for `free` margin at the picked leverage, its fees out. */
+  const sized = (account: SubaccountMarginInputs, free: bigint): bigint => {
+    const room = free > 0n ? (free * (10_000n - MARGIN_ROOM_BPS)) / 10_000n : 0n;
+    const ceiling = quotePerLot > 0n ? (room * topLeverage) / quotePerLot + 1n : 0n;
+    const most = (margin: bigint): bigint =>
+      computeMaxDraftOrderSizeForAvailableMarginFromInputs({
+        subaccount: account,
+        markets,
+        draftOrder: { symbol, side: sdkSide, orderType: draft.type, priceTicks, reduceOnly: draft.reduceOnly },
+        maxSizeBaseLots: draft.reduceOnly ? (held < 0n ? -held : held) : ceiling,
+        availableMarginQuoteLots: margin,
+        options,
+      });
     const first = most(room);
-    maxLots = draft.reduceOnly ? first : most(room - feeOf(first) > 0n ? room - feeOf(first) : 0n);
-  } catch {
-    maxLots = null;
-  }
+    return draft.reduceOnly ? first : most(room - feeOf(first) > 0n ? room - feeOf(first) : 0n);
+  };
+  const mostOn = (extra: bigint): bigint | null => {
+    let top: bigint;
+    try {
+      if (cut > 0n && !draft.reduceOnly) {
+        /* Past the cut the order opens the other way: what it may open is sized on the account the whole cut leaves —
+           closed at the order's worst price, its fee paid — with that account's free margin at the picked leverage. */
+        const { closed, free } = cutLeaves(with_(extra));
+        top = cut + (free > 0n ? sized(closed, free) : 0n);
+      } else top = sized(subaccount, own + extra);
+    } catch {
+      return cut > 0n ? cut : null;
+    }
+    if (top <= cut) return cut;
+    const standing = with_(extra);
+    const left = phoenixLeft(top, standing);
+    if (left === null || left >= 0n) return top;
+    /* Halved down to the largest size Phoenix takes, from the cut it always takes: a lot at a time at the end, never one
+       Phoenix would refuse. Past the cut the order opens the other way, and the larger, the less Phoenix's check leaves. */
+    let low = cut;
+    let high = top;
+    while (high - low > 1n) {
+      const mid = (low + high) / 2n;
+      if ((phoenixLeft(mid, standing) ?? 0n) >= 0n) low = mid;
+      else high = mid;
+    }
+    return low;
+  };
+  /* The most counts what the wallet may bring as well: one signature carries both. */
+  const maxLots = mostOn(wallet);
+  /* And on the account alone: what the trader's key opens by itself, no wallet window. */
+  const accountMaxLots = wallet > 0n ? mostOn(0n) : maxLots;
 
   let order: NonNullable<TicketMargin["order"]> | null = null;
   if (draft.sizeLots !== null && draft.sizeLots > 0n) {
@@ -343,8 +413,21 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
       const reduces = held !== 0n && (held > 0n) !== (signed > 0n) && (signed < 0n ? -signed : signed) <= (held < 0n ? -held : held);
       /* What the free collateral lacks for the order at the leverage picked, with its fees — the margin the ticket shows —
          brought from the wallet when it holds enough, and a dollar at least (every deposit's least). */
-      const atLeverage = BigInt(requirement.marginRequirementQuoteLots);
-      const need = draft.reduceOnly || reduces ? 0n : atLeverage + fees - available;
+      /* An order past the whole cut opens the other way: what it opens is judged on the account the cut leaves — the cut's
+         margin freed, its fee paid — as «Max» sizes it, never on the free margin of the account as it stands. */
+      const flip = !draft.reduceOnly && cut > 0n && draft.sizeLots > cut ? cutLeaves() : null;
+      const opens = flip ? draft.sizeLots - cut : draft.sizeLots;
+      const openRequirement = flip
+        ? computeDraftOrderMarginRequirementFromInputs({ subaccount: flip.closed, markets, draftOrder: { symbol, side: sdkSide, orderType: draft.type, priceTicks, sizeBaseLots: opens, reduceOnly: false }, options })
+        : requirement;
+      const openFees = flip ? (draft.type === "market" ? feeOf(opens) : 0n) : fees;
+      const free = flip ? flip.free : available;
+      const atLeverage = BigInt(openRequirement.marginRequirementQuoteLots);
+      /* And whatever Phoenix's own check finds short on the account as it stands — the fill's loss against the mark too. */
+      const shortOnAccount = reduces ? null : phoenixLeft(draft.sizeLots, subaccount);
+      const phoenixShort = shortOnAccount !== null && shortOnAccount < 0n ? -shortOnAccount : 0n;
+      const leverageShort = atLeverage + openFees - free;
+      const need = draft.reduceOnly || reduces ? 0n : leverageShort > phoenixShort ? leverageShort : phoenixShort;
       const wanted = depositFor(need);
       const brought = wanted <= wallet ? wanted : wallet;
       const deposit = need > 0n && wallet >= need && brought >= DEPOSIT_MIN_MICRO ? brought : 0n;
@@ -366,21 +449,24 @@ export function ticketMargin(input: Readonly<{ markets: readonly MarketParams[];
                 after > 0n
                 ? { kind: "none" }
                 : { kind: "unknown" };
+      /* Phoenix takes the order where the free collateral, with what the wallet brings, holds its own margin and fees —
+         and where its own check after the fill, on the account as it will stand, leaves nothing short. */
+      const phoenixTakes = draft.reduceOnly || reduces || (phoenixLeft(draft.sizeLots, standing) ?? 0n) >= 0n;
       order = {
         marginUsd: usd(protocol),
         marginAtLeverageUsd: usd(requirement.marginRequirementQuoteLots),
         feesUsd: usd(fees),
-        /* Phoenix takes the order where the free collateral, with what the wallet brings, holds its own margin and fees. */
-        carried: draft.reduceOnly || reduces || protocol + fees <= (available > 0n ? available : 0n) + deposit,
+        carried: draft.reduceOnly || reduces || (BigInt(openRequirement.protocolMarginRequirementQuoteLots) + openFees <= (free > 0n ? free : 0n) + deposit && phoenixTakes),
         depositMicro: deposit > 0n ? deposit.toString() : null,
         liquidation,
+        positionSide: after > 0n ? "long" : after < 0n ? "short" : null,
         after: healthOf(fill.margin.margin),
       };
     } catch {
       order = null;
     }
   }
-  return { symbol, account, maxLots: maxLots === null ? null : maxLots.toString(), order, markUsd };
+  return { symbol, account, maxLots: maxLots === null ? null : maxLots.toString(), accountMaxLots: accountMaxLots === null ? null : accountMaxLots.toString(), order, markUsd };
 }
 
 /**

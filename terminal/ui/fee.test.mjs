@@ -65,11 +65,12 @@ test("no screen keeps a fee phrasing of its own: no «Ryntra fee 0», no bare «
 });
 
 test("the figures are the engine's: the agent's range is the policy's floor and ceiling, the copy bot's rates its table", () => {
-  assert.equal(AGENT_FEE_FLOOR_BPS, FEE_POLICY_V2.MAJOR.bps);
+  assert.equal(AGENT_FEE_FLOOR_BPS, FEE_POLICY_V2.SOL_DOLLAR.bps);
   assert.equal(AGENT_FEE_CEILING_BPS, FEE_POLICY_V2.MEME.bps);
   const en = agentFeeFigures("en");
-  assert.deepEqual([en.low, en.high], [String(FEE_POLICY_V2.MAJOR.bps / 100), String(FEE_POLICY_V2.MEME.bps / 100)]);
-  assert.equal(FEE.en.perTrade(en.low, en.high), "Ryntra fee 0.1–1% a trade");
+  assert.deepEqual([en.low, en.high], [String(FEE_POLICY_V2.SOL_DOLLAR.bps / 100), String(FEE_POLICY_V2.MEME.bps / 100)]);
+  assert.equal(FEE.en.perTrade(en.low, en.high), "Ryntra fee 0.02–0.5% a trade");
+  assert.equal(agentFeeFigures("uk").low, "0,02");
   const how = COPY.en.howFees(en.major, en.stock, en.trending, en.meme);
   for (const flow of ["MAJOR", "XSTOCK", "TRENDING", "MEME"]) assert.ok(how.includes(`${FEE_POLICY_V2[flow].bps / 100}%`), `${flow} in «${how}»`);
   assert.equal(FEE_POLICY_V2.STABLE.bps, 0, "dollars pay none, as the line says");

@@ -42,6 +42,8 @@ import {
   showcased,
 } from "./launch-view.ts";
 import { logoOf } from "../market/depth-view.ts";
+import { CREATOR_BET_HORIZONS, DEFAULT_CREATOR_HORIZON, DEFAULT_CREATOR_STAKE, collectSecondsFor, creatorBetBody, creatorBetLack, creatorBetOpen, deadlineAt } from "./creator-bet.ts";
+import { stakeCoinOf } from "../predict/pari/model.ts";
 import { rudeName } from "./rude.ts";
 import { LAUNCH_SCREEN } from "./words.ts";
 
@@ -489,13 +491,14 @@ test("the showcase reads the ticker and the name each on its own, and names a sh
 
 /* EYES-2 (20.11, the second pass by eye): the screen draws no second agent line — the header's own line is on every
    screen (№21); on a phone the form's «i» is a sign in a square, not an empty 44 px cell (№22); a stock's long name
-   never stands among the new coins (№23); on two columns the side column ends on the form's last line and shows only
-   whole rows (№113); a new coin's count of holders stands whole beside a long name. */
+   never stands among the new coins (№23); under the form the coin as people will see it keeps a card's measure, the
+   form's fields never scroll in a stretched card (the standard of the window); a new coin's count of
+   holders stands whole beside a long name (№114). */
 test("the Launch screen after the second pass by eye of 20.11", () => {
   const screen = readFileSync(new URL("./LaunchScreen.tsx", import.meta.url), "utf8");
   assert.ok(!/data-launch-say|beginSentence|SayRow/.test(screen), "no second agent line over the form");
   for (const lang of ["en", "uk"]) assert.ok(!Object.keys(LAUNCH_SCREEN[lang]).some((key) => key.startsWith("say")), lang);
-  assert.match(screen, /<ActionBody side=\{side\} className=\{l\.newBody\}>/, "the form's body carries the side column's rule");
+  assert.match(screen, /const side = desk \? \(\s*<>\s*<Preview m=\{m\} \/>\s*\{fresh\}\s*<\/>/, "right column of the 2-column Studio: live coin preview at the top and fresh market coins beneath it");
 
   const css = readFileSync(new URL("./launch.module.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const block = (head) => {
@@ -509,12 +512,7 @@ test("the Launch screen after the second pass by eye of 20.11", () => {
     return "";
   };
   const rule = (scope, selector) => scope.match(new RegExp(`(?:^|\\n)\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
-  const wide = block("@media (min-width: 1100px)");
-  assert.match(rule(wide, ".newBody > [data-page-side]"), /align-self: stretch/, "the side column as tall as the form");
-  assert.match(rule(wide, ".newBody > [data-page-side]"), /contain: size/, "and adding nothing to the form's height");
-  assert.match(rule(wide, ".newBody > [data-page-side] > :last-child:not(:first-child)"), /flex: 1 1 0/, "the list runs down to the form's last line");
-  assert.match(rule(wide, ".newBody > [data-page-side] .listRows"), /flex-flow: column wrap/, "a row that does not fit is not cut in half");
-  assert.match(rule(wide, ".newBody > [data-page-side] .listRows"), /overflow: hidden/);
+  assert.ok(!/\.coinFields \{[^}]*contain: size/.test(css), "the form's fields never scroll inside a stretched card");
 
   const phone = block("@media (max-width: 767px)");
   assert.match(rule(phone, ".coinPanel button[aria-expanded][aria-label]"), /width: 36px/, "the «i» drawn as the kit's on a phone");
@@ -575,4 +573,62 @@ test("the new words stand in both languages, without a promise and without a tec
   const added = words.split("// Early access and the team.")[1].split("  },")[0] + words.split("// Ранній доступ і команда.")[1].split("  },")[0];
   assert.doesNotMatch(added, /guarantee|risk-free|moon|100x|1000x|passive income|гарант|без ризику|!/i);
   assert.doesNotMatch(added, /\b(API|endpoint|engine|JSON|RPC|devnet|Alpha Vault|DAMM|bps)\b|двигун|ендпоінт/i);
+});
+
+/* ------------------------------------------------------------------ Creator graduation bet */
+
+test("creator graduation bet builds graduated_by on Yes with Ryntra judge, no upper cap, and never touches lib/launch", () => {
+  const OWNER = "5tiDSgjjgi5nWKmxRbE5Rej138KD6RpNPhf2MQmgUH9N";
+  const MINT = "KiteMint11111111111111111111111111111111111";
+  const now = 1_800_000_000;
+  const usdc = stakeCoinOf("USDC", null);
+
+  /* Availability gate: confirmed mainnet curve launch + Ryntra judge + Predictions shelf. */
+  assert.equal(creatorBetOpen({ network: "solana:mainnet", state: "LAUNCHED" }, true, true), true);
+  assert.equal(creatorBetOpen({ network: "solana:devnet", state: "LAUNCHED" }, true, true), false);
+  assert.equal(creatorBetOpen({ network: "solana:mainnet", state: "PENDING" }, true, true), false);
+  assert.equal(creatorBetOpen({ network: "solana:mainnet", state: "LAUNCHED" }, false, true), false);
+  assert.equal(creatorBetOpen({ network: "solana:mainnet", state: "LAUNCHED" }, null, true), false);
+  assert.equal(creatorBetOpen({ network: "solana:mainnet", state: "LAUNCHED" }, true, false), false);
+
+  /* Every horizon produces a round UTC hour and valid collect/market spans. */
+  for (const h of CREATOR_BET_HORIZONS) {
+    const at = deadlineAt(now, h);
+    const collect = collectSecondsFor(h);
+    assert.equal(at % 3_600, 0);
+    assert.ok(collect >= 60 && collect <= 7 * 86_400);
+    assert.ok(at - 180 - (now + collect) >= 300 && at - 180 - (now + collect) <= 30 * 86_400);
+  }
+
+  /* Validation & no artificial stake ceiling. */
+  assert.equal(creatorBetLack({ amount: DEFAULT_CREATOR_STAKE, coin: usdc, lang: "en" }), null);
+  assert.equal(creatorBetLack({ amount: "1000000", coin: usdc, lang: "en" }), null, "no artificial cap");
+  assert.equal(creatorBetLack({ amount: "0.5", coin: usdc, lang: "en" }), "minimum");
+  assert.equal(creatorBetLack({ amount: "", coin: usdc, lang: "uk" }), "amount");
+  assert.equal(creatorBetLack({ amount: "25,5", coin: usdc, lang: "uk" }), null);
+
+  /* Request body: graduated_by, side=yes, resolver=null (Ryntra), launchBy=ryntra, optional launchTx hint. */
+  const sig = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+  const body = creatorBetBody({ owner: OWNER, symbol: "kite", mint: MINT, launchTx: sig, horizon: DEFAULT_CREATOR_HORIZON, amount: "25,5", coin: usdc, lang: "uk", now });
+  assert.deepEqual(body, {
+    kind: "open",
+    owner: OWNER,
+    template: { type: "graduated", asset: "KITE", mint: MINT, launchTx: sig, at: deadlineAt(now, DEFAULT_CREATOR_HORIZON) },
+    side: "yes",
+    amountRaw: "25500000",
+    commitEnd: now + collectSecondsFor(DEFAULT_CREATOR_HORIZON),
+    collateral: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    resolver: null,
+    launchBy: "ryntra",
+    allowlist: [],
+  });
+  const bodyNoSig = creatorBetBody({ owner: OWNER, symbol: "kite", mint: MINT, launchTx: "bad", horizon: DEFAULT_CREATOR_HORIZON, amount: "10", coin: usdc, lang: "en", now });
+  assert.equal("launchTx" in bodyNoSig.template, false);
+  assert.equal(creatorBetBody({ owner: OWNER, symbol: "bad!", mint: MINT, horizon: DEFAULT_CREATOR_HORIZON, amount: "10", coin: usdc, lang: "en", now }), null);
+
+  /* Screen hygiene: CreatorBet delegates signing & sending to pari store; Act never builds/signs directly. */
+  const creatorBetSrc = readFileSync(new URL("./CreatorBet.tsx", import.meta.url), "utf8");
+  assert.ok(!/signTransaction|sendTransaction|VersionedTransaction|fetch\(/.test(creatorBetSrc));
+  assert.ok(!/MAX_STAKE|maxStake|STAKE_CAP|ALLOWED_COINS/.test(creatorBetSrc));
+  assert.match(readFileSync(new URL("./Act.tsx", import.meta.url), "utf8"), /<CreatorBet liftoff=\{liftoff\}/);
 });

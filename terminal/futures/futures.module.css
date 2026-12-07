@@ -86,7 +86,6 @@
 
 .late {
   flex: none;
-  margin-right: 24px;
   font-size: var(--type-caption);
   font-weight: 600;
   color: var(--amber);
@@ -156,6 +155,48 @@
 
 .health {
   margin-left: auto;
+}
+
+/* The account over Long and Short on a phone: free and in use, then Deposit and Withdraw — one row a thumb reaches. */
+.line {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Two lines in the height of the quiet buttons beside them (36 px), so the bar keeps the room the page leaves for it. */
+.lineFigure {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--type-caption);
+  line-height: 1.2;
+  color: var(--dim);
+}
+
+.lineFigure b {
+  font-family: var(--display);
+  font-size: var(--type-body);
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lineMoves {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.lineWait {
+  display: block;
+  grid-column: 1 / -1;
+  height: 36px;
+  background: linear-gradient(90deg, var(--panel), var(--haze), var(--panel));
 }
 
 .moneyRow {
@@ -318,7 +359,30 @@
 }
 
 .historyKinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   padding: 10px 18px 6px;
+}
+
+/* The journal's way in, at the right of the account's tabs. */
+.underGrow {
+  flex: 1 1 auto;
+}
+
+/* Beside the bottom panel's tabs, in the same row: it gives way before the row grows a second line. */
+.underSide {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.underSide > * {
+  flex-wrap: nowrap;
 }
 
 /* ── the phone ─────────────────────────────────────────────────────────── */
@@ -335,6 +399,13 @@
 .core :global(.ryntra-chart__state),
 .core :global(.ryntra-chart__status),
 .core :global(.ryntra-chart__keys) {
+  display: none;
+}
+
+/* The person's lines on Phoenix's bars: the bars come every few seconds, which the core counts as not live
+   and says so in a note across the chart. The header's «Live» or «Delayed» already says it, and nothing is placed from
+   the chart — the ticket's button places, the line's × cancels at any time — so the note stays off the desk. */
+.core :global(.ryntra-trade[data-locked] > .ryntra-trade__badge) {
   display: none;
 }
 
@@ -513,6 +584,49 @@
   min-width: 0;
 }
 
+/* The collateral turning one tap on moves to the person's own account in that signature: a line of its own
+   under the row, as wide as the row's words, so a sum of any size reads whole. A refusal stands the same way, above it,
+   wrapping as it must. */
+.oneTap[data-lines] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 0;
+}
+
+.oneTapRefused {
+  grid-column: 1 / 3;
+  justify-self: end;
+  max-width: 100%;
+  margin-top: -6px;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The sum under a refusal: its own line, never over the refusal's last one. */
+.oneTapRefused + .oneTapNote.oneTapNote {
+  margin-top: 2px;
+}
+
+.oneTapNote {
+  grid-column: 1 / 3;
+  justify-self: end;
+  max-width: 100%;
+  margin-top: -6px;
+  overflow: hidden;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .oneTapGo.oneTapGo {
   margin-left: auto;
 }
@@ -521,4 +635,245 @@
   .ticket:has(.oneTap) .marks {
     display: none;
   }
+}
+
+/* The ticket's foot — its terms' one line and its one action — stays in sight however tall the order grows (a limit
+   with its TP/SL on a laptop or in a phone's sheet): it stands at the foot of what the ticket scrolls in while the
+   fields slide under it. The action is never in sight without its liquidation and fee. */
+.ticket > .foot {
+  position: sticky;
+  bottom: var(--under, 0px);
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  background: var(--panel);
+  box-shadow: 0 -6px 6px var(--panel), 0 40px 0 var(--panel);
+}
+
+/* Where the window is shorter than the desk's least height (`--desk-h` of the desk: 600 px under the header, the page's
+   top and the head's one row), the desk runs under the window's edge: the foot stands that much higher (`--under`,
+   and a breath over the edge), whole in the first screen, and the ticket keeps that much room under it, so its last
+   row is never behind the foot. */
+@container deskticket (min-height: 0) {
+  .ticket.ticket {
+    --under: max(0px, calc(600px + var(--top) + 138px - 100dvh / var(--scale)));
+
+    padding-bottom: calc(16px + var(--under));
+  }
+}
+
+/* ── the shelf's views ─────────────────────────────────────────────────── */
+
+/* The switch as a row of its own: at the top of «Today» and, on a phone, over the desk's head. */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.viewsSide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* On a desk the switch stands in the head's own row, at its right end: the desk keeps its whole height. It never
+   shrinks — the head's figures give up their last one whole first, by their own rule. */
+.viewsInHead {
+  flex: none;
+  flex-wrap: nowrap;
+  min-height: 0;
+}
+
+.viewsTabs [role='tab'] {
+  padding: 0 8px;
+  font-size: var(--type-small);
+}
+
+/* The ticket's terms line before a size: the shimmer's height, still. */
+.feeRest {
+  display: inline-block;
+  height: 22px;
+}
+
+/* The breakdown's «i» before a size is typed: its place is kept, unseen, so the button under it never moves when the
+   figures arrive — and no lone «i» stands under the switches with nothing beside it (the Seeker pass 02.12). */
+.infoRest {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── scale & twap ticket ───────────────────────────────────────────────── */
+
+.modeTabs.modeTabs {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.modeTabs [role='tab'] {
+  flex: 0 1 auto;
+  padding: 0 2px;
+  font-size: var(--type-caption);
+  min-width: 0;
+}
+
+.footLine.footLine {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 0 0 4px;
+  font-size: var(--type-caption);
+  color: var(--dim);
+}
+
+.scaleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scaleRow > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scaleOwn {
+  flex: 0 0 88px;
+}
+
+.scaleBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+.scaleHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--type-caption);
+  color: var(--dim);
+}
+
+.scaleHead b {
+  font-family: var(--display);
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+
+.scaleList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 136px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.scaleItem {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mint) 14%, transparent) var(--share, 0%), transparent var(--share, 0%));
+}
+
+.scaleItem[data-side='sell'] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--flare) 14%, transparent) var(--share, 0%), transparent var(--share, 0%));
+}
+
+.scalePrice {
+  color: var(--ice);
+  font-weight: 600;
+}
+
+.scaleQty {
+  color: var(--soft);
+  text-align: right;
+}
+
+.scaleUsd {
+  color: var(--dim);
+  text-align: right;
+}
+
+.twapSafe {
+  margin: 0;
+  color: var(--dim);
+  font-size: var(--type-caption);
+  line-height: 1.4;
+}
+
+.twapLink {
+  color: var(--lilac);
+  font-size: var(--type-caption);
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.twapLink:hover {
+  text-decoration: underline;
+}
+
+.batchList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.batchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  font-size: var(--type-caption);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.batchRow[data-state='LANDED'] {
+  color: var(--mint);
+}
+
+.batchRow[data-state='FAILED'] {
+  color: var(--flare);
+}
+
+.batchRow[data-state='UNKNOWN'] {
+  color: var(--lilac);
+}
+
+.batchRow[data-state='NOT_SENT'] {
+  color: var(--dim);
 }

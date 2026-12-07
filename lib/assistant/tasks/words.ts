@@ -35,8 +35,8 @@ export function taskName(ask: TaskAsk, locale: "en" | "uk"): string {
 }
 
 export function everyWords(every: TaskEvery, time: string | null, locale: "en" | "uk"): string {
-  if (locale === "uk") return { "10m": "кожні 10 хв", "30m": "кожні 30 хв", "1h": "щогодини", "1d": `щодня о ${time ?? "09:00"}` }[every];
-  return { "10m": "every 10 min", "30m": "every 30 min", "1h": "every hour", "1d": `daily at ${time ?? "09:00"}` }[every];
+  if (locale === "uk") return { "5m": "кожні 5 хв", "10m": "кожні 10 хв", "30m": "кожні 30 хв", "1h": "щогодини", "1d": `щодня о ${time ?? "09:00"}` }[every];
+  return { "5m": "every 5 min", "10m": "every 10 min", "30m": "every 30 min", "1h": "every hour", "1d": `daily at ${time ?? "09:00"}` }[every];
 }
 
 /** The note's title and its reason when the task ran, or when it paused for credits. */

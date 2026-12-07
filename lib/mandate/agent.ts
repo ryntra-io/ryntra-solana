@@ -11,7 +11,7 @@ import { ComputeBudgetProgram, PublicKey, TransactionInstruction } from "@solana
 
 import { receivedAtLeastInstruction, tradeTerms } from "./result.ts";
 import { policyExecuteInstruction } from "./ssa.ts";
-import { constraintIndexFor } from "./terms.ts";
+import { constraintIndexFor, vaultIndexOf } from "./terms.ts";
 import { afterTransferFee, type Coin } from "./token-2022.ts";
 import type { Mandate } from "./human.ts";
 
@@ -45,10 +45,15 @@ export function agentTradeInstructions(
     salePolicy?: PublicKey | undefined;
     /** The income execution — what the trade brought, from the income vault into her private balance — last. */
     income?: TransactionInstruction | undefined;
+    /**
+     * A sale of an agent that finds its coins: what the budget's account holds before it. Its open sale's policy names no
+     * limit, so the program counts no account of the vault: a second rule says the budget is no smaller after the sale.
+     */
+    budgetHolding?: bigint | undefined;
   }>,
 ): readonly TransactionInstruction[] {
   const { mandate, venueInstruction } = input;
-  const policy = input.side === "sell" ? (input.salePolicy ?? mandate.salePolicy) : mandate.policy;
+  const policy = input.side === "sell" ? (input.salePolicy ?? mandate.salePolicy ?? mandate.openSalePolicy) : mandate.policy;
   if (!policy) throw new Error("The mandate has no policy for a sale.");
   const index = constraintIndexFor(mandate.terms.venue, venueInstruction.programId, venueInstruction.data);
   if (index === null) throw new Error("The venue instruction is not one the mandate allows.");
@@ -61,13 +66,16 @@ export function agentTradeInstructions(
   if (price < 0n || price > AGENT_UNIT_PRICE_MAX) throw new Error("The priority fee is above the agent's ceiling.");
   const withheld = input.transferFee;
   const reaches = withheld ? afterTransferFee(terms.minOut, withheld.coin, withheld.epoch) : terms.minOut;
+  const openSale = input.side === "sell" && Boolean(mandate.openSalePolicy?.equals(policy));
+  if (openSale && input.budgetHolding === undefined) throw new Error("An open sale names what the budget holds before it.");
   return [
     ComputeBudgetProgram.setComputeUnitLimit({ units: AGENT_COMPUTE_UNIT_LIMIT }),
     ComputeBudgetProgram.requestHeapFrame({ bytes: AGENT_HEAP_BYTES }),
     ...(price > 0n ? [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: price })] : []),
     ...(input.setup ?? []),
-    policyExecuteInstruction({ policy, signer: mandate.terms.agent, instructions: inner, constraintIndices: indices as number[] }),
+    policyExecuteInstruction({ policy, signer: mandate.terms.agent, instructions: inner, constraintIndices: indices as number[], accountIndex: vaultIndexOf(mandate.terms) }),
     receivedAtLeastInstruction(terms.receiver, input.holding + reaches),
+    ...(openSale ? [receivedAtLeastInstruction(mandate.budgetAccount, input.budgetHolding!)] : []),
     ...(input.income ? [input.income] : []),
   ];
 }

@@ -1,0 +1,281 @@
+/* The futures screener: the Market's table (`terminal/market/depth.module.css`) with what a futures row adds — the
+   views in the table's own row, a head with its «i», two-line figures, a row opened to its details, the bones of a read
+   on its way. One form: rows and panels square; what a person presses is the control's 4 px. Colours, type and sizes
+   are the terminal's tokens. */
+
+/* The table's first row: its views; on a phone the sort stands at their end. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.views {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.phoneSort {
+  flex: none;
+}
+
+/* The second row, quiet: the move «Movers» reads on the left; the search and the columns on the right. As tall as the
+   search with or without the move's choice, so a turn of the views moves nothing. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: -6px;
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.find {
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+
+/* What is short of a full, fresh read — one quiet line with its retry: in the page's head on a desk, over the list on
+   a phone. The rows under it are whole. */
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.2 var(--ui);
+}
+
+.again {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.noteRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The source's credit under the table: its line is kept from the first paint, close under the table's edge. */
+.credit {
+  margin-top: -10px;
+}
+
+/* «Columns: All»: every column at its least width; a panel narrower than that slides the table inside itself. */
+.slide {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A view's own order by size — the biggest either way first — reads differently from a column sorted up or down. */
+.sort[data-dir='size']::after {
+  content: '↕';
+}
+
+.tip {
+  display: block;
+  max-width: 280px;
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.45 var(--ui);
+  white-space: normal;
+  text-align: left;
+}
+
+/* A long name keeps to its own column: it ends in «…» before the price, never over it. */
+.nameSub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.two {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sub {
+  color: var(--dim);
+  font: 500 var(--type-caption) / 1.2 var(--ui);
+}
+
+.short {
+  color: var(--soft);
+  font: 500 var(--type-caption) / 1.2 var(--ui);
+}
+
+/* A phone row's second line: the name of the figure the list is in order of, and the figure. */
+.phoneLine {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+/* The quiet chevron at a row's end: turns over when the row is open. */
+.foldBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--dim);
+}
+
+.foldBtn:hover,
+.foldBtn[aria-expanded='true'] {
+  color: var(--ice);
+}
+
+.foldBtn > svg {
+  transition: transform 0.15s;
+}
+
+.foldBtn[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+/* A row opened: one line under it across the table. */
+.unfold {
+  display: flex;
+  grid-column: 1 / -1;
+  padding: 12px 16px;
+  background: var(--well);
+  border-bottom: 1px solid var(--line);
+}
+
+.unfoldBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  min-width: 0;
+}
+
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* The way onto the day's list stands at the row's end. */
+.day {
+  margin-left: auto;
+}
+
+.kick {
+  color: var(--dim);
+  font: 600 var(--type-micro) / 1 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.2 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.level > b {
+  color: var(--ice);
+  font-weight: 600;
+}
+
+.session {
+  color: var(--soft);
+  font: 600 var(--type-small) / 1.2 var(--ui);
+}
+
+.session[data-open] {
+  color: var(--mint);
+}
+
+/* The table's height while its read is on the way: the head and rows of bones, as tall as the rows to come. */
+.bones {
+  display: flex;
+  flex-direction: column;
+}
+
+.boneHead {
+  height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bone {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.6fr) repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 24px;
+  height: 60px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bone:last-child {
+  border-bottom: 0;
+}
+
+.bone > span:not(:first-child) {
+  justify-self: end;
+}
+
+@media (max-width: 767px) {
+  .tools {
+    margin-top: 0;
+  }
+
+  .grow {
+    display: none;
+  }
+
+  /* The move's choice keeps its own width; the search takes the rest of the row and never less than its own words. */
+  .seg {
+    flex: none;
+  }
+
+  .find {
+    flex: 1 1 0;
+    min-width: 150px;
+  }
+
+  .find > label {
+    width: 100%;
+  }
+
+  .bone {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 62px;
+  }
+
+  .bone > span:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* The phone's sort menu: each column's name on one line. */
+.sortMenu {
+  min-width: 200px;
+}
+
+.sortMenu > button {
+  white-space: nowrap;
+}

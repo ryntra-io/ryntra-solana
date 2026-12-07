@@ -58,7 +58,9 @@ const MONEY_ALSO: readonly `/${string}`[] = [MONEY_PATH];
  * address: a wallet's own figures. With the shelf on it takes `/rewards` back from the city's «Hall».
  */
 export const REWARDS_PATH = '/rewards';
-const PORTFOLIO_ALSO: readonly `/${string}`[] = [...MONEY_ALSO, REWARDS_PATH];
+/** Weekly skill-based leagues (traders, predictors, agents) in the «Rewards» group. */
+export const LEAGUES_PATH = '/leagues';
+const PORTFOLIO_ALSO: readonly `/${string}`[] = [...MONEY_ALSO, REWARDS_PATH, LEAGUES_PATH];
 
 /** «Stocks»: every tokenized stock the engine lists, a page of the Market's shelf at its own address, in «Trade». */
 export const STOCKS_PATH = '/stocks';
@@ -82,7 +84,8 @@ export const SHELVES: Shelves = {
   },
   predict: {
     path: '/predictions',
-    ready: false,
+    // Live «Yes / No» markets, a market's page, its ticket and «My predictions»; trading's stop is the server's.
+    ready: true,
   },
   earn: {
     path: '/earn',
@@ -124,9 +127,7 @@ export const CITY_PATH = '/city';
 /** The kit page: the rail with every shelf in its preview state and every part of the kit (a stand only). */
 export const KIT_PATH = '/terminal/kit';
 
-/** The phone's five tabs, the agent in the middle; the rest of the menu stands in the sheet the mark in its header opens. */
-export const PHONE_TABS = ['market', 'swap', 'agents', 'earn', 'portfolio'] as const satisfies readonly ShelfId[];
-export const PHONE_CENTER: ShelfId = 'agents';
+/** The phone's tab bar is the person's own five: `./phone-tabs.ts`. */
 
 /**
  * What the frame shows: `live` — the shelves that are on, at their own addresses; `preview` — on the kit page, every

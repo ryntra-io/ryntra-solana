@@ -195,7 +195,11 @@ export function createAccountStore(deps: AccountDeps) {
 
       start() {
         const follow = () => void get().sync();
-        const offWallet = wallet.subscribe(follow);
+        // A wallet that connects while no step runs — a «yes» given late in its own window — takes the last line with it.
+        const offWallet = wallet.subscribe(() => {
+          if (wallet.connection() && get().step === null && get().error !== null) set({ error: null });
+          follow();
+        });
         const offSession = session.subscribe(follow);
         if (session.fact().status === 'unknown') void session.revalidate();
         follow();

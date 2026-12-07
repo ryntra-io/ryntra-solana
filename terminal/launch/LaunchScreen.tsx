@@ -255,6 +255,7 @@ export function LaunchScreen({ convictionOpen }: { convictionOpen?: boolean } = 
   const skip = useMemo(() => (ryntra === null ? null : freshSkip(ryntra, null)), [ryntra]);
   const skipBeside = useMemo(() => (ryntra === null ? null : freshSkip(ryntra, desk ? null : ryntraShown(ryntra))), [ryntra, desk]);
   const fresh = <FreshSolana m={m} coins={coins} skip={skipBeside} fallback={<FreshMini m={m} onAll={() => setTab('fresh')} />} />;
+  // Right column of the 2-column Studio: live coin preview at the top (updating as the creator types) + fresh market coins beneath it.
   const side = desk ? (
     <>
       <Preview m={m} />
@@ -267,17 +268,18 @@ export function LaunchScreen({ convictionOpen }: { convictionOpen?: boolean } = 
     </>
   );
 
-  // One page for every section: the three tabs live in the same container — the new coin's form and its side
-  // column, then the two lists across the page's whole width.
   return (
-    <Page data-launch-screen="" data-tab={tab}>
+    <Page kind="studio" data-launch-screen="" data-tab={tab}>
       <PageHead title={shelves.launch} tabs={tabs} mark={marks.length ? marks : null} />
       <div className={l.view} data-off={tab !== 'new' ? '' : undefined}>
-        <ActionBody side={side} className={l.newBody}>
+        <ActionBody side={side}>
           <Formats m={m} />
           <Panel tone="hi" pad="l" gap={20} edge label={w.newCoin} className={l.coinPanel}>
-            {draftNote ? <p role="status" className={l.line}>{draftNote}</p> : null}
-            <Form m={m} fileRef={fileRef} nameRef={nameRef} convictionOpen={convictionOpen} />
+            {/* The form's fields, as tall as they are; the one action under them stays in sight at the window's foot. */}
+            <div className={l.coinFields}>
+              {draftNote ? <p role="status" className={l.line}>{draftNote}</p> : null}
+              <Form m={m} fileRef={fileRef} nameRef={nameRef} convictionOpen={convictionOpen} />
+            </div>
             {act}
           </Panel>
         </ActionBody>

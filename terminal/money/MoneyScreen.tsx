@@ -137,7 +137,7 @@ export function MoneyScreen({ payoutFee }: { payoutFee?: PayoutFeeSetting } = {}
   const own =
     tab === 'contacts' ? <ContactsTab owner={owner} onConnect={connect} /> : tab === 'autopay' && autopay ? <AutopayTab owner={owner} network={autopay} onConnect={connect} /> : null;
   return (
-    <Page data-money-screen={tab}>
+    <Page kind="studio" data-money-screen={tab}>
       <PageHead title={w.title} tabs={<Tabs bare label={w.tabs} value={tab} onChange={setTab} items={tabs.map((id) => ({ id, label: names[id] }))} />} />
       <ActionBody side={tab === 'payouts' ? <PayoutHistory /> : <Transfers />} sideLabel={tab === 'payouts' ? wpay.history : w.recent}>
         {/* No wallet yet: the panel holds only what it says — never the form's height around one sign and a button

@@ -30,16 +30,43 @@ export function usdFromWord(text: string, locale: NoteLocale): number | null {
 
 /** A recurring buy's button, as `reminderWords` and its siblings write it: «Buy $10» · «Купити $10». */
 const BUY: Readonly<Record<NoteLocale, RegExp>> = { en: /^Buy (\$.+)$/u, uk: /^Купити (\$.+)$/u };
+/** A futures day-list button: «Open SOL» · «Відкрити SOL». */
+const OPEN_SYMBOL: Readonly<Record<NoteLocale, RegExp>> = { en: /^Open ([A-Z0-9]{1,20})$/u, uk: /^Відкрити ([A-Z0-9]{1,20})$/u };
+/** Funding bot exit button: «Exit SOL» · «Закрити SOL» (supports mixed-case symbols like `kBONK`). */
+const EXIT_SYMBOL: Readonly<Record<NoteLocale, RegExp>> = {
+  en: /^Exit ([A-Za-z0-9]{1,20})$/u,
+  uk: /^Закрити ([A-Za-z0-9]{1,20})$/u,
+};
+/** Funding bot urgent unwind button: «Close SOL short» · «Закрити шорт SOL». */
+const CLOSE_SHORT_SYMBOL: Readonly<Record<NoteLocale, RegExp>> = {
+  en: /^Close ([A-Za-z0-9]{1,20}) short$/u,
+  uk: /^Закрити шорт ([A-Za-z0-9]{1,20})$/u,
+};
+/** Dozor CTA buttons across perp, pari, and coin alerts. */
+const DOZOR_CTAS: readonly Readonly<{ en: string; uk: string }>[] = [
+  { en: "Open perp", uk: "Відкрити перп" },
+  { en: "Open pari", uk: "Відкрити парі" },
+  { en: "Open coin", uk: "Відкрити монету" },
+];
 
-/** The note's button in `locale`: Нагляд's own word or a reminder's «Купити $N» said there; null when it cannot be. */
+/** The note's button in `locale`: Нагляд's own word, a reminder's «Купити $N», «Відкрити <SYM>», or Dozor CTA; null when it cannot be. */
 export function buttonIn(note: Pick<InboxRecord, "cta" | "locale">, locale: NoteLocale): string | null {
   if (note.locale === locale) return note.cta;
   for (const word of Object.values(MONITORING_WORDS)) {
     if (word[note.locale] === note.cta) return word[locale];
   }
+  for (const pair of DOZOR_CTAS) {
+    if (pair[note.locale] === note.cta) return pair[locale];
+  }
   const buy = BUY[note.locale].exec(note.cta);
   const usd = buy ? usdFromWord(buy[1], note.locale) : null;
   if (usd !== null) return locale === "uk" ? `Купити ${usdWord(usd, "uk")}` : `Buy ${usdWord(usd, "en")}`;
+  const open = OPEN_SYMBOL[note.locale].exec(note.cta);
+  if (open) return locale === "uk" ? `Відкрити ${open[1]}` : `Open ${open[1]}`;
+  const exit = EXIT_SYMBOL[note.locale].exec(note.cta);
+  if (exit) return locale === "uk" ? `Закрити ${exit[1]}` : `Exit ${exit[1]}`;
+  const closeShort = CLOSE_SHORT_SYMBOL[note.locale].exec(note.cta);
+  if (closeShort) return locale === "uk" ? `Закрити шорт ${closeShort[1]}` : `Close ${closeShort[1]} short`;
   return null;
 }
 

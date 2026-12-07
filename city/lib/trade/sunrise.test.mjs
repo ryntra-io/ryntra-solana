@@ -492,6 +492,24 @@ test("a door that is not there is left alone: no price, no word, the engine's ro
   assert.equal(scene.actions("quote").length, asked);
 });
 
+test("no price for one amount quiets the lane for that trade only, for a minute — another amount is asked at once", async () => {
+  const scene = await openOnStock(cardScene({ door: { quote: [{ status: 200, body: { candidate: null } }] } }));
+  const asked = () => scene.actions("quote").map((call) => `${call.inputMint === USDC.mint ? "buy" : "sell"}:${call.amountRaw}`);
+  assert.deepEqual(asked(), ["buy:25000000"]);
+  useTrade.getState().setTyped("30");
+  await flush();
+  assert.deepEqual(asked(), ["buy:25000000", "buy:30000000"], "another amount: asked at once");
+  useTrade.getState().setTyped("25");
+  await flush();
+  assert.deepEqual(asked(), ["buy:25000000", "buy:30000000"], "the same amount within the minute: not asked again");
+  scene.clock.advance(61_000);
+  useTrade.getState().setTyped("26");
+  await flush();
+  useTrade.getState().setTyped("25");
+  await flush();
+  assert.equal(asked().filter((entry) => entry === "buy:25000000").length, 2, "a minute on: the same amount is asked again");
+});
+
 test("an order left open is read back on the card by its key — the door's status, never a new send", async () => {
   const scene = await openOnStock(cardScene({ door: { execute: [{ status: 202, body: sent("CONFIRMED", false, [order("OPEN")]) }], status: [{ status: 202, body: sent("CONFIRMED", false, [order("OPEN")]) }] } }));
   await useTrade.getState().prepare(true);

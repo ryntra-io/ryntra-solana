@@ -48,6 +48,7 @@ export const PLAN_PROMPT_VERSION = "ryntra-plan-v1";
 export const PLAN_CRITIC_PROMPT_VERSION = "ryntra-plan-critic-v1";
 export const PLAN_CHECK_PROMPT_VERSION = "ryntra-plan-check-v1";
 export const WATCH_EXPLAIN_PROMPT_VERSION = "ryntra-watch-explain-v1";
+export const FUTURES_TODAY_PROMPT_VERSION = "ryntra-futures-today-v2";
 
 export type ModelOutcome = "ok" | "refused" | "invalid-output" | "timeout" | "rate-limited" | "quota" | "unavailable";
 
@@ -532,7 +533,7 @@ const NEWS_TAG_TIMEOUT_MS = 20_000;
 /** Flex answers slower; a brief that does not come back in this time waits for the next pass. */
 const MORNING_BRIEF_TIMEOUT_MS = 30_000;
 
-const PROMPT_VERSIONS: Readonly<Record<ModelTask, string>> = { intent: INTENT_PROMPT_VERSION, answer: AGENT_PROMPT_VERSION, brief: AGENT_PROMPT_VERSION, critic: AGENT_PROMPT_VERSION, news_tag: NEWS_TAG_PROMPT_VERSION, morning_brief: MORNING_BRIEF_PROMPT_VERSION, talk: TALK_PROMPT_VERSION, talk_check: TALK_CHECK_PROMPT_VERSION, plan: PLAN_PROMPT_VERSION, plan_critic: PLAN_CRITIC_PROMPT_VERSION, plan_check: PLAN_CHECK_PROMPT_VERSION, watch_explain: WATCH_EXPLAIN_PROMPT_VERSION };
+const PROMPT_VERSIONS: Readonly<Record<ModelTask, string>> = { intent: INTENT_PROMPT_VERSION, answer: AGENT_PROMPT_VERSION, brief: AGENT_PROMPT_VERSION, critic: AGENT_PROMPT_VERSION, news_tag: NEWS_TAG_PROMPT_VERSION, morning_brief: MORNING_BRIEF_PROMPT_VERSION, talk: TALK_PROMPT_VERSION, talk_check: TALK_CHECK_PROMPT_VERSION, plan: PLAN_PROMPT_VERSION, plan_critic: PLAN_CRITIC_PROMPT_VERSION, plan_check: PLAN_CHECK_PROMPT_VERSION, watch_explain: WATCH_EXPLAIN_PROMPT_VERSION, futures_today: FUTURES_TODAY_PROMPT_VERSION };
 
 /** The prompt version a task's receipt records. */
 export function promptVersionOf(task: ModelTask): string {

@@ -144,10 +144,10 @@ test("a transaction opens at the network's own explorer, as Relay lists it", () 
 /* What the page is made of. */
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("the Bridge page: one form in the action panel, «My transfers» beside it, one amber press", () => {
-  const screen = read("./BridgeScreen.tsx");
-  assert.match(screen, /<BridgeForm \/>/);
-  assert.match(screen, /<BridgeTransfers \/>/);
+test("the Bridge is the Swap screen's tab: its form in the action panel, the ways in and «My transfers» under it, one amber press", () => {
+  const screen = read("./SwapScreen.tsx");
+  assert.match(screen, /bridge \? <BridgeForm \/> :/, "the form's card holds the bridge on its tab");
+  assert.match(screen, /<>\s*<BridgeRoutes \/>\s*<BridgeTransfers \/>\s*<\/>/, "the ways in, and the person's transfers under them");
   assert.match(screen, /tone="hi"/, "the one panel a screen acts in");
   const form = read("./BridgeForm.tsx");
   assert.equal((form.match(/<Action\b/g) ?? []).length, 1, "one amber press on the form");

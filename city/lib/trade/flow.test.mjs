@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { confirmTrade, prepareOrder, recoverTrade, RECOVERY_DEADLINE_MS } from "./flow.ts";
+import { confirmTrade, isUnsupportedV1WalletError, prepareOrder, recoverTrade, RECOVERY_DEADLINE_MS } from "./flow.ts";
 import {
   EXECUTED,
   memoryAttempts,
@@ -238,4 +238,68 @@ test("reading back keeps the signature while the outcome is unknown", async () =
   assert.equal(lost.kind, "unknown");
   assert.equal(unreachable.routes("recover").length, 2);
   assert.equal(unreachable.attempts.current, ATTEMPT);
+});
+
+test("isUnsupportedV1WalletError distinguishes genuine v1 incompatibility from Ledger user rejections", () => {
+  for (const rejected of [
+    "Ledger: User rejected the request",
+    "Ledger device: Condition of use not satisfied (denied by the user?)",
+    "Ledger device: Condition of use not satisfied (0x6985)",
+    "Ledger device is locked",
+    "Ledger disconnected",
+    "Ledger: blind signing must be enabled",
+    "User rejected transaction version 1",
+    "User denied the request",
+    "",
+  ]) {
+    assert.equal(isUnsupportedV1WalletError(rejected), false, rejected);
+  }
+
+  for (const unsupported of [
+    "Transaction version (1) is not supported",
+    "Unsupported transaction version",
+    "Wallet does not support v1 transactions",
+    "Ledger device: Invalid data (0x6a80)",
+    "Ledger: unsupported transaction format",
+  ]) {
+    assert.equal(isUnsupportedV1WalletError(unsupported), true, unsupported);
+  }
+});
+
+test("Ledger user rejection on a v1 order cancels immediately without rebuilding or re-prompting on v0", async () => {
+  const v1Order = structuredClone(ORDER);
+  v1Order.inspection = { ...v1Order.inspection, version: 1 };
+  let signCalls = 0;
+  const wallet = {
+    sign: async () => {
+      signCalls += 1;
+      return { ok: false, reason: "Ledger: User rejected the request" };
+    },
+  };
+  const { deps, routes } = setup({ order: [{ status: 200, body: ORDER }] }, { wallet });
+  const outcome = await confirmTrade({ intent: INTENT, order: v1Order, receivedAt: T0 + 1_000 }, { ...deps, format: "v1" });
+  assert.deepEqual(outcome, { kind: "cancelled", message: "Ledger: User rejected the request" });
+  assert.equal(signCalls, 1);
+  assert.equal(routes("order").length, 0);
+  assert.equal(routes("execute").length, 0);
+});
+
+test("genuine v1 wallet incompatibility falls back once to a v0 order and settles", async () => {
+  const v1Order = structuredClone(ORDER);
+  v1Order.inspection = { ...v1Order.inspection, version: 1 };
+  let signCalls = 0;
+  const wallet = {
+    sign: async (wire) => {
+      signCalls += 1;
+      if (signCalls === 1) return { ok: false, reason: "Transaction version (1) is not supported" };
+      return { ok: true, signedWireBase64: signWire(wire).wire };
+    },
+  };
+  const { deps, routes } = setup({ order: [{ status: 200, body: ORDER }], execute: [{ status: 200, body: EXECUTED }] }, { wallet });
+  const outcome = await confirmTrade({ intent: INTENT, order: v1Order, receivedAt: T0 + 1_000 }, { ...deps, format: "v1" });
+  assert.equal(outcome.kind, "settled");
+  assert.equal(signCalls, 2);
+  assert.equal(routes("order").length, 1);
+  assert.equal(routes("order")[0].body.txFormat, undefined);
+  assert.equal(routes("execute").length, 1);
 });

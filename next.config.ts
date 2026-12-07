@@ -112,8 +112,12 @@ const CSP = [
      `api.geckoterminal.com` is the chart's own source read from the person's browser, and only as a spare way
      (the lead's word of 19.11): the engine reads it from the platform's shared addresses and the source
      refused after about five calls a minute, so when the engine answers 429 with no bars held the page reads the same
-     pool's bars itself — the pool's address and the interval, no cookie, no referrer (`city/lib/chart/direct.ts`). */
-  `connect-src 'self' https://api.arcus.xyz wss://api.arcus.xyz https://rpc.mainnet.chain.robinhood.com https://oauth.telegram.org https://api.geckoterminal.com ${SEEKER_RELAY}${isDev ? " ws:" : ""}`,
+     pool's bars itself — the pool's address and the interval, no cookie, no referrer (`city/lib/chart/direct.ts`).
+     `api.jup.ag` is the «Predictions» shelf's one call from the person's browser: Jupiter builds a
+     prediction order only for the asker's own region, so the person's browser asks for the unsigned bytes and hands
+     them to the server, which checks and simulates them before any wallet sees them (`lib/predictions/shelf/**`). No
+     key travels: the browser's call is keyless. */
+  `connect-src 'self' https://api.arcus.xyz wss://api.arcus.xyz https://rpc.mainnet.chain.robinhood.com https://oauth.telegram.org https://api.geckoterminal.com https://api.jup.ag ${SEEKER_RELAY}${isDev ? " ws:" : ""}`,
   /* The only third-party frame this site embeds: a product film.
      `youtube-nocookie` rather than `youtube`, and the page renders a local
      poster with a play control instead of the iframe — so nothing is requested
@@ -243,6 +247,17 @@ const nextConfig: NextConfig = {
    * the catalogue the server keeps warm, so the first byte waits milliseconds.
    */
   htmlLimitedBots: /.*/,
+  /*
+   * The type check `next build` runs after compiling, skipped only where a
+   * separate step already ran it on the same tree. CI's `verify` job runs
+   * `tsc --noEmit` and the whole lint; its `runtime-smoke` job builds the
+   * same commit to serve it, on a runner of about 7 GB, and Next's type-check
+   * worker inherits the build's 6 GB heap — two such processes there stopped
+   * the build from outside (exit 143) or lost the runner. That job sets
+   * `RYNTRA_BUILD_TYPES_CHECKED=1`; every other build, Vercel's among them,
+   * checks the types as before. The compiled output is the same either way.
+   */
+  typescript: { ignoreBuildErrors: process.env.RYNTRA_BUILD_TYPES_CHECKED === "1" },
   /* The icon set is imported through its barrel in most client components, which
      pulls far more of the package into a route than the handful of glyphs it
      actually renders. Rewriting every import to a deep path would work too, but
@@ -250,6 +265,13 @@ const nextConfig: NextConfig = {
      import compile to the same thing. */
   experimental: {
     optimizePackageImports: ["@phosphor-icons/react"],
+    /* Where webpack's compilers run, for CI's `runtime-smoke` only (`RYNTRA_BUILD_WORKER=1`). A custom `webpack` function
+       above makes Next run the server, edge and client compilers one after another inside the build's own process, so
+       the heap of each stays while the next one grows: on CI's runner of about 7 GB the build paged up to 3.6 GB to
+       swap and spent minutes waiting on the disk. With the worker each compiler runs in a process of its own that
+       exits when it is done; the function above is applied there the same way and the compiled output is the same.
+       Every other build, Vercel's among them, keeps Next's default. */
+    ...(process.env.RYNTRA_BUILD_WORKER === "1" ? { webpackBuildWorker: true } : {}),
     /* How the build merges stylesheets into files. The default («loose») merges a page's styles with other
        pages' to save requests, guessing their order: the terminal's pages carried 14–18 files and 76–98 KB (gzip) of
        styles before their first frame, much of it other screens' — and any new split of the code regrouped the whole

@@ -3,7 +3,7 @@
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Info } from '@/terminal/ui';
+import { Info, SourceCredit } from '@/terminal/ui';
 import { factRows, headFigures, riskLine, riskSentence, type CoinPassport } from './passport-data';
 import type { PassportStatus } from './usePassport';
 import { PASSPORT } from './words';
@@ -99,6 +99,8 @@ export function PassportRisk({ passport, status = 'ready' }: { passport: CoinPas
                 </span>
               </span>
             ))}
+            {/* Whether the coin sells is CoinGecko's on-chain check: its credit under the facts, where that one stands. */}
+            {passport.sell !== null ? <SourceCredit className={p.credit} /> : null}
           </span>
         </Info>
       </span>

@@ -11,7 +11,7 @@ import { coinHref } from '@/terminal/shell/shelves';
 import { useDismiss } from '@/terminal/shell/useDismiss';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { STOCK_COPY } from '@/terminal/stocks/words';
-import { CoinLogo, Quiet, Segment, SwitchRow, Tabs, changeText, changeTone, scaleOf, usdText } from '@/terminal/ui';
+import { CoinLogo, Quiet, Segment, SourceCredit, SwitchRow, Tabs, changeText, changeTone, scaleOf, usdText } from '@/terminal/ui';
 import { ageParts, countText, sumField } from './depth-view';
 import { DEPTH, UNIT_WORD } from './depth-words';
 import { Bars, People, Sliders, Warn } from './glyphs';
@@ -297,6 +297,9 @@ function Column({ id, rows, filterKey, inFeed, feed, known, now, head }: { id: P
           {state === 'reading' ? <span className={d.shimmer} /> : state === 'filtered' ? w.none : w.pulseNone}
         </p>
       )}
+      {/* The source's credit where the cards stand on its data — the curves of «Almost on a DEX». Every column
+          keeps the line from its first paint, so the columns end level and nothing moves when the credit comes. */}
+      <SourceCredit row shown={Boolean(feed.credit) && list.length > 0} />
     </section>
   );
 }

@@ -14,6 +14,7 @@ import {
   type PerpTif,
   type PerpUnits,
 } from '../../../lib/phoenix/orders-model.ts';
+import type { ScalePlanOk, ScaleShape } from '../../../lib/phoenix/scale.ts';
 import type { OrderRow } from './account.ts';
 import { wordsNow } from '../i18n/dict.ts';
 import type { OrderBody, TicketQuery } from './engine.ts';
@@ -34,14 +35,22 @@ import { EX_ISSUES } from './words.ts';
 
 export type SizeInput = Readonly<{ kind: 'usd'; text: string }> | Readonly<{ kind: 'share'; percent: number }>;
 
+export type DraftOrderMode = 'market' | 'limit' | 'scale' | 'twap';
+
 export type Draft = Readonly<{
   /** Long or short — none until the person chooses: no side is imposed on an order. */
   side: PerpSide | null;
-  type: 'market' | 'limit';
+  type: DraftOrderMode;
   leverage: number;
   size: SizeInput;
   /** A limit's price in USD, as typed. */
   price: string;
+  /** Scale ladder endpoints, rung count, distribution shape, and reduce-only toggle. */
+  scaleFrom: string;
+  scaleTo: string;
+  scaleCount: number;
+  scaleShape: ScaleShape;
+  scaleReduceOnly: boolean;
   /** TP/SL with the order: a market order's on the position, a limit's attached to what it fills. */
   tpsl: boolean;
   tp: string;
@@ -63,6 +72,11 @@ export const newDraft = (leverage = CAREFUL_LEVERAGE): Draft => ({
   leverage,
   size: { kind: 'usd', text: '' },
   price: '',
+  scaleFrom: '',
+  scaleTo: '',
+  scaleCount: 5,
+  scaleShape: 'flat',
+  scaleReduceOnly: false,
   tpsl: false,
   tp: '',
   sl: '',
@@ -95,7 +109,20 @@ export function legPercentOfText(text: string): number | null {
 export function draftFor(market: Pick<FuturesMarket, 'maxLeverage'>, before: Draft | null): Draft {
   const fresh = newDraft(clampLeverage(CAREFUL_LEVERAGE, market.maxLeverage));
   if (!before) return fresh;
-  return { ...fresh, side: before.side, type: before.type, size: before.size.kind === 'share' ? before.size : fresh.size, tpsl: before.tpsl, slippageBps: before.slippageBps, tif: before.tif, tpPercent: before.tpPercent, slPercent: before.slPercent };
+  return {
+    ...fresh,
+    side: before.side,
+    type: before.type,
+    size: before.size.kind === 'share' ? before.size : fresh.size,
+    scaleCount: before.scaleCount,
+    scaleShape: before.scaleShape,
+    scaleReduceOnly: before.scaleReduceOnly,
+    tpsl: before.tpsl,
+    slippageBps: before.slippageBps,
+    tif: before.tif,
+    tpPercent: before.tpPercent,
+    slPercent: before.slPercent,
+  };
 }
 
 /**
@@ -229,14 +256,14 @@ export function draftIssue(draft: Draft, market: FuturesMarket, sizeLots: bigint
 /** The ticket's question to the engine's margin calculator; null without a wallet, a side or the market's units. */
 export function ticketQuery(owner: string | null, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, feeBps: number, walletMicro: bigint | null = null): TicketQuery | null {
   const units = unitsOf(market);
-  if (!owner || !units || draft.side === null) return null;
+  if (!owner || !units || draft.side === null || draft.type === 'twap') return null;
   const limit = limitTicksOf(draft, units);
   if (draft.type === 'limit' && limit === null) return null;
   return {
     wallet: owner,
     symbol: market.symbol,
     side: draft.side,
-    type: draft.type,
+    type: draft.type === 'limit' ? 'limit' : 'market',
     leverage: clampLeverage(draft.leverage, market.maxLeverage),
     slippageBps: draft.slippageBps,
     feeBps,
@@ -247,8 +274,8 @@ export function ticketQuery(owner: string | null, market: FuturesMarket, draft: 
   };
 }
 
-/** The same question without its size: what the engine's most is keyed by. */
-export const maxKeyOf = (query: TicketQuery): string => [query.wallet, query.symbol, query.side, query.type, query.leverage, query.limitTicks ?? '', query.feeBps, query.walletUsdc ?? ''].join('|');
+/** The same question without its size: what the engine's most is keyed by — the slippage too, as the most counts the fill at its bound. */
+export const maxKeyOf = (query: TicketQuery): string => [query.wallet, query.symbol, query.side, query.type, query.leverage, query.limitTicks ?? '', query.feeBps, query.walletUsdc ?? '', query.slippageBps].join('|');
 export const figuresKeyOf = (query: TicketQuery): string => `${maxKeyOf(query)}|${query.sizeLots ?? ''}`;
 
 /** The fee rate the engine's estimate takes out of the collateral: Phoenix's taker rate and Ryntra's builder bps. */
@@ -264,6 +291,7 @@ export const formatOf = (v1: boolean): Readonly<{ format?: 'v1' }> => (v1 ? { fo
 /** `depositMicro` — margin brought from the wallet in the same signature, digits; null — none. */
 export function openBody(owner: string, market: FuturesMarket, draft: Draft, sizeLots: bigint | null, v1 = false, depositMicro: string | null = null): OrderBody | null {
   const units = unitsOf(market);
+  if (draft.type !== 'market' && draft.type !== 'limit') return null;
   if (!units || draftIssue(draft, market, sizeLots) !== null || draft.side === null || sizeLots === null) return null;
   const legs = draft.tpsl ? legTicksOf(draft.side, draft.tp, draft.sl, units) : { tp: null, sl: null };
   const limit = limitTicksOf(draft, units);
@@ -283,6 +311,22 @@ export function openBody(owner: string, market: FuturesMarket, draft: Draft, siz
     ...(share(legs.tp !== null, draft.tpPercent) ? { tpPercent: draft.tpPercent } : {}),
     ...(share(legs.sl !== null, draft.slPercent) ? { slPercent: draft.slPercent } : {}),
     ...(depositMicro !== null && /^\d+$/.test(depositMicro) && BigInt(depositMicro) > 0n ? { deposit: depositMicro } : {}),
+    ...formatOf(v1),
+  };
+}
+
+/** A scale ladder as the review route takes it: exact integer lots and ticks for every rung. */
+export function scaleBody(owner: string, symbol: string, plan: ScalePlanOk, v1 = false, depositMicro: string | null = null): OrderBody {
+  return {
+    kind: 'scale',
+    owner,
+    symbol,
+    side: plan.side,
+    tif: plan.tif,
+    reduceOnly: plan.reduceOnly,
+    shape: plan.shape,
+    orders: plan.rungs.map((rung) => ({ size: rung.sizeLots.toString(), price: rung.priceTicks.toString() })),
+    ...(!plan.reduceOnly && depositMicro !== null && /^\d+$/.test(depositMicro) && BigInt(depositMicro) > 0n ? { deposit: depositMicro } : {}),
     ...formatOf(v1),
   };
 }

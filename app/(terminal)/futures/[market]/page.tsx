@@ -6,7 +6,7 @@ import { symbolOf } from "@/terminal/futures/market";
 import { terminalMetadata } from "@/terminal/shell/metadata.server";
 import { shelfOn } from "@/terminal/shell/shelves";
 
-export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Futures", path: "/futures" });
+export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Perps", path: "/futures" });
 
 type Props = { params: Promise<{ market: string }> };
 

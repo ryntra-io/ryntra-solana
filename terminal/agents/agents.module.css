@@ -106,89 +106,7 @@
   font-size: var(--type-small);
 }
 
-/* The coins an example names, beside the analyst: one row a coin, a tap asks about it. */
-/* A desk: the coins to ask about stand as tall as the analyst beside them, so the two columns end on one line (QA 20.11,
-   вада 113: the side column ended at 389, the form at 431). The main column's panels take the body's rows — the
-   analyst the first, the coin in focus the second — and the side column fills the first row; its rows share the height.
-   Once the analyst answers, its panel grows with the answer and the side column keeps its own height. */
-@media (min-width: 1100px) {
-  .screen [data-page-body][data-side] {
-    row-gap: 16px;
-  }
-
-  .screen [data-page-body][data-side] > [data-page-main] {
-    display: contents;
-  }
-
-  .screen [data-page-body][data-side] > [data-page-main] > * {
-    grid-column: 1;
-  }
-
-  .screen [data-page-body][data-side] > [data-page-side] {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  .screen:not([data-agents-said]) [data-page-body][data-side] > [data-page-side] {
-    align-self: stretch;
-  }
-
-  .screen [data-page-side] > * {
-    flex: 1 1 auto;
-  }
-
-  .screen [data-page-side] .coinRows {
-    flex: 1 1 auto;
-  }
-
-  .screen [data-page-side] .coinRow {
-    flex: 1 1 auto;
-  }
-}
-
-.coinRows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.coinRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 10px;
-  text-align: left;
-  color: var(--ice);
-  transition: background-color 0.15s;
-}
-
-.coinRow:hover {
-  background: var(--chosen);
-}
-
-.coinRowName {
-  flex: 1 1 0;
-  min-width: 0;
-  font-family: var(--display);
-  font-weight: 800;
-  font-stretch: 125%;
-  font-size: var(--type-body);
-}
-
-.coinRowFigures {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
-}
-
-.coinRowPrice {
-  font-size: var(--type-body);
-  font-weight: 700;
-}
-
+/* The coin's day beside its price, under the analyst. */
 .coinRowChange {
   font-size: var(--type-caption);
   font-weight: 600;
@@ -201,16 +119,6 @@
 
 .coinRowChange[data-tone='down'] {
   color: var(--flare);
-}
-
-/* The coin a row stands for is the one under the analyst: chosen, as the kit marks what is chosen. */
-.coinRow[aria-pressed='true'] {
-  background: var(--chosen);
-}
-
-/* The side panel's own name, at a panel title's size. */
-.sideTitle {
-  font-size: var(--type-lead);
 }
 
 /* The coin in focus under the analyst (QA 19.11, вада 21): the coin and its price, then its four figures in a row. */
@@ -728,7 +636,32 @@
 
 /* ── a phone ────────────────────────────────────────────────────────────── */
 
+/* The analyst's panel: on a phone «Say what to do» above it is the screen's one panel of action. */
+.analyst {
+  min-width: 0;
+}
+
+/* The coins to ask about, under the card: the market's table runs to the window's bottom (`data-fill`). */
+.coins {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 @media (max-width: 767px) {
+  /* The agent's own panel stands above (`terminal/market/HomeHero.tsx`): its field takes the questions too, so the analyst
+     keeps its name, its ready questions and the answer — no second field, no second amber, a plain edge. */
+  .screen:has([data-terminal='agent-hero']) .analyst {
+    --hi-layer: none;
+    background: var(--glass);
+    border-color: var(--pane-edge);
+  }
+
+  .screen:has([data-terminal='agent-hero']) .askRow {
+    display: none;
+  }
+
   .askRow {
     flex-direction: column;
     align-items: stretch;

@@ -50,15 +50,29 @@ export function setWalletMargin(on: boolean): void {
  * is the account's delegate on the chain. An order then goes with `signer` and is signed by the key, not the wallet —
  * never one that brings margin from the wallet. `refused` hears the engine's word when the chain no longer names the key
  * (another app, a «Stop» elsewhere, no SOL left): the order is then built again for the wallet.
+ *
+ * `opens` — whether the key also signs an order that adds risk. A key named on an account without the swap lock signs
+ * the way out only — a close, a cut, a cancel, TP/SL — and the wallet signs an open until the lock is set.
  */
 export type OrderDelegate = Readonly<{
   owner: string;
   signer: string;
+  opens: boolean;
   sign: (unsignedWireBase64: string) => Promise<Readonly<{ ok: true; signed: string }> | Readonly<{ ok: false; timedOut?: boolean }>>;
   refused: (code: string) => void;
 }>;
 let orderDelegate: OrderDelegate | null = null;
 export const orderDelegateFor = (owner: string): OrderDelegate | null => (orderDelegate && orderDelegate.owner === owner ? orderDelegate : null);
+/**
+ * The delegate that signs an order of this kind for this wallet now: any exit while the key is named; an open only
+ * while the key opens too — and never one that brings margin from the wallet, which is the wallet's to sign.
+ */
+export function delegateFor(owner: string, order: Readonly<{ kind: string; deposit?: string; reduceOnly?: boolean }>): OrderDelegate | null {
+  const delegate = orderDelegateFor(owner);
+  if (!delegate) return null;
+  if (order.kind === 'open' || (order.kind === 'scale' && !order.reduceOnly)) return delegate.opens && !order.deposit ? delegate : null;
+  return delegate;
+}
 export function setOrderDelegate(next: OrderDelegate | null): void {
   orderDelegate = next;
 }

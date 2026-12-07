@@ -1,0 +1,266 @@
+/* «Cover with a bet» under the Guard on the futures ticket: its word, «i» and the way to the market on one
+   line, the count under it. Both lines stand from the first paint, so typing a size never moves the ticket's foot. */
+
+.hedge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.word {
+  color: var(--ice);
+  font-size: var(--type-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.go {
+  margin-left: auto;
+}
+
+.line {
+  margin: 0;
+  color: var(--soft);
+  font: 600 var(--type-caption) / 1.35 var(--ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* «Outcomes»: a quiet word with a chevron that opens the two legs' table under the count. */
+.more {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  color: var(--soft);
+  font: 600 var(--type-caption) / 1.3 var(--ui);
+  transition: color 0.15s;
+}
+
+.more:hover {
+  color: var(--ice);
+}
+
+.more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* The table: price · perp · bet · total. Numbers stand in columns, signed and coloured — growth in mint, a loss in
+   flare; a row whose total is a loss carries a flare rule at its edge. */
+.scenarios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 600 var(--type-caption) / 1.3 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 6px 0 6px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--dim);
+  font: 600 var(--type-micro) / 1.3 var(--ui);
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table tbody th {
+  color: var(--ice);
+  font-weight: 600;
+}
+
+.table tr[data-loss] th:first-child {
+  box-shadow: inset 2px 0 0 var(--flare);
+}
+
+.tag {
+  margin-right: 6px;
+  color: var(--dim);
+  font-family: var(--ui);
+}
+
+.at {
+  color: var(--ice);
+}
+
+.table [data-tone='up'] {
+  color: var(--mint);
+}
+
+.table [data-tone='down'] {
+  color: var(--flare);
+}
+
+.sum {
+  font-weight: 700;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font: 600 var(--type-micro) / 1.3 var(--ui);
+}
+
+/* The two legs on the market's own ticket, opened from the futures ticket: a label over the table. */
+.legs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* «With a floor»: the two honest lines that stand before any signature — it pays on the price at the end,
+   not on the path; how far the stake moves the bet's price. Quiet, one per line, never behind «i». */
+.honest {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0;
+  color: var(--soft);
+  font: 500 var(--type-caption) / 1.35 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The floor's lines on the Review: the same two, under the bet's rows. */
+.reviewFloor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* The payoff picture: what the position comes to at each price when the market ends — the perp alone, dashed and quiet;
+   the perp with the bet, mint over zero and flare under it; the entry, the line and the exit named under the axis.
+   Still: nothing in it moves. */
+.payoff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  color: var(--soft);
+  font: 600 var(--type-micro) / 1.3 var(--ui);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 16px;
+  height: 4px;
+  overflow: visible;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pPerp,
+.pUp,
+.pDown,
+.pZero,
+.pGuide,
+.pGuideLine {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.pPerp {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.pUp {
+  stroke: var(--mint);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pDown {
+  stroke: var(--flare);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pZero {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
+.pGuide {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 2 3;
+}
+
+.pGuideLine {
+  stroke: var(--ice);
+  stroke-width: 1;
+  stroke-opacity: 0.5;
+  stroke-dasharray: 2 3;
+}
+
+.pAxis,
+.pTag {
+  fill: var(--dim);
+  font: 600 var(--type-micro) var(--ui);
+}
+
+.pAxis {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.pPrice {
+  fill: var(--ice);
+  font: 600 var(--type-micro) var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One plain line under the picture: what the bet pays past the line at the market's end, and what it costs. */
+.headline {
+  margin: 0;
+  color: var(--ice);
+  font: 600 var(--type-caption) / 1.35 var(--ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

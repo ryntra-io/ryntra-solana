@@ -71,11 +71,15 @@ test("open: every old address leads to a section in one hop, never back to the c
   // A coin named in the query of an old address: its screen.
   assert.ok(open.r.some((row) => row.source === "/app/spot" && row.destination === "/coin/:mint"));
   // Futures stand on their own shelf behind its switch: the old addresses lead there, `/futures` is the shelf's
-  // own. Predictions have no shelf yet. Closed, the addresses keep opening the city's windows, never a 404.
+  // own. Closed, the addresses keep opening the city's windows, never a 404.
   for (const source of ["/perps", "/exchange", "/app/perps/:path*"]) assert.equal(at(source), SHELVES.futures.ready ? "/futures" : "/city?open=exchange", source);
   assert.equal(at("/futures"), SHELVES.futures.ready ? undefined : "/city?open=exchange", "the shelf answers at its own address");
-  for (const source of ["/predictions", "/oracle", "/predict/:path*"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle", source);
+  // Predictions stand on their own shelf: the old addresses lead there, `/predictions` is the shelf's own.
+  for (const source of ["/oracle", "/predict/:path*"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle", source);
+  assert.equal(at("/predictions"), SHELVES.predict.ready ? undefined : "/city?open=oracle", "the shelf answers at its own address");
   assert.equal(at("/predict/:eventId"), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle&market=:eventId");
+  // The old positions pages open «My predictions», the shelf's own page of what a wallet holds.
+  for (const source of ["/predict/portfolio", "/app/predictions/portfolio"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions/mine" : "/city?open=oracle&page=positions", source);
   assert.ok(!rows.some((row) => row.source === "/rewards"), "«Rewards» answers at its own address: the city's row gives way");
   assert.equal(at("/hall"), SHELVES.portfolio.ready ? "/rewards" : "/city?open=hall", "the city's Hall is «Rewards»");
   assert.equal(at("/app/rewards/:path*"), SHELVES.portfolio.ready ? "/rewards" : "/city?open=hall");
@@ -140,6 +144,8 @@ test("a link to the home page that asks for a window or a coin: its section, the
   assert.equal(homeAsk("?early=not-a-coin", "open", BUILT), null);
   assert.equal(homeAsk(`?early=${mint}`, "closed", BUILT), null, "with the terminal closed the city is the home page itself");
   assert.deepEqual(homeAsk("?open=settings", "open", BUILT), { path: CITY_PATH, drop: [] });
+  assert.deepEqual(homeAsk("?open=oracle&page=positions", "open", READY(["market", "predict"])), { path: "/predictions/mine", drop: ["open", "tab", "market", "page"] });
+  assert.deepEqual(homeAsk("?open=oracle", "open", READY(["market", "predict"])), { path: "/predictions", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk(`?coin=${mint}`, "open", BUILT), { path: `/coin/${mint}`, drop: ["coin"] });
   assert.equal(homeAsk("?coin=nope", "open", BUILT), null);
   assert.equal(homeAsk("?invite=ABC", "open", BUILT), null, "an invitation lands on the Market");

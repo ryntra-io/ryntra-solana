@@ -19,8 +19,9 @@
 /* The frame's scale steps. A pixel of a 27-inch 2560 screen at 100 % is already bigger to
    the eye than a laptop's (≈109 per inch against ≈130 at 125 %), and the screen is looked at from further away: the
    picture grows a little, never as much as the screen. Up to 2400 — as drawn; a 27-inch 2560 — ×1.125; a 4K window
-   from 3200 — ×1.25, from 3840 — ×1.5 (a 32-inch 4K at 100 % has small pixels). The widths do the rest: the forms
-   and the cabinets stand in the middle, the desks run the whole width. A window made narrower takes a smaller step. */
+   from 3200 — ×1.25, from 3840 — ×1.5 (a 32-inch 4K at 100 % has small pixels); a 45-inch wide one (5120 × 1440, two
+   27-inch screens side by side, looked at from further) — ×1.25. The widths do the rest: the forms and the cabinets
+   stand in the middle, the desks run the whole width. A window made narrower takes a smaller step. */
 @media (min-width: 2400px) and (min-height: 1100px) {
   .app {
     --scale: 1.125;
@@ -28,6 +29,12 @@
 }
 
 @media (min-width: 3200px) and (min-height: 1500px) {
+  .app {
+    --scale: 1.25;
+  }
+}
+
+@media (min-width: 4400px) and (min-height: 1300px) {
   .app {
     --scale: 1.25;
   }
@@ -501,13 +508,374 @@
   top: 0;
   /* Over every layer of a screen's own page (flaw 9 and the coin's flaw 63: the coin's head, a layer of its
      page, slid over the header on a phone's scroll); a screen's sheets and the frame's menu stand over it still. */
-  z-index: 20;
+  z-index: 25;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   height: var(--top);
-  padding: 0 28px;
+  padding: 0 24px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, transparent), color-mix(in srgb, var(--ink) 96%, transparent));
+  border-bottom: 1px solid var(--line);
   transition: box-shadow 0.2s;
+}
+
+/* ── desktop & tablet top exchange bar + 2-column mega-panels (TopNav.tsx) ── */
+
+.topNav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+}
+
+.topBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding-right: 10px;
+  flex: none;
+}
+
+.topBrandWord {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--type-base);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.topLinks,
+.topCompact {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+}
+
+.topCompact {
+  display: none;
+}
+
+.topDrop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  flex: none;
+}
+
+.topItem {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 10px;
+  color: var(--soft);
+  font-weight: 550;
+  font-size: var(--type-body);
+  white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.topItem:hover,
+.topDrop[data-open] > .topItem {
+  color: var(--ice);
+  background: color-mix(in srgb, var(--ice) 4%, transparent);
+}
+
+.topItem[aria-current='page'],
+.topDrop[data-lit] > .topItem {
+  color: var(--ice);
+  font-weight: 650;
+}
+
+.topItem[aria-current='page']::after,
+.topDrop[data-lit] > .topItem::after,
+.topDrop[data-open] > .topItem::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: var(--amber);
+}
+
+.topCaret {
+  display: inline-flex;
+  color: var(--dim);
+  transition: transform 0.16s ease-out, color 0.15s;
+}
+
+.topDrop[data-open] .topCaret {
+  color: var(--amber);
+  transform: rotate(180deg);
+}
+
+.mega {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  z-index: 35;
+  width: 340px;
+  max-height: calc(100dvh / var(--scale) - var(--top) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  background: var(--panel-up);
+  border: 1px solid var(--pane-edge);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--ink-deep) 88%, transparent);
+  animation: rise 0.16s ease-out;
+}
+
+.mega[data-wide] {
+  width: 640px;
+}
+
+.megaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.megaGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.megaGrid[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.megaCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--ice) 2%, transparent);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.megaCard:hover {
+  border-color: var(--pane-edge);
+  background: color-mix(in srgb, var(--ice) 6%, transparent);
+}
+
+.megaCard[aria-current='page'] {
+  border-color: var(--act-edge);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 10%, transparent), color-mix(in srgb, var(--amber) 2%, transparent));
+}
+
+.megaBadge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--lilac);
+  background: color-mix(in srgb, var(--violet) 14%, transparent);
+  border: 1px solid var(--glass-edge);
+}
+
+.megaCard[aria-current='page'] .megaBadge {
+  color: var(--amber);
+  border-color: var(--act-edge);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+
+.megaWords {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.megaTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-small);
+  font-weight: 700;
+  color: var(--ice);
+}
+
+.megaSub {
+  font-size: var(--type-caption);
+  font-weight: 450;
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.megaAll,
+.megaMoreWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.megaSec {
+  display: flex;
+  flex-direction: column;
+}
+
+.megaFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.megaMore {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Pure CSS responsive breakpoints for TopNav (zero SSR flash, zero overlap with Agent bar):
+   - 768–1179 px (tablets): single unified «Sections / Active group ⌄» mega-dropdown;
+   - 1180–1479 px (12–14″ laptops): inline Market + Trade + Launch + Bots + Agents + Earn, with Portfolio + Money + Rewards inside «More ⌄»;
+   - 1480–1759 px (15–16″ laptops): Portfolio joins inline, Money + Rewards inside «More ⌄»;
+   - ≥1760 px (22″–45″ monitors): all 8 groups stand inline; «More ⌄» holds City & language. */
+.megaTuckedMid,
+.megaTuckedLaptop {
+  display: none;
+}
+
+@media (min-width: 1760px) {
+  .topDrop[data-group='more'][data-lit] > .topItem {
+    font-weight: 550;
+    color: var(--soft);
+  }
+
+  .topDrop[data-group='more'][data-lit]:not([data-open]) > .topItem::after {
+    display: none;
+  }
+}
+
+@media (min-width: 1480px) and (max-width: 1759px) {
+  .topDrop[data-group='money'],
+  .topDrop[data-group='rewards'] {
+    display: none;
+  }
+
+  .megaTuckedLaptop {
+    display: flex;
+  }
+
+  .topDrop[data-group='more'] > .mega {
+    width: 640px;
+  }
+
+  .topDrop[data-group='more'][data-lit][data-lit-group='portfolio'] > .topItem {
+    font-weight: 550;
+    color: var(--soft);
+  }
+
+  .topDrop[data-group='more'][data-lit][data-lit-group='portfolio']:not([data-open]) > .topItem::after {
+    display: none;
+  }
+}
+
+@media (min-width: 1180px) and (max-width: 1479px) {
+  .topBrandWord {
+    display: none;
+  }
+
+  .topBrand {
+    padding-right: 4px;
+  }
+
+  .topDrop[data-group='portfolio'],
+  .topDrop[data-group='money'],
+  .topDrop[data-group='rewards'] {
+    display: none;
+  }
+
+  .megaTuckedMid,
+  .megaTuckedLaptop {
+    display: flex;
+  }
+
+  .topDrop[data-group='more'] > .mega {
+    width: 640px;
+  }
+
+  .topItem {
+    padding: 0 8px;
+    font-size: var(--type-small);
+  }
+
+  .top {
+    padding: 0 16px;
+    gap: 8px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1179px) {
+  .topLinks {
+    display: none;
+  }
+
+  .topCompact {
+    display: flex;
+  }
+
+  .top {
+    padding: 0 16px;
+    gap: 8px;
+  }
+}
+
+@media (min-width: 768px) {
+  .top .say {
+    flex: 0 1 360px;
+    max-width: 420px;
+    min-width: 160px;
+  }
+
+  .top .sayBox {
+    height: 40px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 960px) {
+  .topBrandWord {
+    display: none;
+  }
+
+  .topBrand {
+    padding-right: 2px;
+  }
+
+  .top .say {
+    flex: 1 1 180px;
+    max-width: 280px;
+  }
+}
+
+@media (max-width: 767px) {
+  .topNav {
+    display: none;
+  }
 }
 
 .top[data-stuck] {
@@ -739,6 +1107,21 @@
 }
 
 /* ── the header's buttons: the events, the wallet ──────────────────────── */
+
+/* The agent's button: a phone's, only while the Agent is off the bar; a desk has the agent's line. */
+.iconBtn.agentBtn {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .iconBtn.agentBtn {
+    display: flex;
+  }
+
+  .agentBtn[aria-current='page'] {
+    color: var(--ice);
+  }
+}
 
 .iconBtn {
   position: relative;
@@ -1096,6 +1479,68 @@
   gap: 4px;
 }
 
+.eventsTabs {
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.eventsEmptyBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 6px;
+}
+
+.eventsFoot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--line);
+}
+
+.eventsFootLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: var(--type-small);
+  font-weight: 500;
+  color: var(--soft);
+  text-decoration: none;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.eventsFootLink:hover {
+  color: var(--ice);
+  background: color-mix(in srgb, var(--ice) 5%, transparent);
+}
+
+.mineRow {
+  grid-template-columns: 4px minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.mineBar {
+  width: 3px;
+  height: 100%;
+  min-height: 28px;
+  background: transparent;
+}
+
+.mineBar[data-unread='true'] {
+  background: var(--amber);
+}
+
+.mineReason {
+  font-size: var(--type-small);
+  color: var(--soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .event {
   position: relative;
   display: grid;
@@ -1273,19 +1718,61 @@
   color: var(--amber);
 }
 
-/* The agent's tab: an amber square with the brand's cut corner, standing out of the bar — one look on every page,
-   the home page too: it is the frame's, not a screen's action. */
-.gem {
+/* Every tab alike: one height, the icon at 24 — the menu's own icons (the Spot, the stocks, the
+   bots) at the shelf icons' size. The Agent is a tab like its neighbours: no raised square, the amber only on the lit one. */
+.tab > svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* «Tabs at the bottom»: the count of five, one line when the bar is full, a switch row a tab. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pickerHead {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  margin-top: -22px;
-  color: var(--on-amber);
-  background: linear-gradient(180deg, var(--amber-hi), var(--amber));
-  border-radius: var(--r-ctl);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-s)), calc(100% - var(--cut-s)) 100%, 0 100%);
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.pickerNote {
+  margin: 0 0 4px;
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.35 var(--ui);
+}
+
+.pickerRow > * {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Trade's switch on a phone: Swap · Spot · Perps · Predictions · Stocks under the header, the screen's own
+   tabs under it. A desk has the rail: no switch. */
+.tradeSwitch {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .tradeSwitch {
+    display: block;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tradeTabs {
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .tradeTabs > [role='tab'] {
+    min-width: 44px;
+    height: 48px;
+    padding: 0 6px;
+  }
 }
 
 /* The shade under the menu: it never scrolls the page under it, and a tap on it puts the menu away. */
@@ -1935,15 +2422,26 @@
     flex: none;
   }
 
-  /* Elsewhere the header's agent's line keeps that room. */
-  .app:has([data-terminal='hero']) .wallet[data-connect] {
+  /* A phone's header has no agent's line on any screen — the icon carries its word,
+     «Connect», on a Seeker its Seed Vault. With the agent's button beside the bell (the Agent off the bar) the room is
+     the button's: the wallet is its icon. */
+  .wallet[data-connect] {
     width: auto;
     min-width: 44px;
     padding: 0 12px;
   }
 
-  .app:has([data-terminal='hero']) .walletShort {
+  .walletShort {
     display: inline;
+  }
+
+  .top:has([data-terminal='agent-button']) .wallet[data-connect] {
+    width: 44px;
+    padding: 0;
+  }
+
+  .top:has([data-terminal='agent-button']) .walletShort {
+    display: none;
   }
 
   .walletText {
@@ -1967,26 +2465,25 @@
     display: flex;
   }
 
-  /* The menu's button and the mark sit closer: the agent's line keeps its room. */
+  /* The menu's button and the mark sit closer. */
   .menuBtn + .phoneMark {
     margin-left: -4px;
     margin-right: -12px;
   }
 
-  /* Without the agent's line (the home page) the bell and the wallet keep the header's right end. */
-  .app:has([data-terminal='hero']) .spacer {
+  /* The header's line stands on no phone screen; the bell, the shield and the wallet keep
+     the header's right end. */
+  .top .spacer {
     display: block;
   }
 
   .say {
-    flex: 1 1 0;
-    max-width: none;
+    display: none;
   }
 
-  /* Beside the menu's button the line keeps its words: a narrower inset and gap. */
-  .sayBox {
-    gap: 8px;
-    padding: 0 8px 0 12px;
+  /* A screen that names itself in the header takes the room the spacer keeps. */
+  .phoneHead:not(:empty) + .say + .spacer {
+    display: none;
   }
 
   /* A screen that names itself in the header has its own line for the agent: the header's steps aside. */
@@ -1996,10 +2493,6 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
-  }
-
-  .phoneHead:not(:empty) ~ .say {
-    display: none;
   }
 
   /* A screen's «i» in the header stands as the header's own buttons do — the bell, the wallet: 44 px. */

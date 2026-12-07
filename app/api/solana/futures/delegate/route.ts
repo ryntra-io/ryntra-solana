@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { collateralFailure, collateralHeaders } from "@/lib/phoenix/collateral-routes";
 import { buildDelegate, readDelegate } from "@/lib/phoenix/delegate.server";
 import { openCollateralDoor } from "@/lib/phoenix/http.server";
+import { delegateLane } from "@/lib/phoenix/lanes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export const maxDuration = 30;
  * secret never comes here — only its public address.
  */
 export async function POST(request: Request) {
-  const door = await openCollateralDoor(request);
+  const door = await openCollateralDoor(request, delegateLane);
   if (!door.ok) return door.response;
   const body = door.body as { owner?: unknown; action?: unknown } | null;
   if (typeof body?.owner === "string" && door.mismatch(body.owner)) return collateralFailure(403, "WALLET_MISMATCH", "Only the connected wallet's delegate is handled here.", door.rate);

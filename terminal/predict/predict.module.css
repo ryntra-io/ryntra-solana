@@ -1,0 +1,966 @@
+/* The «Predictions» shelf: a list — a desk. The markets of the pm-AMM pools as cards across the whole working
+   width, as many columns as the width holds; a market's page — the question, the pool's facts and the ticket beside
+   them; «My predictions» as a table. A market has no picture: the question is the card's face. Colours, spacings and
+   type only by the terminal's tokens and scale (docs/terminal/DESIGN.md); no corner of its own — what is pressed is the
+   kit's. «Yes» leans to mint and «No» to flare, as the approved design draws them. */
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kick {
+  color: var(--dim);
+  font: 600 var(--type-micro) / 1.2 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sub {
+  overflow: hidden;
+  color: var(--dim);
+  font: 500 var(--type-caption) / 1.3 var(--ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--warm);
+  font: 500 var(--type-small) / 1.35 var(--ui);
+}
+
+/* ── the desk: the cards across the working width ────────────────────────────────────────────────────────────── */
+
+.phoneTools {
+  display: none;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* The program's numbers over the list: one row of figures at the list's own left line, each of its own measure — on a
+   wide screen the row ends where its figures end and never stretches into a band; on a phone, two by two. */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  min-height: 52px;
+  margin: 0;
+}
+
+.number {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.number > dd {
+  margin: 0;
+}
+
+/* Through Ryntra, at the row's end: people and volume in the row's own figures, their words in the face of words; the
+   «i» sits in the line without raising it, so the row keeps its height when the band comes. */
+.viaLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+
+.viaWord {
+  font-size: var(--type-body);
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.viaInfo {
+  display: inline-flex;
+  align-self: center;
+  margin-block: -4px;
+}
+
+/* Behind the «i»: the week beside all time, figure under figure; then the newest actions, each with its signature. */
+.viaTable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.viaNum {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.viaRecent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.viaAct {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: baseline;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.viaAct:hover,
+.viaAct:focus-visible {
+  color: var(--lilac);
+}
+
+.viaAct:hover > :last-child,
+.viaAct:focus-visible > :last-child {
+  color: var(--lilac);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.viaWhen {
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+/* As many columns as the width holds, each card 300 px and more: one on a phone, three on a laptop, five on a 1920
+   screen, more on a bigger one. A few markets keep their card's measure and stand from the left line — a card is never
+   stretched across the screen. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+/* A desk's window (the page never scrolls on a desk): the head, the call and the numbers stand; the markets
+   scroll in their own grid under them, which takes the height the window leaves — the space under a few cards stays
+   empty, a card never stretches. */
+@media (min-width: 1100px) {
+  .main {
+    flex: 1 0 auto;
+  }
+
+  .main > .cards {
+    flex: 1 1 0;
+    align-content: start;
+    min-height: 0;
+    margin: -4px;
+    padding: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: size;
+  }
+}
+
+.cardSlot {
+  display: flex;
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--edge);
+  background-color: var(--chosen);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  min-width: 0;
+}
+
+/* The question — the card's face. Its link covers the whole card; the two sides stand over it. */
+.cardTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ice);
+  font: 650 var(--type-lead) / 1.3 var(--ui);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cardTitle::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cardTitle:focus-visible {
+  outline: none;
+}
+
+.cardTitle:focus-visible::after {
+  outline: 2px solid var(--lilac);
+  outline-offset: -2px;
+}
+
+.cardFigure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The split of «Yes» and «No»: two strokes that share the width by the market's chance. */
+.split {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+}
+
+.splitYes {
+  flex-basis: 0;
+  background: var(--mint);
+}
+
+.splitNo {
+  flex-basis: 0;
+  background: color-mix(in srgb, var(--flare) 70%, transparent);
+}
+
+.picks {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* A side to buy at its price: the kit's quiet button, tinted by its side (held over the kit's own look). */
+.picks > .pick,
+.mSides > .pick {
+  justify-content: space-between;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.picks > .pickYes,
+.mSides > .pickYes {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 8%, transparent);
+  border-color: color-mix(in srgb, var(--mint) 40%, transparent);
+}
+
+.picks > .pickNo,
+.mSides > .pickNo {
+  color: var(--flare);
+  background: color-mix(in srgb, var(--flare) 8%, transparent);
+  border-color: color-mix(in srgb, var(--flare) 40%, transparent);
+}
+
+.picks > .pickYes:hover,
+.picks > .pickYes:focus-visible,
+.mSides > .pickYes:hover,
+.mSides > .pickYes:focus-visible,
+.mSides > .pickYes[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--mint) 18%, transparent);
+  border-color: var(--mint);
+}
+
+.picks > .pickNo:hover,
+.picks > .pickNo:focus-visible,
+.mSides > .pickNo:hover,
+.mSides > .pickNo:focus-visible,
+.mSides > .pickNo[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--flare) 18%, transparent);
+  border-color: var(--flare);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font: 500 var(--type-small) / 1.2 var(--ui);
+}
+
+.cardHeld {
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A card on its way: the card's own height, a few bones where its words and figure will stand. */
+.cardBone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 248px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+
+.cardBone > .bone {
+  flex: none;
+  width: 72%;
+  height: 16px;
+}
+
+.cardBone > .boneShort {
+  width: 32%;
+}
+
+.moreRow {
+  display: flex;
+  justify-content: center;
+}
+
+/* The list with nothing to show: one sentence on the list's left line, its one way on beside it. No frame. */
+.quietly {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 44px;
+}
+
+.quietly > span {
+  color: var(--soft);
+  font: 600 var(--type-title) / 1.3 var(--ui);
+}
+
+.quietly[data-down] > span {
+  color: var(--flare);
+}
+
+/* «Create a market» at the head: the kit's amber action, at the measure of the head's own controls. */
+.headAct.headAct {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  font-size: var(--type-body);
+}
+
+/* «My predictions» at the head: a quiet door, with how many the wallet holds. */
+.mine {
+  flex: none;
+  text-decoration: none;
+}
+
+/* How many the wallet holds: a small square mark by the words, the same at a desk's head and on a phone. */
+.mineCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  color: var(--ice);
+  font: 600 var(--type-caption) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  background: var(--chosen);
+  border: 1px solid var(--glass-edge);
+}
+
+/* ── the tickets ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The wallet's coins under the liquidity's pill: the house's coin list, rows from the coin ticket's menu. */
+.coinList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  background: var(--panel-up);
+  border: 1px solid var(--glass-edge);
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exitName {
+  color: var(--soft);
+  font: 500 var(--type-body) / 1.35 var(--ui);
+}
+
+/* ── a market created: the form ───────────────────────────────────────────────────────────────────────────────── */
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.count {
+  color: var(--dim);
+  font: 500 var(--type-caption) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-over] {
+  color: var(--warm);
+}
+
+/* The form's one line of what is wrong: its height is kept, so nothing under it moves when it comes or goes. */
+.problem {
+  min-height: 18px;
+  margin: 0;
+  color: var(--warm);
+  font: 500 var(--type-small) / 1.35 var(--ui);
+}
+
+.problem[data-down] {
+  color: var(--flare);
+}
+
+/* The opening chance: the figure typed, and beside it the slider with the two sides it splits between. */
+.chance {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.chanceSide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chanceEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ruleFields {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 12px;
+}
+
+/* The form's foot: its one line and the action. */
+.act {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A form taller than the window: the card keeps the window's height at most — its fields scroll inside it, its foot (the
+   line and the one action) right under them, so a laptop's low window keeps the action in sight. A form that fits
+   keeps the height of what it says. */
+@media (min-width: 768px) {
+  .createPanel:has(> .form) {
+    max-height: calc(100dvh / var(--scale) - var(--top) - 120px);
+  }
+
+  .createPanel > .form {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: -4px -8px 0;
+    padding: 4px 8px 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Beside the form: the market's card as the list will show it — a picture, never pressed. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sideTiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* ── before a signature: what the bytes do, in figures ────────────────────────────────────────────────────────── */
+
+.reviewHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.reviewFacts {
+  padding: 12px 14px;
+  font-size: var(--type-body);
+  line-height: 1.4;
+  background: var(--well);
+  border: 1px solid var(--line);
+}
+
+/* A name keeps its own width and its figure takes the rest: a name wraps only where both cannot stand on a line. */
+.reviewFacts dl,
+.position dl {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+/* What the wallet holds on this market: one line — its share of the pool and what that is worth now. */
+.position {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  font-size: var(--type-body);
+  line-height: 1.4;
+  border-bottom: 1px solid var(--line);
+}
+
+.positionLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.positionFigure {
+  color: var(--ice);
+  font: 600 var(--type-base) / 1.2 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── a market's page ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.eventTitle {
+  margin: 0;
+  color: var(--ice);
+  font: 650 var(--type-headline) / 1.25 var(--ui);
+  overflow-wrap: anywhere;
+}
+
+/* The chance and the two sides on one line: the figure on the left, «Yes» and «No» at their price on the right. */
+.eventLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  min-width: 0;
+}
+
+.mSides {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: repeat(2, minmax(140px, 200px));
+  gap: 8px;
+}
+
+.poolHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.poolName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The question's marks at its top right: how the market stands for this wallet, and «Share». */
+.topMarks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The side panel's own box: where «Add liquidity» brings the eye in one column, clear of the header. */
+.sidePanel {
+  min-width: 0;
+  scroll-margin-top: calc(var(--top) + 16px);
+}
+
+.infoLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The pool's facts in tiles: as many in a row as the column holds, each of one measure. */
+.tiles {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+}
+
+/* Who takes the fee and who names the result: each a name over its words, side by side where there is room. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.facts dt {
+  color: var(--dim);
+  font: 500 var(--type-small) / 1.3 var(--ui);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.4 var(--ui);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rulesText {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-small) / 1.5 var(--ui);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.endedLine {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-body) / 1.4 var(--ui);
+}
+
+/* ── «My predictions» ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A section of the wallet's own — its markets, its liquidity: the name over its table. */
+.sectionHead {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rowAct {
+  text-decoration: none;
+}
+
+.marketCell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.marketWords {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.marketLink {
+  overflow: hidden;
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.3 var(--ui);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marketLink:hover,
+.marketLink:focus-visible {
+  color: var(--amber-hi);
+}
+
+.yes {
+  color: var(--mint);
+  font: 600 var(--type-body) / 1.2 var(--ui);
+}
+
+.no {
+  color: var(--flare);
+  font: 600 var(--type-body) / 1.2 var(--ui);
+}
+
+.phoneRows {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+}
+
+.phoneRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+.phoneRow + .phoneRow {
+  border-top: 1px solid var(--line);
+}
+
+.phoneTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ice);
+  font: 600 var(--type-body) / 1.3 var(--ui);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.phoneSide {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.connect {
+  align-items: flex-start;
+}
+
+.connectLine {
+  margin: 0;
+  color: var(--soft);
+  font: 500 var(--type-base) / 1.4 var(--ui);
+}
+
+/* ── empty, failed, reading ───────────────────────────────────────────────────────────────────────────────────── */
+
+.none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 160px;
+  padding: 16px;
+  color: var(--dim);
+  font: 500 var(--type-body) / 1.3 var(--ui);
+  text-align: center;
+}
+
+.none[data-down] > span {
+  color: var(--flare);
+}
+
+.bones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.boneRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.boneDisc {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+}
+
+.bone {
+  display: block;
+  flex: 0 1 220px;
+  height: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 7%, transparent), color-mix(in srgb, var(--violet) 16%, transparent), color-mix(in srgb, var(--violet) 7%, transparent));
+  background-size: 200% 100%;
+}
+
+.boneShort {
+  flex-basis: 64px;
+}
+
+[aria-busy='true'] .bone {
+  animation: glide 1.4s linear infinite;
+}
+
+@keyframes glide {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .phoneTools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .phoneTools > label {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* A finger's target: never lower or narrower than 44 px, whatever the kit's small button measures. */
+  .phoneTools > .mine {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .quietly > span {
+    font-size: var(--type-lead);
+  }
+
+  .main,
+  .cards {
+    gap: 14px;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eventTitle {
+    font-size: var(--type-title);
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .via {
+    grid-column: 1 / -1;
+  }
+
+  .phoneTools > .headAct {
+    height: 44px;
+    padding: 0 14px;
+  }
+
+  .chance {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The action stays above the tab bar while the form scrolls under it, and stops where the form ends. */
+  .createPanel > .act {
+    position: sticky;
+    bottom: calc(var(--tabbar) + env(safe-area-inset-bottom));
+    z-index: 3;
+    gap: 6px;
+    margin: 0 -16px -24px;
+    padding: 8px 16px 24px;
+    background: var(--ink-deep);
+    border-top: 1px solid var(--line);
+  }
+
+  /* The creator's three facts two in a row, the third across: three in a row break «0,0354 SOL» over two lines. */
+  .sideTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sideTiles > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .mSides {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+
+}
+
+/* A narrow main column: the tiles two in a row — never three and one with a hole beside it. */
+@media (max-width: 1279px) {
+  .tiles {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [aria-busy='true'] .bone {
+    animation: none;
+  }
+
+  .card {
+    transition: none;
+  }
+}

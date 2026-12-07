@@ -186,8 +186,13 @@ export type TriggerFeePlan = Readonly<{
 }>;
 
 /**
- * Which fee the order carries. Ryntra's rate is the fee policy's for the pair —
- * the same 10 / 50 / 100 bps a market trade of the pair pays — and it travels
+ * Which fee the order carries. Ryntra's rate is the program's own normal fee,
+ * 10 bps — what Jupiter's own limit order takes, and the least referral its
+ * program accepts — on every pair the fee policy charges at all: a market
+ * trade's rate above it is capped to it, one below it is raised to it (the
+ * person pays what Jupiter's app would). A pair the policy charges nothing on
+ * carries no referral, and Jupiter's program takes its own fee — 10 bps, or 3
+ * between dollars — exactly as on Jupiter's app. It travels
  * only to a referral token account proved for the output mint. Anything else
  * leaves the order with Jupiter's own fee and no Ryntra fee: never a guessed
  * account a keeper could not pay into.
@@ -200,7 +205,9 @@ export function triggerFeePlan(
   args: Readonly<{ flow: FeeFlow; stablePair: boolean; referralTokenAccount: string | null; discountBps?: number }>,
 ): TriggerFeePlan {
   const jupiterOwn = args.stablePair ? TRIGGER_V1_JUPITER_FEE_BPS.stable : TRIGGER_V1_JUPITER_FEE_BPS.normal;
-  const bps = discountedFeeBps(FEE_POLICY_V2[args.flow].bps, args.discountBps ?? 0, TRIGGER_V1_MIN_REFERRAL_FEE_BPS);
+  /* Never more than Jupiter's own limit order: its program's normal fee — also the least referral it takes — caps the pair's rate. */
+  const capped = Math.min(FEE_POLICY_V2[args.flow].bps, TRIGGER_V1_JUPITER_FEE_BPS.normal);
+  const bps = discountedFeeBps(capped, args.discountBps ?? 0, TRIGGER_V1_MIN_REFERRAL_FEE_BPS);
   if (FEE_POLICY_V2[args.flow].bps === 0) return { reason: "FLOW_FREE", ryntraBps: 0, jupiterBps: jupiterOwn, feeBpsParam: null, feeAccount: null };
   if (!args.referralTokenAccount) {
     return { reason: "NO_FEE_ACCOUNT", ryntraBps: 0, jupiterBps: jupiterOwn, feeBpsParam: null, feeAccount: null };

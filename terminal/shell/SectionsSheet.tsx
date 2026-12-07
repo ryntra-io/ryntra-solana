@@ -15,6 +15,7 @@ import { useBotsWorking } from './bots-count';
 import { handTo, useMenu } from './Rail';
 import { CITY_PATH, type View } from './shelves';
 import { isSheetEntry, pullCloses, PULL_SLOP_PX, sheetEntry, withoutSheet } from './sheet-moves';
+import { TabsPicker } from './TabsPicker';
 import { WalletPanel, cancelWallet } from './Wallet';
 import { MENU_WORDS, SHELL } from './words';
 import s from './shell.module.css';
@@ -28,6 +29,8 @@ const LEAVE_MS = 200;
  * the person is in, each opened with a tap and remembered as the rail remembers it — then the city, the language and the
  * site's pages. The place the person is in is lit. It goes with its close control, a pull down, the phone's «Back», a tap
  * on the strip above it and Escape; it rises and leaves smoothly.
+ *
+ * «Tabs at the bottom» turns the sheet into the choice of the phone's five tabs, in place.
  */
 export function SectionsSheet() {
   const open = useFrame((st) => st.panel === 'sheet');
@@ -48,6 +51,11 @@ export function SectionsSheet() {
   }, []);
   // Still drawn while it leaves.
   const [present, setPresent] = useState(open);
+  // The menu, or the choice of the tab bar in its place; gone with the sheet, the menu comes back next time.
+  const [page, setPage] = useState<'menu' | 'tabs'>('menu');
+  useEffect(() => {
+    if (!present) setPage('menu');
+  }, [present]);
   useEffect(() => {
     if (open) return setPresent(true);
     if (!present) return;
@@ -212,12 +220,16 @@ export function SectionsSheet() {
         aria-label={w.menu}
       >
         <div className={s.sheetHead}>
-          <span className={s.sheetTitle}>{w.menu}</span>
+          <span className={s.sheetTitle}>{page === 'tabs' ? w.tabsTitle : w.menu}</span>
           <button type="button" className={s.closeBtn} aria-label={w.close} onClick={() => void closeSheet()}>
             <Icon name="close" size="l" />
           </button>
         </div>
         <div ref={scroll} className={s.sheetScroll} data-terminal="sheet-scroll" onClick={leave}>
+          {page === 'tabs' ? (
+            <TabsPicker />
+          ) : (
+            <>
           <WalletPanel inSheet />
           {marketOn ? (
             // The Market above the groups, as on the rail: a row of the list, lit while the person is on it.
@@ -231,6 +243,19 @@ export function SectionsSheet() {
           {groups.map((group) => (
             <SheetGroup key={group.id} group={group} view={view} at={at} count={group.count === 'bots' ? bots : 0} go={go} />
           ))}
+          <button
+            type="button"
+            className={s.door}
+            data-terminal="tabs-door"
+            onClick={() => {
+              setPage('tabs');
+              scroll.current?.scrollTo(0, 0);
+            }}
+          >
+            <Icon name="tools" />
+            <span>{w.tabsTitle}</span>
+            <Icon name="arrow" size="s" />
+          </button>
           <a className={s.door} href={CITY_PATH}>
             <Icon name="city" />
             <span>{w.city}</span>
@@ -238,6 +263,8 @@ export function SectionsSheet() {
           </a>
           <div className={s.sheetSep} />
           <More />
+            </>
+          )}
         </div>
       </div>
     </>

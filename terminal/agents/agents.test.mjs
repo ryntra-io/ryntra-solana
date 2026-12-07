@@ -456,8 +456,8 @@ test("the wallet opens only from the screen's own buttons: every signing call st
 test("the practice kept in this browser shows only after hydration; the screen names no futures and promises no result", () => {
   assert.match(source("./NewAgent.tsx"), /return paper && mounted \? <TraderPaper/);
   const words = source("./words.ts");
-  assert.match(words, /It does not trade futures\./);
-  assert.match(words, /На ф’ючерсах він не торгує\./);
+  assert.match(words, /It does not trade perps\./);
+  assert.match(words, /На перпах він не торгує\./);
   assert.doesNotMatch(words, /profit|прибут|заробиш|you will earn|x\d/i);
 });
 
@@ -624,7 +624,7 @@ test("the agent's ticket says the risk's edge before any signature — the day's
   assert.match(rule, /color: var\(--ice\)/u, "never the caption's grey");
 });
 
-test("with no wallet the ticket offers «Practice first» first, then «Connect and give the budget» — the wallet last", () => {
+test("with no wallet the ticket's action is «Connect and give the budget»; «Practice first» is the quiet second", () => {
   for (const lang of ["en", "uk"]) assert.equal(typeof AGENTS[lang].connectSign, "string", lang);
   assert.equal(AGENTS.uk.connectSign, "Підключити й дати бюджет");
   const card = source("./NewAgent.tsx");
@@ -632,8 +632,9 @@ test("with no wallet the ticket offers «Practice first» first, then «Connect 
   assert.ok(branch.length > 0);
   const practice = branch.indexOf("w.practice");
   const connect = branch.indexOf("w.connectSign");
-  assert.ok(practice > 0 && connect > practice, "practice first, the wallet after it");
-  assert.match(branch, /<Action onClick=\{\(event\) => \(coin && budget \? practise\(\) : focusField\(event\)\)\}/u, "practice needs no wallet: on paper in this browser");
+  assert.ok(connect > 0 && practice > connect, "the budget under her signature first, paper after it");
+  assert.match(branch, /<Action onClick=\{connect\} data-agent-connect="">\s*\{w\.connectSign\}\s*<\/Action>/u, "the one amber action: her budget");
+  assert.match(branch, /<Quiet full onClick=\{\(event\) => \(coin && budget \? practise\(\) : focusField\(event\)\)\}/u, "practice needs no wallet, quiet: on paper in this browser");
   assert.match(branch, /<ConnectOnly \/>/u, "what connecting does, beside the step");
   // A wallet asked for anywhere else in the ticket says the whole step, too.
   assert.match(card, /\{w\.connectSign\}\n\s*<\/Action>\n\s*<ConnectOnly \/>/u);

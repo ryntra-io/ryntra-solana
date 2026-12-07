@@ -1,7 +1,7 @@
 import { RULE_MAXIMUM_USD, RULE_MINIMUM_USD } from '../../../lib/autoinvest/limits.ts';
 import { FEE_POLICY_V2, TRENDING_MIN_AGE_MS } from '../../../lib/core/fee-policy.ts';
 import { presetTerms } from '../../../lib/core/launch/preset-terms.ts';
-import { DLMM_LIMIT_MAKER_FEE_SHARE_PERCENT, TRIGGER_V1_MIN_ORDER_USD } from '../../../lib/solana/limits/model.ts';
+import { DLMM_LIMIT_MAKER_FEE_SHARE_PERCENT, TRIGGER_V1_JUPITER_FEE_BPS, TRIGGER_V1_MIN_ORDER_USD } from '../../../lib/solana/limits/model.ts';
 import { RYNTRA_SERVICE_FEE_POLICY } from '../../../lib/swap/service-fee.ts';
 import { PIER_MIN_LAMPORTS } from '../earn/pier.ts';
 import type { Lang } from '../i18n/langs.ts';
@@ -15,13 +15,17 @@ import { PARTNER_TERMS, type PartnerTerms } from '../partners/terms.ts';
  * adds the arithmetic from basis points to what a reader sees.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 export type DocsFacts = Readonly<{
-  fees: Readonly<{ meme: number; trending: number; major: number; stable: number; stock: number; otherStock: number; unread: number }>;
-  trendingDays: number;
+  fees: Readonly<{ meme: number; trending: number; major: number; solDollar: number; lstDollar: number; pegged: number; stable: number; stock: number; otherStock: number; unread: number }>;
+  /** How long a coin is new to the table — its first pool younger than this — in hours. */
+  newTokenHours: number;
   bridgeBps: number;
   limitMinUsd: number;
+  /** Ryntra's fee on a Jupiter limit order: Jupiter's own limit-order fee, never more. */
+  limitFeeBps: number;
   recurringMinUsd: number;
   recurringMaxUsd: number;
   launch: Readonly<{
@@ -66,14 +70,18 @@ export function docsFacts(): DocsFacts {
       meme: FEE_POLICY_V2.MEME.bps,
       trending: FEE_POLICY_V2.TRENDING.bps,
       major: FEE_POLICY_V2.MAJOR.bps,
+      solDollar: FEE_POLICY_V2.SOL_DOLLAR.bps,
+      lstDollar: FEE_POLICY_V2.LST_DOLLAR.bps,
+      pegged: FEE_POLICY_V2.PEGGED.bps,
       stable: FEE_POLICY_V2.STABLE.bps,
       stock: FEE_POLICY_V2.XSTOCK.bps,
       otherStock: FEE_POLICY_V2.ONDO.bps,
       unread: FEE_POLICY_V2.AS_NOW.bps,
     },
-    trendingDays: TRENDING_MIN_AGE_MS / DAY_MS,
+    newTokenHours: TRENDING_MIN_AGE_MS / HOUR_MS,
     bridgeBps: RYNTRA_SERVICE_FEE_POLICY.RELAY_APP_FEE,
     limitMinUsd: TRIGGER_V1_MIN_ORDER_USD,
+    limitFeeBps: TRIGGER_V1_JUPITER_FEE_BPS.normal,
     recurringMinUsd: RULE_MINIMUM_USD,
     recurringMaxUsd: RULE_MAXIMUM_USD,
     launch: {

@@ -17,9 +17,12 @@ import { isStopNote, stopTelegramText } from "../stops/notes.ts";
 import { earnTelegramText, isEarnNote } from "../../city/lib/earn/notes.ts";
 import { isAgentReportNote, reportKeyboard } from "../../city/lib/autopilot/report.ts";
 import { driveKeyboard, driveKindOf, isDriveNote } from "../agent-drive/note.ts";
+import { isDayListWatchNote, isUrgentDayListNote } from "../assistant/watch/day-list-words.ts";
+import { isDozorNote, isUrgentDozorNote } from "../assistant/watch/dozor-words.ts";
+import { isFundingBotNote, isUrgentFundingBotNote } from "../bots/funding/notes.ts";
 import { telegramText, words } from "./copy.ts";
 import { readChat } from "../assistant/telegram/link.ts";
-import { briefTelegramText } from "../assistant/brief/telegram.ts";
+import { briefTelegramDelivery } from "../assistant/brief/telegram.ts";
 import { vapidKey, wakeBrowsers } from "../assistant/push/webpush.ts";
 import { assistantTaskHref, briefHref, issuerEventHref, LAUNCH_CABINET_HREF, positionNoteHref, tokenWatchHref, walletWatchHref } from "./inbox.ts";
 import { pushProviderConfigured, sendPushNote } from "./push.ts";
@@ -57,7 +60,10 @@ export type TelegramKeyboard = readonly (readonly Readonly<{ text: string; url?:
  * which the page reads afresh behind the wallet's proof. A rule removed since
  * the note falls back to the note itself.
  */
-async function reminderMessage(store: GuardStore, inbox: InboxRecord): Promise<Readonly<{ href: string; text: string; button: string }> | null> {
+async function reminderMessage(
+  store: GuardStore,
+  inbox: InboxRecord,
+): Promise<Readonly<{ href: string; text: string; button: string; coinLinks?: readonly Readonly<{ symbol: string; href: string }>[] }> | null> {
   /* A reached stop: «Стоп SOL досягнуто — продати?», and the button to the city on the stop's sale (`lib/stops/notes.ts`). */
   if (isStopNote(inbox)) {
     const href = `${APP}${inbox.href}`;
@@ -66,7 +72,7 @@ async function reminderMessage(store: GuardStore, inbox: InboxRecord): Promise<R
   }
   /* An Earn note of the city, or the agent's daily report: its line and its reason, and the button to its window in the city. */
   /* The agent's drive: its every move, said the same way, the button to the agent's own page. */
-  if (isEarnNote(inbox) || isAgentReportNote(inbox) || isDriveNote(inbox)) {
+  if (isEarnNote(inbox) || isAgentReportNote(inbox) || isDriveNote(inbox) || isDayListWatchNote(inbox) || isDozorNote(inbox) || isFundingBotNote(inbox)) {
     const href = `${APP}${inbox.href}`;
     const words = inbox.text?.[inbox.locale] ?? { title: inbox.title, reason: inbox.reason };
     return { href, text: earnTelegramText(words), button: inbox.cta };
@@ -89,11 +95,20 @@ async function reminderMessage(store: GuardStore, inbox: InboxRecord): Promise<R
     const words = inbox.text?.[inbox.locale] ?? { title: inbox.title, reason: inbox.reason };
     return { href, text: reminderTelegramText(words, href), button: inbox.cta };
   }
-  /* «Ранковий огляд»: the brief's whole text as the note holds it, and the button to the brief on the assistant's page. */
+  /* «Ранковий огляд»: the brief's whole text as the note holds it, and direct terminal coin buttons when futures lines are present. */
   if (inbox.subject?.kind === "assistant-brief") {
-    const href = `${APP}${briefHref(inbox.subject.id)}`;
-    const whole = await briefTelegramText(store, inbox.owner, inbox.subject.id, inbox.locale).catch(() => null);
-    return { href, text: `Ryntra · ${inbox.title}\n\n${whole ?? inbox.reason}`, button: inbox.cta };
+    const delivery = await briefTelegramDelivery(store, inbox.owner, inbox.subject.id, inbox.locale).catch(() => ({
+      text: null,
+      href: null,
+      coinLinks: [] as const,
+    }));
+    const href = `${APP}${delivery.href ?? briefHref(inbox.subject.id)}`;
+    return {
+      href,
+      text: `Ryntra · ${inbox.title}\n\n${delivery.text ?? inbox.reason}`,
+      button: inbox.cta,
+      ...(delivery.coinLinks.length > 0 ? { coinLinks: delivery.coinLinks } : {}),
+    };
   }
   /* A token watch that rang: its words, and the button to the watch on the assistant's page — «Пауза», «Змінити», «Вимкнути», «Чому?». */
   if (inbox.subject?.kind === "token-watch") {
@@ -147,7 +162,13 @@ export async function deliverOutbox(store: GuardStore, nowMs: number, deps: Read
     if (Date.parse(row.nextAttemptAt) > nowMs) continue;
     const prefs = await readPreferences(store, row.owner);
     const written = (await listInbox(store, row.owner)).find((item) => item.id === row.inboxId);
-    const urgentSecurity = Boolean(written && isDriveNote(written) && driveKindOf(written) === "watchdog");
+    const urgentSecurity = Boolean(
+      written &&
+        ((isDriveNote(written) && driveKindOf(written) === "watchdog") ||
+          isUrgentDayListNote(written) ||
+          isUrgentDozorNote(written) ||
+          isUrgentFundingBotNote(written)),
+    );
     if (!urgentSecurity && inQuietHours(nowMs, prefs.quietHours)) {
       const until = nextQuietEndMs(nowMs, prefs.quietHours) ?? nowMs + 15 * 60_000;
       await outboxOf(store).set(row.id, {
@@ -179,7 +200,12 @@ export async function deliverOutbox(store: GuardStore, nowMs: number, deps: Read
           const link = { text: button, url: href };
           /* The agent's daily report carries its own «Turn off daily report» under the link. */
           /* The agent's drive carries «Stop agent» under its moves, and «Share on X» under a closed trade worth it. */
-          const keyboard = inbox && isAgentReportNote(inbox) ? reportKeyboard(inbox, link) : inbox && isDriveNote(inbox) ? driveKeyboard(inbox, link, APP) : inbox && telegram.buttons ? telegram.buttons(inbox, link) : [[link]];
+          const baseKeyboard = inbox && isAgentReportNote(inbox) ? reportKeyboard(inbox, link) : inbox && isDriveNote(inbox) ? driveKeyboard(inbox, link, APP) : inbox && telegram.buttons ? telegram.buttons(inbox, link) : [[link]];
+          const coinRow =
+            reminder?.coinLinks && reminder.coinLinks.length > 0
+              ? [reminder.coinLinks.map((coin) => ({ text: coin.symbol, url: `${APP}${coin.href}` }))]
+              : [];
+          const keyboard = coinRow.length > 0 ? [baseKeyboard[0]!, ...coinRow, ...baseKeyboard.slice(1)] : baseKeyboard;
           const sent = await telegram.send(chatId, text, keyboard);
           if (!sent) throw new Error("not delivered");
           return sent;
@@ -222,9 +248,15 @@ export async function deliverOutbox(store: GuardStore, nowMs: number, deps: Read
     const inbox = (await listInbox(store, row.owner)).find((item) => item.id === row.inboxId);
     /* A reached stop and an Earn note open their own city address and say their one line. */
     const stop = inbox !== undefined && (isStopNote(inbox) || isEarnNote(inbox) || isAgentReportNote(inbox) || isDriveNote(inbox));
-    const href = inbox ? `${APP}${stop ? inbox.href : inbox.subject?.kind === "assistant-brief" ? briefHref(inbox.subject.id) : inbox.subject?.kind === "token-watch" ? tokenWatchHref(inbox.subject.id) : inbox.subject?.kind === "assistant-task" ? assistantTaskHref(inbox.subject.id) : inbox.subject?.kind === "wallet-watch" ? walletWatchHref(inbox.subject.id) : inbox.href}` : `${APP}/app/alerts`;
+    const briefTarget =
+      inbox?.subject?.kind === "assistant-brief"
+        ? (await briefTelegramDelivery(store, inbox.owner, inbox.subject.id, inbox.locale).catch(() => null))?.href ?? briefHref(inbox.subject.id)
+        : null;
+    const href = inbox
+      ? `${APP}${stop ? inbox.href : briefTarget !== null ? briefTarget : inbox.subject?.kind === "token-watch" ? tokenWatchHref(inbox.subject.id) : inbox.subject?.kind === "assistant-task" ? assistantTaskHref(inbox.subject.id) : inbox.subject?.kind === "wallet-watch" ? walletWatchHref(inbox.subject.id) : inbox.href}`
+      : `${APP}/app/alerts`;
     const title = "Ryntra";
-    const body = inbox ? (stop || inbox.subject?.kind === "assistant-brief" || inbox.subject?.kind === "token-watch" || inbox.subject?.kind === "assistant-task" || inbox.subject?.kind === "wallet-watch" ? inbox.title : `${inbox.context} — ${inbox.title}`) : "Your plan needs attention.";
+    const body = inbox ? (stop || isDayListWatchNote(inbox) || isDozorNote(inbox) || isFundingBotNote(inbox) || inbox.subject?.kind === "assistant-brief" || inbox.subject?.kind === "token-watch" || inbox.subject?.kind === "assistant-task" || inbox.subject?.kind === "wallet-watch" ? inbox.title : `${inbox.context} — ${inbox.title}`) : "Your plan needs attention.";
     let sent = 0;
     let unregistered = 0;
     let failed = 0;

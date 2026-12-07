@@ -72,8 +72,7 @@ test("the coin's market tables take a phone's columns in a box their desk column
   assert.match(read("coin/CoinUnder.tsx"), /<TapeBox className=\{u\.underBody\}>/u);
 });
 
-test("the phone's agent's tab: one amber look on every page, the home page too", () => {
-  const css = read("shell/shell.module.css");
-  assert.deepEqual(css.split("\n").filter((line) => /\.gem\b/u.test(line) && line.includes("{")), [".gem {"]);
-  assert.doesNotMatch(css, /ask-dock'\]\) \.gem/u);
+test("the phone's agent's tab is a tab like its neighbours: no raised amber square on any page", () => {
+  assert.doesNotMatch(read("shell/shell.module.css"), /\.gem\b/u);
+  assert.doesNotMatch(read("shell/PhoneBar.tsx"), /s\.gem/u);
 });

@@ -6,7 +6,7 @@ import { fieldText, fieldValue, plainFigure } from '@/city/lib/i18n/figures';
 import { cardTag, filledCard } from '@/city/lib/launch/cards';
 import { coinLink } from '@/city/lib/share/coin-link';
 import { formatUnits, ticker } from '@/city/lib/trade/format';
-import { endsOf, positionOf, reachText, type LadderAction, type Market, type Order, type Problem, type Quote } from '@/city/lib/trade/pro-ladder';
+import { endsOf, positionOf, reachText, type LadderAction, type Market, type Problem, type Quote } from '@/city/lib/trade/pro-ladder';
 import { LADDER_BUSY, LADDER_NETWORK, LADDER_OPEN, choiceOf, takeLadderAsk, useLadder, type OrderStep } from '@/city/lib/trade/pro-store';
 import { keyShare, pointerShare } from '@/city/lib/trade/size';
 import type { TowerRef } from '@/city/lib/trade/store';

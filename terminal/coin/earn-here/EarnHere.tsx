@@ -20,7 +20,7 @@ import { useProDays } from '@/terminal/pool/useProTape';
 import { openPanel } from '@/terminal/shell/frame';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
-import { Cell, Icon, Quiet, Table, TableHead, TableRow } from '@/terminal/ui';
+import { Cell, Icon, Quiet, SourceCredit, Table, TableHead, TableRow } from '@/terminal/ui';
 import { adds, bestPool, coinPools, coinPositions, positionTicket, rowTicket } from './earn-here';
 import { closeDrawer, openTicket, useEarnHere, useEarnNeed } from './store';
 import { EARN_HERE } from './words';
@@ -122,63 +122,70 @@ export function CoinPools({ mint, sym, phone = false }: { mint: string; sym: str
       {adds(row) ? ew.add : ew.view}
     </Quiet>
   );
+  /* The pools' day figures stand partly on CoinGecko's on-chain data (the DLMM Pro pools past the indexed ones). */
   if (phone) {
     return (
-      <ul className={h.rows} aria-label={w.poolsOf(sym)}>
-        {rows.map((row) => (
-          <li key={row.key} className={h.row} data-current={frontKey === ticketKey(rowTicket(row)) || undefined}>
-            <Pair coins={row.coins} />
-            <span className={h.words}>
-              <span className={h.name}>{row.name}</span>
-              <span className={h.cap}>{kindLine(row, lang)}</span>
-            </span>
-            <span className={h.side}>
-              <span>{shortUsd(row.tvlUsd, lang)}</span>
-              <span className={h.cap}>{dayUsdText(row, row.fees24hUsd, lang) || '—'}</span>
-            </span>
-            {act(row)}
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul className={h.rows} aria-label={w.poolsOf(sym)}>
+          {rows.map((row) => (
+            <li key={row.key} className={h.row} data-current={frontKey === ticketKey(rowTicket(row)) || undefined}>
+              <Pair coins={row.coins} />
+              <span className={h.words}>
+                <span className={h.name}>{row.name}</span>
+                <span className={h.cap}>{kindLine(row, lang)}</span>
+              </span>
+              <span className={h.side}>
+                <span>{shortUsd(row.tvlUsd, lang)}</span>
+                <span className={h.cap}>{dayUsdText(row, row.fees24hUsd, lang) || '—'}</span>
+              </span>
+              {act(row)}
+            </li>
+          ))}
+        </ul>
+        <SourceCredit row />
+      </>
     );
   }
   return (
-    <Table columns={POOL_COLUMNS} minWidth={680} label={w.poolsOf(sym)}>
-      <TableHead>
-        <Cell head>{w.colPool}</Cell>
-        <Cell head end>
-          {w.colFee}
-        </Cell>
-        <Cell head end>
-          {w.colTvl}
-        </Cell>
-        <Cell head end>
-          {w.colVolume}
-        </Cell>
-        <Cell head end>
-          {w.colFees}
-        </Cell>
-        <Cell head />
-      </TableHead>
-      {rows.map((row) => (
-        <TableRow key={row.key} current={frontKey === ticketKey(rowTicket(row))}>
-          <span role="cell" className={e.cellPair}>
-            <Pair coins={row.coins} />
-            <span className={e.cellWords}>
-              <span className={e.sym}>{row.name}</span>
-              <span className={e.cap}>{TYPE_NAME[row.type]}</span>
-            </span>
-          </span>
-          <Cell end>{feeText(row.feePct, lang)}</Cell>
-          <Cell end>{shortUsd(row.tvlUsd, lang)}</Cell>
-          <Cell end>{dayUsdText(row, row.volume24hUsd, lang) || '—'}</Cell>
-          <Cell end>{dayUsdText(row, row.fees24hUsd, lang) || '—'}</Cell>
-          <Cell end className={h.act}>
-            {act(row)}
+    <>
+      <Table columns={POOL_COLUMNS} minWidth={680} label={w.poolsOf(sym)}>
+        <TableHead>
+          <Cell head>{w.colPool}</Cell>
+          <Cell head end>
+            {w.colFee}
           </Cell>
-        </TableRow>
-      ))}
-    </Table>
+          <Cell head end>
+            {w.colTvl}
+          </Cell>
+          <Cell head end>
+            {w.colVolume}
+          </Cell>
+          <Cell head end>
+            {w.colFees}
+          </Cell>
+          <Cell head />
+        </TableHead>
+        {rows.map((row) => (
+          <TableRow key={row.key} current={frontKey === ticketKey(rowTicket(row))}>
+            <span role="cell" className={e.cellPair}>
+              <Pair coins={row.coins} />
+              <span className={e.cellWords}>
+                <span className={e.sym}>{row.name}</span>
+                <span className={e.cap}>{TYPE_NAME[row.type]}</span>
+              </span>
+            </span>
+            <Cell end>{feeText(row.feePct, lang)}</Cell>
+            <Cell end>{shortUsd(row.tvlUsd, lang)}</Cell>
+            <Cell end>{dayUsdText(row, row.volume24hUsd, lang) || '—'}</Cell>
+            <Cell end>{dayUsdText(row, row.fees24hUsd, lang) || '—'}</Cell>
+            <Cell end className={h.act}>
+              {act(row)}
+            </Cell>
+          </TableRow>
+        ))}
+      </Table>
+      <SourceCredit row />
+    </>
   );
 }
 

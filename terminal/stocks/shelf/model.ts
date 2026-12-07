@@ -19,6 +19,23 @@ export const STOCKS_READ = '/api/stocks/universe?shape=slim';
 /** How often the open shelf reads the universe again, ms — the server keeps its copy about as long. */
 export const STOCKS_AGAIN_MS = 60_000;
 
+/** Where the browser keeps the last rows it read, so the shelf's first frame is rows, not a skeleton (Seeker pass 02.12). */
+export const STOCKS_KEPT_KEY = 'ryntra.stocks.shelf.v1';
+/** How long kept rows may stand as the first frame while the fresh read comes: older ones wait for the read. */
+export const STOCKS_KEPT_MS = 60 * 60_000;
+
+/**
+ * The rows kept from the last read, as the shelf draws them now — their exchange states judged again at `nowMs` — or
+ * null: nothing kept, kept too long ago, or not the shape. They stand only until the fresh read answers.
+ */
+export function keptStocks(raw: unknown, nowMs: number): ShelfStock[] | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const at = (raw as { at?: unknown }).at;
+  if (typeof at !== 'number' || !Number.isFinite(at) || at > nowMs || nowMs - at > STOCKS_KEPT_MS) return null;
+  const stocks = stocksOf(raw, nowMs);
+  return stocks && stocks.length > 0 ? stocks : null;
+}
+
 /** A row of the engine's slim universe, as much of it as the shelf reads; anything else in it is ignored. */
 export type UniverseRow = Readonly<{
   mint: string;

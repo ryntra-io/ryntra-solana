@@ -29,7 +29,7 @@ import { TOKEN_PROGRAM_ID } from "./ssa.ts";
 /** The product the agent's fees belong to in the registry; its fee wallet is the swap's today. */
 export const AGENT_FEE_PRODUCT = "bots" as const;
 
-export { AGENT_FEE_CEILING_BPS, AGENT_FEE_FLOOR_BPS, AGENT_FEE_FLOWS, AGENT_FEE_RATES, agentFeeBps, agentFeeRaw, pairFeeBps, type FeeSides } from "./fee-rates.ts";
+export { AGENT_CARRIED_FLOWS, AGENT_CARRIER_BPS, AGENT_FEE_CEILING_BPS, AGENT_FEE_FLOOR_BPS, AGENT_FEE_FLOWS, AGENT_FEE_RATES, agentFeeBps, agentFeeRaw, pairFeeBps, type FeeSides } from "./fee-rates.ts";
 
 /**
  * The fee wallet every mandate signed before 2026-12-01 pinned in its policy: the registry's of 2026-10, retired. A mandate
@@ -71,10 +71,11 @@ export function feeAccountRefusal(info: Readonly<{ owner: PublicKey; data: Uint8
 
 /**
  * What a side is to the table where no catalogue reads it — devnet's coins: a dollar or a major by its mint, anything else
- * a token nobody verified, which the table calls MEME.
+ * a token nobody verified and nobody has seen trade before, taken as new (its first pool now), which the table calls MEME.
  */
-export function uncataloguedFacts(mint: string): SideFacts {
-  return { mint, verified: DOLLAR_MINTS.has(mint) || MAJOR_MINTS.has(mint), tags: [], firstPoolAt: null };
+export function uncataloguedFacts(mint: string, nowMs: number = Date.now()): SideFacts {
+  const known = DOLLAR_MINTS.has(mint) || MAJOR_MINTS.has(mint);
+  return { mint, verified: known, tags: [], firstPoolAt: known ? null : new Date(nowMs).toISOString() };
 }
 
 /* ------------------------------------------------------------------ the devnet lane: a transfer in the same execution */
@@ -84,7 +85,8 @@ const TRANSFER_CHECKED = 12;
 
 /** The fee as its own instruction, the vault paying from the budget's account into Ryntra's — the mandate's fee wallet's. */
 export function feeTransferInstruction(input: Readonly<{ budgetMint: PublicKey; budgetAccount: PublicKey; vault: PublicKey; fee: bigint; decimals: number; feeWallet: PublicKey | undefined }>): TransactionInstruction {
-  if (input.fee <= 0n) throw new Error("the fee is above zero");
+  /* Zero where the table's share of a small trade rounds to nothing: the trade goes with no fee rather than not at all. */
+  if (input.fee < 0n) throw new Error("the fee is not below zero");
   return createTransferCheckedInstruction(input.budgetAccount, input.budgetMint, agentFeeAccount(input.budgetMint, input.feeWallet), input.vault, input.fee, input.decimals);
 }
 

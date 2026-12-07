@@ -525,21 +525,55 @@
 
 /* ── the catalogue: a card a bot, the grid's first ───────────────────────────────────────────────────── */
 
-/* The section's lists — the catalogue, and «My bots» under a bot's form — stand on the head's line, as everything under
-   it does, and run the desk's whole working width, as «My grids» under the Grid's chart does: on 1920 the
-   catalogue stood in a form's 1120 px with a third of the screen empty to its right (QA 19.11). A form keeps its width. */
-.wideBody.wideBody.wideBody[data-page-body] {
-  max-width: none;
-}
-
-/* Every bot a card, in the tabs' order (QA 20.11, вада 36). A desk: three to a row, and the grid's card is the wide one, so
-   every row is full whichever bots are open here (QA 19.11, вада 19) — on a wide desk too (QA 20.11, вада 109: five
-   cards in one row on 1920 left ~58% of the screen empty under them). No card draws a chart of its
-   own — a drawn price is not the market: each bot's page stands on the terminal's chart. */
+/* Every bot a card, in the tabs' order (QA 20.11, вада 36), on one even grid (from the corners): every card
+   as wide as the others — none takes two columns — and as tall as what it says; the catalogue stands at the top of the
+   page and a card never stretches to the window's bottom. A wider desk adds columns, never wider cards: on 1920–3840 every card in one row where each keeps ~360 px.
+   No card draws a chart of its own — a drawn price is not the market: each bot's page stands
+   on the terminal's chart. */
 .catalog {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
   gap: 20px;
+}
+
+@media (min-width: 1100px) {
+  /* Every card in one row where each keeps 360 px (a card's measure from the house's side column); where they do not,
+     rows of an even count — five as three and two, never four and one alone. Three and fewer stand a third wide. */
+  .wideBody > [data-page-main] {
+    container: catalog / inline-size;
+  }
+
+  .catalog {
+    --cols: 3;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+
+  .catalog[data-count='4'] {
+    --cols: 2;
+  }
+
+  .catalog:is([data-count='5'], [data-count='6']) {
+    --cols: 3;
+  }
+
+  .catalog:is([data-count='7'], [data-count='8']) {
+    --cols: 4;
+  }
+
+  /* A window lower than the catalogue (a laptop's 660 px): the page never scrolls — the cards scroll inside the space
+     under the head, each still as tall as what it says. */
+  .wideBody.wideBody {
+    align-items: stretch;
+  }
+
+  .wideBody > [data-page-main] > .catalog {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    contain: size;
+  }
 }
 
 .catalogCard {
@@ -548,7 +582,6 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  min-height: 248px;
   padding: 24px;
   color: var(--ice);
   background: var(--glass);
@@ -631,40 +664,19 @@
   color: var(--ice);
 }
 
-@media (min-width: 1100px) {
-  /* Five cards: Recurring and the grid twice as wide fill the first row, three the second. Four: two rows of a narrow and
-     a wide card — the grid's and the last. Two: the grid twice as wide. One: the whole row. */
-  .catalog[data-count='5'] .catalogCard[data-lead],
-  .catalog[data-count='4'] .catalogCard[data-lead],
-  .catalog[data-count='2'] .catalogCard[data-lead] {
-    grid-column: span 2;
-  }
-
-  .catalog[data-count='4'] .catalogCard:last-child:not([data-lead]) {
-    grid-column: span 2;
-  }
-
-  .catalog[data-count='1'] .catalogCard {
-    grid-column: span 3;
-  }
-}
-
-/* A wide desk (1920): the two rows of cards stand taller, so the catalogue is the page, not a strip over an empty screen. */
-@media (min-width: 1680px) {
+@container catalog (min-width: 1380px) {
   .catalog[data-count='4'],
-  .catalog[data-count='5'] {
-    grid-auto-rows: minmax(340px, auto);
+  .catalog[data-count='5'],
+  .catalog[data-count='6'],
+  .catalog:is([data-count='7'], [data-count='8']) {
+    --cols: 4;
   }
 }
 
-/* Two to a row, in the tabs' order; a last card alone on its row as wide as the row. */
+/* A narrow desk: two to a row, in the tabs' order. */
 @media (max-width: 1099px) {
   .catalog.catalog {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .catalogCard:last-child:nth-child(odd) {
-    grid-column: span 2;
   }
 }
 
@@ -749,12 +761,7 @@
   }
 
   .catalogCard {
-    min-height: 0;
     padding: 18px 16px;
-  }
-
-  .catalogCard:last-child:nth-child(odd) {
-    grid-column: auto;
   }
 }
 

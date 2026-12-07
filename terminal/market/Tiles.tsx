@@ -46,6 +46,8 @@ const BOTS_HREF = '/bots';
  * with the staking rate the engine reads, Launch. A tile is a link to its section; it stands only when that section's
  * screen is on. A phone shows all five: Trade across the row, the other four two by two.
  *
+ * On a phone the agent lives on its own tab: no «Agents» tile there.
+ *
  * Every tile is built alike (EYES 19.11: a figure without an arrow on two, an arrow without a figure on three): its
  * icon, its name with the arrow, its line; a live figure, where the engine gives one, stands beside the icon.
  */
@@ -95,10 +97,14 @@ export function Tiles({ towers }: { towers: readonly Tower[] }) {
     });
   if (shelfOn('launch')) tiles.push({ id: 'launch', href: shelfHref('launch', 'live'), icon: <Icon name="launch" />, title: w.tileLaunch, sub: w.tileLaunchSub });
   if (!tiles.length) return null;
+  // A phone has no «Agents» tile (the agent lives on its own tab): the halves under Trade two by two, and an
+  // odd last one across the row.
+  const halves = tiles.filter((tile) => tile.id !== 'trade' && tile.id !== 'agents');
+  const wide = halves.length % 2 ? halves[halves.length - 1]!.id : null;
   return (
     <nav className={d.tiles} aria-label={w.sections} data-terminal="tiles">
       {tiles.map((tile) => (
-        <Link key={tile.id} href={tile.href} className={d.tile} data-tile={tile.id}>
+        <Link key={tile.id} href={tile.href} className={d.tile} data-tile={tile.id} data-phone-wide={tile.id === wide ? '' : undefined}>
           <span className={d.tileTop}>
             <span className={d.tileIcon}>{tile.icon}</span>
             {tile.figure ?? null}

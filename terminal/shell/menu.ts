@@ -4,7 +4,7 @@ import { autopayOpen } from '../money/autopay/open.ts';
 import { contactsOpen } from '../money/contacts/open.ts';
 import { privateNetwork } from '../../lib/privacy/network.ts';
 import { FUTURES_OPEN } from '../futures/flag.ts';
-import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL_PATH, PRO_PATH, REWARDS_PATH, shelfAt, shelfHref, shelfOn, SHELVES, STOCKS_PATH, type ShelfId, type View } from './shelves.ts';
+import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, LEAGUES_PATH, POOL_PATH, PRO_PATH, REWARDS_PATH, shelfAt, shelfHref, shelfOn, SHELVES, STOCKS_PATH, type ShelfId, type View } from './shelves.ts';
 
 /**
  * The menu: the Market on top, then the groups — Trade · Launch · Bots · Agents · Earn
@@ -25,7 +25,7 @@ import { BRIDGE_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, isKitPath, KIT_PATH, POOL
 
 export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
-/** The bridge: its own page in «Trade». */
+/** The bridge: the Swap screen on its «Bridge» tab, with an address of its own. */
 export const BRIDGE_HREF = BRIDGE_PATH;
 
 export type MenuGroupId = 'trade' | 'launch' | 'bots' | 'agents' | 'earn' | 'portfolio' | 'money' | 'rewards';
@@ -45,12 +45,15 @@ export type MenuItemId =
   | 'recurring'
   | 'grid'
   | 'ladder'
+  | 'funding'
   | 'copy'
   | 'signals'
   | 'keeper'
   | 'autopilot'
   | 'aiTrader'
+  | 'futuresAgent'
   | 'scout'
+  | 'watch'
   | 'analyst'
   | 'ownAi'
   | 'pools'
@@ -70,6 +73,7 @@ export type MenuItemId =
   | 'contacts'
   | 'autopay'
   | 'points'
+  | 'leagues'
   | 'invite'
   | 'partners';
 
@@ -78,7 +82,7 @@ export type MenuItemId =
  * bots — the mandate's (Recurring buys), the ladder's network, the money autopilot's switch, the pool keeper's (open
  * unless the care's public switch closes it).
  */
-export type MenuGate = 'send' | 'deposit' | 'bridge' | 'trader' | 'ladder' | 'pilot' | 'keeper';
+export type MenuGate = 'send' | 'deposit' | 'bridge' | 'trader' | 'ladder' | 'funding' | 'pilot' | 'keeper';
 
 type ItemBase = Readonly<{ id: MenuItemId; ready: boolean }>;
 /** An item inside the terminal: a shelf's screen at `href` (a path of the shelf, with its tab, panel or place). */
@@ -107,9 +111,9 @@ export const MENU: readonly MenuGroup[] = [
       inner('stocks', 'market', STOCKS_PATH, true),
       // Futures on Phoenix stand on their own shelf: drawn unless its emergency stop is set, and leads nowhere else.
       inner('futures', 'futures', SHELVES.futures.path, FUTURES_OPEN),
-      // Predictions stand on their own shelf once it is built (World); no link to another site in the meantime.
+      // Predictions: live «Yes / No» markets of every provider on the list, a market's page and «My predictions».
       inner('predict', 'predict', SHELVES.predict.path, SHELVES.predict.ready),
-      inner('bridge', 'swap', BRIDGE_HREF, true, { gate: 'bridge' }),
+      // The bridge is the Swap's own tab: one item, «Swap», for both; `/bridge` lights it.
     ],
   },
   {
@@ -128,6 +132,7 @@ export const MENU: readonly MenuGroup[] = [
       inner('recurring', 'agents', '/bots/recurring', true, { gate: 'trader' }),
       inner('grid', 'agents', '/bots/grid', true),
       inner('ladder', 'agents', '/bots/ladder', true, { gate: 'ladder' }),
+      inner('funding', 'agents', '/bots/funding', true, { gate: 'funding' }),
       // «Copy a wallet»: on paper on the engine's own pass; money behind its closed switch.
       inner('copy', 'agents', '/bots/copy', true),
       inner('signals', 'agents', '/bots/signals', true),
@@ -141,8 +146,12 @@ export const MENU: readonly MenuGroup[] = [
     items: [
       // The AI trader: the agent's plan on the person's budget — where «Trade JUP every day» opens.
       inner('aiTrader', 'agents', '/agent?ai=trader', true),
+      // The futures agent: opens, carries and closes a position on Phoenix by itself, on her budget — while Futures stand.
+      inner('futuresAgent', 'agents', '/agent?ai=futures', FUTURES_OPEN),
       // The Scout: finds new coins by itself, on paper with live prices — the Agents screen's own tab.
       inner('scout', 'agents', '/agent?ai=scout', true),
+      // Watch (Dozor): live monitoring for perps, predictions, coins, scheduled tasks, and full market check.
+      inner('watch', 'agents', '/agent?ai=watch', true),
       // The analyst: a question about any coin or the market, and Ryntra's answer — the Agents screen.
       inner('analyst', 'agents', '/agent', true),
       inner('ownAi', 'agents', '/agent?ai=own', false),
@@ -187,9 +196,10 @@ export const MENU: readonly MenuGroup[] = [
   },
   {
     id: 'rewards',
-    // «Rewards»: one page of the Portfolio shelf with its tabs; «For partners» only while the programme is open.
+    // «Rewards»: points, weekly leagues, invite a friend; «For partners» only while the programme is open.
     items: [
       inner('points', 'portfolio', REWARDS_PATH, true),
+      inner('leagues', 'portfolio', LEAGUES_PATH, true),
       inner('invite', 'portfolio', `${REWARDS_PATH}?tab=invite`, true),
       inner('partners', 'portfolio', `${REWARDS_PATH}?tab=partners`, PARTNERS_OPEN),
     ],
@@ -292,6 +302,10 @@ export function itemAt(pathname: string, tail: string, shown: readonly MenuGroup
     return items.some((item) => item.id === own) ? own : null;
   }
   if (walletPage(here.path)) return items.some((item) => item.id === 'overview') ? 'overview' : null;
+  // A prediction market's own page and «My predictions» are pages of «Predictions»: the rail says where the person is.
+  if (here.path.startsWith(`${SHELVES.predict.path}/`)) return items.some((item) => item.id === 'predict') ? 'predict' : null;
+  // The bridge is a tab of the Swap's form: its address lights «Swap».
+  if (here.path === BRIDGE_PATH) return items.some((item) => item.id === 'swap') ? 'swap' : null;
   const exact = closest(items, here);
   if (exact) return exact;
   const shelf = shelfAt(here.path);

@@ -23,7 +23,7 @@ This page shows each of them on the live site, explains how it works, and points
 8. **[Launch on a curve](#8-launch-on-a-curve)** that graduates into a pool — Launch → Quick start
 9. **[Earn on DLMM and DAMM v2](#9-earn-on-dlmm-and-damm-v2)**, one coin in — Earn → Pools, a coin's page
 
-Every picture below is a frame of ryntra.io with no wallet connected (Earn and DLMM Pro overview updated on 1 December 2026); every number in it is
+Every picture below is a frame of ryntra.io with no wallet connected, taken on 7 December 2026; every number in it is
 the site's own.
 
 **On this page:** [What you can do](#what-you-can-do) · [How it works](#how-it-works) ·
@@ -34,17 +34,17 @@ the site's own.
 
 ### 1. Every DLMM Pro pool, live
 
-<p align="center"><img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 49 active Meteora DLMM Pro pools with $222.3K in them — ZEC/SOL, SOL/USDC, USDT/USDC, PLAY/USDC, ANT/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, the SOL/ZEC position ticket with Wave and My shape" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 83 active Meteora DLMM Pro pools with $312.3K in them — ANT/SOL, SOL/USDC, USDT/USDC, SOL/USDT, WBTC/cbBTC and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, the SOL/ANT position ticket with Wave and My shape" width="100%"></p>
 
 Meteora DLMM Pro is Meteora's new liquidity program, in beta; in Ryntra it is open to people on mainnet since 18 November
-2026. Ryntra indexes up to 250 DLMM Pro pools on mainnet — 49 active pools on 1 December 2026 — with their liquidity, the fee a swap pays right now, the day's volume and fees, and the bonus a limit order earns
-on top. The deepest pools of verified coins come first.
+2026. Ryntra indexes up to 250 DLMM Pro pools on mainnet — 83 active pools on 7 December 2026 — with their liquidity, the fee a swap pays right now, the day's volume and fees, and the bonus a limit order earns
+on top. The pool with the best limit bonus among verified coins leads the table; the deepest pools of verified coins follow.
 
 DLMM Pro has no data API yet, so Ryntra reads the program itself. An indexer walks each pool's transactions every
 minute, decodes them with the SDK's own coder and counts the pool's day — trades, volume, fees, filled orders — from
 the chain. A pool's own page reads the same numbers, so the table and the page always agree.
 
-<p align="center"><img src="public/showcase/pro-pool.jpg" alt="SOL/USDC, the deepest Meteora DLMM Pro pool, on its own page: price $70.50, liquidity $105.5K, 24h volume $208K, fees $83, fee 0.04 %; the live chart; the pool's liquidity by price around the pool price and its book read from the bins; the position ticket — 1 SOL, goal Even, range Medium, 70.098 to 71.029 USDC over 33 steps" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-pool.jpg" alt="SOL/USDC, a Meteora DLMM Pro pool, on its own page: price $61.23, liquidity $99.9K, 24h volume from $217.2K, fees from $87, the limit bonus +0.016 %, fee 0.04 %; the live chart; the pool's liquidity by price around the pool price and its book read from the bins; the position ticket — 1 SOL, goal Even, range Medium, 60.819 to 61.627 USDC over 33 steps" width="100%"></p>
 <p align="center"><b>A pool's page</b> — SOL/USDC on DLMM Pro: liquidity by price and the book, both read from the bins, and the position ticket.</p>
 
 <details>
@@ -94,11 +94,11 @@ the program refuses it. A position too large for one transaction is split into t
 
 ### 3. Limit orders that pay you
 
-<p align="center"><img src="public/showcase/pro-limits.jpg" alt="MET on ryntra.io, a verified coin with $3.5M of volume in a day: the live chart and the trades; the Limit ticket on Buy cheaper with a Ladder of 8 prices down to −5 %, the bonus +0.6 % and Agent collects what fills" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-limits.jpg" alt="MET on ryntra.io, a verified coin with $6.2M of volume in a day: the live chart and the trades; the Limit ticket on Buy cheaper with a Ladder of 8 prices down to −5 %, the bonus +2.4 % and Agent collects what fills" width="100%"></p>
 
 On DLMM Pro a limit order is liquidity: it waits in the pool's bins and earns part of the pool's fee when it fills.
 **Buy cheaper** places buys below the price and **Sell higher** sells above it, at one price or as a ladder of up to 25
-prices in one signature. The bonus is said before you sign — on MET, +0.6 % of what fills. Each price fills at its own
+prices in one signature. The bonus is said before you sign — the pool's own number of the moment: on MET, +2.4 % of what fills on 7 December 2026. Each price fills at its own
 tick, an order is never placed at a price the market has already left, and your agent can collect what fills into your
 own wallet.
 
@@ -115,7 +115,7 @@ holds a collect up, and it says what reaches you after the referral and after a 
 
 ### 4. Grid
 
-<p align="center"><img src="public/showcase/pro-grid.jpg" alt="Bots → Grid on MET's Meteora DLMM Pro pool: twelve levels between $0.17429 and $0.213021 drawn on the live chart, a step of 1.84 %, +$0.33 each cycle, the bonus +0.60 %, $200 in, and the choice Me or By itself" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-grid.jpg" alt="Bots → Grid on MET's Meteora DLMM Pro pool: twelve levels between $0.141117 and $0.172477 drawn on the live chart, a step of 1.84 %, +$0.33 each cycle, the bonus +2.40 %, $200 in, and the choice Me or By itself" width="100%"></p>
 
 A grid is two ladders of limit orders: buys below the price and sells above it, each level the same step from the last.
 What fills is collected and placed again on the other side of the price, and every fill also earns the maker bonus.
@@ -127,7 +127,7 @@ you sign. Where a coin has no DLMM Pro pool, the grid runs on Meteora DLMM.
 
 ### 5. Launch into the coin's own pool
 
-<p align="center"><img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; Reward liquidity providers on, 2 % of the coins for 30 days — 20M $KITE over 30 days, 400K $KITE a day to Ryntra's locked part until others add liquidity — said before signing; the launch fee 0 SOL, the network cost about 0.10 SOL, your share of fees 40 %; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; a take-profit ladder; Reward liquidity providers on, 2 % of the coins for 30 days — 20M $KITE over 30 days, 400K $KITE a day to Ryntra's locked part until others add liquidity — said before signing; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield" width="100%"></p>
 
 **Own pool** launches a coin straight into its own DLMM Pro pool, with no curve in between:
 
@@ -179,7 +179,7 @@ the agent `lib/conviction-auto/`, routes `app/api/v1/launch/[mint]/conviction/`,
 
 ### 7. Say it — your agent fills the ticket
 
-<p align="center"><img src="public/showcase/pro-say.jpg" alt="One sentence to the agent — Put 1 SOL into SOL-USDC on DLMM Pro — opens Earn's DLMM Pro tab with SOL/USDC's ticket filled: You put 1 SOL, goal Even, range Medium, 70.014 to 70.944 USDC over 33 steps; the mark Filled by your agent" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-say.jpg" alt="One sentence to the agent — Put 1 SOL into SOL-USDC on DLMM Pro — opens Earn's DLMM Pro tab with SOL/USDC's ticket filled: You put 1 SOL, goal Even, range Medium, 61.062 to 61.874 USDC over 33 steps; the mark Filled by your agent" width="100%"></p>
 
 Every screen has one line for your agent. *Put 1 SOL into SOL-USDC on DLMM Pro* opens the pool's ticket with 1 SOL in it;
 *launch me a coin called Kite and hold my coins above ×2 until summer* fills the Launch form with the Conviction Pool on.

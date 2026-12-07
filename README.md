@@ -1,10 +1,10 @@
 <p align="center">
-  <a href="https://ryntra.io"><img src="public/showcase/screen-hero.jpg" alt="Ryntra — Say what to do. Your agent does the rest. The Ryntra terminal on a computer and on a phone: the line that tells your agent what to do, and the coins launching right now." width="100%"></a>
+  <a href="https://ryntra.io"><img src="public/showcase/screen-hero.jpg" alt="Ryntra — Say it. Your agent does the rest. The Ryntra terminal on a computer and on a phone: the menu across the top, the line that tells your agent what to do, what changed on the market, and the coins launching right now." width="100%"></a>
 </p>
 
 <h3 align="center">Say it. Your agent does the rest.</h3>
 
-<p align="center">A trading terminal for Solana with your own AI agent — built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix and Helius.</p>
+<p align="center">A trading terminal for Solana with your own AI agent — built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix, pm-AMM and Helius.</p>
 
 <p align="center">
   <a href="https://ryntra.io"><img alt="Live on Solana mainnet" src="https://img.shields.io/badge/Solana-live%20on%20mainnet-14F195?style=for-the-badge&logo=solana&logoColor=white&labelColor=0B0A14"></a>
@@ -16,6 +16,7 @@
 <p align="center">
   <a href="https://ryntra.io"><b>Open Ryntra</b></a> ·
   <a href="#the-terminal"><b>The terminal</b></a> ·
+  <a href="#a-perp-with-a-floor"><b>A perp with a floor</b></a> ·
   <a href="#built-on-meteora-dlmm-pro"><b>Meteora DLMM Pro</b></a> ·
   <a href="ARCHITECTURE.md"><b>Architecture</b></a> ·
   <a href="LEARN.md"><b>Every screen</b></a> ·
@@ -59,22 +60,24 @@ coin, and it prepares the launch for your one signature.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/showcase/screen-bots.jpg" alt="All bots: Grid, Signals, Copy a wallet, recurring buys, an order ladder on Meteora DLMM and the money autopilot">
+      <img src="public/showcase/screen-bots.jpg" alt="All bots: Recurring buys, Grid on Meteora DLMM Pro, an Order ladder on Meteora DLMM, Funding on Phoenix, Copy a wallet, Signals, Pool keeper and the Money autopilot">
       <h4>Bots</h4>
       A grid, copying a wallet, recurring buys — rules that keep working with real money after one approval.
     </td>
     <td width="50%" valign="top">
-      <img src="public/showcase/screen-launch.jpg" alt="Launch: Quick start or Straight to a pool on DLMM Pro; a name, a ticker and a picture; the launch fee, your share of the fees and how people see the coin">
+      <img src="public/showcase/screen-launch.jpg" alt="Launch: Quick start, Own pool on Meteora DLMM Pro or Your people first; a name, a ticker and a picture; the launch fee, your share of the fees and how people see the coin">
       <h4>Launch</h4>
-      One sentence drafts name, ticker and artwork — quick start on a Meteora curve, or straight to the coin's own pool.
+      One sentence drafts name, ticker and artwork — quick start on a Meteora curve, straight to the coin's own pool, or your people first at one price.
     </td>
   </tr>
 </table>
 
-<p align="center"><img src="public/showcase/screen-futures.jpg" alt="Futures on ryntra.io: SOL-PERP on Phoenix with live candlestick chart, order book, funding rate, up to 25x leverage, TP/SL and Guard stops" width="100%"></p>
-<p align="center"><b>Futures</b> — SOL-PERP on Phoenix: live order book, up to 25× leverage, TP/SL and Guard stops.</p>
+<p align="center"><img src="public/showcase/screen-futures.jpg" alt="Futures on ryntra.io: SOL-PERP on Phoenix with the live candlestick chart, the order book, the funding rate and open interest; one ticket — Long or Short, Market, Limit, Scale and TWAP, leverage up to 25x, Cover with a bet, TP/SL, the Safety stop and Before entry; beside the desk, Today, Screener and Journal" width="100%"></p>
+<p align="center"><b>Futures</b> — perpetuals on Phoenix: the live order book, up to 25× leverage, market, limit, scale and TWAP orders, TP/SL and a safety stop.</p>
 
 The home screen above is the **Market**: new launches live and every coin — including 106 tokenized stocks — in one table, a buy in one tap.
+**Predictions** is a shelf of Yes / No markets on the pm-AMM program — buy a side, add liquidity, or open a market of
+your own in a minute — with the day's ladder of SOL, BTC and ETH price levels on top.
 **Agents** holds the AI trader, which trades a coin by itself on your budget, and the Scout, which reads every new coin,
 screens out the traps and trades the ones it likes on paper with live prices. **Portfolio** shows everything a wallet
 holds across Solana — coins, pools, staking, deposits — and collects every fee or exits everything from one place.
@@ -86,9 +89,38 @@ shows neither its amount nor its recipient, and Swap, Earn and Payouts draw from
 
 <p align="center"><img src="public/showcase/screen-phones.jpg" alt="Ryntra on a phone: the market, a coin, Swap, Earn and Launch, with five tabs at the bottom and the agent in the middle" width="100%"></p>
 
-Five tabs — Market · Swap · Agent · Earn · Portfolio — with the agent in the middle. The Android app in the
+Five tabs — Market · Trade · Agent · Earn · Portfolio — with the agent in the middle. The Android app in the
 **Solana dApp Store** opens the same terminal full screen and signs through Mobile Wallet Adapter — Phantom, Solflare
 or the Seeker's own wallet.
+
+## A perp with a floor
+
+Say *“long SOL 5x with $50 with a floor”* — or tick **With a floor** on the futures ticket — and one wallet approval
+opens a Phoenix perpetual and buys a bet on a prediction market that pays if the price ends past the floor. The stake
+is sized so that what the bet pays makes the position whole at the floor.
+
+- **The floor is a market of the day's ladder.** *“SOL above $58 at 20:00 UTC?”* — Yes / No markets on SOL, BTC and
+  ETH at five price levels each, on the pm-AMM program, each opened at a fair chance around the live Phoenix price. A
+  long takes **No** on a level under its entry, a short takes **Yes** on a level over it.
+- **One price for both legs.** A ladder market resolves by the mark price of the coin's own Phoenix perpetual — the
+  close of the one-minute bar that ends at the market's end. The rule is written into the market's creation memo
+  on-chain, and anyone can check a result with one public request to Phoenix's market data.
+- **Everything before the signature.** The ticket shows the floor's price and time, the stake, what the bet pays and
+  what it costs, how far the bet moves its market's price, and a picture of what the position comes to at each closing
+  price — the perp alone and with the floor.
+- **Said plainly.** *Pays on the price at 20:00, not on the path*: a floor is a bet with a fixed payout, not a cover for
+  every path the price may take. A liquidation on the way, or a price back over the floor by the end, is not paid.
+- **One approval, two legs.** The perp goes first, the bet right after it lands. If the bet does not go, the terminal
+  says so and places it again on your word.
+- **On the chart.** The floor is a line on the perp's chart — *Floor $58 at 20:00* — dashed while the ticket has it
+  on, solid while the position holds it. **Odds** draws the day's chance on each level, and the open position carries
+  its floor as a badge that leads to the market.
+- **From the Predictions shelf.** *Today's ladder* shows each coin's levels with their chances and a way to **Long with
+  a floor**; a price market's page offers **Perp with this floor**.
+
+Program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` (pm-AMM, MIT) · collateral USDC · the pool's 2 % fee goes half to a
+market's creator, half to the protocol. **[LEARN.md](LEARN.md#predictions)** walks through the shelf and the floor with
+the code behind them.
 
 ## Built on Meteora DLMM Pro
 
@@ -122,7 +154,7 @@ a person builds on a pool from the terminal and signs each step in their own wal
 - **Your agent looks after it.** As Meteora's delegate with three rights — fees, rewards and the exit at your stop —
   and the program pays only into your accounts.
 
-<p align="center"><img src="public/showcase/pro-pool.jpg" alt="SOL/USDC, the deepest Meteora DLMM Pro pool, on its own page: price $70.50, liquidity $105.5K, 24h volume $208K, fees $83, fee 0.04 %; the live chart; the pool's liquidity by price around the pool price and its book read from the bins; the position ticket — 1 SOL, goal Even, range Medium, 70.098 to 71.029 USDC over 33 steps" width="100%"></p>
+<p align="center"><img src="public/showcase/pro-pool.jpg" alt="SOL/USDC, a Meteora DLMM Pro pool, on its own page: price $61.23, liquidity $99.9K, 24h volume from $217.2K, fees from $87, the limit bonus +0.016 %, fee 0.04 %; the live chart; the pool's liquidity by price around the pool price and its book read from the bins; the position ticket — 1 SOL, goal Even, range Medium, 60.819 to 61.627 USDC over 33 steps" width="100%"></p>
 <p align="center"><b>A pool's page</b> — SOL/USDC on Meteora DLMM Pro: its liquidity by price and its book, both read from the bins, and the position ticket.</p>
 
 <table>
@@ -132,17 +164,17 @@ a person builds on a pool from the terminal and signs each step in their own wal
       <b>Your shape</b> — painted on the pool's page, saved as yours.
     </td>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-grid.jpg" alt="Bots → Grid on MET's Meteora DLMM Pro pool: twelve levels between $0.17429 and $0.213021 drawn on the live chart, a step of 1.84 %, +$0.33 each cycle, the bonus +0.60 %, $200 in, and the choice Me or By itself">
+      <img src="public/showcase/pro-grid.jpg" alt="Bots → Grid on MET's Meteora DLMM Pro pool: twelve levels between $0.141117 and $0.172477 drawn on the live chart, a step of 1.84 %, +$0.33 each cycle, the bonus +2.40 %, $200 in, and the choice Me or By itself">
       <b>Grid</b> — levels on MET's chart, both sides in one approval, the bonus on every fill.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 49 active Meteora DLMM Pro pools with $222.3K in them — ZEC/SOL, SOL/USDC, USDT/USDC, PLAY/USDC, ANT/SOL and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, the SOL/ZEC position ticket with Wave and My shape">
-      <b>Every pool</b> — live on mainnet (49 active on 1 December 2026), with 24h volume, fees and limit bonuses.
+      <img src="public/showcase/pro-pools.jpg" alt="Earn's DLMM Pro tab on ryntra.io: 83 active Meteora DLMM Pro pools with $312.3K in them — ANT/SOL, SOL/USDC, USDT/USDC, SOL/USDT, WBTC/cbBTC and more — each with its liquidity, fee, volume and fees of the day and the limit bonus; beside the table, the SOL/ANT position ticket with Wave and My shape">
+      <b>Every pool</b> — live on mainnet (83 active on 7 December 2026), with 24h volume, fees and limit bonuses.
     </td>
     <td width="50%" valign="top">
-      <img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; Reward liquidity providers on, 2 % of the coins for 30 days; the launch fee 0 SOL, the network cost about 0.10 SOL, your share of fees 40 %; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield">
+      <img src="public/showcase/pro-launch.jpg" alt="Launch → Own pool on Meteora DLMM Pro: trading opens in 15 minutes, an hour or six hours; a take-profit ladder; Reward liquidity providers on, 2 % of the coins for 30 days — 20M $KITE over 30 days, 400K $KITE a day to Ryntra's locked part until others add liquidity; how people see the coin: trading opens in 15 minutes, 98 % locked forever, Meteora DLMM Pro, sniper shield">
       <b>Launch</b> — straight into the coin's own pool, with a reward for its liquidity.
     </td>
   </tr>
@@ -194,6 +226,8 @@ yours stops it.
 - **The agent's key, and its trade read before the key signs** — [`lib/mandate/signer.server.ts`](lib/mandate/signer.server.ts), [`lib/mandate/judge.ts`](lib/mandate/judge.ts)
 - **Trading through DFlow and Jupiter** — [`lib/solana/dflow.ts`](lib/solana/dflow.ts), [`lib/core/venues/jupiter.ts`](lib/core/venues/jupiter.ts), [`city/lib/trade/`](city/lib/trade)
 - **Perpetual futures on Phoenix** — [`terminal/futures/`](terminal/futures), [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
+- **Predictions on pm-AMM** — [`terminal/predict/`](terminal/predict), [`lib/predictions/pm-amm/`](lib/predictions/pm-amm), [`lib/predictions/shelf/`](lib/predictions/shelf)
+- **A perp with a floor, and the day's ladder** — [`terminal/futures/hedge/`](terminal/futures/hedge), [`lib/predictions/pm-amm/ladder.ts`](lib/predictions/pm-amm/ladder.ts), [`lib/predictions/pm-amm/phoenix-rule.ts`](lib/predictions/pm-amm/phoenix-rule.ts), [`terminal/predict/ladder/`](terminal/predict/ladder)
 - **Private balances on Helius Privacy Rings** — [`lib/privacy/`](lib/privacy), [`app/api/v1/privacy/`](app/api/v1/privacy), [`terminal/portfolio/private/`](terminal/portfolio/private)
 - **A coin's pools under its chart** — [`terminal/coin/earn-here/`](terminal/coin/earn-here)
 - **Meteora DLMM Pro** — [`terminal/pool/`](terminal/pool), [`lib/core/venues/meteora-dlmm-pro/`](lib/core/venues/meteora-dlmm-pro), [`lib/earn-pro/`](lib/earn-pro), [`lib/pro-limits/`](lib/pro-limits), [`lib/grid/`](lib/grid), [`lib/launch-pool/`](lib/launch-pool)
@@ -216,11 +250,11 @@ yours stops it.
 | [`supabase/`](supabase) | The database schema, migration by migration |
 | [`public/`](public) | Static assets and these pictures |
 
-7,933 files, each test beside the code it tests. Every update of this repository is one commit named for what
-shipped; the latest is from 2026-12-01.
+8,539 files, each test beside the code it tests. Every update of this repository is one commit named for what
+shipped; the latest is from 2026-12-07.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · DFlow · Jupiter · Meteora DLMM Pro, DLMM, DBC and
-DAMM v2 · Phoenix · Helius · Squads · Relay · Supabase · Expo and React Native · Vercel.
+DAMM v2 · Phoenix · pm-AMM · Helius · Squads · Relay · Supabase · Expo and React Native · Vercel.
 
 <details>
 <summary><b>Run it</b></summary>

@@ -806,6 +806,33 @@
   scroll-margin-top: 96px;
 }
 
+/* The list's head and its filters, one block: on a desk it stays under the frame's header while the page
+   scrolls the rows, on the header's solid ground; the head of the columns stays under it (`--market-bar`, its height). */
+.listBar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .market:not([data-pick]) > .listBar {
+    position: sticky;
+    top: var(--top);
+    z-index: 4;
+    margin-block: -8px;
+    padding-block: 8px;
+    background: var(--ground);
+  }
+
+  .market:not([data-pick]) .th {
+    position: sticky;
+    top: calc(var(--top) + var(--market-bar, 0px));
+    z-index: 3;
+    background: var(--panel);
+  }
+}
+
 .marketHead {
   display: flex;
   flex-wrap: wrap;
@@ -988,6 +1015,7 @@
   display: flex;
   min-width: 0;
   color: var(--ice);
+  text-align: left;
 }
 
 .coin {
@@ -1162,6 +1190,31 @@
 .more {
   align-self: center;
   margin-top: -4px;
+}
+
+/* The same table under a form: it runs to the window's bottom and the rows scroll inside it, the head of the columns
+   staying in view. Its rows never set the page's height (`contain: size`). A phone keeps the rows in the page's own
+   flow. */
+@media (min-width: 768px) {
+  .market[data-pick] {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .market[data-pick] .tableBox {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    contain: size;
+    overscroll-behavior: contain;
+  }
+
+  .market[data-pick] .th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
 }
 
 /* ── the filters ────────────────────────────────────────────────────────── */
@@ -1417,8 +1470,14 @@
 
   /* All five doors on a phone too («Bots» was missing): Trade with SOL's price across the row, the other four
      two by two under it. */
-  .tile[data-tile='trade'] {
+  .tile[data-tile='trade'],
+  .tile[data-phone-wide] {
     grid-column: 1 / -1;
+  }
+
+  /* The agent lives on its own tab — no second door to it among the tiles. */
+  .tile[data-tile='agents'] {
+    display: none;
   }
 
   .tile {

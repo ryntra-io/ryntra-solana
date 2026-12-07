@@ -28,7 +28,7 @@ import s from './shell.module.css';
  * networks does) and the bots' engines, as their screens open (`terminal/bots/kinds.ts` `botDoors`).
  */
 export const engineDoor = (gate: MenuGate): boolean => {
-  if (gate === 'trader' || gate === 'ladder' || gate === 'pilot' || gate === 'keeper') return botDoors()[gate];
+  if (gate === 'trader' || gate === 'ladder' || gate === 'funding' || gate === 'pilot' || gate === 'keeper') return botDoors()[gate];
   if (gate === 'bridge') return flowLive('bridge') || flowLive('deposit');
   return flowLive(gate);
 };

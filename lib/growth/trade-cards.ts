@@ -153,6 +153,21 @@ export const TradeCardSchema = z
         resultBps: z.number().int().nullable(),
       })
       .strict(),
+    /**
+     * A perpetual's trade on Phoenix (the futures journal), closed «from flat to flat»: its side and its average entry
+     * and exit prices. The trade above carries it as a sale — what the entries cost and what they came to after fees and
+     * funding — so the card's result is the trade's own; a card without it is a swap's, as it always was.
+     */
+    perp: z
+      .object({
+        venue: z.literal("phoenix"),
+        symbol: z.string().min(1).max(16),
+        side: z.enum(["long", "short"]),
+        entryPrice: z.number().positive(),
+        exitPrice: z.number().positive(),
+      })
+      .strict()
+      .optional(),
     createdAt: z.string(),
   })
   .strict();

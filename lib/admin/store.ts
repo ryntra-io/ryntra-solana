@@ -96,7 +96,8 @@ export type DurableAuditAction =
   | "launch_people_switch"
   | "moments_decide"
   | "moments_approve_all"
-  | "moments_switch";
+  | "moments_switch"
+  | "watchdog_confirm_alert";
 
 export async function appendAdminAudit(input: {
   actorTelegramId: number;

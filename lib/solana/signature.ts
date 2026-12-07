@@ -25,7 +25,7 @@ import { createPublicKey, createHash, verify as verifyBytes } from "node:crypto"
 import { getAddressEncoder } from "@solana/kit";
 import type { Address } from "@solana/kit";
 
-import { decodeAnyWireTransaction } from "./swap-wire.ts";
+import { decodeAnyWireTransaction, decodeCanonicalWireBase64 } from "./swap-wire.ts";
 import type { TransferFingerprint, TransferPlan } from "./transaction.ts";
 
 /** DER SPKI prefix for a raw Ed25519 public key. Fixed by RFC 8410. */
@@ -182,6 +182,110 @@ export function verifySignatureOnly(args: {
     detail:
       "The payload carries a real signature by the sending account. Whether it is the transaction the browser built is checked in the browser, which is where the fingerprint of the built bytes lives.",
   });
+}
+
+export type CoSignerCheckResult =
+  | Readonly<{ ok: true; verifiedCoSigners: readonly string[] }>
+  | Readonly<{ ok: false; code: "UNREADABLE" | "CO_SIGNER_SIGNATURE_CHANGED" | "CO_SIGNER_SIGNATURE_INVALID"; reason: string }>;
+
+/**
+ * Verifies every provider-presigned co-signer slot (such as a market-maker RFQ co-signature) on a returned
+ * transaction: confirms the exact count matches the reviewed bundle, verifies Ed25519 validity over the message
+ * bytes, and—when reviewed bytes are provided—verifies that the wallet preserved every presigned co-signer slot
+ * byte-for-byte.
+ */
+export function verifyPresignedCoSigners(args: Readonly<{
+  signedWireBase64: string;
+  expectedTaker: string;
+  expectedPresignedCount: number;
+  reviewedWireBase64?: string | null;
+}>): CoSignerCheckResult {
+  const signedBytes = decodeCanonicalWireBase64(args.signedWireBase64);
+  if (!signedBytes) {
+    return {
+      ok: false,
+      code: "UNREADABLE",
+      reason: "The signed payload is not canonical base64 for co-signer verification.",
+    };
+  }
+  let signedDecoded: ReturnType<typeof decodeAnyWireTransaction>;
+  try {
+    signedDecoded = decodeAnyWireTransaction(signedBytes);
+  } catch (cause) {
+    return {
+      ok: false,
+      code: "UNREADABLE",
+      reason: `The signed payload could not be decoded for co-signer verification: ${cause instanceof Error ? cause.message : String(cause)}`,
+    };
+  }
+  const signedSigs = signedDecoded.signatures as Record<string, Uint8Array | null>;
+  let reviewedSigs: Record<string, Uint8Array | null> | null = null;
+  if (args.reviewedWireBase64) {
+    const reviewedBytes = decodeCanonicalWireBase64(args.reviewedWireBase64);
+    if (!reviewedBytes) {
+      return { ok: false, code: "UNREADABLE", reason: "The reviewed payload is not canonical base64 for co-signer verification." };
+    }
+    try {
+      reviewedSigs = decodeAnyWireTransaction(reviewedBytes).signatures as Record<string, Uint8Array | null>;
+    } catch {
+      return { ok: false, code: "UNREADABLE", reason: "The reviewed payload could not be decoded for co-signer verification." };
+    }
+  }
+
+  const verifiedCoSigners: string[] = [];
+  for (const [signer, sig] of Object.entries(signedSigs)) {
+    if (signer === args.expectedTaker) continue;
+    const present = sig !== null && sig.some((byte) => byte !== 0);
+    if (reviewedSigs) {
+      const expected = reviewedSigs[signer] ?? null;
+      const expectedPresent = expected !== null && expected.some((byte) => byte !== 0);
+      if (expectedPresent !== present) {
+        return {
+          ok: false,
+          code: "CO_SIGNER_SIGNATURE_CHANGED",
+          reason: `The wallet altered the co-signer signature presence for ${signer}.`,
+        };
+      }
+      if (expectedPresent && expected && sig && (expected.length !== sig.length || expected.some((b, i) => b !== sig[i]))) {
+        return {
+          ok: false,
+          code: "CO_SIGNER_SIGNATURE_CHANGED",
+          reason: `The wallet modified the presigned co-signer signature for ${signer}.`,
+        };
+      }
+    }
+    if (!present || !sig) continue;
+    try {
+      const publicKey = createPublicKey({
+        key: Buffer.concat([ED25519_SPKI_PREFIX, Buffer.from(getAddressEncoder().encode(signer as Address))]),
+        format: "der",
+        type: "spki",
+      });
+      if (!verifyBytes(null, Buffer.from(signedDecoded.messageBytes), publicKey, Buffer.from(sig))) {
+        return {
+          ok: false,
+          code: "CO_SIGNER_SIGNATURE_INVALID",
+          reason: `The presigned co-signer signature for ${signer} did not verify over the message bytes.`,
+        };
+      }
+      verifiedCoSigners.push(signer);
+    } catch (cause) {
+      return {
+        ok: false,
+        code: "CO_SIGNER_SIGNATURE_INVALID",
+        reason: `The presigned co-signer signature for ${signer} could not be checked: ${cause instanceof Error ? cause.message : String(cause)}`,
+      };
+    }
+  }
+
+  if (verifiedCoSigners.length !== args.expectedPresignedCount) {
+    return {
+      ok: false,
+      code: "CO_SIGNER_SIGNATURE_CHANGED",
+      reason: `Expected ${args.expectedPresignedCount} verified co-signer signatures, found ${verifiedCoSigners.length}.`,
+    };
+  }
+  return { ok: true, verifiedCoSigners };
 }
 
 /**

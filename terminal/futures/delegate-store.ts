@@ -3,14 +3,15 @@ import { citySigner } from '@/city/lib/app-bridge/route';
 import { setOrderDelegate } from '@/city/lib/exchange/flag';
 import { MAX_SIGNABLE_WINDOW_MS, mayOpenWallet, signableWindowClosed } from '@/lib/solana/blockhash-life';
 
-import { deviceKey, deviceKeysSupported, forgetDeviceKey, keyTrades, makeDeviceKey, signWire, type DeviceKey } from './delegate-key';
+import { deviceKey, deviceKeysSupported, forgetDeviceKey, keyExits, keyTrades, makeDeviceKey, signWire, type DeviceKey } from './delegate-key';
 
 /**
  * Trades in one tap on the Futures screen: whether this device's key is the wallet's Phoenix delegate now,
  * and the two moves the wallet signs for it — «on» (the key named, topped up with SOL for its fees, the TP/SL account
  * opened if missing) and «off» (the wallet named again, then the key's SOL brought back to the wallet and the key
  * forgotten). While the chain names the key, the Exchange's orders go signed by it (`setOrderDelegate`) — never one that
- * brings margin from the wallet, and never past what the engine checked byte for byte.
+ * brings margin from the wallet, and never past what the engine checked byte for byte. The way out — a close, a cut, a
+ * cancel, TP/SL — goes by the key whatever the account's swap lock says; an open only once the lock is set.
  *
  * The chain decides, not this store: a status read says whether the key is the delegate; an order the engine refuses
  * because the chain names another key turns the switch off here and builds the order again for the wallet.
@@ -28,9 +29,15 @@ type Status = Readonly<{
   low: boolean;
   floatLamports: number;
   enableLamports: number;
+  /** On top of it when turning on brings collateral: the Phoenix dollar account the deposit opens. */
+  depositRentLamports: number;
 }>;
 
 type Wallet = Readonly<{ wallet: string; address: string }>;
+
+/** Whether this device's key opens orders for this wallet now — the ticket's share and «Max» are then of the account alone. */
+export const keyOpensFor = (st: Readonly<{ owner: string | null; key: DeviceKey | null; status: Status | null }>, owner: string | null): boolean =>
+  Boolean(owner && st.owner === owner && st.key && keyTrades(st.status));
 
 type DelegateStore = {
   /** WebCrypto makes Ed25519 keys here; null — not asked yet. Without it the switch is not shown. */
@@ -47,7 +54,8 @@ type DelegateStore = {
   follow: (owner: string | null) => Promise<void>;
   /** The chain's word on the key; `quiet` — a read inside a move, which brings nothing back by itself. */
   read: (options?: Readonly<{ quiet?: boolean }>) => Promise<void>;
-  enable: (connection: Wallet) => Promise<void>;
+  /** On, in one wallet signature; `depositMicro` — the wallet's USDC brought into the account in that same signature. */
+  enable: (connection: Wallet, depositMicro?: bigint | null) => Promise<void>;
   stop: (connection: Wallet) => Promise<void>;
 };
 
@@ -106,7 +114,34 @@ function statusOf(body: unknown): Status | null {
     low: raw.low === true,
     floatLamports: atLeastZero(raw.floatLamports) ?? 0,
     enableLamports: atLeastZero(raw.enableLamports) ?? 0,
+    depositRentLamports: atLeastZero(raw.depositRentLamports) ?? 0,
   };
+}
+
+/**
+ * The chain's last word on this wallet's key, kept on this device: a page that opens wires the key at once,
+ * so the first tap goes by it instead of the wallet's window while the status is read again. The engine checks the
+ * delegate on every build — a word gone stale sends that one order to the wallet, and the read that follows corrects it.
+ */
+const KEPT_PREFIX = 'ryntra.futures.onetap.v1:';
+const KEPT_MS = 24 * 3_600_000;
+
+function keptStatus(owner: string, key: string): Status | null {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(KEPT_PREFIX + owner) ?? 'null') as { key?: unknown; at?: unknown; status?: unknown } | null;
+    if (!raw || raw.key !== key || typeof raw.at !== 'number' || Date.now() - raw.at > KEPT_MS) return null;
+    return statusOf(raw.status);
+  } catch {
+    return null;
+  }
+}
+
+function keepStatus(owner: string, key: string, status: Status): void {
+  try {
+    window.localStorage.setItem(KEPT_PREFIX + owner, JSON.stringify({ key, at: Date.now(), status }));
+  } catch {
+    /* A device that keeps nothing reads the chain each time, as before. */
+  }
 }
 
 /** A move's end: landed, nothing to do on the chain, or sent with no answer yet (the chain is then asked). */
@@ -147,15 +182,25 @@ const SETTLE_MS = [1_500, 3_000, 5_000, 8_000] as const;
 const ENABLE_GRACE_MS = 120_000;
 /** The key's SOL is brought back by itself only when it holds more than the sweep's own fee and this much. */
 const SWEEP_MIN_LAMPORTS = 10_000;
+/**
+ * A wallet's first status read that did not come is asked again, this often and this many times: until the chain's word
+ * is in, the key signs nothing and every action — a close among them — waits on the wallet's window.
+ */
+const STATUS_RETRY_MS = 4_000;
+const STATUS_RETRIES = 5;
 
 export const useDelegate = create<DelegateStore>((set, get) => {
-  /** The Exchange's orders go signed by the key exactly while the chain names it on a locked account, for this wallet only. */
+  /**
+   * The Exchange's orders go signed by the key exactly while the chain names it, for this wallet only: every exit — a
+   * close, a cut, a cancel, TP/SL — whatever the swap lock says, and an open only on a locked account (`keyTrades`).
+   */
   const wire = () => {
     const { owner, key, status } = get();
-    if (!owner || !key || !keyTrades(status)) return setOrderDelegate(null);
+    if (!owner || !key || !keyExits(status)) return setOrderDelegate(null);
     setOrderDelegate({
       owner,
       signer: key.address,
+      opens: keyTrades(status),
       sign: async (unsigned) => {
         const signed = await signWire(unsigned, key);
         return signed ? { ok: true, signed } : { ok: false };
@@ -164,7 +209,7 @@ export const useDelegate = create<DelegateStore>((set, get) => {
         // The chain names another key, or the key's SOL is spent: the switch says so; the order goes to the wallet.
         if (get().owner !== owner) return;
         if (code === 'DELEGATE_NEEDS_SOL') set({ status: get().status ? { ...get().status!, low: true } : null });
-        // The key is named but the account has no swap lock: «Renew» sets it.
+        // The key is named but the account has no swap lock: «Renew» sets it; the key keeps signing exits.
         else if (code === 'DELEGATE_UNLOCKED') set({ status: get().status ? { ...get().status!, swapLocked: false } : null });
         else set({ status: get().status ? { ...get().status!, active: false } : null });
         wire();
@@ -176,6 +221,10 @@ export const useDelegate = create<DelegateStore>((set, get) => {
   /** When this wallet last turned «on» here: a key not named yet is not swept back meanwhile. */
   let enabledAt = 0;
   let sweeping = false;
+  /** How many times this wallet's still-unread status was asked again. */
+  let statusRetries = 0;
+  /** Whether the chain's own word came for this wallet since it was followed — a kept word does not count. */
+  let heard = false;
 
   /** The chain read again until it shows what a move asked for, a few times; false — not through yet. */
   const settle = async (owner: string, done: (status: Status) => boolean): Promise<boolean> => {
@@ -232,12 +281,17 @@ export const useDelegate = create<DelegateStore>((set, get) => {
       if (get().owner === owner && (owner === null || get().status !== null)) return;
       set({ owner, key: null, status: null, phase: 'idle', action: null, code: null });
       setOrderDelegate(null);
+      statusRetries = 0;
+      heard = false;
       if (!owner) return;
       if (get().supported === null) set({ supported: await deviceKeysSupported() });
       if (!get().supported || !mine(owner)) return;
       const key = await deviceKey(owner);
       if (!mine(owner)) return;
-      set({ key });
+      // The key's last word kept here wires it before the chain answers: the first tap does not wait on the wallet.
+      const kept = key ? keptStatus(owner, key.address) : null;
+      set({ key, ...(kept && get().status === null ? { status: kept } : {}) });
+      if (kept) wire();
       await get().read();
     },
     read: async (options) => {
@@ -248,22 +302,34 @@ export const useDelegate = create<DelegateStore>((set, get) => {
         const status = answer.ok ? statusOf(await answer.json().catch(() => null)) : null;
         if (!mine(owner) || get().key?.address !== key?.address) return;
         // A read that failed keeps what was known: the switch never flips on a network hiccup.
-        if (status) set({ status });
+        if (status) {
+          heard = true;
+          set({ status });
+          if (key) keepStatus(owner, key.address, status);
+        }
         // A move that was not through yet and now shows on the chain: its line goes.
         const { phase, code, action } = get();
         if (status && phase === 'failed' && code === 'NOT_LANDED' && (action === 'enable' ? status.active : !status.active)) set({ phase: 'idle', code: null });
       } catch {
-        /* Read again on the next mount or move. */
+        /* Read again below, on the next mount or on a move. */
       }
       wire();
+      // The chain's word has never come for this wallet: asked again shortly, a few times.
+      if (!heard && mine(owner) && statusRetries < STATUS_RETRIES) {
+        statusRetries += 1;
+        setTimeout(() => {
+          if (mine(owner) && !heard) void get().read(options);
+        }, STATUS_RETRY_MS);
+      }
       // A key the chain does not name — «off» here or elsewhere, another app's delegate — with SOL left on it: brought
-      // back to the wallet by the key itself. Never during a move, never right after an «on» that has not shown yet.
+      // back to the wallet by the key itself. Never during a move, never right after an «on» that has not shown yet, and
+      // never on a word kept from before — only on the chain's own.
       const status = get().status;
-      if (!options?.quiet && key && status?.account && !status.active && (status.keyLamports ?? 0) > SWEEP_MIN_LAMPORTS && get().phase === 'idle' && Date.now() - enabledAt > ENABLE_GRACE_MS) {
+      if (!options?.quiet && heard && key && status?.account && !status.active && (status.keyLamports ?? 0) > SWEEP_MIN_LAMPORTS && get().phase === 'idle' && Date.now() - enabledAt > ENABLE_GRACE_MS) {
         void sweepAlone(owner, key);
       }
     },
-    enable: async (connection) => {
+    enable: async (connection, depositMicro) => {
       const owner = connection.address;
       if (!mine(owner) || (get().phase !== 'idle' && get().phase !== 'failed')) return;
       set({ phase: 'building', action: 'enable', code: null });
@@ -273,7 +339,8 @@ export const useDelegate = create<DelegateStore>((set, get) => {
         if (!mine(owner)) return;
         set({ key });
         enabledAt = Date.now();
-        const done = await move({ action: 'enable', owner, key: key.address }, (unsigned, windowMs) => walletSigned(connection, unsigned, windowMs), () => set({ phase: 'wallet' }));
+        const deposit = depositMicro && depositMicro > 0n ? { deposit: depositMicro.toString() } : {};
+        const done = await move({ action: 'enable', owner, key: key.address, ...deposit }, (unsigned, windowMs) => walletSigned(connection, unsigned, windowMs), () => set({ phase: 'wallet' }));
         if (!mine(owner)) return;
         if (!done.ok) {
           set({ phase: done.code === null ? 'idle' : 'failed', code: done.code });

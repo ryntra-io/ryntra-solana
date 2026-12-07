@@ -42,6 +42,7 @@ const PATHS: Readonly<Record<MenuItemId | `group-${MenuGroupId}` | 'out', ReactN
   recurring: <path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" />,
   grid: <path d="M4 6h16M4 12h16M4 18h16M8 3v18M16 3v18" />,
   ladder: <path d="M4 20h4v-4h4v-4h4V8h4" />,
+  funding: <path d="M4 9h16M16 5l4 4-4 4M20 15H4M8 11l-4 4 4 4" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" />
@@ -57,10 +58,17 @@ const PATHS: Readonly<Record<MenuItemId | `group-${MenuGroupId}` | 'out', ReactN
   keeper: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4" />,
   autopilot: <path d="M4 12h4l3-8 4 16 3-8h2" />,
   aiTrader: <path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" />,
+  futuresAgent: <path d="M3 17l6-6 4 4 8-8M15 7h6v6M5 4l.8 2.2L8 7l-2.2.8L5 10l-.8-2.2L2 7l2.2-.8z" />,
   scout: (
     <>
       <circle cx="11" cy="11" r="7" />
       <path d="M20 20l-4-4M11 8v6M8 11h6" />
+    </>
+  ),
+  watch: (
+    <>
+      <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z" />
+      <circle cx="12" cy="12" r="2.8" />
     </>
   ),
   analyst: <path d="M4 5h16v11H9l-5 4zM9 10h6" />,
@@ -124,6 +132,7 @@ const PATHS: Readonly<Record<MenuItemId | `group-${MenuGroupId}` | 'out', ReactN
     </>
   ),
   points: <path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5L12 15.6 7 18.2l1-5.5-4-3.9 5.5-.8z" />,
+  leagues: <path d="M4 20h16M6 20v-6h4v6M10 20V8h4v12M14 20v-9h4v9M12 4v2" />,
   invite: (
     <>
       <circle cx="9" cy="8" r="3.5" />

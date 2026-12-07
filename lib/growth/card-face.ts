@@ -76,8 +76,9 @@ export function cardFace(card: TradeCard, origin: string, icon: string | null): 
   const proceeds = trade.proceedsMicros === null ? null : BigInt(trade.proceedsMicros);
   const quantity = BigInt(trade.quantityRaw);
   const result = sell ? trade.resultBps : null;
-  const entry = unitPrice(cost, quantity, trade.decimals);
-  const exit = proceeds === null ? null : unitPrice(proceeds, quantity, trade.decimals);
+  /* A perpetual's card shows its own prices: a short's «exit» is where it was bought back, not what it came to. */
+  const entry = card.perp ? card.perp.entryPrice : unitPrice(cost, quantity, trade.decimals);
+  const exit = card.perp ? card.perp.exitPrice : proceeds === null ? null : unitPrice(proceeds, quantity, trade.decimals);
   const days = sell ? heldDays(trade.openedAt, trade.at) : null;
   const period = sell ? cardPeriod(trade.openedAt, trade.at, locale) : cardPeriod(null, trade.at, locale);
   /* One count of decimals for entry and exit, so the two read alike. */
@@ -108,7 +109,7 @@ export function cardFace(card: TradeCard, origin: string, icon: string | null): 
     symbol: card.token.symbol,
     letter: (card.token.symbol.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase(),
     icon,
-    kindLabel: word.kind[trade.kind],
+    kindLabel: card.perp ? word.perpKind[card.perp.side] : word.kind[trade.kind],
     headline,
     headlineLabel: sell ? null : word.price,
     resultBps: result,
@@ -121,8 +122,31 @@ export function cardFace(card: TradeCard, origin: string, icon: string | null): 
     link: `${origin.replace(/^https?:\/\//, "")}/r/${card.code}`,
     offer: word.offer,
     offerWhy: word.offerWhy,
-    seal: word.through,
+    seal: card.perp ? word.perpThrough : word.through,
     risk: card.token.stock ? word.riskStock : word.risk,
-    alt: word.alt(card.token.symbol, sell && result !== null ? cardPercent(result, locale) : null),
+    alt: cardAlt(card, locale),
   };
+}
+
+/** The card's line — the page's title and the post's words — in `locale`. */
+export function cardLine(card: TradeCard, locale: CardLocale = card.locale): string {
+  const word = cardWords(locale);
+  const sell = card.trade.kind === "SELL";
+  const figure = sell && card.trade.resultBps !== null ? cardPercent(card.trade.resultBps, locale) : null;
+  const days = sell ? heldDays(card.trade.openedAt, card.trade.at) : null;
+  if (card.perp && figure) return word.perpLine(card.token.symbol, card.perp.side, figure, days);
+  return word.tradeLine(card.token.symbol, figure, days);
+}
+
+/** The picture's words for a reader that cannot see it. */
+export function cardAlt(card: TradeCard, locale: CardLocale = card.locale): string {
+  const word = cardWords(locale);
+  const figure = card.trade.kind === "SELL" && card.trade.resultBps !== null ? cardPercent(card.trade.resultBps, locale) : null;
+  if (card.perp && figure) return word.perpAlt(card.token.symbol, card.perp.side, figure);
+  return word.alt(card.token.symbol, figure);
+}
+
+/** Where the card's «Open» leads: a perpetual's own market on the futures desk, a coin's page otherwise. */
+export function cardOpenPath(card: TradeCard): string {
+  return card.perp ? `/futures/${encodeURIComponent(card.perp.symbol)}` : `/coin/${encodeURIComponent(card.token.mint)}?trade=buy`;
 }

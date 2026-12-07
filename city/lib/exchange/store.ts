@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import { dollarsFromMicro, MIN_COLLATERAL_MICRO } from '../../../lib/phoenix/collateral-model.ts';
 import type { HistoryKind } from '../../../lib/phoenix/history.ts';
 import { symbolKey, type FuturesBook, type FuturesCandles, type FuturesFunding, type FuturesMarket, type FuturesMarkets } from '../../../lib/phoenix/market-data.ts';
-import type { PerpSide } from '../../../lib/phoenix/orders-model.ts';
+import type { OrderRelay, PerpSide } from '../../../lib/phoenix/orders-model.ts';
+import { scaleReviewWiresOk } from '../../../lib/phoenix/scale-check.ts';
 import { MAX_SIGNABLE_WINDOW_MS } from '../../../lib/solana/blockhash-life.ts';
 import { walletSignsV1 } from '../../../lib/solana/wallet.client.ts';
 import { citySigner } from '../app-bridge/route.ts';
 import { wordsNow } from '../i18n/dict.ts';
 import type { AccountRead } from './account.ts';
-import { closingOnlyNow, orderDelegateFor, walletMarginNow } from './flag.ts';
+import { closingOnlyNow, delegateFor, orderDelegateFor, walletMarginNow } from './flag.ts';
 import {
   createExchangeEngine,
   type CollateralBody,
@@ -22,7 +23,7 @@ import {
   type TicketFigures,
   type TicketQuery,
 } from './engine.ts';
-import { checkCollateral, checkOrder, collateralReceipt, orderReceipt, reviewFresh, sendCollateral, sendOrder, type CollateralReceipt, type OrderReceipt, type SignOne } from './flow.ts';
+import { boundWorse, checkCollateral, checkOrder, collateralReceipt, expectsFills, fillsRead, followOrder, orderReceipt, pacedReview, relayOrder, reviewFresh, sendCollateral, walletSignature, type CollateralReceipt, type OrderReceipt, type SignMany, type SignOne } from './flow.ts';
 import { clampLeverage } from './markets.ts';
 import { AGAIN, refusalWords } from './refusals.ts';
 import { CHART_DEFAULT, type ChartTimeframe } from './candles.ts';
@@ -49,6 +50,7 @@ export const LOCKED: ReadonlySet<Phase> = new Set(['wallet', 'sending']);
 /** What a Review is of, so the card can name it. */
 export type Intent =
   | Readonly<{ kind: 'open' }>
+  | Readonly<{ kind: 'scale' }>
   | Readonly<{ kind: 'close'; symbol: string }>
   | Readonly<{ kind: 'protect'; symbol: string }>
   | Readonly<{ kind: 'cancel'; symbol: string; leg: 'tp' | 'sl' | null }>
@@ -60,11 +62,34 @@ export type Pending =
   | Readonly<{ kind: 'collateral'; intent: Intent; owner: string; body: CollateralBody; review: CollateralReview; at: number }>;
 
 export type Result =
-  | Readonly<{ kind: 'order'; intent: Intent; owner: string; review: OrderReview; receipt: OrderReceipt }>
+  /** `reading` — the order landed and Phoenix's record of its fill is still being read: the ticket is free meanwhile. */
+  | Readonly<{ kind: 'order'; intent: Intent; owner: string; review: OrderReview; receipt: OrderReceipt; reading?: boolean }>
   | Readonly<{ kind: 'collateral'; intent: Intent; owner: string; review: CollateralReview; receipt: CollateralReceipt }>;
+
+/**
+ * An exit sent in one tap from its own row (the device's key signs it): where it is. `building` — the engine builds and
+ * checks the bytes; `sending` — the key signs them; `sent` — they are with the relay, on their way to the chain.
+ */
+export type Flight = Readonly<{ token: number; intent: Intent; stage: 'building' | 'sending' | 'sent' }>;
+
+/**
+ * What the last one-tap exit came to, said in one line by the table it was pressed in: the chain's and Phoenix's word
+ * (`receipt`; `landed` — the chain confirmed it; `reading` — Phoenix's record of the fill is still being asked, and the
+ * line will get its figures), or the code of why nothing was sent.
+ */
+export type Quick = Readonly<{ token: number; key: string; intent: Intent; owner: string }> &
+  (Readonly<{ ok: true; review: OrderReview; receipt: OrderReceipt; landed: boolean; reading: boolean }> | Readonly<{ ok: false; code: string }>);
 
 /** One line under the figures: a fresh Review to read again, or why nothing happened. */
 export type Notice = Readonly<{ tone: 'warn' | 'error'; text: string; again: boolean }>;
+
+/**
+ * One more transaction the wallet signs in the same approval as the order: the bet beside a perp. It is only
+ * signed here, never sent: `signed` hands its signed bytes back the moment the wallet answers, and the caller sends them
+ * after the order lands. With the trader's key the order needs no wallet, so the wallet signs this alone, first — a «no»
+ * there sends nothing at all. Bytes not signed by the connected wallet stop the order before it is sent.
+ */
+export type Cosign = Readonly<{ wire: string; signed: (signedWire: string) => void }>;
 
 type Read<T> = Readonly<{ status: 'idle' | 'loading' | 'ready' | 'failed'; value: T | null; at: number | null }>;
 const IDLE = { status: 'idle', value: null, at: null } as const;
@@ -75,6 +100,7 @@ export type ProtectForm = Readonly<{ symbol: string; side: PerpSide; tp: string;
 export type ExchangeEnv = Readonly<{
   engine: ExchangeEngine;
   sign: (connection: Connection) => SignOne;
+  signMany?: (connection: Connection) => SignMany;
   /** Whether this wallet signs v1 transactions: the engine then builds that format. */
   v1: (connection: Connection) => boolean;
   now: () => number;
@@ -98,6 +124,20 @@ const browserEnv = (): ExchangeEnv => ({
     });
     const asked = citySigner
       .signTransaction({ wallet: connection.wallet, address: connection.address, unsignedWireBase64: unsigned, chain: 'solana:mainnet' })
+      .then((signed) => (signed.ok ? { ok: true as const, signed: signed.signedWireBase64 } : { ok: false as const }));
+    try {
+      return await Promise.race([asked, late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+  signMany: (connection) => async (unsigned) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<{ ok: false; timedOut: true }>((resolve) => {
+      timer = setTimeout(() => resolve({ ok: false, timedOut: true }), WALLET_WAIT_MS);
+    });
+    const asked = citySigner
+      .signTransactions({ wallet: connection.wallet, address: connection.address, unsignedWireBase64: unsigned, chain: 'solana:mainnet' })
       .then((signed) => (signed.ok ? { ok: true as const, signed: signed.signedWireBase64 } : { ok: false as const }));
     try {
       return await Promise.race([asked, late]);
@@ -153,7 +193,8 @@ type Store = {
   draft: Draft;
   figures: Readonly<{ key: string; value: TicketFigures; at: number }> | null;
   figuresRead: 'idle' | 'loading' | 'failed';
-  maxFor: Readonly<{ key: string; maxLots: string | null; at: number }> | null;
+  /** The engine's most for the question without its size: with the wallet's USDC, and on the account alone. */
+  maxFor: Readonly<{ key: string; maxLots: string | null; accountMaxLots?: string | null; at: number }> | null;
   /** The action a Review is being built for, or was refused for: the card names it while it waits or says no. */
   asking: Intent | null;
   pending: Pending | null;
@@ -162,6 +203,17 @@ type Store = {
   notice: Notice | null;
   collateralForm: CollateralForm | null;
   protectForm: ProtectForm | null;
+  /** The exits on their way in one tap, by the row they were pressed in: a row in flight takes no second press. */
+  flights: Readonly<Record<string, Flight>>;
+  /** What the last one-tap exit came to. */
+  quick: Quick | null;
+  /** True while «Check again» is polling transaction status on-chain. */
+  rechecking: boolean;
+  /**
+   * A Review of the ticket's open built ahead for the trader's key while the person types: the tap takes it at
+   * once — only for this very order, this wallet and key, and only while it is young — so the tap only signs and sends.
+   */
+  prepared: Readonly<{ key: string; owner: string; signer: string; review: OrderReview; at: number }> | null;
 
   show: (symbol?: string | null) => void;
   /** Close, unless a signature or a send holds the window. */
@@ -182,10 +234,27 @@ type Store = {
   loadHistory: () => Promise<void>;
   setDraft: (patch: Partial<Draft>) => void;
   readFigures: () => Promise<void>;
-  /** Build the Review of an order — the ticket's open, or a position's close, TP/SL or a cancel. */
-  review: (connection: Connection, intent: Intent, body?: OrderBody | null) => Promise<void>;
-  /** The one amber tap: sign what the Review shows, or build it again when it is too old to sign. */
-  confirm: (connection: Connection) => Promise<void>;
+  /**
+   * Build the Review of an order — the ticket's open, or a position's close, TP/SL or a cancel. `wallet` — for the
+   * wallet's own signature, whatever key is named: the way an exit takes when the key could not sign it.
+   */
+  review: (connection: Connection, intent: Intent, body?: OrderBody | null, options?: Readonly<{ wallet?: boolean }>) => Promise<void>;
+  /** The ticket's open built ahead for the trader's key (`prepared`): nothing is signed or sent; another wallet's never kept. */
+  prepare: (connection: Connection, body: OrderBody) => Promise<void>;
+  /**
+   * An exit from its own row — a close, a cut, a cancel, a stop: with a device key that signs here it goes at once, one
+   * press and no Review screen — built and checked by the engine exactly as a Review is, signed by the key, sent once;
+   * the row says where it is and the table what it came to. Without such a key it is the Review's, for the wallet.
+   * `key` names the row: a second press while its exit is on its way sends nothing.
+   */
+  act: (connection: Connection, intent: Intent, body: OrderBody, key: string) => Promise<void>;
+  /** The last one-tap exit's line, let go. */
+  dismissQuick: () => void;
+  /**
+   * The one amber tap: sign what the Review shows, or build it again when it is too old to sign. `cosign` — a second
+   * transaction the same wallet approval signs (`Cosign`); only an order's Review takes one.
+   */
+  confirm: (connection: Connection, cosign?: Cosign | null) => Promise<void>;
   /** Ask the chain again about an action whose outcome it has not said yet. Reading only. */
   recheck: () => Promise<void>;
   /** Away from a Review or an outcome, back to the ticket. */
@@ -206,6 +275,18 @@ let gatesTicket = 0;
 let historyTicket = 0;
 let figuresTicket = 0;
 let reviewTicket = 0;
+/** The order a Review is being built ahead for: one at a time, never twice for the same order. */
+let preparing: string | null = null;
+/** A Review built ahead is taken by the tap only this young: a market order's worst price stays near the mark. */
+export const PREPARED_MS = 12_000;
+/** And built again this often while it stands — not sooner. */
+export const PREPARE_EVERY_MS = 10_000;
+/** Never two builds ahead closer than this, whatever the order: a size the mark moves a lot at a time is not built each beat. */
+const PREPARE_GAP_MS = 4_000;
+let preparedLast = -Infinity;
+/** The order as the key sends it: what a Review built ahead is kept under. */
+const preparedKey = (body: OrderBody): string => JSON.stringify(body);
+let flightToken = 0;
 let checking = false;
 let marketsRead: Promise<void> | null = null;
 
@@ -235,13 +316,21 @@ export function walletMicroOf(states: CollateralStates | null | undefined): bigi
   return BigInt(states.walletUsdc);
 }
 
-export function ticketView(st: Pick<Store, 'symbol' | 'markets' | 'owner' | 'draft' | 'figures' | 'maxFor' | 'orderStates'> & Partial<Pick<Store, 'collateralStates'>>): TicketView {
+/**
+ * `keyOpens` — the trader's key opens for this wallet now: a share and «Max» are of the account's own free
+ * collateral, so the order goes by the key without the wallet's window; an empty account counts the wallet's USDC as
+ * before, the wallet signing the margin it brings. Absent — the key the Exchange is wired to now.
+ */
+export function ticketView(st: Pick<Store, 'symbol' | 'markets' | 'owner' | 'draft' | 'figures' | 'maxFor' | 'orderStates'> & Partial<Pick<Store, 'collateralStates'>> & Readonly<{ keyOpens?: boolean }>): TicketView {
   const market = currentMarket(st);
   if (!market) return { market: null, lots: null, query: null, figures: null, maxLots: null, issue: null };
   const fee = feeBpsOf(market, st.orderStates?.builderBps);
   const wallet = walletMicroOf(st.collateralStates);
   const base = ticketQuery(st.owner, market, st.draft, null, fee, wallet);
-  const maxLots = base && st.maxFor?.key === maxKeyOf(base) ? st.maxFor.maxLots : null;
+  const most = base && st.maxFor?.key === maxKeyOf(base) ? st.maxFor : null;
+  const keyOpens = st.keyOpens ?? (st.owner ? orderDelegateFor(st.owner)?.opens === true : false);
+  const own = most?.accountMaxLots;
+  const maxLots = most === null ? null : keyOpens && typeof own === 'string' && /^\d+$/.test(own) && BigInt(own) > 0n ? own : most.maxLots;
   const lots = sizeLotsOf(st.draft, market, maxLots);
   const query = ticketQuery(st.owner, market, st.draft, lots, fee, wallet);
   const figures = query && st.figures?.key === figuresKeyOf(query) ? st.figures.value : null;
@@ -274,9 +363,42 @@ const AGED = () => wordsNow(EX_NOTICES).aged;
 const BROKEN = () => wordsNow(EX_NOTICES).broken;
 /** After an action the account is read again at once and once more this much later, for Phoenix's record to catch up. */
 const AFTER_MS = 6_000;
+/** After a one-tap exit the account is read at once and again at these beats: the row shows the chain's word, not the next slow poll's. */
+const QUICK_AFTER_MS = [1_500, AFTER_MS] as const;
+/** How often Phoenix's record is asked for a one-tap exit's fill once the chain confirmed it. */
+const QUICK_FOLLOW_MS = 1_500;
+/** A one-tap exit whose bytes aged before they left is built once more by itself; then it is the person's press. */
+const QUICK_ROUNDS = 2;
+/**
+ * A Review of an exit that aged — while it was read, or while the wallet's window waited — is built again and goes on to
+ * the signature by itself this many times, as long as its terms did not move against the person; then it is shown first.
+ */
+const SELF_RENEWALS = 3;
 
 // The engine's own message is for developers: a person reads the code's words (`refusals.ts`).
-const refusal = (code: string): Notice => ({ tone: 'error', text: refusalWords(code), again: AGAIN.has(code) });
+const refusal = (code: string): Notice => ({ tone: 'error', text: refusalWords(code), again: AGAIN.has(code) || /^HTTP_5\d\d$/.test(code) });
+
+/** Verifies every unsigned Scale transaction in the browser against user-originated body + public market catalog. */
+function scaleWiresTrusted(st: Pick<Store, 'markets' | 'orderStates'>, owner: string, payer: string, body: OrderBody, review: OrderReview): boolean {
+  if (body.kind !== 'scale' && review.kind !== 'scale') return true;
+  if (body.kind !== 'scale' || review.kind !== 'scale') return false;
+  const market = st.markets.value?.markets.find((entry) => symbolKey(entry.symbol) === symbolKey(body.symbol)) ?? null;
+  const states = st.orderStates;
+  const builder = states ? (states.builder ? (states.builderAddress ?? undefined) : null) : undefined;
+  const depositMicro = body.deposit && /^\d+$/.test(body.deposit) ? BigInt(body.deposit) : 0n;
+  return scaleReviewWiresOk(review, {
+    owner,
+    payer,
+    side: body.side,
+    tif: body.tif ?? 'gtc',
+    reduceOnly: body.reduceOnly === true,
+    depositMicro,
+    rungs: body.orders.map((o) => ({ priceTicks: o.price, sizeLots: o.size })),
+    orderbook: market?.orderbook ?? null,
+    spline: market?.spline ?? null,
+    builder,
+  }).ok;
+}
 
 export const useExchange = create<Store>((set, get) => ({
   open: false,
@@ -305,6 +427,10 @@ export const useExchange = create<Store>((set, get) => ({
   notice: null,
   collateralForm: null,
   protectForm: null,
+  flights: {},
+  quick: null,
+  rechecking: false,
+  prepared: null,
 
   show: (symbol) => {
     const st = get();
@@ -429,6 +555,10 @@ export const useExchange = create<Store>((set, get) => ({
       figures: null,
       figuresRead: 'idle',
       maxFor: null,
+      // Another wallet's exits on their way are not this one's rows: they end on the chain, unseen here.
+      flights: {},
+      quick: null,
+      prepared: null,
       ...(keep ? {} : { asking: null, pending: null, result: null, notice: null, phase: 'idle' as const, collateralForm: null, protectForm: null }),
     });
   },
@@ -479,11 +609,12 @@ export const useExchange = create<Store>((set, get) => ({
     const draft = { ...st.draft, ...patch };
     const leverage = market ? clampLeverage(draft.leverage, market.maxLeverage) : draft.leverage;
     // A new choice drops a Review of the old one: what is signed is always what the ticket shows.
-    if (st.pending?.kind === 'order' && st.pending.intent.kind === 'open') reviewTicket += 1;
+    const dropPending = st.pending?.kind === 'order' && (st.pending.intent.kind === 'open' || st.pending.intent.kind === 'scale');
+    if (dropPending) reviewTicket += 1;
     set({
       /* Another order type starts from its own time in force; TP/SL go with either. */
       draft: { ...draft, leverage, tif: patch.type !== undefined && patch.type !== st.draft.type ? null : draft.tif },
-      ...(st.pending?.kind === 'order' && st.pending.intent.kind === 'open' ? { pending: null } : {}),
+      ...(dropPending ? { pending: null } : {}),
       notice: null,
     });
   },
@@ -502,7 +633,7 @@ export const useExchange = create<Store>((set, get) => ({
       const most = await engine.ticket(base);
       if (ticket !== figuresTicket) return;
       if (!most.ok) return set({ figuresRead: 'failed' });
-      set({ maxFor: { key: maxKeyOf(base), maxLots: most.value.maxLots, at: exchangeEnv().now() }, figures: { key: figuresKeyOf(base), value: most.value, at: exchangeEnv().now() } });
+      set({ maxFor: { key: maxKeyOf(base), maxLots: most.value.maxLots, accountMaxLots: most.value.accountMaxLots ?? null, at: exchangeEnv().now() }, figures: { key: figuresKeyOf(base), value: most.value, at: exchangeEnv().now() } });
       view = ticketView(get());
       if (!view.query || view.query.sizeLots === null) return set({ figuresRead: 'idle' });
     }
@@ -512,38 +643,75 @@ export const useExchange = create<Store>((set, get) => ({
     if (ticket !== figuresTicket) return;
     if (!answer.ok) return set({ figuresRead: 'failed' });
     const at = exchangeEnv().now();
-    set({ figures: { key: figuresKeyOf(query), value: answer.value, at }, maxFor: { key: maxKeyOf(query), maxLots: answer.value.maxLots, at }, figuresRead: 'idle' });
+    set({ figures: { key: figuresKeyOf(query), value: answer.value, at }, maxFor: { key: maxKeyOf(query), maxLots: answer.value.maxLots, accountMaxLots: answer.value.accountMaxLots ?? null, at }, figuresRead: 'idle' });
   },
 
-  review: async (connection, intent, given) => {
+  review: async (connection, intent, given, options) => {
     const st = get();
     if (BUSY.has(st.phase)) return;
     // Closing out: nothing new opens from the city, whatever asks.
     if (closingOnlyNow() && intent.kind === 'open') return;
+    if (closingOnlyNow() && intent.kind === 'scale' && !(given?.kind === 'scale' && given.reduceOnly)) return;
     let body: OrderBody | null = given ?? null;
     if (!body && intent.kind === 'open') {
       const view = ticketView(st);
       body = view.market ? openBody(connection.address, view.market, st.draft, view.lots, exchangeEnv().v1(connection)) : null;
     }
     if (!body) return;
-    // The trader's delegate signs it — never an order that brings margin from the wallet: that one is the wallet's.
-    const delegate = orderDelegateFor(connection.address);
-    if (delegate && !(body.kind === 'open' && body.deposit)) body = { ...body, signer: delegate.signer, format: 'v1' };
+    // The trader's delegate signs it — never an order that brings margin from the wallet: that one is the
+    // wallet's. An exit goes by the key whatever the account's swap lock says; an open only on a locked account.
+    const delegate = options?.wallet ? null : delegateFor(connection.address, body);
+    if (delegate) body = { ...body, signer: delegate.signer, format: 'v1' };
+    // Built ahead for the key while the person typed: the very same order, young — no build on the tap.
+    const ready = get().prepared;
+    const now = exchangeEnv().now();
+    if (delegate && ready && ready.owner === connection.address && ready.signer === delegate.signer && ready.key === preparedKey(body) && now - ready.at <= PREPARED_MS && reviewFresh(ready.review, ready.at, now)) {
+      ++reviewTicket;
+      return set({ phase: 'idle', asking: null, notice: null, result: null, prepared: null, pending: { kind: 'order', intent, owner: connection.address, body, review: ready.review, at: ready.at } });
+    }
     const ticket = ++reviewTicket;
     set({ phase: 'reviewing', asking: intent, notice: null, result: null, pending: null });
-    let answer = await exchangeEnv().engine.reviewOrder(body);
+    const run = exchangeEnv();
+    const still = () => ticket === reviewTicket;
+    let answer = await pacedReview(() => run.engine.reviewOrder(body!), run.sleep, still);
     if (ticket !== reviewTicket) return;
     // The chain no longer names the key (another app, a «Stop» elsewhere, its SOL spent): built again for the wallet.
     if (!answer.ok && body.signer && answer.failure.code.startsWith('DELEGATE_')) {
       delegate?.refused(answer.failure.code);
       const { signer: _signer, ...walletBody } = body;
       body = (exchangeEnv().v1(connection) ? walletBody : (({ format: _format, ...rest }) => rest)(walletBody)) as OrderBody;
-      answer = await exchangeEnv().engine.reviewOrder(body);
+      answer = await pacedReview(() => run.engine.reviewOrder(body!), run.sleep, still);
       if (ticket !== reviewTicket) return;
     }
-    // A refused open is said under the ticket it came from; any other on the card of its own action.
-    if (!answer.ok) return set({ phase: 'idle', asking: intent.kind === 'open' ? null : intent, notice: refusal(answer.failure.code) });
+    // A refused open or scale is said under the ticket it came from; any other on the card of its own action.
+    if (!answer.ok) return set({ phase: 'idle', asking: intent.kind === 'open' || intent.kind === 'scale' ? null : intent, notice: refusal(answer.failure.code) });
     set({ phase: 'idle', asking: null, pending: { kind: 'order', intent, owner: connection.address, body, review: answer.value, at: exchangeEnv().now() } });
+  },
+
+  prepare: async (connection, given) => {
+    const st = get();
+    const owner = connection.address;
+    if (st.owner !== owner || BUSY.has(st.phase) || st.pending || given.kind !== 'open' || closingOnlyNow()) return;
+    // Only what the key signs by itself: never an order that brings margin from the wallet.
+    const delegate = delegateFor(owner, given);
+    if (!delegate) return;
+    const body = { ...given, signer: delegate.signer, format: 'v1' } as OrderBody;
+    const key = preparedKey(body);
+    const run = exchangeEnv();
+    const ready = st.prepared;
+    if (preparing !== null || run.now() - preparedLast < PREPARE_GAP_MS || (ready && ready.key === key && ready.owner === owner && run.now() - ready.at < PREPARE_EVERY_MS)) return;
+    preparing = key;
+    preparedLast = run.now();
+    try {
+      const answer = await run.engine.reviewOrder(body, { ahead: true });
+      const now = get();
+      // A wallet, a key or a Review that changed meanwhile: what was built is not kept.
+      if (now.owner !== owner || now.pending || BUSY.has(now.phase) || orderDelegateFor(owner)?.signer !== delegate.signer) return;
+      // A refusal is the tap's to say, on the build it makes itself; nothing is shown from here.
+      set({ prepared: answer.ok ? { key, owner, signer: delegate.signer, review: answer.value, at: run.now() } : null });
+    } finally {
+      if (preparing === key) preparing = null;
+    }
   },
 
   reviewCollateral: async (connection) => {
@@ -557,93 +725,337 @@ export const useExchange = create<Store>((set, get) => ({
     const intent: Intent = { kind: form.action };
     const ticket = ++reviewTicket;
     set({ phase: 'reviewing', asking: intent, notice: null, result: null, pending: null });
-    const answer = await exchangeEnv().engine.reviewCollateral(body);
+    const run = exchangeEnv();
+    const answer = await pacedReview(() => run.engine.reviewCollateral(body), run.sleep, () => ticket === reviewTicket);
     if (ticket !== reviewTicket) return;
     if (!answer.ok) return set({ phase: 'idle', asking: intent, notice: refusal(answer.failure.code) });
     set({ phase: 'idle', asking: null, pending: { kind: 'collateral', intent, owner: connection.address, body, review: answer.value, at: exchangeEnv().now() } });
   },
 
-  confirm: async (connection) => {
+  confirm: async (connection, cosign) => {
     const st = get();
-    const pending = st.pending;
-    if (!pending || BUSY.has(st.phase) || pending.owner !== connection.address) return;
+    const first = st.pending;
+    if (!first || BUSY.has(st.phase) || first.owner !== connection.address) return;
     const run = exchangeEnv();
-    const rebuild = async (text: string) => {
+    let pending: Pending = first;
+    const extra = first.kind === 'order' && cosign ? cosign : null;
+    /** The second transaction as the wallet signed it, once it has; it goes on only beside an order that was sent. */
+    let cosigned: string | null = null;
+    /*
+     * An exit — a close, a cut, a cancel, TP/SL; never an order that adds risk, never a move of collateral — whose
+     * Review aged is built again and goes on to the signature by itself: the person pressed once and is not made to
+     * press again for the same order. Terms that moved against them (`boundWorse`) are shown first, as every other
+     * rebuilt Review is.
+     */
+    const selfRenews = pending.kind === 'order' && pending.body.kind !== 'open' && !(pending.body.kind === 'scale' && !pending.body.reduceOnly);
+    let renewals = 0;
+    /** The Review built again: the fresh one to go on with by itself, or null — it is on screen for the person, or refused. */
+    const rebuild = async (text: string): Promise<Pending | null> => {
+      const was = pending;
       const ticket = ++reviewTicket;
       set({ phase: 'reviewing', notice: null });
-      const again = pending.kind === 'order' ? await run.engine.reviewOrder(pending.body) : await run.engine.reviewCollateral(pending.body);
-      if (ticket !== reviewTicket) return;
-      if (!again.ok) return set({ phase: 'idle', pending: null, asking: pending.intent, notice: refusal(again.failure.code) });
-      set({ phase: 'idle', pending: { ...pending, review: again.value, at: run.now() } as Pending, notice: { tone: 'warn', text, again: false } });
+      const still = () => ticket === reviewTicket;
+      const again = was.kind === 'order' ? await pacedReview(() => run.engine.reviewOrder(was.body), run.sleep, still) : await pacedReview(() => run.engine.reviewCollateral(was.body), run.sleep, still);
+      if (ticket !== reviewTicket) return null;
+      if (!again.ok) {
+        set({ phase: 'idle', pending: null, asking: was.intent, notice: refusal(again.failure.code) });
+        return null;
+      }
+      const next = { ...was, review: again.value, at: run.now() } as Pending;
+      const quiet = selfRenews && renewals < SELF_RENEWALS && was.kind === 'order' && next.kind === 'order' && !boundWorse(was.review, next.review);
+      if (!quiet) {
+        set({ phase: 'idle', pending: next, notice: { tone: 'warn', text, again: false } });
+        return null;
+      }
+      renewals += 1;
+      set({ pending: next });
+      return next;
     };
     // The wallet said no: the same Review stays to sign again. Any other refusal ends this Review.
     const refused = (code: string) => set({ phase: 'idle', ...(code === 'WALLET_REFUSED' ? {} : { pending: null, asking: pending.intent }), notice: refusal(code) });
-    // A Review too old to sign never opens the wallet: it is built again and shown first.
-    if (!reviewFresh(pending.review, pending.at, run.now())) return rebuild(OLD());
-    // A delegate's Review is signed by the device's key, not the wallet; gone meanwhile — built again.
-    const signer = pending.kind === 'order' ? (pending.body.signer ?? null) : null;
-    const delegate = signer ? orderDelegateFor(connection.address) : null;
-    if (signer && delegate?.signer !== signer) return set({ pending: null, asking: pending.intent, notice: refusal('DELEGATE_MISMATCH') });
-    const ticket = ++reviewTicket;
-    set({ phase: 'wallet', notice: null });
-    let signed = false;
-    const deps = {
-      engine: run.engine,
-      sign: delegate ? delegate.sign : run.sign(connection),
-      now: run.now,
-      sleep: run.sleep,
-      followMs: run.followMs,
-      followEveryMs: run.followEveryMs,
-      onSigned: () => {
-        signed = true;
-        set({ phase: 'sending' });
-      },
-    };
     let result: Result;
-    try {
-      if (pending.kind === 'order') {
-        const sent = await sendOrder(pending.review, pending.at, connection.address, deps, signer ?? connection.address);
-        if (ticket !== reviewTicket) return;
-        // Another wallet took over while this one signed: nothing of this Review or its receipt is shown to it.
-        if (get().owner !== pending.owner) return set({ phase: 'idle', asking: null, pending: null, result: null, notice: null });
-        if (sent.kind === 'aged') return rebuild(AGED());
-        if (sent.kind === 'refused') return refused(sent.code);
-        result = { kind: 'order', intent: pending.intent, owner: pending.owner, review: pending.review, receipt: orderReceipt(pending.review, sent.relay) };
-      } else {
-        const sent = await sendCollateral(pending.review, pending.at, connection.address, deps);
-        if (ticket !== reviewTicket) return;
-        if (get().owner !== pending.owner) return set({ phase: 'idle', asking: null, pending: null, result: null, notice: null });
-        if (sent.kind === 'aged') return rebuild(AGED());
-        if (sent.kind === 'refused') return refused(sent.code);
-        result = { kind: 'collateral', intent: pending.intent, owner: pending.owner, review: pending.review, receipt: collateralReceipt(sent.relay) };
+    /** An order that landed before Phoenix wrote its fill: its record is read after the ticket is free. */
+    let fillsLater: Readonly<{ relay: OrderRelay; deps: Parameters<typeof followOrder>[3] }> | null = null;
+    for (;;) {
+      // A Review too old to sign never opens the wallet: it is built again first — and shown first, unless it is an exit
+      // whose terms did not move against the person.
+      if (!reviewFresh(pending.review, pending.at, run.now())) {
+        const next = await rebuild(OLD());
+        if (!next) return;
+        pending = next;
+        continue;
       }
-    } catch {
-      // Nothing is ever left holding the window. Once the wallet signed, what happened is the chain's to say: the
-      // positions and the history show it; the same Review is not offered again.
-      if (ticket !== reviewTicket) return;
-      return set({ phase: 'idle', pending: signed ? null : pending, asking: signed ? pending.intent : null, notice: { tone: 'error', text: signed ? LOST() : BROKEN(), again: false } });
+      // A delegate's Review is signed by the device's key, not the wallet; gone meanwhile — built again.
+      const signer = pending.kind === 'order' ? (pending.body.signer ?? null) : null;
+      const delegate = signer ? orderDelegateFor(connection.address) : null;
+      if (signer && delegate?.signer !== signer) return set({ phase: 'idle', pending: null, asking: pending.intent, notice: refusal('DELEGATE_MISMATCH') });
+      // Verify every unsigned scale transaction locally in the browser against user-originated body before opening the wallet.
+      if (pending.kind === 'order' && (pending.body.kind === 'scale' || pending.review.kind === 'scale')) {
+        if (!scaleWiresTrusted(get(), connection.address, signer ?? connection.address, pending.body, pending.review)) return refused('SIGNED_MISMATCH');
+      }
+      const ticket = ++reviewTicket;
+      set({ phase: 'wallet', notice: null });
+      let signed = false;
+      const walletSign = run.sign(connection);
+      const walletMany = run.signMany ? run.signMany(connection) : null;
+      /** The wallet's bytes of the second transaction: kept only when they are the connected wallet's own signature. */
+      const take = (wire: string | undefined): boolean => {
+        if (!extra || wire === undefined || walletSignature(wire, connection.address) === null) return false;
+        cosigned = wire;
+        extra.signed(wire);
+        return true;
+      };
+      // The trader's key signs the order: the wallet's one window is the second transaction's, asked first.
+      if (extra && delegate && cosigned === null) {
+        const alone = await walletSign(extra.wire).catch(() => ({ ok: false as const }));
+        if (ticket !== reviewTicket) return;
+        if (!alone.ok) return refused('WALLET_REFUSED');
+        if (!take(alone.signed)) return refused('NOT_SIGNED');
+      }
+      // The wallet signs the order: the second transaction rides in the same approval, after the order's own bytes.
+      const both = extra && !delegate;
+      const signAll: SignMany = async (wires) => {
+        if (walletMany) {
+          const answer = await walletMany([...wires, extra!.wire]);
+          if (!answer.ok) return answer;
+          if (answer.signed.length !== wires.length + 1 || !take(answer.signed[wires.length])) return { ok: false };
+          return { ok: true, signed: answer.signed.slice(0, wires.length) };
+        }
+        // A reach that signs one at a time: the order's bytes, then the second transaction's.
+        const out: string[] = [];
+        for (const wire of [...wires, extra!.wire]) {
+          const one = await walletSign(wire);
+          if (!one.ok) return one;
+          out.push(one.signed);
+        }
+        if (!take(out[wires.length])) return { ok: false };
+        return { ok: true, signed: out.slice(0, wires.length) };
+      };
+      const deps = {
+        engine: run.engine,
+        sign: delegate
+          ? delegate.sign
+          : both
+            ? async (wire: string) => {
+                const answer = await signAll([wire]);
+                return answer.ok ? { ok: true as const, signed: answer.signed[0]! } : answer;
+              }
+            : walletSign,
+        ...(delegate ? {} : both ? { signMany: signAll } : walletMany ? { signMany: walletMany } : {}),
+        now: run.now,
+        sleep: run.sleep,
+        followMs: run.followMs,
+        followEveryMs: run.followEveryMs,
+        onSigned: () => {
+          signed = true;
+          set({ phase: 'sending' });
+        },
+      };
+      try {
+        if (pending.kind === 'order') {
+          const sent = await relayOrder(pending.review, pending.at, connection.address, deps, signer ?? connection.address);
+          if (ticket !== reviewTicket) return;
+          // Another wallet took over while this one signed: nothing of this Review or its receipt is shown to it.
+          if (get().owner !== pending.owner) return set({ phase: 'idle', asking: null, pending: null, result: null, notice: null });
+          if (sent.kind === 'aged') {
+            const next = await rebuild(AGED());
+            if (!next) return;
+            pending = next;
+            continue;
+          }
+          if (sent.kind === 'refused') return refused(sent.code);
+          // The chain's word first, at the quick beat: the ticket is free the moment the order lands, as an exit's row is;
+          // Phoenix writes its record of the fill a few seconds later, and that is read with the ticket already free.
+          const quick = { ...deps, followEveryMs: run.followEveryMs ?? QUICK_FOLLOW_MS };
+          const relay = await followOrder(sent.relay, connection.address, false, quick, pending.review.symbol);
+          if (ticket !== reviewTicket) return;
+          if (get().owner !== pending.owner) return set({ phase: 'idle', asking: null, pending: null, result: null, notice: null });
+          const first = relay.results[0];
+          const reading = expectsFills(pending.review) && first?.state === 'LANDED' && !fillsRead(first);
+          if (reading) fillsLater = { relay, deps: quick };
+          result = { kind: 'order', intent: pending.intent, owner: pending.owner, review: pending.review, receipt: orderReceipt(pending.review, relay), ...(reading ? { reading: true } : {}) };
+        } else {
+          const sent = await sendCollateral(pending.review, pending.at, connection.address, deps);
+          if (ticket !== reviewTicket) return;
+          if (get().owner !== pending.owner) return set({ phase: 'idle', asking: null, pending: null, result: null, notice: null });
+          if (sent.kind === 'aged') {
+            await rebuild(AGED());
+            return;
+          }
+          if (sent.kind === 'refused') return refused(sent.code);
+          result = { kind: 'collateral', intent: pending.intent, owner: pending.owner, review: pending.review, receipt: collateralReceipt(sent.relay) };
+        }
+      } catch {
+        // Nothing is ever left holding the window. Once the wallet signed, what happened is the chain's to say: the
+        // positions and the history show it; the same Review is not offered again.
+        if (ticket !== reviewTicket) return;
+        return set({ phase: 'idle', pending: signed ? null : pending, asking: signed ? pending.intent : null, notice: { tone: 'error', text: signed ? LOST() : BROKEN(), again: false } });
+      }
+      break;
     }
-    set({ phase: 'done', pending: null, result, collateralForm: null, protectForm: null });
+    const done = pending;
+    set({ phase: 'done', pending: null, result, collateralForm: null, protectForm: null, prepared: null });
     // What changed is read again: the account now and once more a little later, the gates and the wallet's coins.
     void get().loadAccount();
     void get().loadGates();
     void run.sleep(AFTER_MS).then(() => {
-      if (get().owner === pending.owner) void get().loadAccount();
+      if (get().owner === done.owner) void get().loadAccount();
     });
-    if (pending.kind === 'collateral') run.refreshHoldings([4_000, 12_000]);
+    if (done.kind === 'collateral') run.refreshHoldings([4_000, 12_000]);
+    if (fillsLater) {
+      const signature = result.receipt.signature;
+      const settle = (relay: OrderRelay | null) => {
+        const now = get().result;
+        // The person moved on (another order, another wallet): this record is the table's to show, not the ticket's.
+        if (now?.kind !== 'order' || now.receipt.signature !== signature) return;
+        set({ result: { ...now, receipt: relay ? orderReceipt(now.review, relay) : now.receipt, reading: false } });
+      };
+      void followOrder(fillsLater.relay, done.owner, true, fillsLater.deps, result.kind === 'order' ? result.review.symbol : undefined).then(
+        (relay) => {
+          settle(relay);
+          if (get().owner === done.owner) void get().loadAccount();
+        },
+        () => settle(null),
+      );
+    }
   },
+
+  act: async (connection, intent, given, key) => {
+    const owner = connection.address;
+    // Only the way out, and only with a key that signs here: anything else is read on the Review first.
+    const addsRisk = given.kind === 'open' || (given.kind === 'scale' && !given.reduceOnly);
+    const delegate = addsRisk ? null : delegateFor(owner, given);
+    if (!delegate) return get().review(connection, intent, given);
+    // One exit a row at a time: a second press while the first is on its way sends nothing.
+    if (get().flights[key]) return;
+    const run = exchangeEnv();
+    const token = ++flightToken;
+    const mine = () => get().flights[key]?.token === token;
+    const stage = (next: Flight['stage']) => {
+      if (mine()) set((now) => ({ flights: { ...now.flights, [key]: { token, intent, stage: next } } }));
+    };
+    /** The row is free again; what the exit came to is the table's line. Another wallet's screen hears nothing of it. */
+    const land = (quick: Quick | null) => {
+      if (!mine()) return;
+      set((now) => {
+        const { [key]: _gone, ...flights } = now.flights;
+        return { flights, ...(quick ? { quick } : {}) };
+      });
+    };
+    const failed = (code: string) => land({ token, key, intent, owner, ok: false, code });
+    /**
+     * The key could not sign this one after all: the wallet's Review, built at once — the exit is never left waiting.
+     * While the ticket holds another signature, the row says why instead.
+     */
+    const toWallet = (code: string) => {
+      if (BUSY.has(get().phase)) return failed(code);
+      land(null);
+      return get().review(connection, intent, given, { wallet: true });
+    };
+    const reread = () => {
+      if (get().owner !== owner) return;
+      void get().loadAccount();
+      for (const ms of QUICK_AFTER_MS) {
+        void run.sleep(ms).then(() => {
+          if (get().owner === owner) void get().loadAccount();
+        });
+      }
+    };
+    set((now) => ({ flights: { ...now.flights, [key]: { token, intent, stage: 'building' } }, quick: now.quick?.key === key ? null : now.quick }));
+    const body = { ...given, signer: delegate.signer, format: 'v1' } as OrderBody;
+    let signed = false;
+    try {
+      let read: OrderReview | null = null;
+      for (let round = 0; round < QUICK_ROUNDS; round += 1) {
+        const answer = await pacedReview(() => run.engine.reviewOrder(body), run.sleep, mine);
+        if (!mine()) return;
+        if (!answer.ok) {
+          // The chain no longer names the key, or its SOL is spent: the switch hears it, and the wallet signs instead.
+          if (answer.failure.code.startsWith('DELEGATE_')) {
+            delegate.refused(answer.failure.code);
+            return toWallet(answer.failure.code);
+          }
+          return failed(answer.failure.code);
+        }
+        const review = answer.value;
+        const at = run.now();
+        if (!scaleWiresTrusted(get(), owner, delegate.signer, body, review)) return failed('SIGNED_MISMATCH');
+        // Built a second time because the first bytes aged: sent by itself only on terms no worse than the first's.
+        if (read && boundWorse(read, review)) return failed('PRICE_MOVED');
+        read ??= review;
+        stage('sending');
+        const sent = await relayOrder(
+          review,
+          at,
+          owner,
+          {
+            engine: run.engine,
+            sign: delegate.sign,
+            now: run.now,
+            sleep: run.sleep,
+            onSigned: () => {
+              signed = true;
+              stage('sent');
+            },
+          },
+          delegate.signer,
+        );
+        if (!mine()) return;
+        if (sent.kind === 'aged') continue;
+        if (sent.kind === 'refused') {
+          // Bytes the key does not sign are never forced: the wallet reads and signs them on a Review of its own.
+          if (sent.code === 'WALLET_REFUSED' || sent.code === 'NOT_SIGNED') return toWallet('DELEGATE_MISMATCH');
+          return failed(sent.code);
+        }
+        const fills = expectsFills(review);
+        const receipt = orderReceipt(review, sent.relay);
+        const landed = receipt.landed;
+        // The chain's word is in: the row is free and the account is read again at once, not at the next beat.
+        if (receipt.outcome !== 'pending') {
+          land({ token, key, intent, owner, ok: true, review, receipt, landed, reading: false });
+          return reread();
+        }
+        if (landed) {
+          land({ token, key, intent, owner, ok: true, review, receipt, landed: true, reading: true });
+          reread();
+        }
+        // Not seen on the chain yet, or landed and Phoenix's record of the fill still to come: asked until it is known.
+        const relay = await followOrder(sent.relay, owner, fills, { engine: run.engine, sign: delegate.sign, now: run.now, sleep: run.sleep, followMs: run.followMs, followEveryMs: QUICK_FOLLOW_MS }, review.symbol);
+        const finalReceipt = orderReceipt(review, relay);
+        const final: Quick = { token, key, intent, owner, ok: true, review, receipt: finalReceipt, landed: finalReceipt.landed, reading: false };
+        if (landed) {
+          // The line the table already shows gets its figures; a newer exit's line is never written over.
+          if (get().quick?.token === token) set({ quick: final });
+        } else {
+          land(final);
+        }
+        return reread();
+      }
+      return failed('TICKET_EXPIRED');
+    } catch {
+      // Once the key signed, what happened is the chain's to say: the positions show it; nothing is sent again.
+      if (signed) reread();
+      return failed(signed ? 'LOST' : 'BROKEN');
+    }
+  },
+
+  dismissQuick: () => set({ quick: null }),
 
   recheck: async () => {
     const result = get().result;
     if (!result || BUSY.has(get().phase) || !result.receipt.signature || checking) return;
     // One read at a time: taps on «Check again» never stack against the status route's limit.
     checking = true;
+    set({ rechecking: true });
     try {
       const engine = exchangeEnv().engine;
       const signature = result.receipt.signature;
       if (result.kind === 'order') {
-        const state = result.receipt.outcome === 'pending' ? ('UNKNOWN' as const) : ('LANDED' as const);
-        const relay = await checkOrder({ results: [{ signature, state, reason: null, fills: null }], settled: false }, result.owner, engine);
+        const state = result.receipt.outcome === 'pending' && !result.receipt.landed ? ('UNKNOWN' as const) : ('LANDED' as const);
+        const seed = result.receipt.batches?.length
+          ? result.receipt.batches.map((entry) => ({ signature: entry.signature, state: entry.state, reason: entry.reason, fills: entry.fills ?? null }))
+          : [{ signature, state, reason: null, fills: null }];
+        const relay = await checkOrder({ results: seed, settled: false }, result.owner, engine, result.review.symbol);
         if (get().result === result) set({ result: { ...result, receipt: orderReceipt(result.review, relay) } });
       } else {
         const relay = await checkCollateral({ results: [{ signature, state: 'UNKNOWN', reason: null }], settled: false }, engine);
@@ -651,6 +1063,7 @@ export const useExchange = create<Store>((set, get) => ({
       }
     } finally {
       checking = false;
+      set({ rechecking: false });
     }
     void get().loadAccount();
   },

@@ -5,6 +5,7 @@ import {
   connectWallet,
   detectWallets,
   forgetWallet,
+  silentOpensWindow,
   subscribeWallets,
   watchWalletAccounts,
   type DetectedWallet,
@@ -142,6 +143,27 @@ export function ownedMints(holdings: Holdings | null): ReadonlySet<string> {
 let stopWatch: (() => void) | null = null;
 let restoring: { stop: () => void } | null = null;
 let readTicket = 0;
+/** A connect whose window outlived the prompt's patience: the wallet's own report of the account is waited for. */
+let stopLate: (() => void) | null = null;
+
+/**
+ * The person's «yes» given in a wallet's window after the prompt stopped waiting — Solflare asks for its password
+ * first, and that can take longer than an extension popup's patience. The answer is not lost: the wallet reports the
+ * account itself, and it is taken then, without asking it anything again.
+ */
+function takeLateAnswer(name: string): void {
+  stopLate?.();
+  stopLate = watchWalletAccounts(
+    name,
+    (connection) => {
+      if (!connection) return;
+      stopLate?.();
+      stopLate = null;
+      if (!useWallet.getState().connection) useWallet.getState().adopt(connection);
+    },
+    { fromNothing: true },
+  );
+}
 
 /** Ask again, silently, for a wallet this site was granted: after a page load, or after the wallet locked. */
 function restoreSilently(): void {
@@ -164,6 +186,8 @@ export const useWallet = create<WalletStore>((set, get) => ({
   holdings: null,
   holdingsRead: 'none',
   adopt: (connection) => {
+    stopLate?.();
+    stopLate = null;
     stopWatch?.();
     restoring?.stop();
     restoring = null;
@@ -177,10 +201,14 @@ export const useWallet = create<WalletStore>((set, get) => ({
       if (next && next.address === get().connection?.address) return;
       set({ connection: next, holdings: null, holdingsRead: 'none' });
       if (next) get().refreshHoldings();
-      else restoreSilently();
+      // This watcher stays and takes the account back when the wallet reports it; a wallet that opens its window on a
+      // quiet question is not asked one — its lock would bring its window up on its own, unasked.
+      else if (!silentOpensWindow(connection.wallet)) restoreSilently();
     });
   },
   connect: async (name) => {
+    stopLate?.();
+    stopLate = null;
     set({ connecting: name, error: null });
     const app = appSigner();
     const result = app ? await app.connect() : await connectWallet(name);
@@ -189,12 +217,20 @@ export const useWallet = create<WalletStore>((set, get) => ({
       get().adopt(result.connection);
       return true;
     }
+    // The wallet's window is still open: said in the person's words, and a «yes» given there later is taken.
+    if (result.state === 'PENDING' && !app) {
+      takeLateAnswer(name);
+      set({ error: wordsNow(LINE).walletWaiting });
+      return false;
+    }
     // Closing the wallet's own window is an answer, not an error.
     if (result.state !== 'CANCELLED') set({ error: result.state === 'REFUSED' ? wordsNow(LINE).walletSaidNo : result.reason });
     return false;
   },
   disconnect: () => {
     const name = get().connection?.wallet;
+    stopLate?.();
+    stopLate = null;
     stopWatch?.();
     stopWatch = null;
     restoring?.stop();
@@ -241,6 +277,8 @@ function startBrowserWallets(): void {
   restoreSilently();
   stopBrowser = () => {
     off();
+    stopLate?.();
+    stopLate = null;
     stopWatch?.();
     stopWatch = null;
     restoring?.stop();

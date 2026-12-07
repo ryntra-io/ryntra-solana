@@ -36,7 +36,7 @@ import { earlyRefusal, launchFactsFrom, planText, STEADY, type ExchangeSession, 
 import { dlmmBuy, dlmmWorth } from "./dlmm.server.ts";
 import { agentFeeAccount, agentFeeRaw, feeAccountRefusal, feeTransferInstruction, pairFeeBps, uncataloguedFacts, type FeeSides } from "./fee.ts";
 import { jupiterVenue, jupiterWorth } from "./jupiter.server.ts";
-import { mandateConnection, mandateGate, onNetwork, poolOtherToken, type MandateRecord } from "./service.server.ts";
+import { mandateConnection, mandateGate, onNetwork, poolOtherToken, registryAgent, type MandateRecord } from "./service.server.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID } from "./ssa.ts";
 import { heldAccountOf, payeeOf, proceedsAccountOf } from "./terms.ts";
 import { NO_MARKET, type ExitMarket, type ExitRules } from "./exit.ts";
@@ -46,7 +46,7 @@ import { dayOf, DAY_MS, type AgentDay } from "./report.ts";
 import { netOf, type AgentNet } from "./net.ts";
 import { resultOf, steadyRhythm, type AgentResult, type PauseReason, type StrategyId } from "./strategy.ts";
 import { agentJournal, fullPassMinute, markUnread, receivedIn, runAgentPass, runExitPass, type PassLine, type Venue } from "./tick.server.ts";
-import { runAgentWatchdog, type WatchdogReport } from "./watchdog.server.ts";
+import { recordWatchdogFailure, runAgentWatchdog, type WatchdogReport } from "./watchdog.server.ts";
 import { AGENT_JUPITER_PER_SECOND, createPacer, pacedVenue } from "./pace.ts";
 import { jupiterBackgroundAllowed } from "../solana/jupiter-budget.ts";
 import { TOKEN_2022_PROGRAM_ID, readCoin } from "./token-2022.ts";
@@ -55,6 +55,7 @@ export const AGENT_KEY_ENV = "RYNTRA_AGENT_MANDATE_KEY";
 export const AGENT_SIGNER_SWITCH = "RYNTRA_AGENT_MANDATE_SIGNER";
 export const AGENT_KMS_KEY_ENV = "RYNTRA_AGENT_MANDATE_KMS_KEY";
 export const AGENT_SYMBOL_ENV = "RYNTRA_AGENT_MANDATE_SYMBOL";
+export const AGENT_WATCHDOG_SWITCH = "RYNTRA_AGENT_WATCHDOG";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -162,6 +163,73 @@ export type MinuteAnswer =
   | Readonly<{ ran: false; why: "closed" | "no-key" | "key-unread" | "wrong-key" | "store" | "not-devnet" | "not-mainnet" | "full-pass" }>
   | Readonly<{ ran: true; lines: readonly PassLine[]; sales: readonly Readonly<{ policy: string; did: string }>[]; watchdog?: WatchdogReport | null }>;
 
+export type WatchdogMinuteAnswer =
+  | Readonly<{ ran: false; why: "closed" | "store" | "not-devnet" | "not-mainnet" | "error"; error?: string }>
+  | Readonly<{ ran: true; report: WatchdogReport }>;
+
+/**
+ * The read-only gate for the agent key watchdog: runs independently of whether the signing key is configured,
+ * disabled, or unreachable. When trading mandates are emergency-closed (`RYNTRA_AGENT_MANDATE=closed`), the mainnet
+ * watchdog stays open watching the registry's agent address unless explicitly paused (`RYNTRA_AGENT_WATCHDOG=closed`).
+ */
+export function watchdogGate(env: Env): OpenGate | null {
+  if (env[AGENT_WATCHDOG_SWITCH]?.trim().toLowerCase() === "closed") return null;
+  const gate = mandateGate(env);
+  if (gate.open) return gate;
+  const raw = env.RYNTRA_AGENT_MANDATE?.trim().toLowerCase() ?? "";
+  if (raw === "mainnet" || raw === "closed" || raw === "off" || raw === "false" || raw === "0") {
+    const agent = registryAgent();
+    if (agent) return { open: true, network: "mainnet", pool: null, agent };
+  }
+  return null;
+}
+
+/**
+ * One read-only watchdog pass, completely independent of the signing key and KMS availability:
+ * verifies on-chain transactions signed by `gate.agent`, persists operator-first alerts, and records a heartbeat
+ * (healthy or failed) so silent stoppage is observable.
+ */
+export async function watchdogMinute(env: Env, deps: MinuteDeps = {}): Promise<WatchdogMinuteAnswer> {
+  const gate = watchdogGate(env);
+  if (!gate) return { ran: false, why: "closed" };
+  const store = deps.store ?? getGuardRuntime().store;
+  if (!storeSurvivesColdStart(store)) return { ran: false, why: "store" };
+  const connection = deps.connection ?? mandateConnection(gate.network);
+  if (!(await onNetwork(connection, gate.network))) {
+    const why = gate.network === "mainnet" ? "not-mainnet" : "not-devnet";
+    await recordWatchdogFailure({
+      gate,
+      store,
+      error: `RPC endpoint is not ${gate.network}`,
+      env,
+      ...(deps.now ? { now: deps.now } : {}),
+      ...(deps.fetch ? { fetch: deps.fetch } : {}),
+    });
+    return { ran: false, why };
+  }
+  try {
+    const report = await runAgentWatchdog({
+      gate,
+      store,
+      connection,
+      env,
+      ...(deps.now ? { now: deps.now } : {}),
+      ...(deps.fetch ? { fetch: deps.fetch } : {}),
+    });
+    return { ran: true, report };
+  } catch (cause) {
+    const heartbeat = await recordWatchdogFailure({
+      gate,
+      store,
+      error: cause,
+      env,
+      ...(deps.now ? { now: deps.now } : {}),
+      ...(deps.fetch ? { fetch: deps.fetch } : {}),
+    });
+    return { ran: false, why: "error", error: heartbeat.error ?? "watchdog pass failed" };
+  }
+}
+
 /**
  * The switches the agent's pass runs by, read from the deployment's environment: the agent's own exit
  * (`RYNTRA_AGENT_EXIT`) and each bot's money (`RYNTRA_BOTS_*_MONEY`); only «on» opens, anything else closes.
@@ -231,9 +299,7 @@ export async function agentMinute(env: Env, deps: MinuteDeps = {}): Promise<Minu
   /* The sales a person signed that a request did not finish — the agent sells them, or reads what they brought:
      through the devnet pool, or Jupiter on mainnet. */
   const sales = await runSalePass({ gate, store, connection, key, journal, venue: saleVenueOf(connection, gate), ...(deps.now ? { now: deps.now } : {}) }).catch(() => []);
-  /* Verify recent on-chain transactions signed by the agent key against the durable signing journal and book. */
-  const watchdog = await runAgentWatchdog({ gate, store, connection, env, ...(deps.now ? { now: deps.now } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}) }).catch(() => null);
-  return { ran: true, lines, sales, watchdog };
+  return { ran: true, lines, sales };
 }
 
 /**

@@ -1,0 +1,193 @@
+{
+ "name": "Phoenix",
+ "open_interest_btc": 673.32,
+ "trade_volume_24h_btc": "500.11",
+ "number_of_perpetual_pairs": 111,
+ "number_of_futures_pairs": 0,
+ "image": "https://coin-images.coingecko.com/markets/images/22397/small/PFP-2.png?1793339190",
+ "year_established": 2026,
+ "country": "Panama",
+ "url": "https://www.phoenix.trade",
+ "tickers": [
+  {
+   "symbol": "AAPL",
+   "base": "AAPL",
+   "target": "USDC",
+   "coin_id": null,
+   "target_coin_id": "usd-coin",
+   "rwa_id": "apple",
+   "trade_url": "https://www.phoenix.trade/markets/AAPL",
+   "contract_type": "perpetual",
+   "last": 350.59,
+   "h24_percentage_change": -1.237,
+   "index": 350.46,
+   "index_basis_percentage": -0.037,
+   "bid_ask_spread": 0.0,
+   "funding_rate": 0.001,
+   "open_interest_usd": 86861.30964,
+   "h24_volume": 347.923,
+   "converted_volume": {
+    "btc": "2.038483909562014",
+    "eth": "73.46017061468994",
+    "usd": "123515.3989469075"
+   },
+   "converted_last": {
+    "btc": "0.005781373373418554",
+    "eth": "0.2083414406198591",
+    "usd": "350.3037896591735"
+   },
+   "last_traded": 1796147735,
+   "expired_at": null
+  },
+  {
+   "symbol": "ANT",
+   "base": "ANT",
+   "target": "USDC",
+   "coin_id": null,
+   "target_coin_id": "usd-coin",
+   "rwa_id": "anthropic",
+   "trade_url": "https://www.phoenix.trade/markets/ANT",
+   "contract_type": "perpetual",
+   "last": 111.13,
+   "h24_percentage_change": 8.876,
+   "index": 111.28,
+   "index_basis_percentage": 0.135,
+   "bid_ask_spread": 0.0,
+   "funding_rate": -0.001,
+   "open_interest_usd": 2266442.0064,
+   "h24_volume": 48645.68,
+   "converted_volume": {
+    "btc": "85.11809658322656",
+    "eth": "3067.37270187477",
+    "usd": "5157458.250105849"
+   },
+   "converted_last": {
+    "btc": "0.001832579431780724",
+    "eth": "0.06604005903215991",
+    "usd": "111.0392770610227"
+   },
+   "last_traded": 1796147735,
+   "expired_at": null
+  },
+  {
+   "symbol": "BTC",
+   "base": "BTC",
+   "target": "USDC",
+   "coin_id": "bitcoin",
+   "target_coin_id": "usd-coin",
+   "rwa_id": null,
+   "trade_url": "https://www.phoenix.trade/markets/BTC",
+   "contract_type": "perpetual",
+   "last": 60627.0,
+   "h24_percentage_change": 2.824,
+   "index": 60620.0,
+   "index_basis_percentage": -0.012,
+   "bid_ask_spread": 0.0,
+   "funding_rate": 0.001,
+   "open_interest_usd": 3014253.1462,
+   "h24_volume": 138.6828,
+   "converted_volume": {
+    "btc": "137.378216638916",
+    "eth": "4950.65336826962",
+    "usd": "8323992.725758721"
+   },
+   "converted_last": {
+    "btc": "0.9997641789847022",
+    "eth": "36.0281711413908",
+    "usd": "60577.50607737446"
+   },
+   "last_traded": 1796147735,
+   "expired_at": null
+  },
+  {
+   "symbol": "ETH",
+   "base": "ETH",
+   "target": "USDC",
+   "coin_id": "ethereum",
+   "target_coin_id": "usd-coin",
+   "rwa_id": null,
+   "trade_url": "https://www.phoenix.trade/markets/ETH",
+   "contract_type": "perpetual",
+   "last": 1686.5,
+   "h24_percentage_change": 2.517,
+   "index": 1687.3,
+   "index_basis_percentage": 0.047,
+   "bid_ask_spread": 0.0,
+   "funding_rate": 0.001,
+   "open_interest_usd": 570111.206,
+   "h24_volume": 344.354,
+   "converted_volume": {
+    "btc": "9.489388189587709",
+    "eth": "341.9659444777826",
+    "usd": "574979.0628716963"
+   },
+   "converted_last": {
+    "btc": "0.02781107902185",
+    "eth": "1.002218658847635",
+    "usd": "1685.123195927425"
+   },
+   "last_traded": 1796147735,
+   "expired_at": null
+  },
+  {
+   "symbol": "GOLD",
+   "base": "GOLD",
+   "target": "USDC",
+   "coin_id": null,
+   "target_coin_id": "usd-coin",
+   "rwa_id": "gold",
+   "trade_url": "https://www.phoenix.trade/markets/GOLD",
+   "contract_type": "perpetual",
+   "last": 3604.8,
+   "h24_percentage_change": -1.095,
+   "index": 3602.0,
+   "index_basis_percentage": -0.078,
+   "bid_ask_spread": 0.0,
+   "funding_rate": 0.002,
+   "open_interest_usd": 55926.9205,
+   "h24_volume": 37.432,
+   "converted_volume": {
+    "btc": "2.244457895747077",
+    "eth": "80.88278704858347",
+    "usd": "135995.7324717373"
+   },
+   "converted_last": {
+    "btc": "0.05944463543312475",
+    "eth": "2.142186671458022",
+    "usd": "3601.857157829341"
+   },
+   "last_traded": 1796147735,
+   "expired_at": null
+  },
+  {
+   "symbol": "SOL",
+   "base": "SOL",
+   "target": "USDC",
+   "coin_id": "solana",
+   "target_coin_id": "usd-coin",
+   "rwa_id": null,
+   "trade_url": "https://www.phoenix.trade/markets/SOL",
+   "contract_type": "perpetual",
+   "last": 73.24,
+   "h24_percentage_change": 3.14,
+   "index": 73.27,
+   "index_basis_percentage": 0.041,
+   "bid_ask_spread": 0.0,
+   "funding_rate": 0.001,
+   "open_interest_usd": 2135315.1296,
+   "h24_volume": 41518.3,
+   "converted_volume": {
+    "btc": "49.68837530694566",
+    "eth": "1790.603551243745",
+    "usd": "3010707.84531221"
+   },
+   "converted_last": {
+    "btc": "0.001207757739436877",
+    "eth": "0.04352356630536661",
+    "usd": "73.18020923197429"
+   },
+   "last_traded": 1796147735,
+   "expired_at": null
+  }
+ ]
+}

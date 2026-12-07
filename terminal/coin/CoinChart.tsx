@@ -24,7 +24,7 @@ import { useLang } from '@/city/lib/i18n/lang';
 import type { Tower } from '@/city/lib/market/types';
 import type { TokenMark } from '@/lib/spot/token-page';
 import { useWallet } from '@/city/lib/trade/wallet';
-import { Chip, Icon, Quiet, usdText } from '@/terminal/ui';
+import { Chip, Icon, Quiet, SourceCredit, usdText } from '@/terminal/ui';
 import { badgeOf, decimalOf, linesOf, useChartLayer, type LayerLine } from './chart-layer';
 import { stuckOf, tooYoungFor } from './chart-wait';
 import { CHART } from './chart-words';
@@ -352,6 +352,8 @@ function ChartRound({ coin, sym, cap, trades, tradesStale = false, onHead, phone
           <ChartBody key={`${coin.id}:${basis}:${ticks}`} coin={coin} sym={sym} data={data} shown={shown} feed={feed} tick={ticks ? tick : null} timeframe={frame} onTimeframe={pick} heal={heal} grow={grow} lang={lang} cover={cover} bar={bar} basis={basis === 'cap' && cap !== null ? CAP_BASIS : PRICE_BASIS} onRetry={onRetry} />
         )}
       </div>
+      {/* The bars and trades are CoinGecko's on-chain data: its credit under the chart, while one is drawn. */}
+      {data.status === 'none' ? null : <SourceCredit row />}
       {aside}
     </div>
   );

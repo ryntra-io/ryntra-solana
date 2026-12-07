@@ -12,6 +12,10 @@ import { limitOrderSpotHref } from "../solana/limits/notes.server.ts";
 import { isStopNote } from "../stops/notes.ts";
 import { isEarnNote } from "../../city/lib/earn/notes.ts";
 import { isAgentReportNote } from "../../city/lib/autopilot/report.ts";
+import { isDayListWatchNote } from "../assistant/watch/day-list-words.ts";
+import { isDozorNote } from "../assistant/watch/dozor-words.ts";
+import { isFundingBotNote } from "../bots/funding/notes.ts";
+import { briefTelegramDelivery } from "../assistant/brief/telegram.ts";
 import { lifecycleEventFor } from "../stocks/lifecycle-events.ts";
 import { inboxKeyOf } from "./apply.ts";
 import { positionSaleHref, readPositionWatch } from "./position-watch.ts";
@@ -71,6 +75,12 @@ export async function resolveInboxLink(store: GuardStore, owner: string, id: str
     if (isEarnNote(inbox)) return inbox.href;
     /* The agent's daily report: the city with the person's agent open. */
     if (isAgentReportNote(inbox)) return inbox.href;
+    /* Futures day-list alert: opens that exact market in the terminal (`/futures/<SYMBOL>`). */
+    if (isDayListWatchNote(inbox)) return inbox.href;
+    /* Dozor alert: opens its live terminal destination directly. */
+    if (isDozorNote(inbox)) return inbox.href;
+    /* Funding bot alert: opens the Funding bot exit view directly. */
+    if (isFundingBotNote(inbox)) return inbox.href;
     /* The month's budget spent (1.13.0): Home, the budget's sheet open — its one action, «Змінити бюджет». */
     if (inbox.subject?.kind === "autoinvest-budget") return `${BUDGET_HREF}&from=monitoring`;
     /* An issuer's event (1.15.0): the token's page, the swap's Review opening on arrival — the page reads the wallet afresh. An event the registry no longer carries lands in Portfolio. */
@@ -82,8 +92,12 @@ export async function resolveInboxLink(store: GuardStore, owner: string, id: str
     }
     /* A creator's note: «Мої лаунчі», where the launch, its figures and «Забрати» are. */
     if (inbox.subject?.kind === "launch-creator") return `${LAUNCH_CABINET_HREF}?from=monitoring`;
-    /* «Ранковий огляд»: the assistant's page, the day's brief open. */
-    if (inbox.subject?.kind === "assistant-brief") return `${briefHref(inbox.subject.id)}&from=monitoring`;
+    /* «Ранковий огляд»: opens `/futures/today` when futures lines are present, else legacy brief link. */
+    if (inbox.subject?.kind === "assistant-brief") {
+      const delivery = await briefTelegramDelivery(store, owner, inbox.subject.id, inbox.locale).catch(() => null);
+      if (delivery?.href) return delivery.href;
+      return `${briefHref(inbox.subject.id)}&from=monitoring`;
+    }
     /* A token watch: the assistant's page, the watch in view with «Пауза», «Змінити», «Вимкнути». */
     if (inbox.subject?.kind === "token-watch") return `${tokenWatchHref(inbox.subject.id)}&from=monitoring`;
     /* A «Доручення»: the assistant's page, the task's conversation with every run's answer. */

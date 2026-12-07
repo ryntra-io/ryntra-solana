@@ -13,7 +13,7 @@ import { openPanel } from '@/terminal/shell/frame';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
-import { Action, AmountField, Cell, Chip, Figure, Info, Kick, Panel, Quiet, QuietLink, Search, Shares, Table, TableHead, TableRow, Title, amountOf } from '@/terminal/ui';
+import { Action, AmountField, Cell, Chip, Figure, Info, Kick, Panel, PanelFoot, Quiet, QuietLink, Search, Shares, Table, TableHead, TableRow, Title, amountOf } from '@/terminal/ui';
 import { solPlain } from '@/terminal/agents/figures';
 import { RowBones, Trades } from '@/terminal/watch/parts';
 import { rereadWallet, useWalletRead } from '@/terminal/watch/wallet-reads';
@@ -217,32 +217,36 @@ export function CopyBot({ lay }: { lay: (parts: BotParts) => ReactNode }) {
           {stopTyped === null ? <Note warn>{c.stopBounds}</Note> : <span className={b.line}>{c.stopLine}</span>}
         </div>
       ) : null}
-      <span className={`${b.line} ${x.costs}`} data-copy-fees="">
-        {numbers ? <span className={b.part}>{numbers}</span> : null}
-        {numbers ? ' · ' : null}
-        <span className={b.part}>{feeLine}</span>
-      </span>
-      <Note warn={Boolean(issueWord) || note === 'failed' || note === 'full' || note === 'declined' || note === 'noCoins' || note === 'already' || note === 'partial' || note === 'stopping'}>{issueWord ?? noteWord}</Note>
-      <Action disabled={Boolean(connection) && (!ready || busy || moneyBusy === 'start')} busy={busy} onClick={go} data-copy-start="">
-        {connection ? c.startPaper : c.connect}
-      </Action>
-      <div className={x.money} data-copy-money={MONEY_OPEN ? 'open' : 'closed'}>
-        {MONEY_OPEN ? (
-          <Quiet size="s" disabled={Boolean(connection) && (!ready || busy || moneyBusy !== null || stopTyped === null)} aria-busy={moneyBusy === 'start'} onClick={goMoney} data-copy-start-money="">
-            {c.startMoney}
-          </Quiet>
-        ) : (
-          <>
-            <Quiet size="s" disabled>
+      {/* The ticket is taller than a laptop's window: its costs, its word, its two starts and the worst day with money stay
+          at the window's foot. */}
+      <PanelFoot>
+        <span className={`${b.line} ${x.costs}`} data-copy-fees="">
+          {numbers ? <span className={b.part}>{numbers}</span> : null}
+          {numbers ? ' · ' : null}
+          <span className={b.part}>{feeLine}</span>
+        </span>
+        <Note warn={Boolean(issueWord) || note === 'failed' || note === 'full' || note === 'declined' || note === 'noCoins' || note === 'already' || note === 'partial' || note === 'stopping'}>{issueWord ?? noteWord}</Note>
+        <Action disabled={Boolean(connection) && (!ready || busy || moneyBusy === 'start')} busy={busy} onClick={go} data-copy-start="">
+          {connection ? c.startPaper : c.connect}
+        </Action>
+        <div className={x.money} data-copy-money={MONEY_OPEN ? 'open' : 'closed'}>
+          {MONEY_OPEN ? (
+            <Quiet size="s" disabled={Boolean(connection) && (!ready || busy || moneyBusy !== null || stopTyped === null)} aria-busy={moneyBusy === 'start'} onClick={goMoney} data-copy-start-money="">
               {c.startMoney}
             </Quiet>
-            <Chip>{c.coming}</Chip>
-          </>
-        )}
-      </div>
-      <span className={`${b.line} ${x.worst}`} data-copy-worst="">
-        {worst !== null ? c.worstLine(solText(worst, lang)) : null}
-      </span>
+          ) : (
+            <>
+              <Quiet size="s" disabled>
+                {c.startMoney}
+              </Quiet>
+              <Chip>{c.coming}</Chip>
+            </>
+          )}
+        </div>
+        <span className={`${b.line} ${x.worst}`} data-copy-worst="">
+          {worst !== null ? c.worstLine(solText(worst, lang)) : null}
+        </span>
+      </PanelFoot>
     </Panel>
   );
 

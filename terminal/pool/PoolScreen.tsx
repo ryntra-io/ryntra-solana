@@ -22,9 +22,7 @@ import type { UnderTab } from '@/terminal/coin/CoinUnder';
 import { EarnHereReads } from '@/terminal/coin/earn-here/EarnHereReads';
 import { useDrawerReset, useEarnHere } from '@/terminal/coin/earn-here/store';
 import { standIn } from '@/terminal/coin/coin-view';
-import { Desk } from '@/terminal/coin/Desk';
 import { CoinGlyph } from '@/terminal/coin/glyphs';
-import { setDeskFolded, useDesk } from '@/terminal/coin/desk-store';
 import { DESK } from '@/terminal/coin/desk-words';
 import { bare } from '@/terminal/coin/parts';
 import { PoolBook, Trades } from '@/terminal/coin/Tape';
@@ -40,7 +38,7 @@ import { useMarket } from '@/terminal/shell/useMarket';
 import { useDismiss } from '@/terminal/shell/useDismiss';
 import { useNarrow } from '@/terminal/shell/useNarrow';
 import { setPoolKind } from '@/terminal/shell/pool-kind';
-import { CoinLogo, Icon, Info, Page, Quiet, QuietLink, Tabs, Title, priceText, scaleOf, stepFigure, usdText } from '@/terminal/ui';
+import { CoinLogo, Desk, DeskReset, Icon, Info, Page, Quiet, QuietLink, Tabs, Title, getDeskMemory, priceText, scaleOf, setDeskFolded, stepFigure, usdText, useDeskMemory } from '@/terminal/ui';
 import { proLimitsWindow } from '@/lib/pro-limits/gate';
 import { DLMM_STOCKS_SCREEN } from '@/terminal/stocks/dlmm/flag';
 import { binsVenueOf, carriedTab, pairGroups, pairPools, poolHref, positionAdds, ticketFrameOf, ticketTabs, VENUE_MARK, VENUE_SHORT, type DeskPool, type PairPool } from './desk-pool';
@@ -158,6 +156,22 @@ function snapBook(box: HTMLElement, rows: string = 'li, p'): void {
     if (cut > 0 && cut < height - 0.5) box.style.maxHeight = `${Math.ceil(cut)}px`;
   }
   box.scrollTop = scrolled;
+}
+
+/** Centers the pool's book on the active price row and snaps both edges to whole rows. */
+function centerPoolBook(column: HTMLDivElement | null): void {
+  const mid = column?.querySelector<HTMLElement>(`.${t.mid}`);
+  const box = mid?.closest<HTMLElement>(`.${t.book}`);
+  if (!mid || !box || box.scrollHeight <= box.clientHeight) return;
+  const z = scaleOf(box);
+  const top = box.getBoundingClientRect().top / z - box.scrollTop;
+  const at = mid.getBoundingClientRect().top / z - top;
+  const want = Math.max(0, at - (box.clientHeight - mid.offsetHeight) / 2);
+  const first = box.querySelector<HTMLElement>('li');
+  const rowHeight = first?.offsetHeight ?? 0;
+  const from = first ? first.getBoundingClientRect().top / z - top : 0;
+  box.scrollTop = rowHeight > 0 ? Math.max(0, from + Math.floor((want - from) / rowHeight) * rowHeight) : want;
+  snapBook(box);
 }
 
 /**
@@ -340,7 +354,7 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
 
   const pickTab = useCallback((next: UnderTab) => {
     setTab(next);
-    if (useDesk.getState().memory.folded.bottom) setDeskFolded('bottom', false);
+    if (getDeskMemory('pool').folded.bottom) setDeskFolded('pool', 'bottom', false);
   }, []);
   const onOrders = useCallback(() => pickTab('orders'), [pickTab]);
 
@@ -356,30 +370,24 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
   // The pool's book stands on its price: the rows over it and under it in view, whatever its height.
   const columnRef = useRef<HTMLDivElement>(null);
   const booked = bins.status === 'ready';
+  const tapeFolded = useDeskMemory('pool').folded.tape;
+  const wasTapeFolded = useRef(tapeFolded);
   // The box is held as state, not a ref: a column folded and opened again, or a desk turned phone, mounts a new box, and
   // its watch starts on that one.
   const [bookBox, setBookBox] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!booked || columnTab !== 'pool') return;
-    const frame = requestAnimationFrame(() => {
-      const mid = columnRef.current?.querySelector<HTMLElement>(`.${t.mid}`);
-      const box = mid?.closest<HTMLElement>(`.${t.book}`);
-      if (!mid || !box || box.scrollHeight <= box.clientHeight) return;
-      // Boxes in the window's pixels, the scroll in the frame's own (its scale on a big screen).
-      const z = scaleOf(box);
-      const top = box.getBoundingClientRect().top / z - box.scrollTop;
-      const at = mid.getBoundingClientRect().top / z - top;
-      const want = Math.max(0, at - (box.clientHeight - mid.offsetHeight) / 2);
-      // The book's top row stands whole, never cut in half: the scroll lands on a row's own edge.
-      const first = box.querySelector<HTMLElement>('li');
-      const rowHeight = first?.offsetHeight ?? 0;
-      const from = first ? first.getBoundingClientRect().top / z - top : 0;
-      box.scrollTop = rowHeight > 0 ? Math.max(0, from + Math.floor((want - from) / rowHeight) * rowHeight) : want;
-      // …and its bottom row too: the book ends on a row's own edge.
-      snapBook(box);
-    });
+    const frame = requestAnimationFrame(() => centerPoolBook(columnRef.current));
     return () => cancelAnimationFrame(frame);
   }, [booked, columnTab, pool.address]);
+  // When the side column unfolds after loading folded, center the book on the active price once layout becomes visible.
+  useEffect(() => {
+    const prev = wasTapeFolded.current;
+    wasTapeFolded.current = tapeFolded;
+    if (!prev || tapeFolded || !booked || columnTab !== 'pool') return;
+    const frame = requestAnimationFrame(() => centerPoolBook(columnRef.current));
+    return () => cancelAnimationFrame(frame);
+  }, [tapeFolded, booked, columnTab]);
   // The column gives «Liquidity by price» the room the book does not need, so a tall desk has no gap over the book; a
   // short one scrolls the book, and its last row, cut by the column's edge, fades out as more to scroll — never a row
   // cut in half (2560 had ~120 px of nothing over the book, 1440 a row cut through).
@@ -529,7 +537,7 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
 
   return (
     <>
-      <PoolHead pool={priced} usd={usd} quoteUsd={quoteUsd} pro={proPools} day={day?.day ?? null} logoOf={(m) => logosOf(m, m === mint ? logo : logoOf({ id: m, icon: m === pair.quote.mint ? pair.quote.icon : null }))} spot={`/coin/${mint}`} sym={sym} />
+      <PoolHead pool={priced} usd={usd} quoteUsd={quoteUsd} pro={proPools} day={day?.day ?? null} logoOf={(m) => logosOf(m, m === mint ? logo : logoOf({ id: m, icon: m === pair.quote.mint ? pair.quote.icon : null }))} spot={`/coin/${mint}`} sym={sym} reset={narrow ? null : <DeskReset screen="pool" desktopOnly />} />
       {narrow ? (
         <>
           <div className={u.phoneChart}>{chart(true)}</div>
@@ -559,9 +567,11 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
         // The pool's head is one row, not the coin's two: its desk takes the window's height that row leaves.
         <div className={p.deskBox} data-pool-desk="">
           <Desk
+            screen="pool"
             chart={chart(false)}
             tape={column}
             ticket={ticket}
+            ticketLabel={w.ticket}
             bottom={
               <div className={p.underBox} ref={snapUnder}>
                 {under(wide ? [] : ['market', 'depth'])}
@@ -586,7 +596,7 @@ function PoolDesk({ pool }: { pool: DeskPool }) {
  * step; DLMM's and DAMM v2's: liquidity, the day's volume and fees, the fee now. The «i» and the way to the coin's spot
  * stand at the far right.
  */
-function PoolHead({ pool, usd, quoteUsd, pro, day, logoOf: logo, spot, sym }: { pool: DeskPool; usd: number | null; quoteUsd: number | null; pro: Read<readonly ProPoolRow[]>; day: ProDay | null; logoOf: (mint: string) => readonly string[]; spot: string; sym: string }) {
+function PoolHead({ pool, usd, quoteUsd, pro, day, logoOf: logo, spot, sym, reset }: { pool: DeskPool; usd: number | null; quoteUsd: number | null; pro: Read<readonly ProPoolRow[]>; day: ProDay | null; logoOf: (mint: string) => readonly string[]; spot: string; sym: string; reset?: ReactNode }) {
   const w = useWords(POOL);
   const lang = useLang();
   const pair = pairOf(pool);
@@ -656,6 +666,7 @@ function PoolHead({ pool, usd, quoteUsd, pro, day, logoOf: logo, spot, sym }: { 
           nothing after them. */}
       <span className={h.grow} />
       <span className={p.headTools}>
+        {reset}
         <Info label={w.details} word={w.details}>
           <span className={p.facts}>
             {facts.map(([label, value]) => (

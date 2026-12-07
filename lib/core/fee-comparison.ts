@@ -98,7 +98,7 @@ export type RyntraFlowRow = Readonly<{
 const scale = (value: OnHundred, by: number): OnHundred => ({ buy: value.buy * by, sell: value.sell * by, round: value.round * by });
 const less = (left: OnHundred, right: OnHundred): OnHundred => ({ buy: left.buy - right.buy, sell: left.sell - right.sell, round: left.round - right.round });
 
-/** The flows the table shows, in the order a person meets them. PRESTOCK and AS_NOW share ONDO's rate and lane. */
+/** The flows the table shows, in the order a person meets them. BACKPACK and PRESTOCK share XSTOCK's rate and lane, AS_NOW ONDO's. */
 export const SHOWN_FLOWS: readonly FeeFlow[] = ["MEME", "TRENDING", "MAJOR", "STABLE", "XSTOCK", "ONDO"];
 
 export function ryntraFlowRows(): readonly RyntraFlowRow[] {

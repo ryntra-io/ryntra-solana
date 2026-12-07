@@ -11,8 +11,11 @@ import type { ActionFailure, CollateralRelay, CollateralReview } from "./collate
 
 export type CollateralDoor = Readonly<{ ok: true; body: unknown; rate: RateLimitDecision; mismatch: (owner: string) => boolean }> | Readonly<{ ok: false; response: Response }>;
 
+/** The person's way out is held to no counter (`lanes.ts`): its answer carries no rate's headers. */
+export const NO_COUNTER: RateLimitDecision = Object.freeze({ allowed: true, limit: 0, remaining: 0, resetAfterSeconds: 0, retryAfterSeconds: 0 });
+
 export function collateralHeaders(rate: RateLimitDecision): Record<string, string> {
-  return { ...privateNoStoreHeaders(), ...rateLimitHeaders(rate) };
+  return rate === NO_COUNTER ? privateNoStoreHeaders() : { ...privateNoStoreHeaders(), ...rateLimitHeaders(rate) };
 }
 
 export function collateralFailure(status: number, code: string, message: string, rate: RateLimitDecision): Response {

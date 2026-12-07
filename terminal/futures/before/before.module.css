@@ -1,0 +1,138 @@
+/* The line before an entry: one quiet row in the Safety stop's shape, under the ticket's fields — the word, what it
+   says now, a mark that opens it, and «i». Opened, it holds the reason, the stop and the risk; one fact from the
+   person's own trades stands under the row whenever there is one. Nothing here is a second action. */
+
+.before {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.head {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.head:focus-visible {
+  outline: 1px solid var(--ice);
+  outline-offset: 2px;
+}
+
+.word {
+  font-size: var(--type-small);
+  font-weight: 700;
+  color: var(--ice);
+  white-space: nowrap;
+}
+
+.line {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line[data-tone='set'] {
+  color: var(--ice);
+}
+
+.line[data-tone='rule'] {
+  color: var(--soft);
+}
+
+.mark {
+  flex: none;
+  color: var(--dim);
+  transition: transform 0.15s;
+}
+
+.head[aria-expanded='true'] .mark {
+  transform: rotate(180deg);
+}
+
+.head:hover .mark {
+  color: var(--ice);
+}
+
+/* The fact: what the person's own trades did, in one line, never what to do. */
+.fact {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0 4px;
+  border: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.warn,
+.note,
+.rule {
+  margin: 0;
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.warn {
+  color: var(--amber);
+}
+
+.note {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--soft);
+}
+
+.ruleWord {
+  color: var(--ice);
+  font-weight: 700;
+}

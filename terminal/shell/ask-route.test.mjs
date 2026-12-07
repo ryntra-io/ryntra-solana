@@ -180,3 +180,26 @@ test("a perpetual said opens its market's Futures, alone and first; the shelf of
   assert.ok(off.every((row) => row.target.shelf !== "futures" && !row.perp), "the Futures shelf off: no perpetual's row");
   assert.ok(askRows("buy JUP for 50", BOOK, NONE, ALL, EVERY_GATE).every((row) => !row.perp), "a spot buy stays a spot buy");
 });
+
+test("«analyse the market» opens the Futures shelf's «Today», running — in either language; never a trade or a question for the analyst", async () => {
+  const { analyseSaid, modelWanted, todayRow } = await import("./ask-route.ts");
+  const { rowLabel } = await import("./ask-label.ts");
+  for (const said of ["analyse the market", "Analyze the market today", "review the markets", "what should I trade today", "розбери ринок", "Розбери мені ринок", "проаналізуй ринок", "розбір ринку", "що торгувати сьогодні"]) {
+    assert.ok(analyseSaid(said), said);
+    const rows = askRows(said, BOOK, NONE, ALL, EVERY_GATE);
+    assert.equal(rows.length, 1, said);
+    assert.equal(rows[0].today, true, said);
+    assert.deepEqual(rows[0].target, { shelf: "futures", mint: null, path: "/futures/today" }, said);
+    assert.equal(askHref(rows[0].target, "live"), "/futures/today");
+    assert.equal(modelWanted(said, rows[0]), false, "the line opens it itself: no model is asked");
+  }
+  for (const said of ["buy JUP for 50", "лонг SOL 5x на 50", "why is the market down?", "market", "ринок JUP"]) assert.ok(!askRows(said, BOOK, NONE, ALL, EVERY_GATE)[0]?.today, said);
+  assert.equal(todayRow("analyse the market", ONLY("market")), null, "the Futures shelf off — no row");
+  const row = todayRow("розбери ринок", ALL);
+  assert.equal(rowLabel(row, "uk"), "Розібрати ринок · перпи, сьогодні");
+  assert.equal(rowLabel(row, "en"), "Analyse the market · Perps, today");
+  // Handed over for the address it opens, and taken there once.
+  handOff(row.target.shelf, "/futures/today", row.command, "розбери ринок");
+  assert.equal(takeAsk("/futures/today")?.said, "розбери ринок");
+  assert.equal(takeAsk("/futures/today"), null);
+});

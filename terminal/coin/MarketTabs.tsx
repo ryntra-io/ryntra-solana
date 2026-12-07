@@ -7,7 +7,7 @@ import { useLang } from '@/city/lib/i18n/lang';
 import { LANG_LOCALE, type Lang } from '@/city/lib/i18n/langs';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Info, Quiet, amountOf, priceText, sumText, usdText } from '@/terminal/ui';
+import { Info, Quiet, SourceCredit, amountOf, priceText, sumText, usdText } from '@/terminal/ui';
 import { walletHref } from '@/terminal/watch/watch-view';
 import { DESK } from './desk-words';
 import {
@@ -58,7 +58,7 @@ export function TapeBox({ className, children }: { className?: string; children:
     return () => seen.disconnect();
   }, []);
   return (
-    <div ref={box} className={className}>
+    <div ref={box} className={className} data-desk-bottom-body="">
       <BoxWidth.Provider value={width}>{children}</BoxWidth.Provider>
     </div>
   );
@@ -197,11 +197,18 @@ export function MarketTrades({ tape, sym, legend }: { tape: Tape; sym: string; l
   // What the signs mean — where no column beside the chart says it (a phone, a narrow desk): the bottom panel of a desk
   // would cut the «i» open (flaw 123).
   const signs = (legend ?? narrow) ? signsOf(rows, most) : [];
+  // The trades are a pool's, from CoinGecko's on-chain data: its credit in the filters' own line on a desk —
+  // no line of its own; on a phone, where the filters take the line whole, on a line under them kept from the first
+  // paint, so nothing moves when the credit comes.
   const bar = (
-    <div className={m.filterRow}>
-      <Filters items={filters} value={filter} onChange={setPicked} />
-      <MarksInfo marks={signs} />
-    </div>
+    <>
+      <div className={m.filterRow}>
+        <Filters items={filters} value={filter} onChange={setPicked} />
+        {tape.credit && !narrow ? <SourceCredit className={m.credit} /> : null}
+        <MarksInfo marks={signs} />
+      </div>
+      {narrow ? <SourceCredit row shown={Boolean(tape.credit)} /> : null}
+    </>
   );
   if (!rows.length) {
     return (
@@ -366,7 +373,17 @@ export function Traders({ tape }: { tape: Tape }) {
     const head = narrow ? [d.colWallet, d.colBought, d.colSold, sort] : [d.colWallet, d.colBought, d.colSold, u.colAvgBuy, u.colAvgSell, sort, d.colTrades];
     return (
       <>
-        <Caption info={basis ? <Info label={u.tradersHow} word={narrow ? undefined : u.tradersHow}><Basis basis={basis} /></Info> : null}>{u.tradersCount(amountOf(rows.length, 0, lang))}</Caption>
+        <Caption
+          info={
+            <span className={m.captionEnd}>
+              {/* Counted from a pool's trades — CoinGecko's on-chain data: its credit in the caption's own line. */}
+              {read.value?.credit ? <SourceCredit className={m.credit} /> : null}
+              {basis ? <Info label={u.tradersHow} word={narrow ? undefined : u.tradersHow}><Basis basis={basis} /></Info> : null}
+            </span>
+          }
+        >
+          {u.tradersCount(amountOf(rows.length, 0, lang))}
+        </Caption>
         <Grid cols={narrow ? TRADER_COLS_PHONE : TRADER_COLS} label={d.tradersTab} head={head} narrow={narrow} fit>
           {rows.map((row) => (
             <TraderLine key={row.wallet} row={row} narrow={narrow} />

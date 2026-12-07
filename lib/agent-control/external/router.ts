@@ -53,6 +53,7 @@
 
 import {
   FEE_FLOWS,
+  FEE_POLICY_VERSION,
   FEE_POLICY_V2,
   buildFeeSide,
   classifyPair,
@@ -266,10 +267,11 @@ export type Tariff = Readonly<{
 }>;
 
 const HOW_A_FLOW_IS_DECIDED = Object.freeze([
-  "A side is a dollar, a major, a stock by its issuer's tag, or a token.",
-  "A token a catalogue verifies whose first pool is at least seven days old is trending; otherwise it is a meme.",
-  "The pair takes the side that is not money: a stock decides first, then the riskier of two tokens.",
-  "A side whose facts could not be read makes the pair AS_NOW — the lane production ran before this policy — never a guess at a higher fee.",
+  "The rates are those of Jupiter's own app for the same pair; Ryntra never charges more.",
+  "A side is a dollar, SOL, a liquid-staked SOL, a Jupiter token (JUP, JLP, JupSOL), another major, a stock by its issuer's tag, or a token.",
+  "A token whose first pool is younger than a day is new (MEME); after that it is trending, verified or not.",
+  "A new token on either side decides first; then a stock; then SOL or a dollar into a Jupiter token, two dollars, two pegged SOL tokens, SOL against a dollar, a liquid-staked SOL against a dollar; then the riskier of two tokens.",
+  "A side whose facts could not be read makes the pair AS_NOW — the standard rate on the order lane — never a guess at a higher fee.",
 ]);
 
 /** The whole table, as a read. */
@@ -302,7 +304,7 @@ export function readTariff(): Tariff {
   }).filter((row): row is LaunchTariffRow => row !== null);
 
   return Object.freeze({
-    policyVersion: "2.0.0",
+    policyVersion: FEE_POLICY_VERSION,
     flows: Object.freeze(flows),
     launches: Object.freeze(launches),
     howAFlowIsDecided: HOW_A_FLOW_IS_DECIDED,

@@ -1308,7 +1308,7 @@ export type AssistantTaskAsk =
   | Readonly<{ kind: "news"; mint: string; symbol: string }>
   | Readonly<{ kind: "move"; mint: string; symbol: string }>
   | Readonly<{ kind: "portfolio" }>;
-export type AssistantTaskEvery = "10m" | "30m" | "1h" | "1d";
+export type AssistantTaskEvery = "5m" | "10m" | "30m" | "1h" | "1d";
 export type AssistantTask = Readonly<{
   id: string;
   ask: AssistantTaskAsk;
