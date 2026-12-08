@@ -16,7 +16,7 @@ const toneOf = (value: number | null): 'up' | 'down' | undefined => (value === n
  * is a loss carries a red rule at its edge, so the worst case is seen before it is read. Bet figures counted at the
  * side's price, not on the pool's curve, carry «≈» in their heading. Funding in one line; how it is counted behind «i».
  */
-export function Scenarios({ rows, approx, tickUsd, columns = 'legs' }: { rows: readonly Scenario[]; approx: boolean; tickUsd: number | null; columns?: 'legs' | 'floor' }) {
+export function Scenarios({ rows, approx, tickUsd, columns = 'legs', liquidationApprox = false }: { rows: readonly Scenario[]; approx: boolean; tickUsd: number | null; columns?: 'legs' | 'floor'; liquidationApprox?: boolean }) {
   const w = useWords(HEDGE);
   const fw = useWords(FLOOR);
   // «With a floor»: the perp alone beside the perp with its floor — price · perp · with floor.
@@ -40,7 +40,7 @@ export function Scenarios({ rows, approx, tickUsd, columns = 'legs' }: { rows: r
             <tr key={row.kind} data-loss={row.total <= -0.005 ? '' : undefined} data-row={row.kind}>
               <th scope="row">
                 <span className={h.tag}>{tag[row.kind]}</span>
-                <span className={h.at}>{`${row.edge ? `${row.edge} ` : ''}${perpPrice(row.price, tickUsd, lang)}`}</span>
+                <span className={h.at}>{`${row.edge ? `${row.edge} ` : ''}${row.kind === 'liquidation' && liquidationApprox ? '≈' : ''}${perpPrice(row.price, tickUsd, lang)}`}</span>
               </th>
               <td data-tone={toneOf(row.perp)}>{dollars(row.perp, lang, true)}</td>
               {floor ? null : <td data-tone={toneOf(row.bet)}>{row.bet === null ? '—' : dollars(row.bet, lang, true)}</td>}

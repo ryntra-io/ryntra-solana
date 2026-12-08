@@ -12,8 +12,11 @@ import { betWins, edgeOf, lineOf, perpAt, type BetLeg, type Edge, type ExitKind,
 
 export type PayoffPoint = Readonly<{ price: number; usd: number }>;
 
-/** A price the axis names: the entry, the market's line, and where the position closes against itself. */
-export type PayoffMark = Readonly<{ kind: 'entry' | 'line' | ExitKind; price: number }>;
+/**
+ * A price the axis names: the entry, the market's line, and where the position closes against itself — `approx` when
+ * that is the ticket's estimate of the liquidation, not Phoenix's figure.
+ */
+export type PayoffMark = Readonly<{ kind: 'entry' | 'line' | ExitKind; price: number; approx?: true }>;
 
 /** The figures at one named price: the perp alone and with the bet. At the line — just past it on the bet's winning side. */
 export type PayoffAt = Readonly<{ perp: number; total: number }>;
@@ -36,7 +39,8 @@ export type Payoff = Readonly<{
   edge: Edge;
   /** Where the bet pays: under the line or over it. */
   pays: 'below' | 'above';
-  at: Readonly<{ entry: PayoffAt; line: PayoffAt; exit: PayoffAt }>;
+  /** The exit's figures; null when the position has no exit to name (`exitOpen`). */
+  at: Readonly<{ entry: PayoffAt; line: PayoffAt; exit: PayoffAt | null }>;
 }>;
 
 /** How much room the axis leaves past the outermost named price, a share of the span between them. */
@@ -82,7 +86,8 @@ export function payoffOf(perp: PerpLeg, bet: BetLeg): Payoff | null {
   const edge = edgeOf(bet.question, bet.side, bet.mark);
   if (edge === null) return null;
 
-  const named = [perp.entry, line, perp.exit];
+  // A position with no exit to name is drawn over its entry and the line alone.
+  const named = perp.exitOpen ? [perp.entry, line] : [perp.entry, line, perp.exit];
   const min = Math.min(...named);
   const max = Math.max(...named);
   const pad = (max - min) * AXIS_PAD || max * 0.05;
@@ -147,13 +152,13 @@ export function payoffOf(perp: PerpLeg, bet: BetLeg): Payoff | null {
     marks: [
       { kind: 'entry', price: perp.entry },
       { kind: 'line', price: line },
-      { kind: perp.exitKind, price: perp.exit },
+      ...(perp.exitOpen ? [] : [perp.exitApprox ? { kind: perp.exitKind, price: perp.exit, approx: true as const } : { kind: perp.exitKind, price: perp.exit }]),
     ],
     line,
     edge,
     pays,
     // The line's figures stand just past it, where the bet wins — as the table's row does.
-    at: { entry: atPrice(perp.entry), line: { perp: perpUsd(line), total: perpUsd(line) + bet.wins - bet.stake }, exit: atPrice(perp.exit) },
+    at: { entry: atPrice(perp.entry), line: { perp: perpUsd(line), total: perpUsd(line) + bet.wins - bet.stake }, exit: perp.exitOpen ? null : atPrice(perp.exit) },
   };
 }
 

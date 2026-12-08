@@ -12,7 +12,7 @@ import { perpPrice } from '@/terminal/futures/figures';
 import { floorPick, floorQuote, floorTokens, rawUp } from './floor';
 import { useFloor, type FloorPlan } from './floor-store';
 import { Hedge, type HedgeTicket } from './Hedge';
-import { perpLeg, scenariosOf, type BetLeg } from './model';
+import { perpLeg, perpLegOpen, scenariosOf, type BetLeg } from './model';
 import { PayoffChart } from './PayoffChart';
 import { usePayoff } from './payoff-store';
 import { Scenarios } from './Scenarios';
@@ -42,6 +42,11 @@ export type FloorTicket = HedgeTicket &
     walletMicro: bigint | null;
     /** The margin the order brings from the wallet in the same signature, micro; null — none. */
     depositMicro: bigint | null;
+    /**
+     * The ticket's estimate of the liquidation from the leverage and the market's margin rule, while Phoenix's own figure
+     * (`liquidation`) has not come — without a wallet it never does. Drawn with «≈»; null — none to name.
+     */
+    liquidationApprox?: number | null;
     busy: boolean;
   }>;
 
@@ -53,7 +58,7 @@ export type FloorTicket = HedgeTicket &
  * table sets the perp alone beside the perp with its floor. No such market — «Cover with a bet», as before.
  */
 export function Floor(props: FloorTicket) {
-  const { symbol, position, sizeUsd, entry, stop, liquidation, target, entryRate, exitRate, builderBps, closeBps, tickUsd, mark, market, walletMicro, depositMicro, busy } = props;
+  const { symbol, position, sizeUsd, entry, stop, liquidation, target, entryRate, exitRate, builderBps, closeBps, tickUsd, mark, market, walletMicro, depositMicro, busy, liquidationApprox = null } = props;
   const w = useWords(FLOOR);
   const lang = useLang();
   const tableId = useId();
@@ -78,10 +83,17 @@ export function Floor(props: FloorTicket) {
   );
   useEffect(() => setPlan(plan), [plan, setPlan]);
   useEffect(() => () => setPlan(null), [setPlan]);
-  // The two legs at the market's end: the table and the payoff picture count from the same pair.
+  // The two legs at the market's end: the table and the payoff picture count from the same pair. Phoenix's liquidation
+  // when it has come; before it (and with no wallet at all) the ticket's estimate, marked «≈».
+  const guessed = liquidation === null && liquidationApprox !== null;
   const perp = useMemo(
-    () => (position ? perpLeg({ position, sizeUsd, entry, stop, liquidation, target, entryRate, exitRate, builderBps, closeBps }) : null),
-    [position, sizeUsd, entry, stop, liquidation, target, entryRate, exitRate, builderBps, closeBps],
+    () => (position ? perpLeg({ position, sizeUsd, entry, stop, liquidation: guessed ? liquidationApprox : liquidation, liquidationApprox: guessed, target, entryRate, exitRate, builderBps, closeBps }) : null),
+    [position, sizeUsd, entry, stop, liquidation, liquidationApprox, guessed, target, entryRate, exitRate, builderBps, closeBps],
+  );
+  // No exit to name — no stop and no liquidation known: the picture is still drawn, to the floor, without one.
+  const drawnPerp = useMemo(
+    () => perp ?? (position ? perpLegOpen({ position, sizeUsd, entry, target, entryRate, exitRate, builderBps, closeBps }) : null),
+    [perp, position, sizeUsd, entry, target, entryRate, exitRate, builderBps, closeBps],
   );
   const bet: BetLeg | null = useMemo(() => {
     if (!pick || !quote || decimals === null || mark === null) return null;
@@ -91,8 +103,8 @@ export function Floor(props: FloorTicket) {
   const scenarios = useMemo(() => (perp && bet ? scenariosOf(perp, bet) : null), [perp, bet]);
   const keep = usePayoff((st) => st.keep);
   useEffect(() => {
-    if (plan && perp && bet) keep(plan, { perp, bet, tickUsd });
-  }, [plan, perp, bet, tickUsd, keep]);
+    if (plan && drawnPerp && bet) keep(plan, { perp: drawnPerp, bet, tickUsd });
+  }, [plan, drawnPerp, bet, tickUsd, keep]);
 
   if (!pick) return <Hedge {...props} />;
   const unit = decimals !== null ? 10 ** decimals : null;
@@ -103,7 +115,7 @@ export function Floor(props: FloorTicket) {
   if (tokens !== null && curve && unit !== null) line = !quote ? w.shallow : !room ? w.noRoom : w.line(floor, at, usd(Number(quote.stake) / unit), side, usd(Number(quote.wins) / unit));
   const shown = on && open && scenarios !== null;
   // On, the picture stands under the switch and its one line says what the count line said: the line goes.
-  const drawn = on && plan !== null && perp !== null && bet !== null;
+  const drawn = on && plan !== null && drawnPerp !== null && bet !== null;
   return (
     <div className={h.hedge} data-futures-floor={plan ? (on ? 'on' : 'ready') : quote && !room ? 'room' : tokens !== null && curve && !quote ? 'shallow' : 'wait'}>
       <div className={h.top}>
@@ -116,7 +128,7 @@ export function Floor(props: FloorTicket) {
       {drawn ? null : <p className={h.line}>{digits(line, lang)}</p>}
       {on && plan ? (
         <>
-          {drawn ? <PayoffChart perp={perp} bet={bet} tickUsd={tickUsd} kind="floor" at={at} /> : null}
+          {drawn ? <PayoffChart perp={drawnPerp} bet={bet} tickUsd={tickUsd} kind="floor" at={at} /> : null}
           <p className={h.honest} data-floor-honest="">
             <span>{digits(w.byEnd(at), lang)}</span>
             <span>{digits(w.shift(shiftText(plan.shift)), lang)}</span>
@@ -129,7 +141,7 @@ export function Floor(props: FloorTicket) {
           ) : null}
           {shown && scenarios ? (
             <div id={tableId}>
-              <Scenarios rows={scenarios} approx={false} tickUsd={tickUsd} columns="floor" />
+              <Scenarios rows={scenarios} approx={false} tickUsd={tickUsd} columns="floor" liquidationApprox={Boolean(perp?.exitApprox)} />
             </div>
           ) : null}
         </>

@@ -17,6 +17,7 @@ import { digits, useWords, type TextKey } from '@/city/lib/i18n/dict';
 import { fieldText, fieldValue } from '@/city/lib/i18n/figures';
 import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
+import { leverageFor, liquidationEstimate } from '@/lib/futures-brief/plan';
 import { stateOf, symbolKey, tickUsd } from '@/lib/phoenix/market-data';
 import { DEFAULT_LEG_PERCENT, LEG_PERCENT_CHOICES, LIMIT_TIFS, lotsFromUnits, MARKET_TIFS, SLIPPAGE_CHOICES_BPS, tifOf, unitsTextFromLots, type PerpTif } from '@/lib/phoenix/orders-model';
 import { walletSignsV1 } from '@/lib/solana/wallet.client';
@@ -369,6 +370,15 @@ function Ticket() {
   const mark = market.markPrice;
   const leaves = order ? (order.positionSide === undefined ? draft.side : order.positionSide) : null;
   const liqPast = Boolean(order && opensFrom(kind) && order.liquidation.kind === 'price' && liquidationPast(leaves, order.liquidation.priceUsd, mark));
+  // «With a floor»'s picture before Phoenix's figures come (and with no wallet, when they never do): the liquidation
+  // estimated from the leverage and the market's margin rule, the same estimate the futures brief shows. Shown with «≈».
+  const floorEntry = draft.type === 'limit' ? hedgeSize(draft.price) : mark;
+  const floorSize = hedgeSize(size.text);
+  const floorTier = floorEntry !== null && floorEntry > 0 && floorSize !== null ? leverageFor(market, floorSize / floorEntry) : null;
+  const liqGuess =
+    !order && draft.side && floorEntry !== null && floorTier !== null && market.maintenanceRatio != null
+      ? liquidationEstimate(draft.side, floorEntry, Math.min(draft.leverage, floorTier), floorTier, market.maintenanceRatio)
+      : null;
   const takerPercent = market.takerRate != null ? percentText(market.takerRate * 100, lang, 4) : '—';
   const ryntraPercent = orderStates ? percentText((orderStates.builderBps ?? 0) / 100, lang, 2) : '—';
   const shown = Boolean(connection && draft.side && opensFrom(kind));
@@ -577,6 +587,7 @@ function Ticket() {
         entry={draft.type === 'limit' ? hedgeSize(draft.price) : market.markPrice}
         stop={plan.kind === 'set' || plan.kind === 'stands' ? plan.price : draft.tpsl && draft.slPercent >= 100 ? hedgeSize(draft.sl) : null}
         liquidation={order?.liquidation.kind === 'price' ? order.liquidation.priceUsd : null}
+        liquidationApprox={liqGuess}
         target={draft.tpsl && draft.tpPercent >= 100 ? hedgeSize(draft.tp) : null}
         entryRate={(draft.type === 'limit' ? market.makerRate : market.takerRate) ?? null}
         exitRate={market.takerRate ?? null}

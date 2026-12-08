@@ -49,7 +49,9 @@ export function PayoffChart({ perp, bet, tickUsd, kind, at = null }: { perp: Per
   const bottom = TOP + PLOT;
 
   const tag = (mark: PayoffMark) => (mark.kind === 'line' ? (kind === 'floor' ? w.floor : w.line) : w[mark.kind]);
-  const names = chart.marks.map((mark) => ({ mark, tag: tag(mark), price: perpPrice(mark.price, tickUsd, lang) }));
+  // The ticket's own estimate of the liquidation carries «≈» until Phoenix's figure comes.
+  const about = (mark: PayoffMark) => (mark.approx ? '≈' : '');
+  const names = chart.marks.map((mark) => ({ mark, tag: tag(mark), price: `${about(mark)}${perpPrice(mark.price, tickUsd, lang)}` }));
   const rows = labelRows(
     names.map((name) => ({ x: x(name.mark.price), width: Math.max(name.tag.length, name.price.length) * LETTER })),
     W,
@@ -68,7 +70,8 @@ export function PayoffChart({ perp, bet, tickUsd, kind, at = null }: { perp: Per
     .map((name) => {
       const one = name.mark.kind === 'entry' ? figures.entry : name.mark.kind === 'line' ? figures.line : figures.exit;
       // English figures throughout, turned to the language's once: a price already in Ukrainian digits is not read twice.
-      return `${name.tag} ${perpPrice(name.mark.price, tickUsd, 'en')}: ${w.perp} ${signedUsd(one.perp)}, ${legend} ${signedUsd(one.total)}`;
+      const price = `${about(name.mark)}${perpPrice(name.mark.price, tickUsd, 'en')}`;
+      return one ? `${name.tag} ${price}: ${w.perp} ${signedUsd(one.perp)}, ${legend} ${signedUsd(one.total)}` : `${name.tag} ${price}`;
     })
     .join('; ');
   const label = digits(`${w.label}. ${said}`, lang);

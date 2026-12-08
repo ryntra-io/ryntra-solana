@@ -99,8 +99,8 @@ Say *“long SOL 5x with $50 with a floor”* — or tick **With a floor** on th
 opens a Phoenix perpetual and buys a bet on a prediction market that pays if the price ends past the floor. The stake
 is sized so that what the bet pays makes the position whole at the floor.
 
-<p align="center"><img src="public/showcase/screen-floor.jpg" alt="A SOL-PERP short of $100 at 2× on ryntra.io with With a floor on: the ticket reads Floor $60.00 at 20:00, 15 Dec · $0.36 on Yes pays $0.73, Pays on the price at 20:00, 15 Dec, not on the path, and The bet moves its price by +5.5%; on the chart, the floor's dashed line at $60 among the ladder's odds — 18% over $70, 30% over $65, 66% over $55" width="100%"></p>
-<p align="center"><b>With a floor</b> — a $100 SOL short at 2×: $0.36 on <i>Yes</i> at $60 pays $0.73 if SOL ends over the floor at 20:00 UTC on 15 Dec; the floor and the ladder's odds stand on the chart.</p>
+<p align="center"><img src="public/showcase/screen-floor.jpg" alt="A SOL-PERP short of $100 at 2× on ryntra.io with With a floor on: the ticket draws the position at each closing price, the perp alone and with the floor — entry $59.35, floor $60.00, liquidation ≈$87.28 — and reads If the price is above $60.00 at 20:00, 15 Dec, the bet pays $1.10; it costs $0.55, Pays on the price at 20:00, 15 Dec, not on the path, The bet moves its price by +8.3%; on the chart, the floor's dashed line at $60 among the ladder's odds — 18% over $70, 30% over $65, 66% over $55" width="100%"></p>
+<p align="center"><b>With a floor</b> — a $100 SOL short at 2×: entry $59.35, floor $60.00, liquidation ≈$87.28. The bet costs $0.55 and pays $1.10 if SOL ends over $60 at 20:00 UTC on 15 Dec; the ticket draws the position with and without the floor.</p>
 
 - **The floor is a market of a price ladder.** *“SOL above $60 at 20:00 UTC?”* — Yes / No markets at five SOL price
   levels, ending that day or a week out, on the pm-AMM program, each opened at a fair chance around the live Phoenix price. A
@@ -257,7 +257,7 @@ yours stops it.
 | [`public/`](public) | Static assets and these pictures |
 
 8,544 files, each test beside the code it tests. Every update of this repository is one commit named for what
-shipped; the latest is from 2026-12-07.
+shipped; the latest is from 2026-12-08.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · DFlow · Jupiter · Meteora DLMM Pro, DLMM, DBC and
 DAMM v2 · Phoenix · pm-AMM · Helius · Squads · Relay · Supabase · Expo and React Native · Vercel.

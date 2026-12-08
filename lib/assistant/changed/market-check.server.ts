@@ -28,6 +28,8 @@ import {
   fmtCompactUsd,
   fmtShortAge,
   fmtSignedPct,
+  moverSymbol,
+  pickMoverPools,
   rankChangedItems,
   terminalNoteHref,
   type ChangedItem,
@@ -39,7 +41,6 @@ import { composeMarketHeadline } from "./headline.server.ts";
 export const MARKET_CACHE_MS = 5 * 60_000;
 export const MARKET_UNAVAILABLE_TTL_MS = 15_000;
 export const MARKET_REFRESH_FLOOR_MS = 30_000;
-const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const PARI_CLOSING_HORIZON_SEC = 48 * 3600;
 
 export type CheckBlockRow = Readonly<{
@@ -82,15 +83,6 @@ let marketCache: { atMs: number; ttlMs: number; promise: Promise<CachedMarket> }
 /** Test helper to clear the 5-minute shared market cache. */
 export function resetChangedMarketCache(): void {
   marketCache = null;
-}
-
-function poolSymbol(pool: OnchainPool): string {
-  const raw = pool.name?.split("/")[0]?.trim() ?? "";
-  return raw.length > 0 && raw.length <= 20 ? raw : (pool.baseMint?.slice(0, 6) ?? "POOL");
-}
-
-function isValidSolanaMint(mint: string | null): mint is string {
-  return typeof mint === "string" && BASE58.test(mint);
 }
 
 async function buildSharedMarket(store: GuardStore, nowMs: number): Promise<CachedMarket> {
@@ -182,21 +174,13 @@ async function buildSharedMarket(store: GuardStore, nowMs: number): Promise<Cach
   if (trendingRes?.ok) rawPools.push(...trendingRes.value);
   if (newPoolsRes?.ok) rawPools.push(...newPoolsRes.value);
 
-  const seenMints = new Set<string>();
-  const pickedPools: OnchainPool[] = [];
-  for (const pool of rawPools) {
-    if (!isValidSolanaMint(pool.baseMint)) continue;
-    if (seenMints.has(pool.baseMint)) continue;
-    if ((pool.liquidityUsd ?? 0) < 5_000 && (pool.volumeUsd.h24 ?? 0) < 10_000) continue;
-    seenMints.add(pool.baseMint);
-    pickedPools.push(pool);
-    if (pickedPools.length >= 6) break;
-  }
+  /* One pool per coin, some life in it, and never a ticker passing for a known coin on another mint (`pickMoverPools`). */
+  const pickedPools = pickMoverPools(rawPools);
 
   const coinsEn: CheckBlockRow[] = [];
   const coinsUk: CheckBlockRow[] = [];
   for (const [idx, pool] of pickedPools.entries()) {
-    const sym = poolSymbol(pool);
+    const sym = moverSymbol(pool);
     const mint = pool.baseMint!;
     const href = `/coin/${encodeURIComponent(mint)}`;
     const ch = pool.changePercent.h24;

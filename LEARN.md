@@ -117,7 +117,7 @@ places it again on your word. On the chart the floor is a line — dashed while 
 position holds it — **Odds** draws the ladder's chance on each level, and the open position carries its floor as a badge
 that leads to the market.
 
-![A SOL-PERP short of $100 at 2× on ryntra.io with With a floor on: the ticket reads Floor $60.00 at 20:00, 15 Dec · $0.36 on Yes pays $0.73, Pays on the price at 20:00, 15 Dec, not on the path, and The bet moves its price by +5.5%; on the chart, the floor's dashed line at $60 among the ladder's odds — 18% over $70, 30% over $65, 66% over $55](public/showcase/screen-floor.jpg)
+![A SOL-PERP short of $100 at 2× on ryntra.io with With a floor on: the ticket draws the position at each closing price, the perp alone and with the floor — entry $59.35, floor $60.00, liquidation ≈$87.28 — and reads If the price is above $60.00 at 20:00, 15 Dec, the bet pays $1.10; it costs $0.55, Pays on the price at 20:00, 15 Dec, not on the path, The bet moves its price by +8.3%; on the chart, the floor's dashed line at $60 among the ladder's odds — 18% over $70, 30% over $65, 66% over $55](public/showcase/screen-floor.jpg)
 
 A floor is a bet with a fixed payout, and it says so: *Pays on the price at 20:00, not on the path.* A liquidation on
 the way, or a price back over the floor by the end, is not paid.

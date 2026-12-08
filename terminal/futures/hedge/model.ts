@@ -137,13 +137,20 @@ export type PerpLeg = Readonly<{
    * then, as a market order; its stop, target or liquidation pays none. 0 — none, or not read.
    */
   closeBps: number;
+  /** The exit is the ticket's estimate of the liquidation, not Phoenix's figure yet: it is shown with «≈». */
+  exitApprox?: true;
+  /** No exit can be named (no stop, no liquidation at this size, or none known): the picture draws none. */
+  exitOpen?: true;
 }>;
+
+type PerpInput = Readonly<{ position: Position | null; sizeUsd: number | null; entry: number | null; stop: number | null; liquidation: number | null; target: number | null; entryRate: number | null; exitRate: number | null; builderBps: number | null; closeBps?: number | null; liquidationApprox?: boolean }>;
 
 /**
  * A position for the two legs, or null when it is not one: a size, an entry, an exit on its losing side and the market's
- * fee rates. A target on its losing side is no target.
+ * fee rates. A target on its losing side is no target. With `liquidationApprox`, the liquidation is an estimate and the
+ * leg says so when it is the exit.
  */
-export function perpLeg(input: Readonly<{ position: Position | null; sizeUsd: number | null; entry: number | null; stop: number | null; liquidation: number | null; target: number | null; entryRate: number | null; exitRate: number | null; builderBps: number | null; closeBps?: number | null }>): PerpLeg | null {
+export function perpLeg(input: PerpInput): PerpLeg | null {
   const { position, sizeUsd, entry, entryRate, exitRate } = input;
   if (!position || sizeUsd === null || entry === null || !(sizeUsd > 0) || !(entry > 0)) return null;
   // A maker's rate may be a rebate; neither rate is ever a tenth of the size.
@@ -153,7 +160,20 @@ export function perpLeg(input: Readonly<{ position: Position | null; sizeUsd: nu
   const long = position === 'long';
   const target = input.target !== null && Number.isFinite(input.target) && (long ? input.target > entry : input.target < entry && input.target > 0) ? input.target : null;
   const bps = (value: number | null | undefined) => (value !== null && value !== undefined && value > 0 && value < 1_000 ? value : 0);
-  return { position, sizeUsd, entry, exit: exit.price, exitKind: exit.kind, target, entryRate, exitRate, builderBps: bps(input.builderBps), closeBps: bps(input.closeBps) };
+  const leg: PerpLeg = { position, sizeUsd, entry, exit: exit.price, exitKind: exit.kind, target, entryRate, exitRate, builderBps: bps(input.builderBps), closeBps: bps(input.closeBps) };
+  return exit.kind === 'liquidation' && input.liquidationApprox ? { ...leg, exitApprox: true } : leg;
+}
+
+/**
+ * The position for the payoff picture alone when no exit can be named — no stop, and no liquidation known or none at
+ * this size: never closed against itself on the way, so drawn without an exit (a long's at nothing, a short's past any
+ * price). Null when it is not a position. Never carried to an address or a table: they need an exit.
+ */
+export function perpLegOpen(input: Omit<PerpInput, 'stop' | 'liquidation' | 'liquidationApprox'>): PerpLeg | null {
+  // Checked as any position is, with a stand-in exit on its losing side; the exit is then taken away.
+  const away = input.entry !== null && input.entry > 0 ? (input.position === 'short' ? input.entry * 2 : input.entry / 2) : null;
+  const one = perpLeg({ ...input, stop: away, liquidation: null });
+  return one ? { ...one, exit: one.position === 'long' ? 0 : Number.POSITIVE_INFINITY, exitKind: 'liquidation', exitOpen: true } : null;
 }
 
 export type PerpAt = Readonly<{

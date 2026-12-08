@@ -11,7 +11,9 @@
  * a model never writes figures or links.
  */
 
+import type { OnchainPool } from "../../coingecko/movers.ts";
 import type { InboxRecord } from "../../monitoring/store.ts";
+import { lookalikeOf } from "../../world/text-safety/lookalike.ts";
 
 export const CHANGED_MAX = 5;
 export const DEFAULT_SINCE_MS = 24 * 3_600_000;
@@ -163,4 +165,40 @@ export function fmtShortAge(createdAtMs: number | null, nowMs: number, locale: "
   if (hrs < 48) return locale === "uk" ? `${hrs} год` : `${hrs}h`;
   const days = Math.floor(hrs / 24);
   return locale === "uk" ? `${days} д` : `${days}d`;
+}
+
+/** At most this many CoinGecko pools stand in the «Coins» block; the first two of them are the strip's market movers. */
+export const MOVER_POOLS_MAX = 6;
+const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+/** The least a pool holds, in dollars, for Ryntra to light its coin up. */
+export const MOVER_MIN_LIQUIDITY_USD = 5_000;
+
+/** A pool's coin as the strip names it: the base side of the pool's name, else the mint's first letters. */
+export function moverSymbol(pool: Pick<OnchainPool, "name" | "baseMint">): string {
+  const raw = pool.name?.split("/")[0]?.trim() ?? "";
+  return raw.length > 0 && raw.length <= 20 ? raw : (pool.baseMint?.slice(0, 6) ?? "POOL");
+}
+
+/**
+ * The pools «What changed» and «Check the market» light up, in the order given: a real mint, one pool per coin, money
+ * in the pool, and never a coin whose ticker passes for a known coin it is not («ՍЅᎠТ» of Armenian, Cyrillic and
+ * Cherokee letters on another mint reads as USDT). Volume alone does not count: a pool holding $5.71 showed «$32.2M
+ * volume» and «+1671561%» on ryntra.io — turnover a pool that small cannot carry. This is only what Ryntra itself puts
+ * forward: the coin's page by its mint stays open.
+ */
+
+export function pickMoverPools(pools: readonly OnchainPool[], max = MOVER_POOLS_MAX): OnchainPool[] {
+  const seen = new Set<string>();
+  const picked: OnchainPool[] = [];
+  for (const pool of pools) {
+    const mint = pool.baseMint;
+    if (typeof mint !== "string" || !MINT.test(mint)) continue;
+    if (seen.has(mint)) continue;
+    if (!((pool.liquidityUsd ?? 0) >= MOVER_MIN_LIQUIDITY_USD)) continue;
+    if (lookalikeOf(moverSymbol(pool), mint) !== null) continue;
+    seen.add(mint);
+    picked.push(pool);
+    if (picked.length >= max) break;
+  }
+  return picked;
 }

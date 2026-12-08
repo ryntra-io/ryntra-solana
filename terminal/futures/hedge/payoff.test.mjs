@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { perpAt, perpLeg, scenariosOf } from "./model.ts";
+import { perpAt, perpLeg, perpLegOpen, scenariosOf } from "./model.ts";
 import { AXIS_CHARS, AXIS_PAD, axisUsd, betAsBuilt, builtPayoutUsd, endDecided, labelRows, payoffOf } from "./payoff.ts";
 import { PAYOFF } from "./payoff-words.ts";
 
@@ -212,4 +212,51 @@ test("the dollar axis shortens wide figures and never writes more than its gutte
   const big = perpLeg({ ...LONG, sizeUsd: 1_000_000 });
   const chart = payoffOf(big, { question: ABOVE_130, side: "no", mark: 140, stake: 60_000, wins: 70_000, approx: false });
   for (const point of [...chart.perp, ...chart.total]) assert.ok(axisUsd(point.usd).length <= AXIS_CHARS, axisUsd(point.usd));
+});
+
+/* ------------------------------------------------------------------ no wallet: no Phoenix figures */
+
+test("no wallet: the liquidation estimated from the leverage draws the picture, its exit marked as an estimate", async () => {
+  const { liquidationEstimate } = await import("../../../lib/futures-brief/plan.ts");
+  // SOL as Phoenix lists it: the first tier 25×, the maintenance half the initial margin; the ticket's 2×.
+  const guess = liquidationEstimate("long", 140, 2, 25, 0.5);
+  assert.ok(guess !== null && guess > 0 && guess < 140);
+  const perp = perpLeg({ ...LONG, liquidation: guess, liquidationApprox: true });
+  assert.ok(perp);
+  assert.equal(perp.exitKind, "liquidation");
+  assert.equal(perp.exitApprox, true);
+  const chart = payoffOf(perp, { question: ABOVE_130, side: "no", mark: 140, stake: 85, wins: 100, approx: false });
+  assert.ok(chart);
+  const exit = chart.marks.find((one) => one.kind === "liquidation");
+  assert.ok(exit && exit.approx === true && near(exit.price, guess));
+  assert.ok(chart.at.exit, "the estimate's figures stand at the exit");
+});
+
+test("Phoenix's own liquidation is no estimate: no «≈» once the server's figure is in", () => {
+  const perp = perpLeg(LONG);
+  assert.equal(perp.exitApprox, undefined);
+  const chart = payoffOf(perp, { question: ABOVE_130, side: "no", mark: 140, stake: 85, wins: 100, approx: false });
+  assert.equal(chart.marks.find((one) => one.kind === "liquidation").approx, undefined);
+  // A stop that comes first is the exit: an estimated liquidation behind it marks nothing.
+  const stopped = perpLeg({ ...LONG, stop: 120, liquidation: 71, liquidationApprox: true });
+  assert.equal(stopped.exitKind, "stop");
+  assert.equal(stopped.exitApprox, undefined);
+});
+
+test("no exit to name: the picture is still drawn, to the floor, without a liquidation point", () => {
+  assert.equal(perpLeg({ ...LONG, liquidation: null }), null, "the table's leg needs an exit");
+  for (const position of ["long", "short"]) {
+    const open = perpLegOpen({ ...LONG, position });
+    assert.ok(open && open.exitOpen === true);
+    const question = position === "long" ? ABOVE_130 : ABOVE_150;
+    const side = position === "long" ? "no" : "yes";
+    const chart = payoffOf(open, { question, side, mark: 140, stake: 85, wins: 100, approx: false });
+    assert.ok(chart, position);
+    assert.deepEqual(chart.marks.map((one) => one.kind), ["entry", "line"]);
+    assert.equal(chart.at.exit, null);
+    assert.ok(chart.lo < Math.min(140, chart.line) && chart.hi > Math.max(140, chart.line), "both named prices inside the axis");
+    // Never closed on the way: the perp runs straight to both ends of the axis.
+    for (const price of [chart.lo, chart.hi]) assert.equal(perpAt(open, price).closed, null);
+  }
+  assert.equal(perpLegOpen({ ...LONG, sizeUsd: null }), null);
 });
