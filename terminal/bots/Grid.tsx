@@ -15,7 +15,7 @@ import { DEFAULT_TERMS, ladderCosts } from '@/lib/bots/ladder/costs';
 import type { LadderPoolInfo } from '@/city/lib/bots/ladder';
 import { GRID_MAX_LEVELS, GRID_MIN_LEVELS, gridPlan, gridPrices, gridStep, wholeOf, type GridIssue, type GridPlan } from '@/lib/grid/plan';
 import { TIMEFRAME_KEY } from '@/city/lib/chart/candles';
-import { CoinChart } from '@/terminal/coin/CoinChart';
+import { CoinChart } from '@/terminal/coin/LazyChart';
 import { decimalOf, setLayer, type LayerLine } from '@/terminal/coin/chart-layer';
 import { standIn } from '@/terminal/coin/coin-view';
 import { useDayMove } from '@/terminal/market/day-move';

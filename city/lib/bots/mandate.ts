@@ -1,14 +1,16 @@
 import { create } from 'zustand';
 import { budgetFund, budgetIssue, budgetTotal, type AgentBudget } from '../../../lib/mandate/budget.ts';
+import { stopOnly } from '../../../lib/core/stop-only.ts';
 
 /**
  * The agent with a budget: the person writes her own numbers — a day, a trade, a term, any she likes — they stand in one line, and her wallet signs once: her smart
  * account, the budget in its vault and the agent's policy, held on chain. «Stop» is one more signature, and the rest
  * comes back to her wallet.
  *
- * The window shows this only when the deployment says `NEXT_PUBLIC_RYNTRA_CITY_MANDATE=devnet` or `=mainnet`; the
- * engine's routes answer 404 while their own switch (`RYNTRA_AGENT_MANDATE`) is closed. On mainnet the person names the
- * coin the agent buys.
+ * The window shows this on mainnet: `NEXT_PUBLIC_RYNTRA_CITY_MANDATE` is the emergency stop alone
+ * — `closed` (or the old `off`) shuts it, `devnet` keeps a rehearsal on devnet, anything else, unset included, is
+ * mainnet. The engine's routes answer 404 while their own switch (`RYNTRA_AGENT_MANDATE`) is closed. On mainnet the
+ * person names the coin the agent buys.
  *
  * The mandate is kept in this browser — its public addresses and numbers, never a key, apart for each network — and
  * read back from the chain while the window is open. The signing is `mandate-sign.ts` and its checks `mandate-check.ts`, loaded on the tap: the
@@ -17,19 +19,24 @@ import { budgetFund, budgetIssue, budgetTotal, type AgentBudget } from '../../..
 
 export type MandateNetwork = 'devnet' | 'mainnet';
 
-/** The network a switch's value opens: `devnet`, `mainnet`, or nothing. */
+/** The network a switch's value opens: `devnet` for a rehearsal, nothing for `closed` (or `off`), else mainnet. */
 export function mandateNetwork(value: string | undefined): MandateNetwork | null {
-  const said = value?.trim();
-  return said === 'devnet' || said === 'mainnet' ? said : null;
+  const said = value?.trim().toLowerCase();
+  if (said === 'closed' || said === 'off') return null;
+  return said === 'devnet' ? 'devnet' : 'mainnet';
 }
+
+/** A switch that only stops — the one rule both sides of a switch read (`lib/core/stop-only.ts`). */
+export { stopOnly };
 
 export const MANDATE_NET: MandateNetwork | null = mandateNetwork(process.env.NEXT_PUBLIC_RYNTRA_CITY_MANDATE);
 
 /**
- * The agent sells on its own — the ticket shows its rules and the budget is signed with the sale's policy — only
- * where the deployment says `NEXT_PUBLIC_RYNTRA_AGENT_EXIT=on` (the server's own switch is `RYNTRA_AGENT_EXIT`).
+ * The agent sells on its own — the ticket shows its rules and the budget is signed with the sale's policy —
+ * wherever the mandate is open, unless the deployment says `NEXT_PUBLIC_RYNTRA_AGENT_EXIT=closed` (the server's own
+ * switch, `RYNTRA_AGENT_EXIT`, reads the same rule — `agentExitOn` — so the budget shown is the one built).
  */
-export const MANDATE_EXIT = MANDATE_NET !== null && process.env.NEXT_PUBLIC_RYNTRA_AGENT_EXIT === 'on';
+export const MANDATE_EXIT = MANDATE_NET !== null && stopOnly(process.env.NEXT_PUBLIC_RYNTRA_AGENT_EXIT);
 /**
  * Her income goes into her private balance by itself (the income policy, the same approval) — only on devnet,
  * where the deployment says `NEXT_PUBLIC_RYNTRA_AGENT_INCOME_PRIVATE=devnet` (the server's own switch is

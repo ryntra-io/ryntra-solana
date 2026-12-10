@@ -23,7 +23,7 @@ import { JUPITER_SWAP_V2_BASE_URL, asAmount, asInteger, asObject, asText, readBo
 import { apiInstruction, type ApiInstruction } from "./agent.ts";
 import { agentFeeAccount, feeAccountRefusal, pairFeeBps, type FeeSides } from "./fee.ts";
 import { jupiterFeeOf } from "./result.ts";
-import { JUPITER_PROGRAM_ID, ROUTE_V2, SHARED_ACCOUNTS_ROUTE_V2, SLIPPAGE_MAX_BPS, LAYOUT, feeMintOf, payeeOf, proceedsAccountOf } from "./terms.ts";
+import { JUPITER_PROGRAM_ID, ROUTE_V2, SHARED_ACCOUNTS_ROUTE_V2, LAYOUT, slippageSigns, feeMintOf, payeeOf, proceedsAccountOf } from "./terms.ts";
 import type { Mandate } from "./human.ts";
 import { NATIVE_MINT, TOKEN_PROGRAM_ID } from "./ssa.ts";
 import { readShelfCoin, stocksOf, type StockShelf } from "./stocks.server.ts";
@@ -120,7 +120,7 @@ export function readAgentRoute(body: unknown, request: AgentRouteRequest): Agent
 export function agentRouteQuery(request: AgentRouteRequest): URLSearchParams {
   const maxAccounts = request.maxAccounts ?? AGENT_MAX_ACCOUNTS.default;
   if (!Number.isInteger(maxAccounts) || maxAccounts < AGENT_MAX_ACCOUNTS.min || maxAccounts > AGENT_MAX_ACCOUNTS.max) throw new Error("the route is held to 40–50 accounts");
-  if (!Number.isInteger(request.slippageBps) || request.slippageBps < 1 || request.slippageBps > SLIPPAGE_MAX_BPS) throw new Error("slippage is at most 1 %");
+  if (!slippageSigns(request.slippageBps)) throw new Error("slippage is a whole number of basis points under the whole trade");
   if (request.amount <= 0n) throw new Error("the amount is above zero");
   if (!Number.isInteger(request.fee.bps) || request.fee.bps <= 0 || request.fee.bps >= 10_000) throw new Error("the fee is a whole number of basis points above zero");
   return new URLSearchParams({

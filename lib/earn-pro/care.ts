@@ -73,6 +73,35 @@ export function watchOf(pier: Readonly<{ solIsX: boolean; price: number; x: Read
   return { value: pier.solIsX ? inverse : pier.price, coin: other, unit: "SOL" };
 }
 
+const pricedUsd = (usd: number | undefined): usd is number => typeof usd === "number" && Number.isFinite(usd) && usd > 0;
+
+/**
+ * The watched price as the market outside the pool says it, from each coin's dollars (Jupiter's Price API):
+ * the same coin in the same unit as `watchOf`. Null where either coin is not priced.
+ */
+export function outsideWatchOf(pier: Readonly<{ solIsX: boolean; x: Readonly<{ mint: string }>; y: Readonly<{ mint: string }> }>, otherKind: "sol" | "dollar" | "staked-sol" | "test" | "other" | null, usd: Readonly<Record<string, number>>): number | null {
+  const sol = usd[pier.solIsX ? pier.x.mint : pier.y.mint];
+  const other = usd[pier.solIsX ? pier.y.mint : pier.x.mint];
+  if (!pricedUsd(sol) || !pricedUsd(other)) return null;
+  return otherKind === "dollar" ? sol / other : other / sol;
+}
+
+/** How far, per cent, the market's watched price may stand above the pool's before a stop is not taken on the pool's word alone. */
+export const STOP_OUTSIDE_BOUND_PCT = 5;
+
+/**
+ * Whether the agent's exit at the stop may go on the pool's own price. A care now looks after a position in any
+ * coin, and a thin pool's price can be pushed under the stop by one sale: where the market outside the pool stands above
+ * the pool's price by more than the bound, that is not the market falling — the agent does not take everything out at the
+ * bottom and reads again on its next pass. Where the market agrees, stands lower still, or prices the coin not (nothing to
+ * set against), the person's stop stands. The person's own «Withdraw» is never held by this.
+ */
+export function stopConfirmed(poolWatch: number, outsideWatch: number | null, boundPct: number = STOP_OUTSIDE_BOUND_PCT): boolean {
+  if (outsideWatch === null || !Number.isFinite(outsideWatch) || !(outsideWatch > 0)) return true;
+  if (!Number.isFinite(poolWatch) || !(poolWatch > 0)) return false;
+  return (outsideWatch / poolWatch - 1) * 100 <= boundPct;
+}
+
 /** A row written before its approval lands is let go after this long if the chain never shows the approval. */
 export const PRO_CARE_PENDING_MS = 30 * 60_000;
 

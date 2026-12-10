@@ -93,8 +93,8 @@ export function PoolTicket({ pier, row, addOpen, onConnect, bare = false, peek =
   const admitted = states?.add === 'on';
   const costs = costsFor?.pool === pier.pool.address ? costsFor.value : null;
   // The agent's care: offered where its switch is open and the pool is not a copied strategy; off until she turns it on.
-  // On the city's own pairs only — in a pool of any other coin the person looks after the position.
-  const careOffered = CARE_MODE !== 'closed' && !copied && pier.pair !== 'other';
+  // In a pool of any coin the protocol takes — the city's own pairs and every other.
+  const careOffered = CARE_MODE !== 'closed' && !copied;
   const [careChosen, setCareChosen] = useState(false);
   const caring = careOffered && careChosen;
   // In the private mode the SOL comes from the private balance — the wallet's open SOL is not what limits it.

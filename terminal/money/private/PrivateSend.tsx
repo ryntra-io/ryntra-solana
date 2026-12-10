@@ -9,10 +9,12 @@ import { checkProblemWords, guardOf, grouped, readRecipient, riskLine, short } f
 import { useMoneyStore } from '@/city/lib/money/store';
 import { GATE_WORDS } from '@/city/lib/money/words';
 import { useWallet } from '@/city/lib/trade/wallet';
-import { solText } from '@/lib/privacy/flows';
+import { canReceive, solText } from '@/lib/privacy/flows';
 import { rememberSendRecipient } from '@/lib/solana/send-recipients.client';
 import { resolveSkrName } from '@/lib/solana/skr.client';
 import { LINK_FEE_LAMPORTS, LINK_MIN_LAMPORTS, RING_SOL } from '@/lib/privacy/network';
+import { chargesFee, feePercent, payableSendFee, payoutFee, type PayoutFeeSetting } from '@/lib/privacy/payouts/fee';
+import { loadPrivate } from '@/lib/privacy/sdk.client';
 import { usePrivate } from '@/lib/privacy/usePrivate';
 import { ContactSuggest } from '@/terminal/money/contacts/Contacts';
 import { contactsOpen } from '@/terminal/money/contacts/open';
@@ -62,7 +64,7 @@ async function copyText(text: string): Promise<boolean> {
  * To a wallet with a private balance the transfer hides the coin and amount; to one without, SOL goes as a link the
  * private balance already makes, and any other coin says so in one line. One press, the wallet's one signature.
  */
-export function PrivateSend() {
+export function PrivateSend({ feeSetting }: { feeSetting?: PayoutFeeSetting } = {}) {
   const w = useWords(PRIVATE_SEND);
   const wp = useWords(PRIVATE);
   const connection = useWallet((st) => st.connection);
@@ -122,12 +124,12 @@ export function PrivateSend() {
   if (phase !== 'ready') return null;
   return (
     <LeadPress.Provider value>
-      <Form owner={owner} />
+      <Form owner={owner} feeSetting={feeSetting} />
     </LeadPress.Provider>
   );
 }
 
-function Form({ owner }: { owner: string }) {
+function Form({ owner, feeSetting }: { owner: string; feeSetting?: PayoutFeeSetting }) {
   const w = useWords(PRIVATE_SEND);
   const wp = useWords(PRIVATE);
   const m = useWords(MONEY);
@@ -153,6 +155,21 @@ function Form({ owner }: { owner: string }) {
   const [checking, setChecking] = useState(false);
   // A failure or a signature of another step (a «Hide» in «Portfolio») is not this form's.
   useEffect(() => usePrivate.getState().clearFailure(), []);
+  // Whether Ryntra's fee address takes private transfers, as the ring says: the transfer adds the fee only then
+  // (`send`, `lib/privacy/flows.ts`), so the line before the signature shows it only then.
+  const feeTo = feeSetting && chargesFee(payoutFee(feeSetting)) ? feeSetting.to : null;
+  const [feeTakes, setFeeTakes] = useState<ReadonlyMap<string, boolean>>(new Map());
+  useEffect(() => {
+    if (!feeTo) return;
+    let live = true;
+    void loadPrivate()
+      .then((ctx) => canReceive(ctx, feeTo))
+      .then((takes) => live && setFeeTakes(new Map([[feeTo, takes]])))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [feeTo]);
   // «send 5 USDC privately» — the coin and the amount said, once the private balance's coins are read.
   const saidSend = useSaidSend((st) => st.said);
   const saidReady = saidSend !== null && coins.length > 0;
@@ -228,7 +245,11 @@ function Form({ owner }: { owner: string }) {
   const risk = recipient && send.risk?.address === recipient ? riskLine(send.risk.summary) : null;
   const tooSmallLink = needsLink && sol && units !== null && units < LINK_MIN_LAMPORTS;
   const idle = busy === null && !checking;
-  const ready = step === 'send' && idle && !tooSmallLink;
+  // Ryntra's fee: the transfer's own second output, paid on top — none while the setting is empty, none on a
+  // link, none until the ring says the fee's address takes it: the line shows exactly what the transfer charges.
+  const fee = needsLink ? null : payableSendFee(units, feeSetting, feeTakes, { from: owner, to: recipient });
+  const feeOver = fee !== null && units !== null && coin.hidden !== null && units + fee.amount > coin.hidden;
+  const ready = step === 'send' && idle && !tooSmallLink && !feeOver;
   const held$ = coinText(coin.hidden, coin.decimals);
 
   async function go() {
@@ -271,7 +292,7 @@ function Form({ owner }: { owner: string }) {
       }
       return;
     }
-    const sent = await st.send(recipient, units, sol ? undefined : coin.mint);
+    const sent = await st.send(recipient, units, sol ? undefined : coin.mint, fee);
     if (sent === 'sent') {
       // Paid once, the address is a known one: the next transfer to it asks nothing, and a look-alike of it is caught.
       try {
@@ -354,6 +375,11 @@ function Form({ owner }: { owner: string }) {
       {tooSmallLink ? (
         <p className={t.note} data-tone="error" role="alert">
           {wp.tooSmall}
+        </p>
+      ) : null}
+      {fee ? (
+        <p className={t.note} data-tone={feeOver ? 'error' : undefined} data-send-fee="">
+          {feeOver ? w.over : w.fee(`${digits(coinText(fee.amount, coin.decimals) ?? '0', lang)} ${coin.symbol}`, digits(feePercent(fee.bps), lang))}
         </p>
       ) : null}
       {failure ? (

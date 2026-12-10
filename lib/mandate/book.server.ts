@@ -25,7 +25,7 @@ import { type AgentTrade, type PauseReason, type StrategyId } from "./strategy.t
 import { tradeState } from "./mission.ts";
 import { exitText, TRADER_EXIT, type AgentEvent, type AgentSale, type ExitRules } from "./exit.ts";
 import { agentFeeAccount, isAgentFeeWallet, policyCarriesFee } from "./fee.ts";
-import { heldAccountOf, proceedsAccountOf, type HeldCoin } from "./terms.ts";
+import { SLIPPAGE_DEFAULT_BPS, heldAccountOf, proceedsAccountOf, slippageHeldRefusal, slippageOfRecord, type HeldCoin } from "./terms.ts";
 import { incomeAccountOf, incomeVaultOf, ownerHashOf, readUserRecord, userRecordOf, type IncomeTerms } from "./income.ts";
 import { isTokenProgram } from "./token-2022.ts";
 import { storeScreen, type AgentScreen } from "./ryntra-coins.server.ts";
@@ -182,7 +182,8 @@ export function mandateOf(entry: BookEntry, gate: OpenGate): Mandate {
       budgetMint: NATIVE_MINT,
       perTrade: BigInt(r.perTrade),
       perDay: BigInt(r.perDay),
-      slippageBps: 100,
+      /* The slippage she picked, as her record names it — the policy holds it at every trade; none named, 1 %. */
+      slippageBps: slippageOfRecord(r) ?? SLIPPAGE_DEFAULT_BPS,
       expiresAt: BigInt(r.expiresAt),
       venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
       ...(held ? { heldCoin: held } : {}),
@@ -208,6 +209,9 @@ export async function chainRefusal(record: MandateRecord, gate: OpenGate, connec
   const settings = addressOf(record.settings);
   const policy = addressOf(record.policy);
   if (!owner || !settings || !policy || !addressOf(record.vault) || !addressOf(record.budget)) return "not addresses";
+  /* A slippage the record names is one she may sign; the policy itself refuses any trade that slips further. */
+  const slippage = slippageOfRecord(record);
+  if (slippage === null) return "not a slippage she signs";
   const [policyInfo, settingsInfo] = await Promise.all([connection.getAccountInfo(policy, "confirmed"), connection.getAccountInfo(settings, "confirmed")]);
   if (!policyInfo || !policyInfo.owner.equals(SSA_PROGRAM_ID)) return "no such mandate on chain";
   if (!settingsInfo || !settingsInfo.owner.equals(SSA_PROGRAM_ID)) return "no such smart account";
@@ -229,6 +233,8 @@ export async function chainRefusal(record: MandateRecord, gate: OpenGate, connec
   if (!caps || !policyCarriesCaps(policyInfo.data, caps)) return "the numbers are not the policy's";
   /* The end the agent works until is the policy's own — its spending limit's and its own expiration. */
   if (!policyCarriesEnd(policyInfo.data, BigInt(record.expiresAt))) return "the end is not the policy's";
+  /* The slippage the agent trades with is the one the policy's bytes hold — never the record's word alone. */
+  if (slippageHeldRefusal(policyInfo.data, slippage)) return "the slippage is not the policy's";
   if (!state.signers.some((signer) => signer.key.equals(owner))) return "not the person's smart account";
   const vault = ssaAddress.vault(settings, 0);
   if (vault.toBase58() !== record.vault || tokenAccountOf(vault, NATIVE_MINT).toBase58() !== record.budget) return "not the account's vault";
@@ -309,6 +315,8 @@ async function saleChainRefusal(
   if (!carries(info.data, coinAccount) || !carries(info.data, proceedsAccountOf({ human: read.owner, budgetMint: NATIVE_MINT, income: income ?? undefined })) || !carries(info.data, fee)) return "the sale's rules are not the agent's";
   if (!carries(read.buy, coinAccount)) return "the buys do not keep the coin in the vault";
   if (!Buffer.from(info.data).includes(u64Bytes(held.dailyMax))) return "the day's limit of the coin is not the sale's";
+  /* The sale slips no further than she picked — as its own bytes hold it. */
+  if (slippageHeldRefusal(info.data, slippageOfRecord(record) ?? 0)) return "the sale's slippage is not the policy's";
   return null;
 }
 

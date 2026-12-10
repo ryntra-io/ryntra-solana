@@ -3,9 +3,10 @@ import { agentNetworkOf, budgetFund, type AgentBudget } from '../../../lib/manda
 import { exitText } from '../../../lib/mandate/exit.ts';
 import { exitRulesOf } from '../../../lib/bots/money/gates.ts';
 import { planFrom } from '../../../lib/mandate/plans.ts';
+import { SLIPPAGE_DEFAULT_BPS, slippageOfRecord } from '../../../lib/mandate/terms.ts';
 import type { StrategyId } from '../../../lib/mandate/strategy.ts';
 import { forgetAgents } from './agents.ts';
-import { checkUnsigned, sameMessage } from './mandate-check.ts';
+import { checkUnsigned, sameMessage, slippageSigned } from './mandate-check.ts';
 import { MANDATE_CHAIN, MANDATE_EXIT, MANDATE_INCOME, MANDATE_NET, useMandate, type MandateRecord, type MandateStatus } from './mandate.ts';
 
 /**
@@ -99,7 +100,7 @@ export async function enableAgent(
   who: Who,
   budget: AgentBudget,
   smartAccount: string | null,
-  deps: Readonly<{ fetch?: Fetcher; sign?: SignMany; coin?: string | null; exit?: boolean; exitOpen?: boolean; plan?: string | null; prove?: ProveWho; income?: boolean; incomeOpen?: boolean }> = {},
+  deps: Readonly<{ fetch?: Fetcher; sign?: SignMany; coin?: string | null; exit?: boolean; exitOpen?: boolean; plan?: string | null; prove?: ProveWho; income?: boolean; incomeOpen?: boolean; /** The slippage she picked; absent — 1 %. */ slippageBps?: number }> = {},
 ): Promise<Readonly<{ result: MandateResult; record: MandateRecord | null }>> {
   const fetcher = deps.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
   const sign = deps.sign ?? citySigner.signTransactions;
@@ -115,7 +116,8 @@ export async function enableAgent(
   // Her income into her private balance by itself — asked only where the deployment opens it (devnet); the
   // server builds it only when her wallet has a private balance and the ring takes the coin, else the budget as it was.
   const income = deps.income === true && (deps.incomeOpen ?? MANDATE_INCOME);
-  const body = { owner: who.owner, ...budgetBody(budget), smartAccount, ...(deps.coin ? { coin: deps.coin } : {}), ...(exit ? { exit: true } : {}), ...(deps.plan ? { plan: deps.plan } : {}), ...(income ? { income: true } : {}) };
+  const slippage = deps.slippageBps ?? SLIPPAGE_DEFAULT_BPS;
+  const body = { owner: who.owner, ...budgetBody(budget), smartAccount, ...(deps.coin ? { coin: deps.coin } : {}), ...(exit ? { exit: true } : {}), ...(deps.plan ? { plan: deps.plan } : {}), ...(income ? { income: true } : {}), ...(slippage !== SLIPPAGE_DEFAULT_BPS ? { slippageBps: slippage } : {}) };
   const built = await post<{ record: MandateRecord; transactions: string[]; fundLamports?: string; networkLamports?: string }>(fetcher, '/api/bots/mandate/review', body);
   if (!built.ok) return { result: built.status === 0 || built.status >= 500 ? { kind: 'unreachable' } : { kind: 'refused', reason: built.reason }, record: null };
   if (built.value.record.owner !== who.owner) return { result: { kind: 'refused', reason: 'Another wallet.' }, record: null };
@@ -127,6 +129,9 @@ export async function enableAgent(
   // off, the budget comes back without a sale — not the ticket she saw, so it is refused rather than signed as a budget
   // that only holds.
   const record = built.value.record;
+  // The slippage her policy holds is the one she picked — in the record, and in the very bytes her wallet signs —
+  // or nothing is signed.
+  if (slippageOfRecord(record as Readonly<{ slippageBps?: string }>) !== slippage || !slippageSigned(built.value.transactions, slippage)) return { result: { kind: 'refused', reason: 'The budget is not the one shown.' }, record: null };
   const selling = Boolean(record.salePolicy || record.held || record.heldDaily);
   if (exit !== selling || (exit && (!record.salePolicy || !record.held || !record.heldDaily)) || (selling && deps.coin && record.held !== deps.coin)) return { result: { kind: 'refused', reason: 'The budget is not the one shown.' }, record: null };
   // An income policy only when she asked for it — never one she was not shown.
@@ -256,7 +261,7 @@ export async function joinAgent(
  * `stock` — the ticket's coin is a tokenized stock: the exit it showed, and the one that joins the book, is
  * the stock's (`lib/bots/money/gates.ts` `exitRulesOf`).
  */
-type AgentAskOf = Readonly<{ strategy: StrategyId; plan?: string; said: string | null; exit?: boolean; stock?: boolean; /** The Scout's coin — the Scout's exits, as its ticket showed. */ scout?: boolean }>;
+type AgentAskOf = Readonly<{ strategy: StrategyId; plan?: string; said: string | null; exit?: boolean; stock?: boolean; /** The Scout's coin — the Scout's exits, as its ticket showed. */ scout?: boolean; /** The slippage she picked. */ slippageBps?: number }>;
 
 export async function tapEnable(who: Who, ask: AgentAskOf = { strategy: 'steady', said: null }): Promise<MandateRecord | null> {
   const st = useMandate.getState();
@@ -275,7 +280,7 @@ export async function tapEnable(who: Who, ask: AgentAskOf = { strategy: 'steady'
       return null;
     }
     const income = MANDATE_INCOME ? await incomeWanted(who.owner) : false;
-    const { result, record } = await enableAgent(who, st.budget, previous?.settings ?? null, { coin, exit: ask.exit === true, plan: ask.plan ?? null, income });
+    const { result, record } = await enableAgent(who, st.budget, previous?.settings ?? null, { coin, exit: ask.exit === true, plan: ask.plan ?? null, income, ...(ask.slippageBps !== undefined ? { slippageBps: ask.slippageBps } : {}) });
     if (record) {
       await joinAgent(record, { ...ask, coin }, undefined, { who });
       forgetAgents(who.owner);

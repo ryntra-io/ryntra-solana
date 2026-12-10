@@ -18,17 +18,18 @@ test("closed, the ticket offers the three goals and «Start from» no Wave; open
   assert.deepEqual([...presetsShown(true)], [...PRESETS]);
 });
 
-test("the ticket and «Start from» follow the build's switch, exactly «open»", () => {
+test("the ticket and «Start from» follow the build's switch, open until `closed`", () => {
   const model = read("./shape/model.ts");
-  assert.match(model, /export const WAVE_OPEN = process\.env\.NEXT_PUBLIC_RYNTRA_EARN_PRO_WAVE === 'open';/);
+  assert.match(model, /export const WAVE_OPEN = process\.env\.NEXT_PUBLIC_RYNTRA_EARN_PRO_WAVE\?\.trim\(\)\.toLowerCase\(\) !== 'closed';/);
   assert.match(read("./ProTicket.tsx"), /const GOALS = proGoalsShown\(WAVE_OPEN\);/);
   assert.match(read("./shape/ShapePainter.tsx"), /\{presetsShown\(\)\.map\(/);
 });
 
-test("the server serves Wave only where a deployment says exactly «open»", () => {
+test("the server serves Wave until a deployment says `closed`", () => {
   assert.equal(EARN_PRO_WAVE_ENV, "RYNTRA_EARN_PRO_WAVE");
-  assert.equal(earnProWaveOpen({}), false);
-  assert.equal(earnProWaveOpen({ RYNTRA_EARN_PRO_WAVE: "1" }), false);
+  assert.equal(earnProWaveOpen({}), true, "a missing variable means open");
+  assert.equal(earnProWaveOpen({ RYNTRA_EARN_PRO_WAVE: "1" }), true);
   assert.equal(earnProWaveOpen({ RYNTRA_EARN_PRO_WAVE: "open" }), true);
+  assert.equal(earnProWaveOpen({ RYNTRA_EARN_PRO_WAVE: " CLOSED " }), false);
   assert.match(read("../../lib/earn-pro/actions.server.ts"), /input\.goal === "wave" && !earnProWaveOpen\(env\)\) return fail\(404, "EARN_PRO_CLOSED"/);
 });

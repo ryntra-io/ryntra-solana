@@ -8,6 +8,7 @@ import { readSales } from "@/lib/mandate/sale.server";
 import { mandateGate, type MandateGate } from "@/lib/mandate/service.server";
 import { deliverOutbox } from "@/lib/monitoring/service.server";
 import { fetchTokenCatalog } from "@/lib/solana/catalog";
+import { driveOpen } from "./flag";
 import { cardsOf, cardView } from "./card";
 import type { Lang } from "./figures";
 import { runDrivePass, type WatchPass } from "./watch";
@@ -26,8 +27,8 @@ type Env = Readonly<Record<string, string | undefined>>;
 type Guard = Readonly<{ store: GuardStore; writes: { allowed: boolean } }>;
 
 export const AGENT_DRIVE_ENV = "RYNTRA_AGENT_DRIVE";
-/** The server's switch: `on` lets the drive tell the agent's moves and its week. */
-export const driveSends = (value: string | undefined): boolean => value?.trim() === "on";
+/** The server's switch: the drive tells the agent's moves and its week unless it says `closed` (or `off`). */
+export const driveSends = (value: string | undefined): boolean => driveOpen(value);
 
 export type DriveAnswer = Readonly<{ ran: false; why: "closed" | "no-agent" | "read-only" }> | Readonly<{ ran: true; moves: WatchPass; week: WeekPass }>;
 

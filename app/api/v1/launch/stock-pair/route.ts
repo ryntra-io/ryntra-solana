@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * `GET /api/v1/launch/stock-pair` — «У парі з акцією»: the stocks of the register a coin
  * may be launched against, each read now from the chain, the price and the shelf of checked stocks — open or closed with
  * the reasons, the curve's threshold in the stock's own units, its market caps, and the facts of the line before the
- * signature. Served only where `RYNTRA_LAUNCH_STOCK_PAIR=open`; elsewhere CAPABILITY_UNAVAILABLE. Public, reads only.
+ * signature. Served unless `RYNTRA_LAUNCH_STOCK_PAIR=closed`; closed, CAPABILITY_UNAVAILABLE. Public, reads only.
  */
 export async function GET(request: Request) {
   const refused = apiMajorRefusal(request.headers);

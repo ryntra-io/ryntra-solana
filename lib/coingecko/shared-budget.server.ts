@@ -8,9 +8,9 @@
  *
  * Three counts, each one row whose key never changes (`paid:minute`, `paid:day`, `paid:month` in `coingeckoCalls`); a
  * row names the window it counts and starts again when the window turns, so no row is added and nothing is swept:
- *  - **the minute** — the plan's 500 calls in the calendar minute;
+ *  - **the minute** — this deployment's half of the plan's 500 calls in the calendar minute (250);
  *  - **the day** — the plan's total spread over its days (`dailyShare`), so the plan lasts to its last day;
- *  - **the month** — the plan's total, 500 000 calls.
+ *  - **the month** — this deployment's total, half of the plan's 500 000 calls.
  * The same priorities as in memory (`roomOf`): a chart may take a whole ceiling, a shared read stops at four fifths,
  * the collector at three fifths. A call a later window refuses is taken back from the windows that took it.
  *

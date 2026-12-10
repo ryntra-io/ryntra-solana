@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { citySigner } from '@/city/lib/app-bridge/route';
-import type { AgentCardJson, ReviewBody } from './model';
+import type { AgentCardJson, PlanModeJson, ReviewBody } from './model';
 
 /**
  * The futures agent from the browser: her agents read for her proven wallet, turned on and stopped — each with one
@@ -27,6 +27,10 @@ type Store = {
   unlock: (who: Who) => Promise<void>;
   enable: (who: Who, body: ReviewBody) => Promise<Outcome>;
   stop: (who: Who, policy: string) => Promise<Outcome>;
+  /** «Trade from the day's plan» and the price check's gap for one agent: her proven wallet, nothing signed or moved. */
+  setPlan: (who: Who, policy: string, plan: PlanModeJson) => Promise<boolean>;
+  /** The policy of the agent whose settings are on their way. */
+  saving: string | null;
   clear: () => void;
 };
 
@@ -86,6 +90,7 @@ export const useFuturesAgent = create<Store>((set, get) => ({
   read: 'idle',
   busy: null,
   stopping: null,
+  saving: null,
   outcome: null,
   async load(owner) {
     if (!owner) return set({ owner: null, agents: null, read: 'idle' });
@@ -138,6 +143,16 @@ export const useFuturesAgent = create<Store>((set, get) => ({
     if (!sent.ok) return done(failed(sent.status, sent.reason));
     void get().load(who.owner);
     return done({ kind: built.value.closes ? 'stopped' : 'home' });
+  },
+  async setPlan(who, policy, plan) {
+    if (get().saving) return false;
+    set({ saving: policy });
+    const proof = await prove(who).catch(() => ({ ok: false as const }));
+    const saved = proof.ok ? await post<{ plan: PlanModeJson }>('/api/agents/futures/plan', { owner: who.owner, policy, plan }) : null;
+    set({ saving: null });
+    if (!saved?.ok) return false;
+    void get().load(who.owner);
+    return true;
   },
   clear: () => set({ outcome: null }),
 }));

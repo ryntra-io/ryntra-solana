@@ -204,7 +204,10 @@ async function readAccounts(addresses: readonly string[]): Promise<{ out: Map<st
 
 let dbcClient: DbcClient | null = null;
 function dbc(): DbcClient {
-  dbcClient ??= createDbcClient(new Connection(resolveEndpoint("mainnet"), "confirmed"));
+  /* No retry on a refusal for rate: web3.js's own retry waited 500 ms, 1 s, 2 s, 4 s… inside the curve's
+     8 s deadline, held the feed's answer that long and kept asking the node after the answer had gone without the
+     curve. A curve the node refused is absent from this answer, as one it did not answer in time. */
+  dbcClient ??= createDbcClient(new Connection(resolveEndpoint("mainnet"), { commitment: "confirmed", disableRetryOnRateLimit: true }));
   return dbcClient;
 }
 

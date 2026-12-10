@@ -5,11 +5,13 @@ import { EARN_OPEN, EARN_TABS, earnOpen, isEarnTab, PRODUCTS, RISK } from "./fla
 import { closeEarn, openEarn, useEarn } from "./open.ts";
 import { langOf, WORDS } from "./words.ts";
 
-test("the Earn switch opens only on the exact word «open»", () => {
+test("the Earn switch is the emergency stop alone: open unless `closed`", () => {
   assert.equal(earnOpen("open"), true);
   assert.equal(earnOpen(" open\n"), true);
-  for (const value of [undefined, "", "on", "OPEN", "true", "1", "opened"]) assert.equal(earnOpen(value), false, String(value));
-  assert.equal(EARN_OPEN, false, "closed by default");
+  // A missing switch means open; only `closed` shuts Earn.
+  for (const value of [undefined, "", "on", "OPEN", "true", "1", "opened"]) assert.equal(earnOpen(value), true, String(value));
+  for (const value of ["closed", " CLOSED\n"]) assert.equal(earnOpen(value), false, String(value));
+  assert.equal(EARN_OPEN, process.env.NEXT_PUBLIC_RYNTRA_CITY_EARN?.trim().toLowerCase() !== "closed", "open by default");
   assert.deepEqual(EARN_TABS, ["shelf", "piers", "mine"]);
   assert.equal(isEarnTab("piers"), true);
   assert.equal(isEarnTab("pools"), false);

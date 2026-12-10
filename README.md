@@ -4,11 +4,12 @@
 
 <h3 align="center">Say it. Your agent does the rest.</h3>
 
-<p align="center">A trading terminal for Solana with your own AI agent — built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix, pm-AMM and Helius.</p>
+<p align="center">A trading terminal for Solana with your own AI agent — built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix, pm-AMM and Helius, with market data by CoinGecko API.</p>
 
 <p align="center">
   <a href="https://ryntra.io"><img alt="Live on Solana mainnet" src="https://img.shields.io/badge/Solana-live%20on%20mainnet-14F195?style=for-the-badge&logo=solana&logoColor=white&labelColor=0B0A14"></a>
   <a href="#built-on-meteora-dlmm-pro"><img alt="Built on Meteora DLMM Pro" src="https://img.shields.io/badge/Meteora-DLMM%20Pro-FF681C?style=for-the-badge&labelColor=0B0A14"></a>
+  <a href="#how-coingecko-api-is-used"><img alt="Market data by CoinGecko API" src="https://img.shields.io/badge/CoinGecko-API-8DC63F?style=for-the-badge&logo=coingecko&logoColor=white&labelColor=0B0A14"></a>
   <a href="#on-your-phone"><img alt="Android in the Solana dApp Store" src="https://img.shields.io/badge/Android-Solana%20dApp%20Store-9945FF?style=for-the-badge&logo=android&logoColor=white&labelColor=0B0A14"></a>
   <a href="https://x.com/Ryntra_io"><img alt="Ryntra on X" src="https://img.shields.io/badge/@Ryntra__io-000000?style=for-the-badge&logo=x&logoColor=white&labelColor=0B0A14"></a>
 </p>
@@ -16,6 +17,7 @@
 <p align="center">
   <a href="https://ryntra.io"><b>Open Ryntra</b></a> ·
   <a href="#the-terminal"><b>The terminal</b></a> ·
+  <a href="#today"><b>Today</b></a> ·
   <a href="#a-perp-with-a-floor"><b>A perp with a floor</b></a> ·
   <a href="#built-on-meteora-dlmm-pro"><b>Meteora DLMM Pro</b></a> ·
   <a href="ARCHITECTURE.md"><b>Architecture</b></a> ·
@@ -92,6 +94,90 @@ shows neither its amount nor its recipient, and Swap, Earn and Payouts draw from
 Five tabs — Market · Trade · Agent · Earn · Portfolio — with the agent in the middle. The Android app in the
 **Solana dApp Store** opens the same terminal full screen and signs through Mobile Wallet Adapter — Phantom, Solflare
 or the Seeker's own wallet.
+
+## Today
+
+Open **Futures → Today**, and the agent reads every Phoenix market — the price, the five-minute and hourly bars, the
+order book, funding and open interest — and names up to five worth a look today, each with a plan you can check: the
+entry zone, the stop, the target and the reward to risk, sized so that the stop costs about the risk per trade you set.
+Every number on a plan carries its source and the time it was read. When no market meets the rules, it says
+**Better not to trade today** instead of inventing a trade.
+
+<p align="center"><img src="public/showcase/screen-today.jpg" alt="Today on ryntra.io: 3 of 115 markets have a plan today, read at 13:19; the day's list — FET, GBPUSD, SPCX — and FET's plan: a long idea at $0.09203, above yesterday's high of $0.08925; Top gainer of the day, #15 · +13.83%; Funding elsewhere ≈ −237.6% a year · 2 exchanges; News today: 1; Data by CoinGecko API; the last two days by the hour with the target $0.09361, the entry zone and the stop $0.08856; Why I enter — limit at $0.09023, a break of yesterday's extreme; Where I'm wrong — stop $0.08856, target $0.09361, 2.0 to 1; What I risk — ≈ $100.00 at the stop, fees ≈ $2.13" width="100%"></p>
+<p align="center"><b>Today</b> — FET's plan on Phoenix, with the market around it by CoinGecko API: the day's top gainers, the same market's funding on other exchanges and the day's news.</p>
+<p align="center"><img src="public/showcase/screen-today-news.jpg" alt="Under FET's plan, opened: Why it moves — Artificial Superintelligence Alliance Unveils Public ASI Chain Testnet, the alliance announced the opening of its public testnet for the ASI chain, CoinGecko · 9 Dec, 20:58; News today — FET keeps bleeding despite ASI's new AI agent testnet, watch the $0.10 level next, AMBCrypto · 9 Dec, 20:00; Data by CoinGecko API" width="100%"></p>
+<p align="center"><b>Why it moves</b> — under the same plan, opened: CoinGecko's insight on the coin and the day's news, each with its outlet and time.</p>
+
+- **A plan you can check.** *Why I enter*, *where I'm wrong*, *what I risk* — the fees in and out, the funding a day at
+  this size, how close liquidation comes to the stop — and a chart of the last two days with the zone, the stop and the
+  target drawn on it. **To the ticket** fills the futures ticket with the plan; you check it and sign in your wallet.
+- **The market around the plan.** Under each plan, the same market on the other exchanges — their funding a year and
+  open interest, with the credit *Data by CoinGecko API* — and the coin's place among the day's biggest movers.
+- **News and why it moves.** A plan counts the last day's news that names its coin — *News today: 1* — and, opened,
+  shows **Why it moves**: CoinGecko's latest insight on the coin, then the newest headlines, each with its outlet and
+  time and a link to the story.
+- **Screener.** Every Phoenix market in one table — the move over 5 minutes, an hour and a day, volume bursts,
+  volatility, open interest, funding and the cost of a fill — with the median funding of the other exchanges under
+  Phoenix's own.
+- **Funding bot.** A price-neutral pair — a Phoenix short and the same coin bought on spot, in one approval — that opens
+  only when the funding expected over your term covers the round trip's costs twice; beside each pair, the same
+  market's funding elsewhere. *Shadow* runs the same rule on live prices with no money.
+- **Check market.** One look at what moved — perpetuals, coins and predictions — with Solana's trending and newest pools.
+
+<p align="center"><img src="public/showcase/screen-funding.jpg" alt="Bots → Funding on ryntra.io: price-neutral, two legs — VVV at $25.55 through DFlow, +55.7% a year; Other exchanges ≈ +5.5% a year · 5, Data by CoinGecko API; Nothing worth taking right now — expected funding +$2.67 is below 2× the round-trip cost of $1.72 (1.55×); $250 a leg, 2× short leverage, 7 days, Live and Shadow; beside it, Live funding markets — VVV, CRCL, CRWV, JUP, SOL, CBRS, kBONK and BTC with their funding a year, the cover of twice the costs, the basis and the spot route" width="100%"></p>
+<p align="center"><b>Funding bot</b> — Phoenix's funding against the other exchanges', and the rule that it opens only when the funding covers the costs twice.</p>
+
+### Trade from the day's plan
+
+The **Perps agent** opens, carries and closes one Phoenix position by itself, inside a budget you sign once: the sum,
+the leverage, the stop and the term are yours. Turn on **Trade from the day's plan** on its start form — your
+**risk per trade** and the **gap to CoinGecko** open under the switch — and from its first entry it takes its entries
+from Today instead of its own rule:
+
+<p align="center"><img src="public/showcase/screen-agent-plan.jpg" alt="Agents → Perps on ryntra.io: the Perps agent's start form — Auto, SOL-PERP, you put in USDC, leverage 3×, stop −5%, take profit none, the agent decides the side, 7 days; Trade from the day's plan switched on, with Risk per trade, $ 25 and Gap to CoinGecko, % 1; stop −5% · fee 0.02% an order; Connect wallet; The agent trades only this sum. Money comes back only to you. Stop any time." width="100%"></p>
+<p align="center"><b>Trade from the day's plan</b> — on the agent's start form, with your risk per trade and the gap to CoinGecko's price.</p>
+
+- **Only on a plan.** It enters when the day's reading has a plan for its market, on the side you allowed, with the
+  price inside the plan's zone and short of its stop — and carries the plan's stop and target.
+- **Your risk per trade.** The size is what loses about your risk at the plan's stop, never more than your margin and
+  leverage allow.
+- **A price check before every entry.** The agent compares its price with CoinGecko's for the same asset. Past the gap
+  you set, or with no fresh CoinGecko price, it stays out. Closing, your stop and the way home never wait for the check.
+- **A journal of decisions.** Every *entered* and every *skipped* is written with its reason and the numbers it stood
+  on — *Skipped SOL: price outside the plan's zone*, *price 1.4% off CoinGecko*.
+
+### How CoinGecko API is used
+
+The terminal reads CoinGecko API on the server only, and shows each figure with its time and the credit
+**Data by CoinGecko API** beside the data.
+
+| Data | Endpoint | Where you see it |
+|---|---|---|
+| Funding and open interest of perpetuals by exchange | `/derivatives`, `/derivatives/exchanges/{id}` | Today's *other exchanges*, the Screener's *others*, the Funding bot, the price check |
+| The day's biggest movers | `/coins/top_gainers_losers` | A plan's line on Today |
+| A coin's news | `/news?coin_id=` | *News today* and the headlines under a plan |
+| Why a coin moves | `/insights?coin_id=` | *Why it moves* under a plan |
+| A coin's price with its time | `/simple/price` | The Perps agent's check before an entry |
+| Tokenized real-world assets | `/rwas/{id}` | The price check on stock and commodity perpetuals |
+| Solana pools on-chain | `/onchain/networks/solana/trending_pools`, `…/new_pools`, `…/pools/multi/{addresses}`, `…/pools/{address}/ohlcv/{timeframe}`, `…/pools/{address}/trades`, `/onchain/pools/megafilter` | Check market, Market's Pulse, a coin's chart and trades, DLMM Pro pools' volume |
+
+What the code does, in [`lib/coingecko/`](lib/coingecko):
+
+- **The key stays on the server.** `RYNTRA_COINGECKO_API_KEY` is read in one place and lives only in the request's
+  headers — never in an answer, a log line or the browser.
+- **Read once for everyone.** Each question is read once into a shared cache with its own freshness — perpetuals and
+  pools every two minutes, movers every five, a coin's news and insights every half hour — and every visitor is answered from it; when a fresh read
+  cannot be had, the last good answer is served with its time.
+- **One budget of calls.** Every paid read takes a call from one budget per minute and per day, counted once across
+  every server instance; a person's chart comes first, shared reads next, the hourly collector last.
+- **A spare way without a key.** Without a key, or once the budget is spent, reads take the public CoinGecko API and
+  GeckoTerminal, less often; what only the paid plan serves — the movers, the news and why a coin moves — is simply not shown. Nothing breaks.
+- **A week of funding history.** Every hour a collector stores funding and open interest by exchange, keeping the last
+  168 hours.
+
+The plans themselves are counted by the engine in [`lib/futures-brief/`](lib/futures-brief) from Phoenix's own reads;
+CoinGecko adds the market around them. The agent's rules and its price check are in
+[`lib/futures-agent/`](lib/futures-agent), the screen in [`terminal/futures/today/`](terminal/futures/today).
 
 ## A perp with a floor
 
@@ -219,6 +305,24 @@ Your keys stay with you: every transaction of yours is shown and signed in your 
 with its own key — Ryntra's, held in Google Cloud KMS — only inside limits that live on-chain, and one signature of
 yours stops it.
 
+### How Solana is used
+
+- **Your wallet signs.** On a computer through your browser wallet, on a phone through Mobile Wallet Adapter. Ryntra's
+  server holds no key of yours.
+- **Exact bytes, simulated before you sign.** For a swap, a Phoenix order, a bridge, a launch or a deposit, the server
+  builds the transaction, checks every instruction against what you asked for, and simulates it on mainnet as the chain
+  stands — the ticket shows what it will do: the fee, the position, the price at which Phoenix would liquidate it. Then
+  it sends the bytes your wallet signed, those and no others, and reads back what landed.
+- **Perpetuals on Phoenix, on mainnet.** Orders, collateral, take-profit and stop-loss go to Phoenix's program
+  directly; Ryntra's fee on each order is set on-chain.
+- **The agent's budget in a smart account of your own.** One approval creates a Squads smart account, moves the USDC
+  you put in into its vault and names the agent's key the trader's delegate on Phoenix. The key trades that vault and
+  nothing else; its one other right, held by the smart account program itself, is to bring the money home — to your
+  own USDC account and no other. Each move of the agent is built, held to its bounds and simulated on mainnet before
+  the key signs it. One approval of yours stops the agent and brings everything back.
+- **Predictions on pm-AMM.** Yes / No markets on the pm-AMM program with USDC as collateral: buy a side, add liquidity,
+  or open a market of your own.
+
 <details>
 <summary><b>Where each part lives in the code</b></summary>
 
@@ -243,6 +347,22 @@ yours stops it.
 
 </details>
 
+## New in December 2026
+
+- **Today** — up to five Phoenix markets a day, each with a plan you can check, every number with its source and time,
+  and under it the coin's news and why it moves.
+- **Screener** — every Phoenix market in one table, with funding on the other exchanges beside Phoenix's own.
+- **Perps agent** — one Phoenix position opened, carried and closed by itself inside the budget you signed, from a
+  smart account of your own.
+- **Trade from the day's plan** — a switch on the Perps agent's start form: it enters from Today's plans, checks its
+  price against CoinGecko before every entry and writes every decision with its reason.
+- **Funding bot** — a price-neutral Phoenix short and spot buy in one approval, with a *Shadow* mode on live prices.
+- **Check market** — what moved across perpetuals, coins and predictions, in one look.
+- **A perp with a floor** and **Today's ladder** — a perpetual and a prediction-market bet in one approval.
+- **Predictions on pm-AMM** — Yes / No markets, and a market of your own in a minute.
+- **Market data by CoinGecko API** — funding and open interest by exchange, movers, a coin's news and insights,
+  real-world assets and Solana pools, through one server layer.
+
 ## Inside this repository
 
 | Path | What lives there |
@@ -256,8 +376,8 @@ yours stops it.
 | [`supabase/`](supabase) | The database schema, migration by migration |
 | [`public/`](public) | Static assets and these pictures |
 
-8,544 files, each test beside the code it tests. Every update of this repository is one commit named for what
-shipped; the latest is from 2026-12-08.
+8,626 files, each test beside the code it tests. Every update of this repository is one commit named for what
+shipped; the latest is from 2026-12-10.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · DFlow · Jupiter · Meteora DLMM Pro, DLMM, DBC and
 DAMM v2 · Phoenix · pm-AMM · Helius · Squads · Relay · Supabase · Expo and React Native · Vercel.
@@ -269,20 +389,33 @@ Node 22.18 or later (`package.json` asks for `>=22 <25`).
 
 ```bash
 npm ci
-NEXT_PUBLIC_RYNTRA_TERMINAL=open npm run dev     # http://localhost:3000 — the terminal
+cp .env.example .env.local    # optional — every value in it is optional
+npm run dev                   # http://localhost:3000 — the terminal
 ```
+
+The terminal starts with no environment variables: the Market, Futures, Today and the Screener read Phoenix, the public
+CoinGecko API and Solana's public endpoints. Open `http://localhost:3000/futures/today` and press **Analyse the
+market**. A fresh server first warms up the bars and books of Phoenix's busiest markets — several minutes on a laptop,
+while Today says that not everything was read — and then shows up to five plans, or a day without one.
+
+**Today with one key.** Put a CoinGecko API key in `.env.local` — nothing else is needed:
+
+```bash
+RYNTRA_COINGECKO_API_KEY=your-key
+```
+
+Each plan then adds the day's movers, the coin's news and why it moves, and the other exchanges' funding is read on
+the paid plan, more often. The other names in `.env.example` — your own Solana RPC, DFlow and Jupiter keys for trading,
+Supabase for accounts — switch on what needs them; a screen that needs one says so. No secret is ever committed here.
 
 ```bash
 npm test             # unit and contract tests
-npm run typecheck
+NODE_OPTIONS=--max-old-space-size=6144 npm run typecheck    # the whole app's types take about 4 GB
 npm run lint
 NODE_OPTIONS=--max-old-space-size=8192 npm run build    # the production build checks the whole app's types
 ```
 
-The app starts with no environment variables. What needs a provider says so on its own screen: trading asks for a
-DFlow or Jupiter API key (`RYNTRA_DFLOW_API_KEY`, `RYNTRA_JUPITER_API_KEY`), accounts for Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Put them in
-`.env.local`; no secret is ever committed here. A few tests read documents kept outside this repository and report
-themselves as skipped.
+A few tests read documents kept outside this repository and report themselves as skipped.
 
 **The Android app** — the same Node, JDK 17 and the Android SDK (platform 36, build-tools 36.0.0, NDK 27.1), with
 `JAVA_HOME` and `ANDROID_HOME` set:

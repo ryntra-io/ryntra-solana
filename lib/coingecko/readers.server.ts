@@ -2,7 +2,7 @@
  * The CoinGecko readers: each one question, read once for everyone through `coingeckoRead` — kept by its
  * own freshness, answered stale when a fresh read cannot be had, `NEEDS_KEY` where only the paid plan serves it.
  *
- * Freshness is chosen against the plan's budget (≈16 000 calls a day): futures every two minutes at most, movement
+ * Freshness is chosen against this deployment's budget (≈8 000 calls a day, half the plan): futures every two minutes at most, movement
  * and pools every two, news every ten, RWA every five — on the keyless way five times rarer.
  *
  * A funding figure brought to a year is approximate where the venue's period is its default, not the market's own
@@ -25,6 +25,7 @@ import {
 } from "./derivatives.ts";
 import { megafilterPath, parseOnchainPools, parseTopMovers, type MegafilterQuery, type MoverWindow, type OnchainPool, type TopMovers } from "./movers.ts";
 import { parseInsights, parseNews, type Insight, type NewsItem } from "./news.ts";
+import { parseSimplePrice, simplePricePath, type CoinPrice } from "./price.ts";
 import { parseRwa, parseRwaMarkets, type RwaMarket } from "./rwa.ts";
 
 const MINUTE = 60_000;
@@ -133,10 +134,28 @@ export function readNews(options: Options = {}): Answer<readonly NewsItem[]> {
   return coingeckoRead("/news", { ttlMs: 10 * MINUTE, heldMs: 6 * HOUR, needsKey: true, parse: parseNews, ...options });
 }
 
-/** CoinGecko's insights, of one coin when `coinId` is named (paid plan only). */
+/**
+ * One coin's news, the twenty newest (paid plan only): the market-wide ten seldom name a coin of the day's plans. Kept
+ * half an hour for everyone asking about the coin.
+ */
+export function readCoinNews(coinId: string, options: Options = {}): Answer<readonly NewsItem[]> {
+  return coingeckoRead(`/news?coin_id=${encodeURIComponent(coinId)}&per_page=20`, { ttlMs: 30 * MINUTE, heldMs: 6 * HOUR, needsKey: true, parse: parseNews, ...options });
+}
+
+/** CoinGecko's insights, the twenty newest of one coin when `coinId` is named (paid plan only); a coin's kept half an hour. */
 export function readInsights(coinId: string | null = null, options: Options = {}): Answer<readonly Insight[]> {
-  const path = coinId ? `/insights?coin_id=${encodeURIComponent(coinId)}` : "/insights";
-  return coingeckoRead(path, { ttlMs: 10 * MINUTE, heldMs: 6 * HOUR, needsKey: true, parse: parseInsights, ...options });
+  const path = coinId ? `/insights?coin_id=${encodeURIComponent(coinId)}&per_page=20` : "/insights";
+  return coingeckoRead(path, { ttlMs: (coinId ? 30 : 10) * MINUTE, heldMs: 6 * HOUR, needsKey: true, parse: parseInsights, ...options });
+}
+
+/* ------------------------------------------------------------------ price */
+
+/**
+ * One coin's price in dollars and the time CoinGecko last updated it (`/simple/price`): asked only before an agent's
+ * entry, kept a minute for every agent on the same coin.
+ */
+export function readCoinPrice(id: string, options: Options = {}): Answer<CoinPrice> {
+  return coingeckoRead(simplePricePath(id), { ttlMs: MINUTE, publicTtlMs: 2 * MINUTE, heldMs: 10 * MINUTE, parse: (body) => parseSimplePrice(body, id), ...options });
 }
 
 /* ------------------------------------------------------------------ RWA */

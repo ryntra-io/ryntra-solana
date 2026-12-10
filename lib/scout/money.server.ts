@@ -32,7 +32,7 @@ import { storeScreen, type AgentScreen } from "../mandate/ryntra-coins.server.ts
 import { chainSeconds, feeWalletReady, onNetwork, type MandateGate } from "../mandate/service.server.ts";
 import { mandateSigner, type AgentJournal } from "../mandate/signer.server.ts";
 import { NATIVE_MINT, SSA_PROGRAM_ID, readPolicyHead, readProgramConfig, readSettings, refusalOf, ssaAddress } from "../mandate/ssa.ts";
-import { SCOUT_VAULT_INDEX, heldAccountOf, proceedsAccountOf } from "../mandate/terms.ts";
+import { SCOUT_VAULT_INDEX, heldAccountOf, proceedsAccountOf, slippageSigns } from "../mandate/terms.ts";
 import { TOKEN_PROGRAMS, isTokenProgram } from "../mandate/token-2022.ts";
 import { COPY_STOP_COIN_TRANSACTIONS, closeTransactions, coinHome, dropCopyLease, takeCopyLease, type CoinHome, type CopyVenue } from "../wallet-watch/copy-money.server.ts";
 import type { ScoutDesk } from "./desk.ts";
@@ -348,7 +348,7 @@ export type ScoutReview =
  * only what the chain cannot hold is refused (`budgetIssue`). The record is kept by the server; only it ever goes into the book.
  */
 export async function reviewScoutEnable(
-  input: Readonly<{ owner: string; budget: AgentBudget }>,
+  input: Readonly<{ owner: string; budget: AgentBudget; /** The slippage she picks; absent — 1 %. */ slippageBps?: number }>,
   gate: Extract<MandateGate, { open: true; network: "mainnet" }>,
   connection: Connection,
   deps: Readonly<{ store: GuardStore; now?: () => number }>,
@@ -357,6 +357,8 @@ export async function reviewScoutEnable(
   if (!owner || owner.equals(gate.agent)) return { ok: false, code: "VALIDATION_ERROR", reason: "Not a wallet address." };
   const issue = budgetRefusal(input.budget);
   if (issue) return { ok: false, code: "BUDGET", reason: issue };
+  const slippageBps = input.slippageBps ?? SCOUT_MONEY.slippageBps;
+  if (!slippageSigns(slippageBps)) return { ok: false, code: "VALIDATION_ERROR", reason: "Not a slippage: a whole number of basis points under the whole trade." };
   if (!(await onNetwork(connection, gate.network))) return { ok: false, code: "WRONG_NETWORK", reason: "Not mainnet." };
   const feeWallet = await feeWalletReady(connection);
   if (!feeWallet.ok) return feeWallet;
@@ -375,7 +377,7 @@ export async function reviewScoutEnable(
         budgetMint: NATIVE_MINT,
         perTrade: input.budget.perTrade,
         perDay: input.budget.perDay,
-        slippageBps: SCOUT_MONEY.slippageBps,
+        slippageBps,
         expiresAt: seconds + BigInt(input.budget.days) * 86_400n,
         venue: { kind: "jupiter" },
         openCoins: { vaultIndex: SCOUT_VAULT_INDEX },

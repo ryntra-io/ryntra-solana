@@ -186,10 +186,11 @@ export function RecurringBot({ lay, agent = false }: { lay: (parts: BotParts) =>
   const stockMints = useMemo(() => new Set(stocks.map((one) => one.mint)), [stocks]);
   const isStock = BOTS_STOCKS_OPEN && !agent && coin !== null && (stockMints.has(coin.mint) || LISTED_STOCKS.has(coin.mint));
   const [hours, setHours] = useState(true);
-  // The agent's own stop on a stock — hers to turn on. Off (as it starts), the stock is only bought, into her
-  // wallet, exactly as before: a stock kept in her vault and sold by the agent has had no run on a chain yet (devnet has no
-  // stocks) — it starts on once that run on a fork of mainnet is done (the report's §3).
-  const [stockSell, setStockSell] = useState(false);
+  // The agent's own stop on a stock starts on — the stock is kept in her vault and the agent sells it on her stop,
+  // every sale into her own wallet; she turns it off to have the stock only bought into her wallet, as before. The buy into
+  // the vault, the sale, and her stop taking the held stock home run on mainnet without a signature:
+  // `scripts/mandate/simulate-agent.mjs`.
+  const [stockSell, setStockSell] = useState(true);
   const plan = useAutopilot((st) => st.plan);
   // The exchange's hours ride the plan the card signs: on for a stock while the switch is, never on any other coin.
   useEffect(() => {

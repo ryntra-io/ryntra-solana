@@ -19,7 +19,7 @@
 import { PublicKey } from "@solana/web3.js";
 
 import type { Mandate } from "../mandate/human.ts";
-import { SCOUT_VAULT_INDEX, type MandateTerms } from "../mandate/terms.ts";
+import { SCOUT_VAULT_INDEX, slippageOfRecord, type MandateTerms } from "../mandate/terms.ts";
 import type { ScoutDesk } from "./desk.ts";
 import type { PaperPosition } from "./paper.ts";
 import { SCOUT_EXIT } from "./rules.ts";
@@ -34,7 +34,7 @@ export const SCOUT_MONEY = Object.freeze({
   saleTries: 3,
   /** The least buy, lamports: under it the route costs more than the trade. */
   buyMinLamports: 1_000_000n,
-  /** Her trades' slippage, basis points — the agent's ceiling. */
+  /** Her trades' slippage, basis points, when she picks none (hers to pick — `slippageOfRecord`). */
   slippageBps: 100,
   /** The orders her record keeps, the newest last. */
   ordersKept: 300,
@@ -78,6 +78,8 @@ export type ScoutMoneyMandate = Readonly<{
   /** What her signature moved into the Scout's vault, lamports. */
   fund: string;
   feeWallet?: string;
+  /** The slippage her policy holds, basis points as digits, when she picked another than 1 %; absent — 1 %. */
+  slippageBps?: string;
 }>;
 
 export type ScoutMoneyRow = Readonly<{
@@ -125,6 +127,7 @@ export function parseScoutMoneyRow(raw: unknown): ScoutMoneyRow | null {
   for (const field of ["settings", "vault", "policy", "openSalePolicy", "budget", "budgetMint"] as const) if (!isAddress(m[field])) return null;
   for (const field of ["policySeed", "perTrade", "perDay", "expiresAt", "fund"] as const) if (!isDigits(m[field])) return null;
   if (m.feeWallet !== undefined && !isAddress(m.feeWallet)) return null;
+  if (slippageOfRecord(m) === null) return null;
   return r as ScoutMoneyRow;
 }
 
@@ -137,7 +140,7 @@ export function scoutMandateOf(row: Pick<ScoutMoneyRow, "owner" | "mandate">, ag
     budgetMint: new PublicKey(m.budgetMint),
     perTrade: BigInt(m.perTrade),
     perDay: BigInt(m.perDay),
-    slippageBps: SCOUT_MONEY.slippageBps,
+    slippageBps: slippageOfRecord(m) ?? SCOUT_MONEY.slippageBps,
     expiresAt: BigInt(m.expiresAt),
     venue: { kind: "jupiter" },
     openCoins: { vaultIndex: SCOUT_VAULT_INDEX },
@@ -179,6 +182,7 @@ export function scoutRowOf(input: Readonly<{ owner: string; mandate: Mandate; fu
       expiresAt: mandate.terms.expiresAt.toString(),
       fund: input.fund.toString(),
       ...(mandate.terms.feeWallet ? { feeWallet: mandate.terms.feeWallet.toBase58() } : {}),
+      ...(mandate.terms.slippageBps !== SCOUT_MONEY.slippageBps ? { slippageBps: String(mandate.terms.slippageBps) } : {}),
     },
     orders: [],
     createdAt: iso,

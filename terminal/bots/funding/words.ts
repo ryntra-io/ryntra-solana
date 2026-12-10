@@ -170,6 +170,7 @@ export const FUNDING_BOT = words(
     covUnit: (n: string) => `${n}×`,
     levUnit: (n: string) => `${n}×`,
     fundingChip: (n: string) => `${n}/yr`,
+    elsewhere: (median: string, venues: string) => `Other exchanges ${median}/yr · ${venues}`,
   },
   {
     kick: 'Нейтрально до ціни · дві ноги',
@@ -336,6 +337,7 @@ export const FUNDING_BOT = words(
     covUnit: (n: string) => `${n}×`,
     levUnit: (n: string) => `${n}×`,
     fundingChip: (n: string) => `${n}/рік`,
+    elsewhere: (median: string, venues: string) => `Інші біржі ${median}/рік · ${venues}`,
   },
 );
 

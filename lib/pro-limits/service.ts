@@ -38,7 +38,7 @@ import { base58 } from "../solana/limits/model.ts";
 import { ed25519Valid } from "../solana/limits/trigger-tx.ts";
 import { TICKET_TTL_MS, ticketKeyConfigured } from "../liquidity/studio/ticket.ts";
 
-import { proLimitsStopped, type ProLimitsGate, type ProLimitsNetwork, type ProQuote } from "./gate.ts";
+import { proLimitsStopped, quoteOf, type ProLimitsGate, type ProLimitsNetwork, type ProQuote } from "./gate.ts";
 import { checkProSigned, issueProTicket, proDigest, readProTicket, type ProAction } from "./ticket.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -194,11 +194,16 @@ async function find(mint: string, at: Open, deps: ProDeps): Promise<Found | null
   const pools = await at.venue.pools.list({ mint });
   const candidates = pools.flatMap((model) => {
     const coinIsX = model.tokenX.mint === mint;
-    const quote = quotes.get(coinIsX ? model.tokenY.mint : model.tokenX.mint);
+    const other = coinIsX ? model.tokenY : model.tokenX;
+    const quote = quoteOf(at.gate, other.mint, other.decimals);
     return quote ? [{ model, quote, coinIsX }] : [];
   });
-  /* The deepest pool of the coin: the liquidity in range at the price. */
-  candidates.sort((a, b) => (BigInt(b.model.liquidity) > BigInt(a.model.liquidity) ? 1 : BigInt(b.model.liquidity) < BigInt(a.model.liquidity) ? -1 : 0));
+  /*
+   * The deepest pool of the coin: the liquidity in range at the price. A pool against a listed coin (SOL, USDC) comes
+   * first; a pool against any other coin is where the coin's ladder rests when it has no listed one.
+   */
+  const deeper = (a: (typeof candidates)[number], b: (typeof candidates)[number]) => (BigInt(b.model.liquidity) > BigInt(a.model.liquidity) ? 1 : BigInt(b.model.liquidity) < BigInt(a.model.liquidity) ? -1 : 0);
+  candidates.sort((a, b) => Number(a.quote.known === false) - Number(b.quote.known === false) || deeper(a, b));
   const best = candidates[0];
   let found: Found | null = null;
   if (best) {
@@ -372,7 +377,8 @@ export async function proReview(input: ProReviewInput, deps: ProDeps): Promise<P
       if (!found.market.placing) return failure("PRO_LIMIT_REFUSED", "The pool takes no new orders now.");
       const fresh = Keypair.generate();
       const asked = { pool: found.market.pool, coin: input.mint, ...input.intent, wallet: input.owner, nftMint: fresh.publicKey.toBase58() };
-      let agent = input.agent && collector !== null && collector !== input.owner;
+      /* The agent collects only in a listed quote coin: in a pool of any other coin the ladder is placed without it. */
+      let agent = input.agent && collector !== null && collector !== input.owner && found.quote.known !== false;
       let build = await venue.orders.placeIntent({ ...asked, delegate: agent ? collector : null }).catch((error: unknown) => {
         /* The collector's two instructions did not fit beside this ladder: it is placed without, and the person may name the agent after. */
         if (agent && error instanceof DlmmProRefusal && error.code === "TX_TOO_LARGE") return null;
@@ -546,8 +552,9 @@ async function offered(at: Open, deps: ProDeps, pool: string, nftMint: string, k
   const referral = deps.referral(at.gate.network);
   const view = known ?? (await at.venue.orders.read({ pool, nftMint }));
   if (referral === null || view.referral !== referral) return false;
+  /* The agent collects only in a listed coin: a fill's worth in any other is not known against the collector's fee. */
   const quote = view.restsIn && view.paysIn ? (at.gate.quotes.find((entry) => entry.mint === view.restsIn || entry.mint === view.paysIn) ?? null) : null;
-  if (quote === null) return false;
+  if (quote === null || quote.known === false) return false;
   const live = view.ticks.filter((tick) => tick.state !== "collected");
   /* A price is worth what it rests, or what it pays once filled — whichever is in the quote coin; a tick's price is 1.0001^tick, token Y atoms per token X atom. A threshold, so a number is enough. */
   const worth = (tick: OrderView["ticks"][number]) => {
@@ -611,6 +618,13 @@ export async function proOrders(input: Readonly<{ owner: string; mint?: string |
   try {
     const held = (await venue.holdings.ofWallet(input.owner)).orders;
     const quotes = new Set(gate.quotes.map((quote) => quote.mint));
+    /*
+     * A pool of two coins no list names, where the gate takes any — quoted as the coin's own market quotes it
+     * (`find`): on a coin's page, in the pool's other coin, so a ladder placed on either coin's page stays in that coin's
+     * list; with no coin named, in its Y, as the pool itself prices.
+     */
+    const anyQuote = gate.anyQuote === true;
+    const unlistedQuote = (model: DlmmProPool): string => (input.mint === model.tokenY.mint ? model.tokenX.mint : model.tokenY.mint);
     const collector = deps.collector(gate.network);
     const models = new Map<string, DlmmProPool | null>();
     const orders: ProOrder[] = [];
@@ -619,7 +633,7 @@ export async function proOrders(input: Readonly<{ owner: string; mint?: string |
       if (!models.has(order.pool)) models.set(order.pool, await venue.pools.read(order.pool));
       const model = models.get(order.pool);
       if (!model) continue;
-      const quoteMint = quotes.has(model.tokenY.mint) ? model.tokenY.mint : quotes.has(model.tokenX.mint) ? model.tokenX.mint : null;
+      const quoteMint = quotes.has(model.tokenY.mint) ? model.tokenY.mint : quotes.has(model.tokenX.mint) ? model.tokenX.mint : anyQuote ? unlistedQuote(model) : null;
       if (quoteMint === null) continue;
       const coinMint = quoteMint === model.tokenY.mint ? model.tokenX.mint : model.tokenY.mint;
       if (input.mint && coinMint !== input.mint) continue;

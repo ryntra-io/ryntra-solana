@@ -39,6 +39,13 @@
  *   sized so regular + exit reserve + site RPC still fit inside the 10 M credit Developer plan (5.8 M + 1.3 M + 2.3 M = 9.4 M).
  * Unverified / link sessions (`linkReads`) and non-exit calls (deposits, new sends) never draw from the exit reserve.
  *
+ * **The way back is slowed, never stopped.** Past any of those exit ceilings — the wallet's own
+ * day, its address's, the network's day or cycle — a proven wallet's exit is not refused for the day: it takes the paced
+ * lane (`EXIT_PACE_DEFAULT`), one proof and a few dozen reads per wallet in each short window (5 minutes; 30 once the
+ * network's exit reserve itself is spent), and twice that per address, so one address spinning up wallets is held to the
+ * same pace. A person bringing their money back waits minutes at most; someone burning Ryntra's credits gets a trickle.
+ * Past the pace the relay answers `RELAY_PACE` with the seconds to the next window, and the page says so in one line.
+ *
  * A call is counted after its caller's own minute let it through and before Helius; one a later count refuses is taken
  * back from the counts that did take it, and the handler takes it back from its caller's minutes.
  *
@@ -76,6 +83,7 @@ export type RelayBudget = Readonly<{
   cycle: Readonly<Record<BudgetKind, number>>;
   cycleDay: number;
   exit?: ExitReserve;
+  pace?: ExitPace;
 }>;
 
 export const EXIT_RESERVE_DEFAULT: ExitReserve = Object.freeze({
@@ -84,11 +92,25 @@ export const EXIT_RESERVE_DEFAULT: ExitReserve = Object.freeze({
   walletDay: Object.freeze({ proofs: 4, reads: 120 }),
 });
 
+/**
+ * The paced lane of a proven wallet's exit, past every exit ceiling: per wallet and per window, and `address`× that per
+ * address. `everyMs` while the network's exit reserve lasts, `slowEveryMs` once it is spent.
+ */
+export type ExitPace = Readonly<{ everyMs: number; slowEveryMs: number; wallet: Readonly<Record<ExitBudgetKind, number>>; address: number }>;
+
+export const EXIT_PACE_DEFAULT: ExitPace = Object.freeze({
+  everyMs: 5 * 60_000,
+  slowEveryMs: 30 * 60_000,
+  wallet: Object.freeze({ proofs: 1, reads: 40 }),
+  address: 2,
+});
+
 export const RELAY_BUDGET_DEFAULT: RelayBudget = Object.freeze({
   day: Object.freeze({ proofs: 400, reads: 15_000, linkReads: 3_000 }),
   cycle: Object.freeze({ proofs: 4_000, reads: 150_000, linkReads: 30_000 }),
   cycleDay: 26,
   exit: EXIT_RESERVE_DEFAULT,
+  pace: EXIT_PACE_DEFAULT,
 });
 
 /** The part of a day's ceiling one caller's address may take: a fifth. */
@@ -138,6 +160,7 @@ export function relayBudget(env: Readonly<Record<string, string | undefined>> = 
       cycle: { proofs: whole(env[e.exitCycleProofs], x.cycle.proofs, MOST), reads: whole(env[e.exitCycleReads], x.cycle.reads, MOST) },
       walletDay: { proofs: whole(env[e.exitWalletProofs], x.walletDay.proofs, MOST), reads: whole(env[e.exitWalletReads], x.walletDay.reads, MOST) },
     },
+    pace: EXIT_PACE_DEFAULT,
   };
 }
 
@@ -201,6 +224,16 @@ export function exitAddressKey(network: PrivateNetwork, day: number, kind: ExitB
   return `${exitAddressPrefix(network, day)}${kind}:${createHash('sha256').update(`ryntra/privacy-relay/exit-addr/v1:${address}`).digest('hex')}`;
 }
 
+/** The prefix of every paced exit row of a day: swept with the day, like the shares. */
+export function exitPacePrefix(network: PrivateNetwork, day: number): string {
+  return `${network}:budget:exit-pace:${day}:`;
+}
+
+/** One wallet's or one address's paced exit count: the subject as its sha256, never in the clear; its window rides in the record. */
+export function exitPaceKey(network: PrivateNetwork, day: number, kind: ExitBudgetKind, who: 'wallet' | 'address', subject: string): string {
+  return `${exitPacePrefix(network, day)}${who}:${kind}:${createHash('sha256').update(`ryntra/privacy-relay/exit-pace/v1:${who}:${subject}`).digest('hex')}`;
+}
+
 /** How many calls of a kind one address may make in a day: its share of the day's ceiling, one at least. */
 export function addressShare(budget: RelayBudget, kind: BudgetKind): number {
   return Math.max(1, Math.floor(budget.day[kind] * ADDRESS_SHARE));
@@ -255,8 +288,12 @@ export type BudgetAnswer =
   | Readonly<{ kind: 'counted'; reserve?: 'exit' }>
   /** Devnet: nothing is counted. */
   | Readonly<{ kind: 'local' }>
+  /** A proven wallet's exit, past every exit ceiling, passed on the paced lane. */
+  | Readonly<{ kind: 'counted'; reserve: 'pace' }>
   /** A ceiling is spent — the network's for `window`, or this caller's own share of the day (`address` or `wallet`); it opens again in `retryAfterSeconds`. */
   | Readonly<{ kind: 'spent'; window: BudgetWindow | 'address' | 'wallet'; retryAfterSeconds: number }>
+  /** A proven wallet's exit waits for the next window of the paced lane — minutes, never the day. */
+  | Readonly<{ kind: 'spent'; window: 'pace'; retryAfterSeconds: number }>
   /** The store did not answer, or is not shared: the call is refused, never let through uncounted. */
   | Readonly<{ kind: 'refused' }>;
 
@@ -314,7 +351,7 @@ async function consumeExitReserve(
   day: number,
   cycle: number,
 ): Promise<BudgetAnswer> {
-  const { network, nowMs } = input;
+  const { network } = input;
   const exit = budget.exit ?? EXIT_RESERVE_DEFAULT;
   const steps: Step[] = [
     { key: exitWalletKey(network, day, kind, wallet), window: 'wallet', start: day, end: day + DAY_MS, limit: exit.walletDay[kind] },
@@ -332,7 +369,8 @@ async function consumeExitReserve(
       if (used === null) {
         await takeBack();
         if (one.window === 'day' || one.window === 'cycle') say(store, input, { network, window: one.window, kind, used: one.limit, limit: one.limit, share: 100, reserve: 'exit' });
-        return { kind: 'spent', window: one.window, retryAfterSeconds: Math.max(1, Math.ceil((one.end - nowMs) / 1_000)) };
+        // Past an exit ceiling the way back is slowed, never shut: the paced lane.
+        return await consumeExitPace(counts, input, kind, wallet, budget, day, one.window === 'day' || one.window === 'cycle');
       }
       taken.push(one);
       if (one.window === 'day' || one.window === 'cycle') {
@@ -341,6 +379,49 @@ async function consumeExitReserve(
       }
     }
     return { kind: 'counted', reserve: 'exit' };
+  } catch {
+    await takeBack();
+    return { kind: 'refused' };
+  }
+}
+
+/**
+ * The paced lane of a proven wallet's exit: one window at a time — `everyMs`, or `slowEveryMs` once the
+ * network's exit reserve is spent — the wallet's own count and its address's, each an atomic step that refuses past its
+ * pace. Refused, the call waits for the next window: seconds to minutes, never the day. Never throws.
+ */
+async function consumeExitPace(
+  counts: ReturnType<GuardStore['versioned']>,
+  input: BudgetInput,
+  kind: ExitBudgetKind,
+  wallet: string,
+  budget: RelayBudget,
+  day: number,
+  networkSpent: boolean,
+): Promise<BudgetAnswer> {
+  const { network, nowMs } = input;
+  const pace = budget.pace ?? EXIT_PACE_DEFAULT;
+  const every = networkSpent ? pace.slowEveryMs : pace.everyMs;
+  const start = Math.floor(nowMs / every) * every;
+  const end = start + every;
+  const steps = [
+    { key: exitPaceKey(network, day, kind, 'wallet', wallet), limit: pace.wallet[kind] },
+    ...(input.address ? [{ key: exitPaceKey(network, day, kind, 'address', input.address), limit: pace.wallet[kind] * pace.address }] : []),
+  ];
+  const taken: string[] = [];
+  const takeBack = async () => {
+    for (const key of taken) await counts.countStep(key, { by: -1, windowStartMs: start }).catch(() => null);
+  };
+  try {
+    for (const one of steps) {
+      const used = await counts.countStep(one.key, { by: 1, windowStartMs: start, limit: one.limit });
+      if (used === null) {
+        await takeBack();
+        return { kind: 'spent', window: 'pace', retryAfterSeconds: Math.max(1, Math.ceil((end - nowMs) / 1_000)) };
+      }
+      taken.push(one.key);
+    }
+    return { kind: 'counted', reserve: 'pace' };
   } catch {
     await takeBack();
     return { kind: 'refused' };
@@ -446,6 +527,7 @@ export async function sweepAddressShares(store: GuardStore, input: Readonly<{ ne
     removed += await counts.deleteWithPrefix(addressSharePrefix(input.network, past));
     removed += await counts.deleteWithPrefix(exitWalletPrefix(input.network, past));
     removed += await counts.deleteWithPrefix(exitAddressPrefix(input.network, past));
+    removed += await counts.deleteWithPrefix(exitPacePrefix(input.network, past));
   }
   return removed;
 }

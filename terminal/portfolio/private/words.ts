@@ -100,6 +100,7 @@ export const PRIVATE = words(
     gateStale: 'The address list is out of date. New private moves wait — returning to your wallet works.',
     // The service's own ceiling for everyone is reached — nothing was sent.
     relayBudget: 'Private actions are paused for now — the service is at capacity. Nothing moved, your money is safe.',
+    relayPace: 'Your way back is lined up — try again in a few minutes. Nothing moved, your money is safe.',
     gateOverCap: (room: string) => `Starting limit of the private balance: up to ${room} SOL more.`,
     again: 'Try again',
     howTitle: 'How the private balance works',
@@ -259,6 +260,7 @@ export const PRIVATE = words(
     gateUnchecked: 'Перевірка адреси зараз не відповідає. Нічого не рухалось — спробуй за хвилину.',
     gateStale: 'Список перевірки адрес застарів. Нові приватні дії чекають — повернути на свій гаманець можна.',
     relayBudget: 'Приватні дії зараз на паузі — сервіс на межі навантаження. Нічого не рухалось, гроші в безпеці.',
+    relayPace: 'Повернення стоїть у черзі — спробуй за кілька хвилин. Нічого не рухалось, гроші в безпеці.',
     gateOverCap: (room: string) => `Стартова межа приватного балансу: можна сховати ще ${room} SOL.`,
     again: 'Ще раз',
     howTitle: 'Як працює приватний баланс',

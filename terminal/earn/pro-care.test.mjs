@@ -38,7 +38,8 @@ test("DLMM Pro care is strictly read/collect/exit to owner — never delegate re
 test("DLMM Pro care eligibility requires server care open and a known coin on mainnet (or devnet)", () => {
   assert.equal(proCareEligible(pierOf(USDC), "mainnet", true), true);
   assert.equal(proCareEligible(pierOf(USDC), "mainnet", false), false);
-  assert.equal(proCareEligible(pierOf(UNKNOWN, "MET"), "mainnet", true), false);
+  assert.equal(proCareEligible(pierOf(UNKNOWN, "MET"), "mainnet", true), true, "any coin the protocol takes");
+  assert.equal(proCareEligible({ ...pierOf(UNKNOWN, "ANT"), stock: { issuer: "Sunrise" } }, "mainnet", true), false, "a stock's pool: its market closes");
   assert.equal(proCareEligible(pierOf(UNKNOWN, "TEST"), "devnet", true), true);
   assert.equal(proCareEligible(pierOf(UNKNOWN, "TEST"), "devnet", false), false);
 });

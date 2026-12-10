@@ -70,8 +70,8 @@ test("trading stays open unless switched off", () => {
   assert.equal(tradeOpen(undefined), true);
   assert.equal(tradeOpen("open"), true);
   assert.equal(tradeOpen("closed"), false);
-  assert.equal(spotOpen(undefined), false);
+  assert.equal(spotOpen(undefined), true, "a missing switch means open");
   assert.equal(spotOpen("closed"), false);
-  assert.equal(spotOpen("true"), false);
+  assert.equal(spotOpen("true"), true);
   assert.equal(spotOpen("open"), true);
 });

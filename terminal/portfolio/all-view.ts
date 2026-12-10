@@ -294,6 +294,46 @@ export const PROTOCOL_NAME: Readonly<Record<PortfolioProtocol, string | null>> =
   other: null,
 };
 
+/**
+ * Where a position the engine builds no step for is closed by its own protocol: the protocol's app, one tap away
+ * (never «coming»). Matched on the engine's protocol, else on the platform's id a third party wrote,
+ * lower-cased, by its first word. Only the protocols' own addresses; an unknown platform has none, and its line says
+ * where it closes without a link.
+ */
+const CLOSE_HOMES: Readonly<Record<string, string>> = Object.freeze({
+  kamino: 'https://app.kamino.finance/',
+  drift: 'https://app.drift.trade/',
+  marginfi: 'https://app.marginfi.com/',
+  save: 'https://save.finance/',
+  solend: 'https://save.finance/',
+  orca: 'https://www.orca.so/portfolio',
+  raydium: 'https://raydium.io/portfolio/',
+  marinade: 'https://app.marinade.finance/',
+  sanctum: 'https://app.sanctum.so/',
+  jupiter: 'https://jup.ag/portfolio',
+  lulo: 'https://app.lulo.fi/',
+  loopscale: 'https://app.loopscale.com/',
+});
+
+export type CloseWhere = Readonly<{ name: string; url: string | null }>;
+
+/**
+ * Where a line «Exit everything» cannot take in one approval is closed: by its own protocol, with the protocol's app
+ * where it is known. Null — the engine takes it, or what holds it is not a protocol's (a lock, a stake's epoch, a read
+ * that did not answer).
+ */
+export function closeWhere(line: Pick<ExitLine, 'can' | 'reason' | 'row'>): CloseWhere | null {
+  if (line.can !== 'no') return null;
+  if (line.reason !== 'NO_ROUTE' && line.reason !== 'PROJECTION' && line.reason !== 'REPAY' && line.reason !== 'DEBT') return null;
+  const position = line.row.position;
+  const named = PROTOCOL_NAME[position.protocol] ?? platformName(position.platform);
+  if (!named) return null;
+  const key = position.protocol !== 'other' ? position.protocol : (position.platform ?? '').trim().toLowerCase().split(/[-_\s]+/)[0] ?? '';
+  const url = CLOSE_HOMES[key] ?? null;
+  // A known protocol by its own short name («Orca», not «Orca Whirlpools»); an unknown platform by the name it was given.
+  return { name: url ? named.split(' ')[0]! : named, url };
+}
+
 /** A platform's id as a third party writes it («orca-whirlpools») as a name: «Orca Whirlpools». */
 export function platformName(platform: string | null): string | null {
   const clean = platform?.trim();
@@ -362,14 +402,15 @@ export type ExitLine = Readonly<{
 const NEVER: ReadonlySet<ExitReason> = new Set(['NOT_READ', 'PROJECTION', 'NO_ROUTE', 'DEBT', 'REPAY', 'STAKE_COOLING', 'STAKE_LOCKUP', 'NOT_WITHDRAWER', 'CLOSED_HERE']);
 
 /**
- * What «Exit everything» is about: everything that works — pools, staking, deposits and loans — each with how an exit
- * takes it. The wallet's own coins are not here: they are sold on their ticket, and the dust is the clean's. A coin
+ * What «Exit everything» is about: every position — pools, staking, deposits and loans, and what other platforms hold —
+ * each with how an exit takes it, or where it closes (`closeWhere`). The wallet's own coins are not here: they are sold
+ * on their ticket, and the dust is the clean's. A coin
  * the engine's overview found Jupiter carries no route for (`unrouted`) — a staking token — does not leave:
  * it is not offered as one that sells.
  */
 export function exitLines(groups: readonly Group[], unrouted: readonly string[] = []): ExitLine[] {
   return groups
-    .filter((group) => group.id === 'pools' || group.id === 'staking' || group.id === 'lending')
+    .filter((group) => group.id === 'pools' || group.id === 'staking' || group.id === 'lending' || group.id === 'other')
     .flatMap((group) => group.rows)
     .filter((row) => row.position.state !== 'unread')
     .map((row): ExitLine => {

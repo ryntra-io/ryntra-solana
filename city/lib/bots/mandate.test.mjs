@@ -1,3 +1,4 @@
+import './rehearsal-env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -40,12 +41,15 @@ function enablePlan(budget = MEDIUM, extra = {}) {
 /** Every budget is proven first — her wallet already proven here, so no prompt. */
 const PROVEN = async () => ({ ok: true });
 
-test('the window opens on devnet or mainnet, and stays closed in the test environment', () => {
-  assert.equal(MANDATE_NET, null);
+test('the window opens on mainnet unless `closed`, and the tests rehearse on devnet', () => {
+  assert.equal(MANDATE_NET, 'devnet');
   assert.equal(mandateNetwork('devnet'), 'devnet');
   assert.equal(mandateNetwork(' devnet '), 'devnet');
   assert.equal(mandateNetwork('mainnet'), 'mainnet');
-  for (const value of ['open', 'Devnet', 'Mainnet', '', undefined]) assert.equal(mandateNetwork(value), null);
+  // Mainnet unless the deployment says `closed` (or `off`); `devnet` keeps a rehearsal.
+  for (const value of ['open', 'Mainnet', '', undefined]) assert.equal(mandateNetwork(value), 'mainnet', String(value));
+  assert.equal(mandateNetwork('Devnet'), 'devnet');
+  for (const value of ['closed', ' off ']) assert.equal(mandateNetwork(value), null, value);
 });
 
 test('any budget of hers is one signature — a small one, 1000 SOL a day, a year — and the line shows it in SOL', () => {
@@ -330,4 +334,30 @@ test('the stop says this bot\'s own share of what stayed when it knows it, «hel
     assert.deepEqual(await stopAgent(who, record, { fetch, sign }), result, JSON.stringify(said));
     assert.deepEqual(atSigning, answer);
   }
+});
+
+test('the slippage is read in the very bytes her wallet signs — a record that says 1 % over a policy of 99.99 % is refused before the wallet', async () => {
+  const who = { wallet: 'Phantom', owner: human.publicKey.toBase58() };
+  const jupiter = (slippageBps) =>
+    planEnable({
+      cluster: 'mainnet',
+      terms: { human: human.publicKey, agent: agent.publicKey, budgetMint: new PublicKey('So11111111111111111111111111111111111111112'), perTrade: MEDIUM.perTrade, perDay: MEDIUM.perDay, slippageBps, expiresAt: NOW + BigInt(MEDIUM.days) * 86_400n, venue: { kind: 'jupiter' } },
+      account: { kind: 'absent', config },
+      fund: budgetFund(MEDIUM),
+      nowSeconds: NOW,
+      agentFeeLamports: agentNetworkOf(MEDIUM),
+    });
+  /* The server's answer: the record of one budget, the transactions of another. */
+  const answer = (shown, signed) => async (url) =>
+    url === '/api/bots/mandate/review'
+      ? Response.json({ network: 'mainnet', record: recordOf(shown.mandate), transactions: signed.transactions.map((ixs) => b64(unsignedTransaction(human.publicKey, ixs, BLOCKHASH))), fundLamports: budgetFund(MEDIUM).toString(), networkLamports: agentNetworkOf(MEDIUM).toString() })
+      : new Response('{}', { status: 404 });
+  const asked = [];
+  const sign = async (input) => (asked.push(input), { ok: false, reason: 'User rejected' });
+  const swapped = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: answer(jupiter(100), jupiter(9_999)), sign });
+  assert.equal(swapped.result.kind, 'refused');
+  assert.equal(asked.length, 0, 'the wallet never saw it');
+  const hers = await enableAgent(who, MEDIUM, null, { prove: PROVEN, fetch: answer(jupiter(300), jupiter(300)), sign, slippageBps: 300 });
+  assert.equal(hers.result.kind, 'walletNo', 'her own 3 %, in the record and the bytes, reaches her wallet');
+  assert.equal(asked.length, 1);
 });

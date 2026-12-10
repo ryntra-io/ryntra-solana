@@ -17,8 +17,6 @@ export const SEND_ACTION_KINDS = [
 
 export type SendActionKind = (typeof SEND_ACTION_KINDS)[number];
 
-export { NATIVE_SOL_TRANSFER_ACTION_REF } from "../agent-control/adapters/solana-token-2022.ts";
-
 /** Decimals of native SOL. A fact of the chain, not a mint read. */
 export const NATIVE_SOL_DECIMALS = 9;
 

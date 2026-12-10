@@ -13,8 +13,8 @@ import type { LineState, PayoutRecord } from '../ledger/ledger.ts';
 import { coinOf, unitsText } from '../invoices/model.ts';
 import type { Route } from '../payouts/check.ts';
 
-/** A payment out (a payout line), Ryntra's fee on a payout, or a payment in (a private invoice paid). */
-export type Kind = 'payout' | 'fee' | 'invoice';
+/** A payment out (a payout line), Ryntra's fee on a payout, a payment in (a private invoice paid), or a refund of one. */
+export type Kind = 'payout' | 'fee' | 'invoice' | 'refund';
 
 export type ReportRow = Readonly<{
   /** When: the payout's time, or the invoice's day it was made (the record keeps no clock time of the payment). */
@@ -37,9 +37,18 @@ export type ReportRow = Readonly<{
 
 /** A private invoice as the report reads it — the recipient's kept invoice, amounts in the coin's smallest units. */
 export type InvoiceSource = Readonly<{
-  invoice: Readonly<{ id: string; to: string; mint: string; amount: bigint; forWhat: string | null; createdAt: number }>;
-  paid: Readonly<{ signature: string }> | null;
+  invoice: Readonly<{ id: string; to: string; mint: string; amount: bigint; forWhat: string | null; createdAt: number; items?: readonly Readonly<{ name: string; qty: number; price: bigint }>[] }>;
+  paid: Readonly<{ signature: string; payer?: string }> | null;
+  /** The till's refunds, each a private transfer back to the payer. */
+  refunds?: readonly Readonly<{ signature: string; amount: bigint; at: number }>[];
 }>;
+
+/** An invoice's lines in one short text — «2 × Coffee; 1 × Cake» — then what it is for; null when there is neither. */
+export function noteOf(invoice: InvoiceSource['invoice']): string | null {
+  const lines = (invoice.items ?? []).map((item) => `${item.qty} × ${item.name}`).join('; ');
+  const parts = [lines, invoice.forWhat ?? ''].filter((part) => part !== '');
+  return parts.length ? parts.join(' — ') : null;
+}
 
 /** Every line of every payout, and the fee where there was one, oldest first. */
 export function rowsOfPayouts(records: readonly PayoutRecord[]): ReportRow[] {
@@ -70,9 +79,10 @@ export function rowsOfPayouts(records: readonly PayoutRecord[]): ReportRow[] {
 /** The private invoices that were paid — the ones money came in by; waiting and expired ones moved nothing. */
 export function rowsOfInvoices(kept: readonly InvoiceSource[]): ReportRow[] {
   const out: ReportRow[] = [];
-  for (const { invoice, paid } of kept) {
+  for (const { invoice, paid, refunds } of kept) {
     const coin = coinOf(invoice.mint);
     if (!paid || !coin) continue;
+    const note = noteOf(invoice);
     out.push({
       at: invoice.createdAt,
       kind: 'invoice',
@@ -80,11 +90,26 @@ export function rowsOfInvoices(kept: readonly InvoiceSource[]): ReportRow[] {
       to: invoice.to,
       amount: unitsText(invoice.amount, coin.decimals),
       coin: coin.symbol,
-      note: invoice.forWhat,
+      note,
       how: null,
       state: 'paid',
       signature: paid.signature,
       ref: invoice.id,
+    });
+    (refunds ?? []).forEach((refund, i) => {
+      out.push({
+        at: refund.at,
+        kind: 'refund',
+        name: null,
+        to: paid.payer ?? '',
+        amount: unitsText(refund.amount, coin.decimals),
+        coin: coin.symbol,
+        note,
+        how: 'private',
+        state: 'paid',
+        signature: refund.signature,
+        ref: `${invoice.id}:refund:${i}`,
+      });
     });
   }
   return out;
@@ -163,7 +188,7 @@ export function totalsOf(rows: readonly ReportRow[]): Totals {
   let inCount = 0;
   for (const row of rows) {
     if (row.state !== 'paid') continue;
-    if (row.kind === 'payout') {
+    if (row.kind === 'payout' || row.kind === 'refund') {
       out.set(row.coin, addDecimal(out.get(row.coin) ?? '0', row.amount));
       outCount += 1;
     } else if (row.kind === 'invoice') {

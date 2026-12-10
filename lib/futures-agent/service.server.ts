@@ -24,6 +24,7 @@ import { traderNowOf, type TraderNow } from "./chain.ts";
 import { AGENT_SLIPPAGE_BPS, legsFrom, lotsForNotional, notionalMicroOfLots, pnlMicro, sideFor, worstCloseTicks, type Side } from "./decide.ts";
 import { planEnable, planHerWithdraw, planStop, type FuturesAgent, type SmartAccount } from "./enable.ts";
 import type { ChainPort, MarketInfo, PhoenixPort } from "./ports.ts";
+import { decisionOf, planModeOf, planModeRefusal, type Decision, type PlanMode } from "./plan-mode.ts";
 import { agentOf, newRecord, openedOf, ownerPrefix, readRecord, recordKey, withAction, type FuturesRecord } from "./record.ts";
 import { checkVaultRegister, registerSendBody } from "./register.ts";
 import { issueSeal, messageDigest, readSeal, sealKeyConfigured, type Seal } from "./seal.ts";
@@ -107,6 +108,12 @@ export type EnableInput = Readonly<{
   termSeconds?: number | null;
   /** Optional TWAP entry rule; absent or null opens in one entry. */
   twap?: TwapRule | null;
+  /**
+   * «Trade from the day's plan» from the first pass, as she set it on the form; absent or null — off. Kept with the
+   * pending record and joined to the book with it on her signature: no byte she signs carries it, and the cron's first
+   * pass already reads it.
+   */
+  plan?: PlanMode | null;
   smartAccount: string | null;
 }>;
 
@@ -151,6 +158,8 @@ export async function reviewEnable(input: EnableInput, deps: FlowDeps): Promise<
   const hasDays = typeof input.days === "number" && Number.isInteger(input.days) && input.days >= 1;
   if (!/^\d{1,20}$/.test(input.margin) || (!hasSeconds && !hasDays) || !FUTURES_SIDES.includes(input.side)) return fail(400, "VALIDATION_ERROR", "Not a futures budget.");
   if (!percentOk(input.stopPercent) || (input.takePercent !== null && !percentOk(input.takePercent))) return fail(400, "VALIDATION_ERROR", "A stop and a take are a move of the price above 0 and under 100 %.");
+  const planRefused = input.plan ? planModeRefusal(input.plan) : null;
+  if (planRefused) return fail(400, "VALIDATION_ERROR", planRefused);
   const market = await deps.phoenix.market(input.symbol.toUpperCase()).catch(() => null);
   if (!market) return fail(422, "NO_MARKET", "Phoenix has no such market.");
   if (!market.active) return fail(422, "MARKET_GATED", "Phoenix is not taking new positions on this market now.");
@@ -233,7 +242,8 @@ export async function reviewEnable(input: EnableInput, deps: FlowDeps): Promise<
     register = { ...bytes, onboarder: check.onboarder };
   }
   const wires = plan.transactions.map((instructions) => wireOf(human, instructions, hash.blockhash));
-  const record = newRecord(plan.agent, deps.now());
+  /* Her plan mode rides with the pending record, never with the bytes: the submit joins exactly this record to the book. */
+  const record = newRecord(plan.agent, deps.now(), input.plan ?? null);
   const key = recordKey("mainnet", record.owner, plan.agent.policy.toBase58());
   const ticket = issueSeal({ owner: record.owner, action: "enable", key, messages: wires.map((entry) => entry.digest), register: register ? { digest: register.digest, onboarder: register.onboarder } : null }, deps.env, deps.now(), REVIEW_TTL_MS);
   if (!ticket) return fail(503, "UNAVAILABLE", "Not built here.");
@@ -379,6 +389,10 @@ export type AgentCard = Readonly<{
   smartAccount: string;
   /** Live TWAP schedule & progress when this agent runs a TWAP rule; absent or null otherwise. */
   twap?: AgentTwapCard | null;
+  /** «Trade from the day's plan» and the price check's gap, as she set them. */
+  plan: PlanMode;
+  /** The agent's journal of entries, newest first: each «took» or «skipped», with its reason and numbers. */
+  decisions: readonly Decision[];
 }>;
 
 export async function cardOf(record: FuturesRecord, deps: Readonly<{ chain: ChainPort; phoenix: MarketPort }>): Promise<AgentCard | null> {
@@ -460,6 +474,8 @@ export async function cardOf(record: FuturesRecord, deps: Readonly<{ chain: Chai
     note: record.note,
     smartAccount: record.settings,
     ...(twap ? { twap } : {}),
+    plan: planModeOf(record.plan),
+    decisions: (record.decisions ?? []).map(decisionOf).filter((row): row is Decision => row !== null).slice(-10).reverse(),
   };
 }
 

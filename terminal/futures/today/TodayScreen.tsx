@@ -6,13 +6,14 @@ import { useExchange } from '@/city/lib/exchange/store';
 import { dateText, digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { whyFor, type Reading } from '@/lib/futures-brief/reading';
+import type { MarketContext } from '@/lib/futures-brief/context';
 import type { Candidate, Figure, MarketMetrics } from '@/lib/futures-brief/types';
 import { TodayMarkets } from '@/terminal/predict/explain/TodayMarkets';
 import { botDoors, botOpen } from '@/terminal/bots/kinds';
 import { shelfOn } from '@/terminal/shell/shelves';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useNarrow } from '@/terminal/shell/useNarrow';
-import { Action, AmountField, Chip, CoinLogo, Icon, Info, Kick, Page, PageHead, Panel, Quiet, QuietLink, Tabs, Tile, Title, changeText, changeTone, cx, usdText } from '@/terminal/ui';
+import { Action, AmountField, Chip, CoinLogo, Icon, Info, Kick, Page, PageHead, Panel, Quiet, QuietLink, SourceCredit, Tabs, Tile, Title, changeText, changeTone, cx, usdText } from '@/terminal/ui';
 import { readBrief, useBrief } from '../brief/useBrief';
 import { FuturesViews } from '../FuturesViews';
 import { futuresHref, marketLogo } from '../market';
@@ -29,6 +30,9 @@ import { useDayWatch } from './watch-sync';
 import { entryLine, methodLine, planLines, planPlaces, priceAt, reasonLine, riskLine, sizeText, sourceLine, sourcesOf, stopLine, targetLine, whyLine, zoneText, type TodayWords } from './sentences';
 import { AGAIN_PARAM, RISK_KEY, RISK_START, riskKept, riskOf, secondsLeft, viewOfRead, type TodayView } from './state';
 import { useReading } from './useReading';
+import { useMarketContext } from './useMarketContext';
+import { contextReadAt, fundingElsewhere } from './market-context';
+import { contextShown } from '@/lib/futures-brief/context';
 import { TODAY } from './words';
 import t from './today.module.css';
 
@@ -116,7 +120,10 @@ export function TodayScreen() {
   const left = view.kind === 'short' ? secondsLeft(view.retryAt, now) : 0;
   const fresh = view.kind === 'candidates' && planFresh(view.readAt, now);
 
-  const candidates = view.kind === 'candidates' ? view.brief.candidates : [];
+  const candidates = useMemo(() => (view.kind === 'candidates' ? view.brief.candidates : []), [view]);
+  const symbols = useMemo(() => candidates.map((candidate) => candidate.symbol), [candidates]);
+  // The market around the plans, by CoinGecko: read after the brief and apart from it — a plan never waits for it.
+  const around = useMarketContext(view.kind === 'candidates' ? view.brief.computedAt : null, symbols);
   const fundingSuggested = useMemo(() => shelfOn('agents') && botOpen('funding', botDoors()), []);
   const [chosen, setChosen] = useState<string | null>(null);
   const picked = candidates.find((candidate) => candidate.symbol === chosen) ?? candidates[0] ?? null;
@@ -139,12 +146,12 @@ export function TodayScreen() {
                 <div key={candidate.symbol}>
                   <Row candidate={candidate} chosen={candidate.symbol === picked.symbol} onChoose={() => setChosen(candidate.symbol)} why={narrow ? whyOf(candidate) : null} w={w} lang={lang} />
                   {narrow && candidate.symbol === picked.symbol ? (
-                    <Detail candidate={candidate} brief={view.brief} readAt={view.readAt} fresh={fresh} why={null} onAgain={analyse} onStale={tick} busy={busy} w={w} lang={lang} inline />
+                    <Detail candidate={candidate} brief={view.brief} readAt={view.readAt} fresh={fresh} why={null} context={around.of(candidate.symbol)} onAgain={analyse} onStale={tick} busy={busy} w={w} lang={lang} inline />
                   ) : null}
                 </div>
               ))}
             </Panel>
-            {narrow ? null : <Detail candidate={picked} brief={view.brief} readAt={view.readAt} fresh={fresh} why={whyOf(picked)} onAgain={analyse} onStale={tick} busy={busy} w={w} lang={lang} />}
+            {narrow ? null : <Detail candidate={picked} brief={view.brief} readAt={view.readAt} fresh={fresh} why={whyOf(picked)} context={around.of(picked.symbol)} onAgain={analyse} onStale={tick} busy={busy} w={w} lang={lang} />}
           </div>
         ) : view.kind === 'stand' ? (
           <Answer
@@ -332,6 +339,7 @@ function Detail({
   readAt,
   fresh,
   why,
+  context,
   onAgain,
   onStale,
   busy,
@@ -345,6 +353,8 @@ function Detail({
   fresh: boolean;
   /** The line of why; null where the row above already says it. */
   why: string | null;
+  /** The market around the plan, by CoinGecko; null while it is read or when it did not come — the plan stands alone. */
+  context: MarketContext | null;
   onAgain: () => void;
   onStale: () => void;
   busy: boolean;
@@ -422,6 +432,7 @@ function Detail({
             {acts}
             <p className={t.why}>{why}</p>
             {sign}
+            <Around context={context} w={w} lang={lang} />
           </div>
         )}
         <PlanChart candidate={candidate} />
@@ -432,6 +443,7 @@ function Detail({
         </div>
         {inline ? (
           <>
+            <Around context={context} w={w} lang={lang} />
             {acts}
             {sign}
           </>
@@ -462,7 +474,7 @@ function Detail({
                 },
               ]}
             />
-            {tab === 'now' ? <Now metrics={metrics} places={places} w={w} lang={lang} /> : null}
+            {tab === 'now' ? <Now metrics={metrics} context={context} places={places} w={w} lang={lang} /> : null}
             {tab === 'strength' ? (
               <Lines lines={candidate.reasons.map((reason) => reasonLine(reason, places, w, lang))} figures={candidate.reasons.flatMap((reason) => Object.values(reason.figures))} w={w} lang={lang} terms={['level']} />
             ) : null}
@@ -570,7 +582,7 @@ function Sources({ figures, w, lang, children }: { figures: readonly Source[]; w
 }
 
 /** The market now: its price, its moves, its hour's volume, its funding and its open interest — the brief's own. */
-function Now({ metrics, places, w, lang }: { metrics: MarketMetrics | null; places: number; w: TodayWords; lang: 'en' | 'uk' }) {
+function Now({ metrics, context, places, w, lang }: { metrics: MarketMetrics | null; context: MarketContext | null; places: number; w: TodayWords; lang: 'en' | 'uk' }) {
   if (!metrics) return <p className={t.quietLine}>—</p>;
   const move = (figure: Figure | null) => (figure ? changeText(figure.value * 100, lang) : '—');
   const tone = (figure: Figure | null) => (figure ? (changeTone(figure.value * 100) === 'up' ? 'up' : changeTone(figure.value * 100) === 'down' ? 'down' : undefined) : undefined);
@@ -591,6 +603,99 @@ function Now({ metrics, places, w, lang }: { metrics: MarketMetrics | null; plac
       <Sources figures={figures} w={w} lang={lang}>
         <Term id="funding" w={w} />
       </Sources>
+      <Elsewhere context={context} w={w} lang={lang} />
+    </div>
+  );
+}
+
+/**
+ * The card's line of the market around the plan, by CoinGecko: the coin among the day's biggest movers, the other
+ * exchanges' funding, the day's news — each as CoinGecko gave it, and the credit beside them. Its height is kept from
+ * the first paint, so nothing moves when it comes; when CoinGecko gave nothing, it stays empty and the plan stands alone.
+ */
+function Around({ context, w, lang }: { context: MarketContext | null; w: TodayWords; lang: 'en' | 'uk' }) {
+  const shown = contextShown(context);
+  const items: string[] = [];
+  if (context && shown) {
+    if (context.move) items.push((context.move.side === 'gainer' ? w.ctxGainer : w.ctxLoser)(digits(String(context.move.rank), lang), changeText(context.move.changePercent, lang)));
+    const funding = fundingElsewhere(context);
+    if (funding) items.push(w.ctxFunding(`${funding.approximate ? '≈ ' : ''}${percentText(funding.median, lang, 1, true)}`, digits(String(funding.venues), lang)));
+    if (context.news && context.news.count > 0) items.push(w.ctxNews(digits(String(context.news.count), lang)));
+  }
+  return (
+    <div className={t.around} data-today-around={shown ? 'shown' : 'none'}>
+      {items.map((item) => (
+        <span key={item} className={t.aroundItem}>
+          {item}
+        </span>
+      ))}
+      {shown ? <SourceCredit /> : null}
+    </div>
+  );
+}
+
+/**
+ * Under the market now, the same asset elsewhere, by CoinGecko: each other exchange's funding a year and open interest,
+ * the day's newest headlines and CoinGecko's insight on why it moves — with when each was read behind the «i», and the
+ * credit. Nothing of it when CoinGecko gave nothing.
+ */
+function Elsewhere({ context, w, lang }: { context: MarketContext | null; w: TodayWords; lang: 'en' | 'uk' }) {
+  if (!context || !contextShown(context)) return null;
+  const at = contextReadAt(context);
+  const figures: Source[] = at === null ? [] : [{ source: 'cross.coingecko', at }];
+  const news = context.news;
+  /* Who said it and when: the outlet and the clock, with the day when it was not today. */
+  const byline = (source: string | null, at: number | null) => {
+    const today = at !== null && new Date(at).toDateString() === new Date().toDateString();
+    const when = at === null ? null : dateText(at, today ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, lang);
+    return [source, when].filter(Boolean).join(' · ');
+  };
+  return (
+    <div className={t.lines} data-today-elsewhere="">
+      {context.venues.length ? (
+        <>
+          <Kick>{w.ctxElsewhere}</Kick>
+          <p className={t.partLine}>{`${w.ctxFundingYear} · ${w.ctxOpen}`}</p>
+          <div className={t.tiles}>
+            {context.venues.map((row) => (
+              <Tile
+                key={row.venue}
+                label={row.venue}
+                value={`${row.fundingAnnualPercent === null ? '—' : `${row.approximate ? '≈ ' : ''}${percentText(row.fundingAnnualPercent, lang, 1, true)}`} · ${row.openInterestUsd === null ? '—' : usdText(row.openInterestUsd, lang)}`}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
+      {context.insight ? (
+        <>
+          <Kick>{w.ctxWhy}</Kick>
+          <div className={t.story} data-today-insight="">
+            <p className={t.partLine}>{context.insight.text}</p>
+            {context.insight.detail ? <p className={t.byline}>{context.insight.detail}</p> : null}
+            <p className={t.byline}>{byline('CoinGecko', context.insight.at)}</p>
+          </div>
+        </>
+      ) : null}
+      {news ? (
+        <>
+          <Kick>{w.ctxNewsHead}</Kick>
+          {news.latest.length ? (
+            news.latest.map((item) => (
+              <div key={item.url} className={t.story} data-today-headline="">
+                <a className={t.headline} href={item.url} target="_blank" rel="noopener noreferrer">
+                  {item.title}
+                </a>
+                {item.source || item.at !== null ? <p className={t.byline}>{byline(item.source, item.at)}</p> : null}
+              </div>
+            ))
+          ) : (
+            <p className={t.partLine}>{w.ctxNoNews}</p>
+          )}
+        </>
+      ) : null}
+      <Sources figures={figures} w={w} lang={lang} />
+      <SourceCredit row />
     </div>
   );
 }

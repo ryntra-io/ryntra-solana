@@ -142,8 +142,10 @@ test("the Agents shelf is on, at its own address, and takes the autopilot's plan
   assert.equal(shelfOn("agents", "open"), true);
   assert.equal(shelfOn("agents", "closed"), false, "behind the terminal's switch nothing changes");
   // The autopilot's gate is the city's rule: its switch over the agent's and the mandate's; one-sentence instructions have no screen.
-  const pilotSwitch = process.env.NEXT_PUBLIC_RYNTRA_CITY_PILOT?.trim() === "open";
-  const agentOn = ["devnet", "mainnet"].includes(process.env.NEXT_PUBLIC_RYNTRA_CITY_AUTOPILOT?.trim() ?? "") && ["devnet", "mainnet"].includes(process.env.NEXT_PUBLIC_RYNTRA_CITY_MANDATE?.trim() ?? "");
+  // Each of the three is open unless it says `closed` — unset included.
+  const stopped = (name) => ["closed", "off"].includes(process.env[name]?.trim().toLowerCase() ?? "");
+  const pilotSwitch = !stopped("NEXT_PUBLIC_RYNTRA_CITY_PILOT");
+  const agentOn = !stopped("NEXT_PUBLIC_RYNTRA_CITY_AUTOPILOT") && !stopped("NEXT_PUBLIC_RYNTRA_CITY_MANDATE");
   assert.equal(engineGates().pilot, pilotSwitch && agentOn);
   assert.equal(engineGates().instruct, false);
   const engine = readFileSync(new URL("../shell/engine.ts", import.meta.url), "utf8");

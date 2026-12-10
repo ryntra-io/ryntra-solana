@@ -44,7 +44,6 @@ import { mutationOriginAllowed } from "../security.ts";
 import { COPY_BOUNDS, COPY_MONEY_ENV, COPY_SHARES, copyBudgetIssue, copyBudgetOf, copyMoneyOpen, solOf } from "./copy-agent.ts";
 import { copyDayOf, copyDaySpent, leaderCoins, type CopyMoneyRow } from "./copy-money.ts";
 import {
-  COPY_MONEY_PER_OWNER,
   COPY_PENDING_SETTLE_MS,
   COPY_SHARED_COIN,
   COPY_STOP_CLOSE_TRANSACTIONS,
@@ -109,8 +108,6 @@ const LIMITER = new FixedWindowLimiter({ limit: 30, windowMs: 60_000, maxKeys: 5
 /** A stop's signed transactions are the largest body: at most 21 wires of at most 1 232 bytes. */
 const MAX_BODY = 48_000;
 
-/** Copies with money one wallet keeps at work at once — the paper copies' own bound (the engine's, kept where a copy is written). */
-export { COPY_MONEY_PER_OWNER };
 /** Her start's transactions at most: her account and budget, the buy's policy, a sale's policy for each group of five coins. */
 export const COPY_START_ITEMS_MAX = 4;
 /** Her stop's transactions at most: the stop itself, the coins, the emptied accounts. */
@@ -356,7 +353,6 @@ export async function reviewMoneyCopy(door: OpenDoor<z.output<typeof COPY_REVIEW
   );
   if (!working) return copyFailure(503, "UNAVAILABLE", "The copy's book did not answer.", rate);
   if (working.some((row) => row.leader === body.leader)) return copyFailure(409, "ALREADY", "This wallet is copied with money already.", rate);
-  if (working.length >= COPY_MONEY_PER_OWNER) return copyFailure(409, "LIMIT", `${COPY_MONEY_PER_OWNER} copies with money at most.`, rate);
   const activity = await readActivity(store, body.leader).then(
     (found) => ({ found }),
     () => null,

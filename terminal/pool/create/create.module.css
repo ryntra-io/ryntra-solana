@@ -1,0 +1,52 @@
+/* «Create a pool»: the wallet's coins under a field, one row each; the kit gives the rest. */
+
+.coins {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 264px;
+  padding: 4px;
+  overflow-y: auto;
+  background: var(--panel-up);
+  border: 1px solid var(--edge);
+}
+
+.coin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--ice);
+  text-align: left;
+}
+
+.coin:hover {
+  background: var(--haze);
+}
+
+.coin[aria-checked='true'] {
+  background: var(--chosen);
+}
+
+.coinName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--type-small);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coinHeld {
+  font-size: var(--type-small);
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.form {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}

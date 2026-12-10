@@ -1,8 +1,9 @@
 /**
  * One call budget for the paid CoinGecko key.
  *
- * The key's plan allows 500 calls a minute and 500 000 calls until 31.12.2026 — about 16 000 a day. The deployment
- * spends it as one: every paid read (on-chain charts, derivatives, movers, news, RWA, the hourly snapshot) takes a call
+ * The key's plan allows 500 calls a minute and 500 000 calls until 31.12.2026. The same key also serves another app of
+ * the same owner, so this deployment takes half of the plan: 250 calls a minute and 250 000 calls, about 8 000 a day. The deployment spends
+ * its half as one: every paid read (on-chain charts, derivatives, movers, news, RWA, the hourly snapshot) takes a call
  * from this budget before it goes out, and a read that finds none left takes the keyless way instead or answers with
  * the last good value — never a hole in a chart.
  *
@@ -23,9 +24,19 @@
 
 export type CallPriority = "chart" | "read" | "collect";
 
-/** The plan's ceilings (Analyst, until 31.12.2026). */
-export const COINGECKO_PER_MINUTE = 500;
-export const COINGECKO_TOTAL_CALLS = 500_000;
+/** The plan's minute, for every app on the key (Analyst, until 31.12.2026). */
+export const COINGECKO_PLAN_PER_MINUTE = 500;
+/** The whole plan's calls, for every app on the key. */
+export const COINGECKO_PLAN_CALLS = 500_000;
+/** The part of the plan this deployment takes; the rest is left to the other app on the same key. */
+export const COINGECKO_OUR_SHARE = 0.5;
+/**
+ * The calls a minute this deployment may spend: its share of the plan's minute, as the total is its share of the
+ * plan's — so the other app on the key keeps its half of the minute too.
+ */
+export const COINGECKO_PER_MINUTE = Math.floor(COINGECKO_PLAN_PER_MINUTE * COINGECKO_OUR_SHARE);
+/** The calls this deployment may spend until the plan ends. */
+export const COINGECKO_TOTAL_CALLS = Math.floor(COINGECKO_PLAN_CALLS * COINGECKO_OUR_SHARE);
 export const COINGECKO_PLAN_FROM = Date.UTC(2026, 11, 1);
 export const COINGECKO_PLAN_UNTIL = Date.UTC(2027, 0, 1);
 /** The share of the minute and the day kept for people's charts. */

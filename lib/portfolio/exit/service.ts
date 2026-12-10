@@ -38,12 +38,12 @@ import { MAX_EXIT_STEPS, MAX_STEP_LOOKUPS, TICKET_TTL_MS, checkExitSigned, exitT
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-/** The door for people: closed unless the deployment opens it. */
+/** The door for people: open; the variable is the emergency stop alone — only `closed` shuts it. */
 export const PORTFOLIO_EXIT_ENV = "RYNTRA_PORTFOLIO_EXIT";
 
-/** Whether this deployment builds an exit: its own switch, and a key to seal with. */
+/** Whether this deployment builds an exit: its switch not `closed`, and the server's key to seal its tickets with. */
 export function exitOpen(env: Env): boolean {
-  return env[PORTFOLIO_EXIT_ENV]?.trim() === "open" && exitTicketKeyHere(env);
+  return env[PORTFOLIO_EXIT_ENV]?.trim().toLowerCase() !== "closed" && exitTicketKeyHere(env);
 }
 
 export type ExitFailureCode = "CLOSED" | "BAD_REQUEST" | "NOTHING_TO_DO" | "UNAVAILABLE" | "TICKET_INVALID" | "TICKET_EXPIRED" | "SIGNED_MISMATCH" | "NOT_SIGNED";

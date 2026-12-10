@@ -333,9 +333,11 @@ export async function reviewEarnPro(input: EarnProReviewInput, deps: EarnProDeps
       nftMint = input.nftMint;
       const care = proCareGate(env);
       if (!care.open) return fail(404, "CARE_CLOSED", "No agent looks after positions here.");
-      /* An agent looks after a position only where it knows the coin: in a pool opened to any coin the person does. */
-      const kind = coinKindOf(gate.network, pier.solIsX ? pier.y.mint : pier.x.mint, env);
-      if (kind === null) return fail(404, "CARE_CLOSED", "No agent looks after positions in this pool; the position is yours to look after.");
+      /* An agent looks after a position in any coin the protocol takes — a coin Earn has no list for is watched
+         as its price in SOL (`watchOf`). A stock is the one apart: its price stands still while its market is closed, and a
+         stop read on a closed market's price is not a stop — its positions are the person's own to look after. */
+      if (pier.stock) return fail(404, "CARE_CLOSED", "No agent looks after positions in a stock's pool; the position is yours to look after.");
+      const kind = coinKindOf(gate.network, pier.solIsX ? pier.y.mint : pier.x.mint, env) ?? "other";
       /* The position must be this pier's: the approval itself names only the NFT. */
       await venue.positions.read({ pool: input.pool, nftMint });
       const watch = watchOf(pier, kind);

@@ -11,7 +11,8 @@ export const maxDuration = 30;
 /**
  * The futures agent on, from the person's own budget: `POST` her wallet, the market, the USDC she puts in (micro-dollars),
  * her leverage, stop and take (per cent of the price), the side (or the day's), the term in days, and her smart account
- * when she has one. The answer: Phoenix's registration of the vault's trader account (when it is not there yet) and her
+ * when she has one, and «Trade from the day's plan» when she turns it on before the first entry (kept with the agent,
+ * off-chain: no byte she signs carries it). The answer: Phoenix's registration of the vault's trader account (when it is not there yet) and her
  * transactions, all for one wallet approval, sealed. Her numbers are hers — nothing of Ryntra's caps them. This route
  * never signs: it has no key.
  */
@@ -27,6 +28,14 @@ const TwapSchema = z
   })
   .strict();
 
+const PlanSchema = z
+  .object({
+    on: z.boolean(),
+    riskUsd: z.number().positive().nullable(),
+    gapPercent: z.number().positive().lt(100),
+  })
+  .strict();
+
 const BodySchema = z
   .object({
     owner: Base58,
@@ -39,6 +48,7 @@ const BodySchema = z
     days: SafeInt(1).optional(),
     termSeconds: SafeInt(60).nullish(),
     twap: TwapSchema.nullish(),
+    plan: PlanSchema.nullish(),
     smartAccount: Base58.nullish(),
   })
   .strict()
@@ -65,6 +75,7 @@ export async function POST(request: Request) {
       ...(body.days !== undefined ? { days: body.days } : {}),
       termSeconds: body.termSeconds ?? null,
       twap,
+      plan: body.plan ?? null,
       smartAccount: body.smartAccount ?? null,
     },
     flowDeps(),

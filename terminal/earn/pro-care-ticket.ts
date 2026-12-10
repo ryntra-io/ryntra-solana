@@ -1,4 +1,4 @@
-import { PRO_STOPS, proKnown, type ProBoat, type ProPier, type ProStop } from '../../city/lib/earn/pro.ts';
+import { PRO_STOPS, type ProBoat, type ProPier, type ProStop } from '../../city/lib/earn/pro.ts';
 
 /**
  * Pure helpers for the DLMM Pro «Your agent looks after it» toggle on the ticket.
@@ -17,9 +17,11 @@ export function proCareStopOf(id: ProCareStopId): ProStop {
   return PRO_STOPS.includes(n) ? n : 0;
 }
 
-/** Whether DLMM Pro agent care is offered on this pool: server care gate open and known coin (or devnet test stand). */
-export function proCareEligible(pier: ProPier, network: 'devnet' | 'mainnet', careOpen: boolean): boolean {
-  return careOpen && (network === 'devnet' || proKnown(pier));
+/**
+ * Whether DLMM Pro agent care is offered on this pool: the server's care gate open — for any coin the protocol takes, a stock's pool apart: its price stands still while its market is closed, and the server refuses its care.
+ */
+export function proCareEligible(pier: ProPier, _network: 'devnet' | 'mainnet', careOpen: boolean): boolean {
+  return careOpen && !pier.stock;
 }
 
 /** Active cared DLMM Pro positions belonging to this pool, shown at the top of the pool's ticket. */

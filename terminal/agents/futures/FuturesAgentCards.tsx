@@ -6,6 +6,7 @@ import { useLang } from '@/city/lib/i18n/lang';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { Chip, Figure, Quiet, priceText, usdText } from '@/terminal/ui';
 import { cardState, microUsd, pnlPercent, pnlUsd, stoppable, type AgentCardJson } from './model';
+import { PlanMode } from './PlanMode';
 import { useFuturesAgent } from './store';
 import { FUT_AGENT } from './words';
 import f from './futures-agent.module.css';
@@ -122,6 +123,7 @@ export function FuturesAgentCard({ card }: { card: AgentCardJson }) {
           </div>
         </dl>
       ) : null}
+      <PlanMode card={card} />
       <div className={f.cardFoot}>
         <span className={f.quiet}>
           {state === 'done'

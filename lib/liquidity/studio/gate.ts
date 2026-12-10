@@ -1,14 +1,12 @@
 /**
- * Who may act on a pool today. Reading is open to everyone; adding, withdrawing
- * and claiming go through three states set at runtime:
+ * Who may act on a pool. Reading is open to everyone; adding, withdrawing and claiming read one switch,
+ * `RYNTRA_LIQUIDITY_ACTIONS`, «open, until `CLOSED`»:
  *
- * - `CLOSED` (the default, and what any other value reads as): no screen offers
- *   an action and no route builds one;
- * - `OPEN`: everyone, to any amount.
+ * - unset, `OPEN`, or any other value: everyone, to any amount — no sum of Ryntra's on an add;
+ * - `CLOSED` (exactly, any case): the emergency switch — no screen offers an action and no route builds one.
  *
- * The wallet is runtime input on purpose, never a constant here: an address in
- * a repository is a fact about a person that outlives the reason it was needed.
- * `CANARY` with no wallet configured admits nobody.
+ * The one-wallet `CANARY` of before is retired: «only the operator's wallet» is no state a function is left in, and a
+ * deployment that still says `CANARY` is open. The mode stays in the type for the callers that name it.
  *
  * Pure: the environment is passed in.
  */
@@ -26,8 +24,7 @@ export type LiquidityGateMode = (typeof LIQUIDITY_GATE_MODES)[number];
 export type Env = Readonly<Record<string, string | undefined>>;
 
 export function liquidityGateMode(env: Env): LiquidityGateMode {
-  const value = env[LIQUIDITY_ACTIONS_ENV]?.trim().toUpperCase();
-  return value === "OPEN" || value === "CANARY" ? value : "CLOSED";
+  return env[LIQUIDITY_ACTIONS_ENV]?.trim().toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
 }
 
 /** The actions that change a position — the ones the gate decides. */
@@ -38,15 +35,10 @@ export type GateAdmission =
   | Readonly<{ ok: true; mode: Exclude<LiquidityGateMode, "CLOSED">; maxDepositUsd: number | null }>
   | Readonly<{ ok: false; code: "ACTIONS_CLOSED" }>;
 
-/** Whether this wallet may act now. In `CANARY` a stranger is told the same as under `CLOSED` — the canary is not announced. */
-export function admitLiquidityAction(owner: string | null, env: Env): GateAdmission {
+/** Whether this wallet may act now: everyone, until the emergency switch says `CLOSED`. */
+export function admitLiquidityAction(_owner: string | null, env: Env): GateAdmission {
   const mode = liquidityGateMode(env);
-  if (mode === "OPEN") return { ok: true, mode, maxDepositUsd: null };
-  if (mode === "CANARY") {
-    const wallet = env[LIQUIDITY_CANARY_WALLET_ENV]?.trim();
-    if (wallet && owner !== null && owner === wallet) return { ok: true, mode, maxDepositUsd: null };
-  }
-  return { ok: false, code: "ACTIONS_CLOSED" };
+  return mode === "CLOSED" ? { ok: false, code: "ACTIONS_CLOSED" } : { ok: true, mode, maxDepositUsd: null };
 }
 
 /** The three gated actions as the core's capability states, for one wallet (or none). */

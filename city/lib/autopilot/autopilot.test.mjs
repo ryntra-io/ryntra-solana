@@ -118,8 +118,10 @@ test("the line opens the agent's card only where its switches are open; its door
   assert.deepEqual(calls, [["openAutopilot", trade.ask]]);
   assert.equal(autopilotNetwork("devnet"), "devnet");
   assert.equal(autopilotNetwork("mainnet"), "mainnet");
-  assert.equal(autopilotNetwork("Mainnet"), null);
-  assert.equal(autopilotNetwork(undefined), null);
+  /* Unset means mainnet; only the emergency stop shuts it. */
+  assert.equal(autopilotNetwork("Mainnet"), "mainnet");
+  assert.equal(autopilotNetwork(undefined), "mainnet");
+  assert.equal(autopilotNetwork("closed"), null);
 });
 
 test("the agent's share card says what its own trades did, test money marked so", () => {

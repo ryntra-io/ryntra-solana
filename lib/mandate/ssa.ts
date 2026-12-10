@@ -188,6 +188,16 @@ function writeData(w: Borsh, constraint: DataConstraint) {
   w.u8(OPERATORS.indexOf(constraint.operator));
 }
 
+/**
+ * A data rule's bytes, exactly as a policy carries them: in the instruction her wallet signs that writes it, and in the
+ * policy account the chain keeps (read on a mainnet policy: the program stores its rules as written).
+ */
+export function dataConstraintBytes(constraint: DataConstraint): Buffer {
+  const w = new Borsh();
+  writeData(w, constraint);
+  return w.done();
+}
+
 function writeAccount(w: Borsh, constraint: AccountConstraint) {
   w.u8(constraint.index);
   if (constraint.rule.kind === "keys") w.u8(0).vec(constraint.rule.keys, (key) => w.key(key));

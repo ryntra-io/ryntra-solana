@@ -29,6 +29,7 @@ import { partOf, useAddressTail, useTabInAddress } from '@/terminal/shell/addres
 import { NARROW } from '@/terminal/shell/useNarrow';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { StockPoolFacts } from '@/terminal/stocks/StockPoolFacts';
+import { TwoCoinTicket } from './two-coin/TwoCoinTicket';
 import { DlmmStockTicket } from '@/terminal/stocks/dlmm/DlmmStockTicket';
 import { useDlmmStockPool } from '@/terminal/stocks/dlmm/useDlmmStockPool';
 import { Action, Icon, Info, Panel, Quiet, QuietLink, Tabs, cx } from '@/terminal/ui';
@@ -127,7 +128,14 @@ export function PoolSide({ pool, coin, usd, pro, onOrders, foot, trade, phone = 
         <>
           {/* A tokenised stock's session stands over every tab of the ticket — the column has no copy of it. */}
           <StockPoolFacts mint={coin.mint} />
-          {pool.venue === 'pro' && pool.pro ? <ProPosition row={pool.pro} peek={!phone} act={act} /> : <DlmmPosition pool={pool} harbor={harbor} stock={stock} peek={!phone} act={act} />}
+          {pool.venue === 'pro' && pool.pro ? (
+            <ProPosition row={pool.pro} peek={!phone} act={act} />
+          ) : pool.venue === 'damm' ? (
+            // DAMM v2 adds and takes out here, not only shows — the pool's own two coins.
+            <TwoCoinTicket place={{ venue: 'damm', address: pool.address, stepBps: null }} onConnect={connect} />
+          ) : (
+            <DlmmPosition pool={pool} harbor={harbor} stock={stock} peek={!phone} />
+          )}
         </>
       ) : tab === 'limit' ? (
         <>
@@ -239,7 +247,7 @@ function ProPosition({ row, peek, act }: { row: ProPoolRow; peek: boolean; act: 
   if (offer === 'preview') return <Soon why={w.soonPreview} go={open ? { href: `/pool/${open.address}?tab=position`, label: w.firstIn(`${open.x.symbol} · ${open.y.symbol}`) } : null} act={act} />;
   if (!pier) return <Soon why={w.soonEmpty} act={act} />;
   if (held !== row.address) return elsewhere || PRO_BUSY.has(phase) ? <Busy /> : <div className={p.sideWait} aria-busy="true" />;
-  // A pair Earn did not check moves: one line before the signature, and no agent looks after it (behind «i»).
+  // A pair Earn did not check moves: one line before the signature, its why behind «i».
   const risk =
     network === 'devnet' || proKnown(pier) ? null : (
       <OneLine line={w.risk} label={w.risk}>
@@ -284,7 +292,7 @@ function Failed({ onAgain }: { onAgain: () => void }) {
  * a coin of Token-2022 too (the form, with the coin's own fee and its hold said before the signature); a
  * checked stock's pool takes its two coins; elsewhere one quiet line, with the pool's page at Meteora.
  */
-function DlmmPosition({ pool, harbor, stock, peek, act }: { pool: DeskPool; harbor: ReturnType<typeof useHarborPool>; stock: ReturnType<typeof useDlmmStockPool>; peek: boolean; act: Act }) {
+function DlmmPosition({ pool, harbor, stock, peek }: { pool: DeskPool; harbor: ReturnType<typeof useHarborPool>; stock: ReturnType<typeof useDlmmStockPool>; peek: boolean }) {
   const w = useWords(POOL);
   const zap = useOneZap(pool.address);
   const coin = useOneCoin(pool.address);
@@ -320,7 +328,9 @@ function DlmmPosition({ pool, harbor, stock, peek, act }: { pool: DeskPool; harb
     if (stock.read) return <DlmmStockTicket read={stock.read} onConnect={connect} head={false} />;
     const oneWaits = EARN_OPEN && solPair(pool) && (one === null || one.status === 'loading');
     const waiting = (EARN_OPEN && (list.status === 'idle' || list.status === 'loading')) || oneWaits || stock.waiting;
-    return waiting ? <div className={p.sideWait} aria-busy="true" /> : <Soon why={solPair(pool) ? w.soonPool : w.soonNoSol} link={pool.page} act={act} />;
+    if (waiting) return <div className={p.sideWait} aria-busy="true" />;
+    // Any other DLMM pool — without SOL, or one Earn's flow does not read — takes its own two coins here.
+    return <TwoCoinTicket place={{ venue: 'dlmm', address: pool.address, stepBps: pool.stepBps }} onConnect={connect} />;
   }
   if (placed !== harbor.address) return elsewhere || PIER_BUSY.has(phase) ? <Busy /> : <div className={p.sideWait} aria-busy="true" />;
   // Who may add here: the city's own switch, and this wallet's word from the engine — as on Earn.

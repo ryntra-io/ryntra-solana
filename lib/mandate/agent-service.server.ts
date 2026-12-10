@@ -232,7 +232,7 @@ export async function watchdogMinute(env: Env, deps: MinuteDeps = {}): Promise<W
 
 /**
  * The switches the agent's pass runs by, read from the deployment's environment: the agent's own exit
- * (`RYNTRA_AGENT_EXIT`) and each bot's money (`RYNTRA_BOTS_*_MONEY`); only «on» opens, anything else closes.
+ * (`RYNTRA_AGENT_EXIT`) and each bot's money (`RYNTRA_BOTS_*_MONEY`); each open unless it says `closed`.
  */
 export const engineSwitchesOf = (env: Env): EngineSwitches => ({
   agentExit: agentExitOn(env[AGENT_EXIT_ENV]),

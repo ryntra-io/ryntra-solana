@@ -1,7 +1,7 @@
 /**
- * The Scout's switch and its ceilings on this deployment. Off unless the deployment turns it on:
+ * The Scout's switch and its ceilings on this deployment. On wherever it is deployed:
  *
- *   RYNTRA_SCOUT=paper           the pass runs (the cron), on paper only — no money, no signature
+ *   RYNTRA_SCOUT=closed          the pass stops (the cron reads nothing); `off` says the same; any other word — on
  *   RYNTRA_SCOUT_DAY_USD=0.5     the model's day ceiling in dollars, lower than the code's (`SCOUT_THESIS.dayUsd`), never higher
  *   RYNTRA_SCOUT_MODEL=…         the model the thesis asks, else the assistant provider's everyday one
  *
@@ -32,13 +32,14 @@ export const SCOUT_MONEY_PUBLIC_ENV = "NEXT_PUBLIC_RYNTRA_SCOUT_MONEY";
 /** Whether the Scout takes a new budget with money: yes, unless the switch says `closed`. */
 export const scoutMoneyOpen = (value: string | undefined): boolean => value?.trim().toLowerCase() !== "closed";
 
-export type ScoutMode = "off" | "paper";
+export type ScoutMode = "off" | "on";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-/** `paper` only when the switch says so; anything else is off. */
+/** On unless the switch says `closed` (or `off`): the desk is the Scout's brain, with money or without. */
 export function scoutModeOf(env: Env): ScoutMode {
-  return env[SCOUT_SWITCH_ENV]?.trim().toLowerCase() === "paper" ? "paper" : "off";
+  const said = env[SCOUT_SWITCH_ENV]?.trim().toLowerCase();
+  return said === "closed" || said === "off" ? "off" : "on";
 }
 
 /** The model's day ceiling in dollars: the deployment's, when it is lower than the code's. */

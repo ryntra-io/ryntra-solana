@@ -317,7 +317,8 @@ export async function relayCall(request: Request, call: RelayCall, deps: RelayDe
     if (spent.kind === 'refused' || spent.kind === 'spent') {
       await giveBack(store, network, buckets, nowMs);
       if (spent.kind === 'refused') return refusedNoStore();
-      return empty(429, { 'retry-after': String(Math.min(spent.retryAfterSeconds, 3_600)), [RELAY_REFUSAL_HEADER]: 'RELAY_BUDGET' });
+      // A proven wallet's way back waits for the next window of its pace — said apart, so the page says «in a few minutes».
+      return empty(429, { 'retry-after': String(Math.min(spent.retryAfterSeconds, 3_600)), [RELAY_REFUSAL_HEADER]: spent.window === 'pace' ? 'RELAY_PACE' : 'RELAY_BUDGET' });
     }
   }
 

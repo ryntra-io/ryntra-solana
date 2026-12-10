@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { startFeed } from '@/city/lib/feed/driver';
 import { visibleEvents, type FeedEvent } from '@/city/lib/feed/feed';
 import { ago } from '@/city/lib/feed/format';
 import { hasNews, useFeedPanel } from '@/city/lib/feed/panel';
@@ -86,7 +85,19 @@ export function Events() {
 
   const [mine, setMine] = useState<MineState>({ owner: null, status: 'idle', notes: [], unread: 0 });
 
-  useEffect(() => startFeed(), []);
+  // The feed's driver after the screen: it brings the city's trade and launch engines with it, and the bell
+  // has nothing to ring before the first events come anyway.
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void import('@/city/lib/feed/driver').then(({ startFeed }) => {
+      if (!gone) stop = startFeed();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, []);
   // The visit's first events are taken as seen; while the panel is open, so is everything that arrives.
   useEffect(() => {
     if (newest === null) return;

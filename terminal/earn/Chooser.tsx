@@ -42,6 +42,7 @@ import {
 } from './choose';
 import { feeText, shortUsd, tightUsd } from './rows';
 import { toggleSavedPool, useSavedPools } from './saved-pools';
+import { CREATE_POOL } from '../pool/create/words';
 import { EARN } from './words';
 import e from './earn.module.css';
 
@@ -78,15 +79,17 @@ const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const LISTED_STOCKS: ReadonlySet<string> = new Set(KNOWN_STOCKS.filter((stock) => stock.kind !== 'private').map((stock) => stock.mint));
 
 /**
- * Whether a pool's position opens on its own page (G6, fault 40 — «View» on ANT · USDC read as «you cannot add here»): a
- * DLMM pool of SOL against any other coin (the deposit from SOL opens on the pool's page, «View» is gone
- * there), and a DLMM pool of a known stock against USDC or SOL while the terminal offers those positions to everyone. The page's own read decides the rest — a coin the Zap does not take, a stock its issuer paused, a wallet
+ * Whether a pool's position opens on its own page (G6, fault 40 — «View» on ANT · USDC read as «you cannot add here»):
+ * every DLMM and DAMM v2 pool while Earn is open (the form of the pool's own two coins, a pool without SOL
+ * included; before it — a DLMM pool of SOL against any other coin), and a DLMM pool of a known stock against USDC or SOL while the terminal offers those positions to everyone. The page's own read decides the rest — a coin the Zap does not take, a stock its issuer paused, a wallet
  * the server does not admit.
  */
 export function addsOnPage(row: Pick<ChooseRow, 'type' | 'coins' | 'act'>): boolean {
-  if (row.type !== 'dlmm' || row.act !== 'view') return false;
+  if (row.act !== 'view') return false;
+  /* Every DLMM and DAMM v2 pool takes a position on its page — with its own two coins, SOL or none. */
+  if (EARN_OPEN && (row.type === 'dlmm' || row.type === 'damm-v2')) return true;
+  if (row.type !== 'dlmm') return false;
   const [x, y] = row.coins;
-  if (EARN_OPEN && (x.mint === SOL_MINT) !== (y.mint === SOL_MINT)) return true;
   if (DLMM_STOCKS_SCREEN !== 'open') return false;
   const quote = (mint: string) => mint === SOL_MINT || mint === USDC_MINT;
   return (LISTED_STOCKS.has(x.mint) && quote(y.mint)) || (LISTED_STOCKS.has(y.mint) && quote(x.mint));
@@ -159,6 +162,7 @@ export function FilterBar({ filters, onFilters, sort, onSort, more, onMore, ever
   const rareSet = filters.minFees > 0 || filters.minFeeTvl > 0 || filters.step !== 'any' || filters.base !== 'any';
   const rare = (more || rareSet) && !compact;
   const w = useWords(EARN);
+  const cw = useWords(CREATE_POOL);
   const lang = useLang();
   const set = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch });
   const types: Option<Filters['type']>[] = [
@@ -191,6 +195,12 @@ export function FilterBar({ filters, onFilters, sort, onSort, more, onMore, ever
       {w.fReset}
     </Quiet>
   );
+  // A pool of any two coins — a coin launched anywhere included — made here, with the person's first position.
+  const createPool = EARN_OPEN ? (
+    <Link href="/pool/new" className={e.chip} data-earn="create-pool">
+      {`+ ${cw.entry}`}
+    </Link>
+  ) : null;
   return (
     <div className={e.filtersWrap}>
     <div className={e.filters} role="group" aria-label={w.filters}>
@@ -250,6 +260,7 @@ export function FilterBar({ filters, onFilters, sort, onSort, more, onMore, ever
         {w.fVerified}
       </button>
       {compact && changed ? reset : null}
+      {compact ? createPool : null}
       <div className={e.grow} />
       {/* A desk sorts by the table's own heads; a phone's rows have none, so its order is a chip — and a desk keeps the chip
           while the order is by a column «Main» does not show (the newest first). */}
@@ -260,6 +271,7 @@ export function FilterBar({ filters, onFilters, sort, onSort, more, onMore, ever
     {compact ? null : (
       <div className={e.filtersEnd}>
         {changed ? reset : null}
+        {createPool}
         <button type="button" className={cx(e.chip, rare && e.chipOn)} aria-expanded={rare} aria-disabled={rareSet || undefined} data-earn="more-filters" onClick={rareSet ? undefined : onMore}>
           {`+ ${w.filters}`}
         </button>

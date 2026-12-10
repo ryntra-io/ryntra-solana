@@ -94,20 +94,20 @@ export const POOL = words(
     venuePage: 'Pool at Meteora',
     risk: 'Volatile pair — the position may leave its range',
     riskWhy:
-      'The coin of this pool can move far in a day. Out of its range a position earns nothing and holds one coin only until the price comes back. No agent looks after positions in this pool: you take the fees and leave yourself, whenever you want.',
+      'The coin of this pool can move far in a day. Out of its range a position earns nothing and holds one coin only until the price comes back. Your agent can look after it, or you take the fees and leave yourself, whenever you want.',
     /** A classic DLMM pool of a coin Earn did not check — its agent may look after it (Token program coins). */
     riskWhyDlmm: 'The coin of this pool can move far in a day. Out of its range a position earns nothing and holds one coin only until the price comes back. Take the fees and leave whenever you want.',
     /** A Token-2022 coin whose issuer keeps a right over it — behind «i», beside the pair's risk. */
     riskIssuer: 'This coin’s issuer keeps rights over it: it can pause the coin, freeze or move it, or change the fee the coin takes on a transfer. While the coin moves, you take the position out whenever you want.',
-    soon: 'Positions here — coming',
+    soon: 'No position here now',
     soonPreview:
-      'Signing a position in this pool opens soon. Until then a position opens in the pools Ryntra adds to — your own shape included.',
+      'This pool takes no deposit here now. A position opens in the pools Ryntra adds to — your own shape included.',
     /** The way from a pool whose positions are coming to one of the city's own, where a position opens now. */
     firstIn: (pair: string) => `Open a position in ${pair}`,
     /** The one action under «soon» on a pool's Position tab. */
     goLimit: 'Place a limit order',
     goSwap: 'Swap',
-    soonNoSol: 'A position on Ryntra is paid in SOL alone, and this pool has no SOL side. Positions here are coming.',
+    soonNoSol: 'A limit order in this pool earns its fees — in any coin of the pool.',
     soonPool: 'Meteora gives no figures for this pool now, so a position isn’t built here; its own page at Meteora takes one.',
     soonEmpty: 'The pool has no price yet: a position cannot be built in it.',
     busy: 'An action is under way in Earn',
@@ -234,16 +234,16 @@ export const POOL = words(
     venuePage: 'Пул у Meteora',
     risk: 'Пара волатильна — позиція може вийти з діапазону',
     riskWhy:
-      'Монета цього пулу може далеко зрушити за день. Поза діапазоном позиція нічого не заробляє і тримає лише одну монету, доки ціна не повернеться. Агент не доглядає позиції в цьому пулі: комісії забираєш і виходиш ти сам — коли захочеш.',
+      'Монета цього пулу може далеко зрушити за день. Поза діапазоном позиція нічого не заробляє і тримає лише одну монету, доки ціна не повернеться. Її може доглядати твій агент — або комісії забираєш і виходиш ти сам, коли захочеш.',
     riskWhyDlmm: 'Монета цього пулу може далеко зрушити за день. Поза діапазоном позиція нічого не заробляє й тримає лише одну монету, доки ціна не повернеться. Забирай комісії й виходь коли завгодно.',
     riskIssuer: 'Емітент цієї монети зберігає права над нею: може призупинити монету, заморозити чи перемістити її або змінити комісію, яку монета бере з переказу. Поки монета рухається, позицію забираєш будь-коли.',
-    soon: 'Позиції тут — скоро',
+    soon: 'Позиції тут зараз немає',
     soonPreview:
-      'Підпис позиції в цьому пулі відкриється скоро. До того позиція відкривається в пулах, куди додає Ryntra, — і зі своєю формою.',
+      'Цей пул зараз не приймає внеску тут. Позиція відкривається в пулах, куди додає Ryntra, — і зі своєю формою.',
     firstIn: (pair: string) => `Відкрити позицію в ${pair}`,
     goLimit: 'Поставити лімітку',
     goSwap: 'Обміняти',
-    soonNoSol: 'Позиція на Ryntra оплачується лише в SOL, а в цьому пулі немає SOL. Позиції тут — скоро.',
+    soonNoSol: 'Лімітка в цьому пулі заробляє його комісії — у будь-якій монеті пулу.',
     soonPool: 'Meteora зараз не дає цифр цього пулу, тож позицію тут не збудувати; її приймає сторінка пулу в Meteora.',
     soonEmpty: 'У пулу ще немає ціни: позицію в ньому не збудувати.',
     busy: 'У «Заробітку» триває дія',

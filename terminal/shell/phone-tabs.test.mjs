@@ -143,7 +143,7 @@ test("a tab stands only while its screen is on; the switch closed, no bar at all
 
 test("the bar is known from the first frame: the server reads the cookie, the boot script mirrors the device into it", () => {
   assert.match(read("./tabs.server.ts"), /parsePhoneTabs\(jar\.get\(PHONE_TABS_COOKIE\)\?\.value \?\? null\)/u);
-  assert.match(read("../../app/(terminal)/layout.tsx"), /<TerminalShell initial=\{BUNDLED_CITY\} lang=\{lang\} tabs=\{tabs\} boot=\{langBootScript\(lang\)\}>/u);
+  assert.match(read("../../app/(terminal)/layout.tsx"), /<TerminalShell initial=\{BUNDLED_CITY\} lang=\{lang\} tabs=\{tabs\} narrow=\{narrow\} boot=\{langBootScript\(lang\)\}>/u);
   assert.match(read("./TerminalShell.tsx"), /PHONE_TABS_BOOT_SCRIPT/u);
   assert.match(PHONE_TABS_BOOT_SCRIPT, new RegExp(`localStorage\\.getItem\\("${PHONE_TABS_KEY.replace(/\./g, "\\.")}"\\)`));
   assert.match(PHONE_TABS_BOOT_SCRIPT, /^try\{[\s\S]*\}catch\(e\)\{\}$/u, "never breaks the page");

@@ -27,7 +27,19 @@ function fundingPart(market: MarketMetrics, locale: "en" | "uk"): string {
   return locale === "uk" ? `, фандинг ${formatted} річних` : `, funding ${formatted}/yr`;
 }
 
-function marketLine(symbol: string, market: MarketMetrics, tag: "day" | "candidate", side: Candidate["plan"]["side"] | null): BriefLine | null {
+/**
+ * The plan of the day for a market, as the brief counted it: the entry zone, the stop and the target — the same numbers
+ * «Today» and the agent trading from the plan stand on. Empty without a plan.
+ */
+function planPart(plan: Candidate["plan"] | null, locale: "en" | "uk"): string {
+  if (!plan || !plan.entry || ![plan.entry.low, plan.entry.high, plan.stop, plan.target].every((value) => typeof value === "number" && Number.isFinite(value) && value > 0)) return "";
+  const zone = plan.entry.low === plan.entry.high ? usd(plan.entry.low, locale) : `${usd(plan.entry.low, locale)}–${usd(plan.entry.high, locale)}`;
+  return locale === "uk"
+    ? `; план: вхід ${zone}, стоп ${usd(plan.stop, locale)}, ціль ${usd(plan.target, locale)}`
+    : `; plan: entry ${zone}, stop ${usd(plan.stop, locale)}, target ${usd(plan.target, locale)}`;
+}
+
+function marketLine(symbol: string, market: MarketMetrics, tag: "day" | "candidate", side: Candidate["plan"]["side"] | null, plan: Candidate["plan"] | null = null): BriefLine | null {
   if (!market.price || !(market.price.value > 0)) return null;
   const price = market.price.value;
   const hasMove = market.move24h !== null && Number.isFinite(market.move24h.value);
@@ -59,14 +71,14 @@ function marketLine(symbol: string, market: MarketMetrics, tag: "day" | "candida
     id: `futures:${tag}:${symbol}`,
     kind: "token",
     mark: "fact",
-    en: `${prefixEn}${usd(price, "en")} (${moveEn}${fundingPart(market, "en")})`,
-    uk: `${prefixUk}${usd(price, "uk")} (${moveUk}${fundingPart(market, "uk")})`,
+    en: `${prefixEn}${usd(price, "en")} (${moveEn}${fundingPart(market, "en")})${planPart(plan, "en")}`,
+    uk: `${prefixUk}${usd(price, "uk")} (${moveUk}${fundingPart(market, "uk")})${planPart(plan, "uk")}`,
     source: "Phoenix",
     observedAt,
     href: dayListFuturesHref(symbol),
     figures: {
       pct: pctFigures,
-      usd: [price],
+      usd: [price, ...(planPart(plan, "en") ? [plan!.entry.low, plan!.entry.high, plan!.stop, plan!.target] : [])],
       moves: movePct !== null ? [{ symbol, pct: movePct }] : [],
     },
   };
@@ -90,8 +102,10 @@ export function futuresBriefPersonalLines(args: Readonly<{
     bySymbol.set(m.symbol.trim().toUpperCase(), m);
   }
   const candSide = new Map<string, Candidate["plan"]["side"]>();
+  const candPlan = new Map<string, Candidate["plan"]>();
   for (const c of futures.candidates) {
     candSide.set(c.symbol.trim().toUpperCase(), c.plan.side);
+    candPlan.set(c.symbol.trim().toUpperCase(), c.plan);
   }
 
   const lines: BriefLine[] = [];
@@ -103,7 +117,7 @@ export function futuresBriefPersonalLines(args: Readonly<{
     if (!sym || included.has(sym)) continue;
     const m = bySymbol.get(sym);
     if (!m) continue;
-    const line = marketLine(sym, m, "day", candSide.get(sym) ?? null);
+    const line = marketLine(sym, m, "day", candSide.get(sym) ?? null, candPlan.get(sym) ?? null);
     if (line) {
       lines.push(line);
       included.add(sym);
@@ -117,7 +131,7 @@ export function futuresBriefPersonalLines(args: Readonly<{
     if (included.has(sym)) continue;
     const m = bySymbol.get(sym);
     if (!m) continue;
-    const line = marketLine(sym, m, "candidate", candidate.plan.side);
+    const line = marketLine(sym, m, "candidate", candidate.plan.side, candidate.plan);
     if (line) {
       lines.push(line);
       included.add(sym);

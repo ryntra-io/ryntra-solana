@@ -16,13 +16,19 @@
  *   «Так» asks them. Ryntra answers in text.
  * - The commands read what the web reads: /watch (and «/watch BONK» to start
  *   one), /plans, /brief, /credits, /settings, /help.
+ * - A task for the agent: a message the agent's line reads as one
+ *   («торгуй на 1 SOL на день», «запусти мені токен KITE»), and anything
+ *   after /do (or /agent), is answered with one button that opens it filled
+ *   in Ryntra (`?say=`, `./task.ts`), without the model and its credits. A
+ *   transfer never opens from a link: the person says it in Ryntra.
  * - A notification's buttons: «Чому?» asks the note's question at the price
  *   it shows, «Мій план» shows the plans on that token, «Пауза» pauses the
  *   watch that rang (or the brief).
  *
  * No tool here signs, sends, trades, approves a spend or reads a key: every
  * write is the person's own setting (a watch, the brief, the language, the
- * wallet read for, the binding removed). Nothing is sold and no payment is
+ * wallet read for, the binding removed), and a task opens filled in Ryntra,
+ * where the person signs it in their own wallet. Nothing is sold and no payment is
  * linked in Telegram (its rules for digital goods, PLAN §10).
  */
 
@@ -42,6 +48,7 @@ import { readWatch } from "../watch/store.ts";
 import { chooseWallet, CHAT_VOICE_PER_DAY, claimVoiceSeconds, dayOf, PENDING_MS, resolveChat, settleVoiceSeconds, takeMinute, updateChat, TELEGRAM_COLLECTION, chatKey, type ChatLink, type ChatRecord, type WalletsOf } from "./link.ts";
 import { answerKeyboard, answerText, asksOf, type TgKeyboard } from "./render.ts";
 import { judgeVoice, oggSeconds, voiceBytesAllowed, voiceCredits, type Heard, type Transcriber } from "./voice.ts";
+import { isTask, readTask, type AgentLine, type TaskReading } from "./task.ts";
 import { shortWallet, wordsFor, type TgLocale } from "./words.ts";
 import { escapeHtml } from "../../telegram/api.ts";
 
@@ -73,6 +80,8 @@ export type AssistantBotDeps = Readonly<{
   voiceDailySeconds: number;
   origin: string;
   now: () => number;
+  /** The agent's line (`./task.ts`): without it no message is read as a task, and /do only says how. */
+  line?: AgentLine;
 }>;
 
 const localeOfUser = (user: TgUser | undefined): TgLocale => (user?.language_code?.toLowerCase().startsWith("uk") ? "uk" : "en");
@@ -215,6 +224,43 @@ export async function askQuestion(deps: AssistantBotDeps, chatId: number, link: 
   if (link.wallet === link.chat.wallet) await setPending(deps, link.chat.telegramId, null, { suggestions: asksOf(turn), sessionId });
   else await setPending(deps, link.chat.telegramId, null, { suggestions: [] });
   await deps.tg.send(chatId, answerText(turn, locale, result.response.budget), answerKeyboard(turn, { locale, origin: deps.origin, asks: link.wallet === link.chat.wallet }));
+}
+
+/* ------------------------------------------------------------ the task */
+
+/** The answer to a task: the sentence, what happens next in a line, one button into Ryntra. Nothing is signed here. */
+async function sendTask(deps: AssistantBotDeps, chatId: number, locale: TgLocale, reading: TaskReading): Promise<void> {
+  const words = wordsFor(locale);
+  if (reading.state === "invalid") {
+    await deps.tg.send(chatId, escapeHtml(words.taskHow));
+    return;
+  }
+  const said = `«${escapeHtml(reading.sentence)}»`;
+  if (reading.state === "self") {
+    /* A transfer never travels in a link: Ryntra opens as it is, and the person says it there. */
+    await deps.tg.send(chatId, `${said}\n\n${escapeHtml(words.taskSelf)}`, [[{ text: words.openRyntra, url: `${deps.origin}/` }]]);
+    return;
+  }
+  const next = reading.state === "filled" ? words.taskFilled : words.taskSaid;
+  await deps.tg.send(chatId, `${said}\n\n${escapeHtml(next)}`, [[{ text: words.openRyntra, url: reading.link }]]);
+}
+
+/** «/do …» (and «/agent …»): any sentence a link may carry goes to the agent's line in Ryntra, without the model. */
+export async function handTask(deps: AssistantBotDeps, chatId: number, link: Linked, sentence: string): Promise<void> {
+  const reading: TaskReading = deps.line && sentence.trim() ? await readTask(deps.line, sentence, deps.origin) : { state: "invalid" };
+  await sendTask(deps, chatId, link.chat.locale, reading);
+}
+
+/** The person's own words: a task the agent's line reads opens in Ryntra at once, free; anything else is a question. */
+async function takeSentence(deps: AssistantBotDeps, chatId: number, link: Linked, text: string): Promise<void> {
+  if (deps.line) {
+    const reading = await readTask(deps.line, text, deps.origin);
+    if (isTask(reading)) {
+      await sendTask(deps, chatId, link.chat.locale, reading);
+      return;
+    }
+  }
+  await askQuestion(deps, chatId, link, text, null);
 }
 
 /* ------------------------------------------------------------ the voice */
@@ -546,7 +592,7 @@ export async function assistantStart(deps: AssistantBotDeps, msg: TgMessage, inp
   ]);
 }
 
-export const ASSISTANT_COMMANDS = ["/watch", "/plans", "/brief", "/credits", "/settings", "/help"] as const;
+export const ASSISTANT_COMMANDS = ["/watch", "/plans", "/brief", "/credits", "/settings", "/do", "/agent", "/help"] as const;
 
 /** One of the assistant's commands. `/help` answers anyone; the rest need a linked chat. */
 export async function assistantCommand(deps: AssistantBotDeps, msg: TgMessage, cmd: string, arg: string): Promise<boolean> {
@@ -564,6 +610,7 @@ export async function assistantCommand(deps: AssistantBotDeps, msg: TgMessage, c
   else if (cmd === "/brief") await showBrief(deps, msg.chat.id, linked);
   else if (cmd === "/credits") await showCredits(deps, msg.chat.id, linked);
   else if (cmd === "/settings") await showSettings(deps, msg.chat.id, linked);
+  else if (cmd === "/do" || cmd === "/agent") await handTask(deps, msg.chat.id, linked, arg);
   return true;
 }
 
@@ -591,7 +638,7 @@ export async function assistantMessage(deps: AssistantBotDeps, msg: TgMessage): 
   }
   /* A new message replaces whatever waited for a button. */
   if (linked.chat.pending) await setPending(deps, linked.chat.telegramId, null);
-  await askQuestion(deps, msg.chat.id, linked, text, null);
+  await takeSentence(deps, msg.chat.id, linked, text);
 }
 
 /**
@@ -668,7 +715,7 @@ export async function assistantCallback(deps: AssistantBotDeps, cb: TgCallback):
         await deps.tg.send(chatId, escapeHtml(words.expired));
         return true;
       }
-      await askQuestion(deps, chatId, { ...link, chat: { ...link.chat, pending: null } }, heard.text, null);
+      await takeSentence(deps, chatId, { ...link, chat: { ...link.chat, pending: null } }, heard.text);
       return true;
     }
     case "f": {

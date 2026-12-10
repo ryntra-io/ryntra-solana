@@ -52,8 +52,10 @@ test("the section's address and tabs: «Send» first where money may move, «Rec
     ["send", "/money"],
     ["receive", "/money?tab=receive"],
     ["invoices", "/money?tab=invoices"],
+    ["contacts", "/money?tab=contacts"],
+    ["autopay", "/money?tab=autopay"],
   ]);
-  assert.deepEqual(money.items.filter((item) => !item.ready).map((item) => item.id), ["payouts", "private", "contacts", "autopay"], "no item without its screen");
+  assert.deepEqual(money.items.filter((item) => !item.ready).map((item) => item.id), ["payouts", "private"], "«Payouts» with the relay key; «Contacts» and «Autopay» open by default");
   const payouts = money.items.find((item) => item.id === "payouts");
   assert.equal(payouts.href, "/money?tab=payouts", "«Payouts» has its own item, lit on its own tab");
 });

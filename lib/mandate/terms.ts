@@ -7,7 +7,8 @@
  *   pool's `swap2` stands in — the same rules);
  * - the vault signs, and it spends only from the budget's token account;
  * - the output lands only on a token account the person owns;
- * - the input is at most the trade cap, slippage at most 1 %, the budget's mint at most the day's cap, until the end;
+ * - the input is at most the trade cap, slippage at most hers (1 % unless she picks another), the budget's mint
+ *   at most the day's cap, until the end;
  * - Ryntra's fee (`./fee.ts`) lands only in Ryntra's fee account, at most the table's highest rate: in Jupiter's
  *   fee slot, or — on devnet — a transfer from the budget to that account and nowhere else.
  *
@@ -61,7 +62,7 @@ import { PublicKey } from "@solana/web3.js";
 import { AGENT_FEE_CEILING_BPS, FEE_TRANSFER_TAG, agentFeeAccount, agentFeeRaw, isAgentFeeWallet } from "./fee.ts";
 import { DAYS_MAX } from "./budget.ts";
 import { USDC_MINTS, isTokenProgram } from "./token-2022.ts";
-import { NATIVE_MINT, TOKEN_PROGRAM_ID, type AccountConstraint, type DataConstraint, type InstructionConstraint, type ProgramInteractionPolicy } from "./ssa.ts";
+import { NATIVE_MINT, TOKEN_PROGRAM_ID, dataConstraintBytes, type AccountConstraint, type DataConstraint, type InstructionConstraint, type ProgramInteractionPolicy } from "./ssa.ts";
 import type { IncomeTerms } from "./income.ts";
 
 export const JUPITER_PROGRAM_ID = new PublicKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");
@@ -84,8 +85,61 @@ export const LAYOUT = Object.freeze({
   dlmmSwap2: { pool: 0, source: 4, receiver: 5, user: 10, inAmount: 8, minOut: 16 },
 });
 
-/** The slippage ceiling of every agent trade, in basis points. */
-export const SLIPPAGE_MAX_BPS = 100;
+/**
+ * The slippage of an agent's trade is hers to pick: a whole number of
+ * basis points, `SLIPPAGE_DEFAULT_BPS` when she picks none, anything under the whole trade. The policy holds it on chain
+ * (`u16(slippage) ≤ hers`), so the key never slips a trade further than she said; a slippage of the whole would leave the
+ * route no minimum at all (and a regular buy's floor no quote, `jupiterQuoteFloor`) — the protocol's own edge, not ours.
+ */
+export const SLIPPAGE_MAX_BPS = 9_999;
+/** The slippage an agent's trade takes when she picks none: 1 %. */
+export const SLIPPAGE_DEFAULT_BPS = 100;
+
+/** Whether a slippage is one she may sign: a whole number of basis points, above none and under the whole trade. */
+export const slippageSigns = (bps: number): boolean => Number.isInteger(bps) && bps >= 1 && bps <= SLIPPAGE_MAX_BPS;
+
+/**
+ * The slippage a record of her budget names (`slippageBps`, basis points as digits): absent — 1 %, as every
+ * budget signed before; null — not a slippage she may sign, so no budget the agent works.
+ */
+export function slippageOfRecord(record: Readonly<{ slippageBps?: string | undefined }>): number | null {
+  if (record.slippageBps === undefined) return SLIPPAGE_DEFAULT_BPS;
+  if (!/^\d{1,4}$/u.test(record.slippageBps)) return null;
+  const bps = Number(record.slippageBps);
+  return slippageSigns(bps) ? bps : null;
+}
+
+/**
+ * Whether bytes of a policy hold her slippage and no other: the policy account the chain keeps, or the
+ * instruction her wallet signs that writes it (the rules are the same bytes in both, `dataConstraintBytes`). Every Jupiter
+ * route rule there (`route_v2`, `shared_accounts_route_v2`) carries its slippage rule, `slippage ≤ N`, and every N is
+ * exactly hers. Bytes with no Jupiter route (a devnet pool's policy) carry none and pass. Null — they hold it; else why not.
+ */
+export function slippageHeldRefusal(bytes: Uint8Array, bps: number): string | null {
+  const data = Buffer.from(bytes);
+  const count = (needle: Buffer) => {
+    let found = 0;
+    for (let at = data.indexOf(needle); at >= 0; at = data.indexOf(needle, at + 1)) found += 1;
+    return found;
+  };
+  for (const [discriminator, offset] of [
+    [ROUTE_V2, LAYOUT.routeV2.slippage],
+    [SHARED_ACCOUNTS_ROUTE_V2, LAYOUT.sharedRouteV2.slippage],
+  ] as const) {
+    const routes = count(dataConstraintBytes(slice(0, discriminator)));
+    /* The slippage rule's bytes: its offset and kind, the u16 itself, then the operator. */
+    const rule = dataConstraintBytes(u16(offset, 0, "lessThanOrEqualTo"));
+    const head = rule.subarray(0, rule.length - 3);
+    const operator = rule[rule.length - 1];
+    const held: number[] = [];
+    for (let at = data.indexOf(head); at >= 0; at = data.indexOf(head, at + 1)) {
+      if (at + rule.length <= data.length && data[at + rule.length - 1] === operator) held.push(data.readUInt16LE(at + head.length));
+    }
+    if (held.length !== routes) return "a route of the policy without her slippage";
+    if (held.some((value) => value !== bps)) return "a slippage she did not pick";
+  }
+  return null;
+}
 
 export type BudgetToken = Readonly<{ symbol: "SOL" | "USDC"; mint: PublicKey; decimals: number }>;
 
@@ -307,7 +361,7 @@ function saleRefusal(terms: MandateTerms, coin: BudgetCoin, nowSeconds: bigint):
   if (terms.perTrade > terms.perDay) return "a trade is at most the day's cap";
   if (fixed.amountIn <= 0n || fixed.amountIn > terms.perTrade) return "a sale is within the trade cap";
   if (fixed.minOut <= 0n) return "a sale names its floor";
-  if (!Number.isInteger(terms.slippageBps) || terms.slippageBps < 1 || terms.slippageBps > SLIPPAGE_MAX_BPS) return "slippage is at most 1 %";
+  if (!slippageSigns(terms.slippageBps)) return "slippage is a whole number of basis points under the whole trade";
   return termRefusal(terms, nowSeconds);
 }
 
@@ -332,7 +386,7 @@ export function termsRefusal(terms: MandateTerms, nowSeconds: bigint): string | 
   if (terms.human.equals(terms.agent)) return "the agent's key is not the person's wallet";
   if (terms.perTrade <= 0n || terms.perDay <= 0n) return "the caps are above zero";
   if (terms.perTrade > terms.perDay) return "a trade is at most the day's cap";
-  if (!Number.isInteger(terms.slippageBps) || terms.slippageBps < 1 || terms.slippageBps > SLIPPAGE_MAX_BPS) return "slippage is at most 1 %";
+  if (!slippageSigns(terms.slippageBps)) return "slippage is a whole number of basis points under the whole trade";
   const term = termRefusal(terms, nowSeconds);
   if (term) return term;
   const fixed = terms.fixedBuy;
@@ -371,7 +425,7 @@ function copyRefusal(terms: MandateTerms, coins: readonly CopyCoin[], nowSeconds
   if (terms.human.equals(terms.agent)) return "the agent's key is not the person's wallet";
   if (terms.perTrade <= 0n || terms.perDay <= 0n) return "the caps are above zero";
   if (terms.perTrade > terms.perDay) return "a trade is at most the day's cap";
-  if (!Number.isInteger(terms.slippageBps) || terms.slippageBps < 1 || terms.slippageBps > SLIPPAGE_MAX_BPS) return "slippage is at most 1 %";
+  if (!slippageSigns(terms.slippageBps)) return "slippage is a whole number of basis points under the whole trade";
   const term = termRefusal(terms, nowSeconds);
   if (term) return term;
   if (coins.length < 1 || coins.length > COPY_COINS_MAX) return `a copy names one to ${COPY_COINS_MAX} coins`;
@@ -398,7 +452,7 @@ function openRefusal(terms: MandateTerms, open: OpenCoins, nowSeconds: bigint): 
   if (terms.human.equals(terms.agent)) return "the agent's key is not the person's wallet";
   if (terms.perTrade <= 0n || terms.perDay <= 0n) return "the caps are above zero";
   if (terms.perTrade > terms.perDay) return "a trade is at most the day's cap";
-  if (!Number.isInteger(terms.slippageBps) || terms.slippageBps < 1 || terms.slippageBps > SLIPPAGE_MAX_BPS) return "slippage is at most 1 %";
+  if (!slippageSigns(terms.slippageBps)) return "slippage is a whole number of basis points under the whole trade";
   return termRefusal(terms, nowSeconds);
 }
 

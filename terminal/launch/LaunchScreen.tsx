@@ -303,7 +303,7 @@ export function LaunchScreen({ convictionOpen }: { convictionOpen?: boolean } = 
  * The ready formats as cards, the same on a desk and a phone: «Quick start» is the curve and trades at once;
  * «Own pool» — a Meteora DLMM Pro pool of its own, trading from the time picked, never «at once» — where the
  * pool's door is open (D-M4); «Your people first» — early access, the creator's people buying at one price before
- * everyone — where the engine names its bounds. A tap sets the form below; nothing is built or signed.
+ * everyone — where the engine names its bounds; «Paired with a stock» — a curve bought and sold for a stock — where the engine offers one. A tap sets the form below; nothing is built or signed.
  */
 function Formats({ m }: { m: LaunchModel }) {
   const { w } = m;
@@ -312,12 +312,14 @@ function Formats({ m }: { m: LaunchModel }) {
   const switchOpen = usePool((st) => st.switchOpen);
   const reading = !m.poolOpen && m.status === 'reading' && switchOpen;
   const still = m.working || m.settled || m.halfWay || reading;
-  if (!m.poolOpen && !m.earlyOpen && !reading) return null;
-  const cards: { id: 'curve' | 'pool' | 'early'; glyph: 'bolt' | 'pool' | 'people'; name: string; why: string; tag: string | null }[] = [
+  if (!m.poolOpen && !m.earlyOpen && !m.stockOpen && !reading) return null;
+  const cards: { id: 'curve' | 'pool' | 'early' | 'stock'; glyph: 'bolt' | 'pool' | 'people' | 'stock'; name: string; why: string; tag: string | null }[] = [
     { id: 'curve', glyph: 'bolt', name: w.fmtQuick, why: w.fmtQuickWhy, tag: null },
     // While the presets are read the pool's card holds its place; after, each door shows only where it is open.
     ...(m.poolOpen || reading ? [{ id: 'pool' as const, glyph: 'pool' as const, name: w.fmtPool, why: w.fmtPoolWhy, tag: w.fmtPoolTag }] : []),
     ...(m.earlyOpen && m.caps.length ? [{ id: 'early' as const, glyph: 'people' as const, name: w.fmtEarly, why: w.fmtEarlyWhy, tag: null }] : []),
+    // A coin bought and sold for a stock — where the engine offers at least one stock here.
+    ...(m.stockOpen ? [{ id: 'stock' as const, glyph: 'stock' as const, name: w.fmtStock, why: w.fmtStockWhy, tag: null }] : []),
   ];
   if (cards.length < 2) return null;
   return (

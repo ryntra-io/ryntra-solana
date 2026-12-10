@@ -59,6 +59,9 @@ export function ChangedStrip({ mobileOnly = false, compact = false }: { mobileOn
   return <ChangedStripBody compact={compact} />;
 }
 
+/** The rows the strip keeps room for while its read is on its way: as many as the market's answer usually holds. */
+const WAIT_ROWS = [0, 1, 2, 3] as const;
+
 function ChangedStripBody({ compact }: { compact: boolean }) {
   const w = useWords(WATCH_WORDS);
   const lang = useLang();
@@ -203,7 +206,21 @@ function ChangedStripBody({ compact }: { compact: boolean }) {
         </div>
       ) : data ? (
         <p className={wcss.mutedLine}>{w.changedEmpty}</p>
-      ) : null}
+      ) : (
+        // While the read is on its way the rows' place is kept: the tiles and the Pulse under the strip do
+        // not jump down when the rows come.
+        <div className={wcss.rows} aria-hidden="true" data-wait="">
+          {WAIT_ROWS.map((n) => (
+            <span key={n} className={`${wcss.row} ${wcss.rowWait}`}>
+              <span className={wcss.rowScope} />
+              <span className={wcss.rowMain}>
+                <span className={wcss.rowTitle}>{'\u00a0'}</span>
+                <span className={wcss.rowDetail}>{'\u00a0'}</span>
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

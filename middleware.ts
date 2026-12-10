@@ -32,7 +32,8 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   /* With the terminal as the home page, a link that asks the city's home for a window or a coin
      (`/?open=trade`, `/?coin=<mint>` — posts, notes, the agent's reports) opens the terminal's section that does it,
-     or the city at `/city` with the same ask; the rest of the query is kept. With the switch closed it is never asked. */
+     or the Market where none does — the city is hidden; only an early launch's link (`/?early=<mint>`)
+     still opens its window at `/city`. The rest of the query is kept. With the switch closed it is never asked. */
   if (pathname === "/") {
     const ask = homeAsk(request.nextUrl.search);
     if (ask) {
@@ -96,6 +97,7 @@ export const config = {
     /* The city's home asked for a window or a coin: the terminal's section, once it is the home page. */
     { source: "/", has: [{ type: "query", key: "open" }] },
     { source: "/", has: [{ type: "query", key: "coin" }] },
+    { source: "/", has: [{ type: "query", key: "early" }] },
     /* A link in the terminal's language: painted in it from the first frame. Pages only. */
     { source: "/((?!api/|_next/).*)", has: [{ type: "query", key: "lang" }] },
   ],

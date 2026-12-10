@@ -8,6 +8,7 @@ import { CITY_FONTS } from "@/city/styles/fonts";
 import { terminalOpen } from "@/terminal/shell/flag";
 import { requestLang } from "@/terminal/shell/lang.server";
 import { requestPhoneTabs } from "@/terminal/shell/tabs.server";
+import { requestNarrow } from "@/terminal/shell/narrow.server";
 import { TerminalShell } from "@/terminal/shell/TerminalShell";
 import t from "@/terminal/styles/terminal.module.css";
 import { ZERO } from "@/terminal/styles/zero";
@@ -32,10 +33,10 @@ export const viewport: Viewport = { themeColor: PALETTE.inkDeep, colorScheme: "d
    server's tree and the browser's hydration count it alike. */
 export default async function TerminalLayout({ children }: { children: React.ReactNode }) {
   if (!terminalOpen()) notFound();
-  const [lang, tabs] = await Promise.all([requestLang(), requestPhoneTabs()]);
+  const [lang, tabs, narrow] = await Promise.all([requestLang(), requestPhoneTabs(), requestNarrow()]);
   return (
     <div className={`${t.root} ${CITY_FONTS.className} ${ZERO.variable}`} style={CITY_FONTS.style}>
-      <TerminalShell initial={BUNDLED_CITY} lang={lang} tabs={tabs} boot={langBootScript(lang)}>
+      <TerminalShell initial={BUNDLED_CITY} lang={lang} tabs={tabs} narrow={narrow} boot={langBootScript(lang)}>
         {children}
       </TerminalShell>
     </div>

@@ -739,3 +739,9 @@
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
+
+/* The slippage she picks: the ready picks on one row, her own figure under them. */
+.slippage {
+  display: grid;
+  gap: 8px;
+}

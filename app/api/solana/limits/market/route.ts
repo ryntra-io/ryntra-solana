@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       price,
       baseUsd,
       quoteUsd,
-      dlmm: pool.ok ? { available: true, pool: pool.pool, name: pool.name, activePrice: pool.activePrice, binStep: pool.binStep } : { available: false, code: pool.code },
+      dlmm: pool.ok ? { available: true, pool: pool.pool, name: pool.name, activePrice: pool.activePrice, binStep: pool.binStep, thin: pool.thin } : { available: false, code: pool.code },
       observedAt: new Date().toISOString(),
     },
     { headers: limitHeaders(gate.rate) },

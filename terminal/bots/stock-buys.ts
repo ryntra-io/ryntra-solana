@@ -137,12 +137,12 @@ export const ENGINE_BUYS_STOCKS = STOCK_MINT_FEATURES.every((type) => STOCK_MINT
 
 /**
  * The stocks' group in «Recurring buys» — the group, the day-or-week budget, the exchange over the chart and the
- * issuer's lines — only where the build opens it (exactly `open`). Closed, the bot's card is the one it always was.
- * This switch only decides what the card offers: the engine and the agent's signer take a stock only where the server's
- * own switch is open too (`RYNTRA_BOTS_STOCKS`, `lib/mandate/stocks.server.ts`) — without it a budget for a stock is
- * refused before a signature.
+ * issuer's lines — open unless the build shuts it (exactly `closed`, the emergency switch).
+ * Closed, the bot's card is the one it always was. This switch only decides what the card offers: the engine and the
+ * agent's signer take no stock where the server's own emergency switch is shut (`RYNTRA_BOTS_STOCKS`,
+ * `lib/mandate/stocks.server.ts`) — a budget for a stock is then refused before a signature.
  */
-export const BOTS_STOCKS_OPEN = process.env.NEXT_PUBLIC_RYNTRA_BOTS_STOCKS === 'open';
+export const BOTS_STOCKS_OPEN = process.env.NEXT_PUBLIC_RYNTRA_BOTS_STOCKS?.trim().toLowerCase() !== 'closed';
 
 /** What the bot's card adds for stocks: everything with the switch open, nothing with it closed. */
 export function stockPartsOn<T>(open: boolean, parts: T): T | undefined {

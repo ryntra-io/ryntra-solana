@@ -171,6 +171,7 @@
 }
 
 .itemNames > b {
+  white-space: nowrap;
   font-family: var(--display);
   font-size: var(--type-base);
   font-weight: 650;
@@ -188,8 +189,20 @@
 
 .itemActs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+}
+
+/* A refund's word that did not go through: under the whole row, never squeezing the sum. */
+.refundLine {
+  flex-basis: 100%;
+  contain: inline-size;
+  font-size: var(--type-caption);
+  color: var(--flare);
+  text-align: right;
+  text-wrap: pretty;
 }
 
 .txLink {
@@ -276,4 +289,154 @@
 /* «Report» and «Accountant access» under the list. */
 .report {
   padding: 0 18px 18px;
+}
+
+/* The till: lines of what was sold — a name, how many, the price of one — and their total in place of the
+   sum. Flat wells in the kit's grid; the small drop is a press, so it takes the press corner. */
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--well);
+  border: 1px solid var(--edge-soft);
+}
+
+.till {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tillRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px 96px 36px;
+  gap: 6px;
+  align-items: center;
+}
+
+.tillName,
+.tillQty,
+.tillPrice {
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  background: var(--well);
+  border: 1px solid var(--edge-soft);
+}
+
+.tillQty,
+.tillPrice {
+  text-align: right;
+}
+
+.tillName::placeholder,
+.tillPrice::placeholder {
+  color: var(--dim);
+}
+
+.tillName:focus-visible,
+.tillQty:focus-visible,
+.tillPrice:focus-visible {
+  outline: none;
+  border-color: var(--lilac);
+}
+
+/* The small drop is the kit's quiet press, square to the row's height. */
+.tillDrop.tillDrop {
+  width: 36px;
+  padding: 0;
+}
+
+/* The form's big figure (`money.module.css`: a decimal input, and its fieldset's first row as a well) is the sum's,
+   never a till line's: the rows keep their own small type and flat edge. */
+.till > .tillRow.tillRow.tillRow {
+  padding: 0;
+  background: none;
+}
+
+.till .tillName.tillName,
+.till .tillQty.tillQty,
+.till .tillPrice.tillPrice {
+  font-size: var(--type-small);
+  font-weight: 600;
+  line-height: normal;
+}
+
+/* The QR and its switch: Solana Pay or the page's link — as wide as the QR, the two halves even. */
+.qrSide {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  width: 216px;
+}
+
+.qrSide > [role='group'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.qrSide > [role='group'] button {
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* Under the Solana Pay QR: what such a payment shows as, in one line. */
+.qrNote {
+  font-size: var(--type-caption);
+  line-height: 1.35;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+/* The till's lines under the sum: what was sold and its share. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
+/* Under the QR and its words, the lines read as a receipt: the whole width, a hairline above. */
+[data-private-invoice-made] + .lines {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge-soft);
+}
+
+.lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lines li span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+}
+
+@media (max-width: 767px) {
+  .qrSide {
+    width: 184px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tillRow {
+    grid-template-columns: minmax(0, 1fr) 44px 84px 36px;
+  }
 }

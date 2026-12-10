@@ -1,12 +1,12 @@
 import l from './launch.module.css';
 
-export type GlyphName = 'picture' | 'clock' | 'lock' | 'bolt' | 'pool' | 'shield' | 'upload' | 'x' | 'telegram' | 'globe' | 'rocket' | 'people' | 'remove';
+export type GlyphName = 'picture' | 'clock' | 'lock' | 'bolt' | 'pool' | 'shield' | 'upload' | 'x' | 'telegram' | 'globe' | 'rocket' | 'people' | 'remove' | 'stock';
 
 /**
  * The marks the Launch screen draws that the kit has not: a picture, a clock and a lock; for the ready formats a bolt,
  * a pool and a shield; for the launchpad an upload, the links' X, Telegram and globe and a rocket
  * for a coin still without its picture; for early access and the team two people and a mark to take a row
- * away — on the kit's grid, with the kit's stroke.
+ * away; for a coin paired with a stock a candle chart — on the kit's grid, with the kit's stroke.
  */
 export function Glyph({ name, small = false, className }: { name: GlyphName; small?: boolean; className?: string }) {
   return (
@@ -52,6 +52,8 @@ export function Glyph({ name, small = false, className }: { name: GlyphName; sma
           <path d="M3.5 19.5c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2" />
           <path d="M15.5 5.8a3 3 0 0 1 0 5.6M17.5 14.6c1.8.7 3 2.4 3 4.9" />
         </>
+      ) : name === 'stock' ? (
+        <path d="M4.5 19.5h15M8 6.5v10M6.5 9h3v5h-3zM16 4.5v10M14.5 7h3v5h-3z" />
       ) : name === 'remove' ? (
         <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
       ) : name === 'rocket' ? (

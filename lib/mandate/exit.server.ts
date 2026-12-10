@@ -41,6 +41,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { PublicKey, type Connection, type TransactionInstruction } from "@solana/web3.js";
 
 import type { GuardStore } from "../guard/store.ts";
+import { stopOnly } from "../core/stop-only.ts";
 
 import { bookOf, heldOfRecord, mandateOf, planOfEntry, readEntry, TRADES_KEPT, writeEntry, type BookEntry } from "./book.server.ts";
 import type { ExchangeSession } from "./plans.ts";
@@ -76,11 +77,13 @@ import { heldAccountOf, proceedsAccountOf } from "./terms.ts";
 import type { TickDeps } from "./tick.server.ts";
 
 /**
- * The switch of the agent's own exit: a budget is signed with the sale's policy only while `RYNTRA_AGENT_EXIT=on` — the
- * point to roll back to. Off, budgets are signed as before, and mandates already signed with a sale keep selling.
+ * The switch of the agent's own exit: a budget is signed with the sale's policy unless
+ * `RYNTRA_AGENT_EXIT=closed` (or `off`) — the emergency stop and the point to roll back to. It reads the same rule as the
+ * browser's `NEXT_PUBLIC_RYNTRA_AGENT_EXIT` (`../core/stop-only.ts`), so a ticket that shows the sale is never answered
+ * with a budget without it. Closed, budgets are signed as before, and mandates already signed with a sale keep selling.
  */
 export const AGENT_EXIT_ENV = "RYNTRA_AGENT_EXIT";
-export const agentExitOn = (value: string | undefined): boolean => value?.trim() === "on";
+export const agentExitOn = (value: string | undefined): boolean => stopOnly(value);
 
 /** What a pass did for a mandate's exit; null — nothing to do, the buys' turn. `stopped` — her stop removed the buy's policy. */
 export type ExitLine = "sold" | "failed" | "refused" | "waited" | "unread" | "frozen" | "paused" | "stopped";

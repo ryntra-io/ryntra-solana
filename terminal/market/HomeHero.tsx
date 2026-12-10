@@ -11,7 +11,7 @@ import { AskAnswer } from '@/terminal/shell/AskAnswer';
 import { NEW_COINS, SCOUT_AGENT, askRows, newCoinsRow, perpRow, scoutRow } from '@/terminal/shell/ask-route';
 import { scoutReady } from '@/terminal/agents/scout/AgentTabs';
 import { engineGates } from '@/terminal/shell/engine';
-import { takeLinkLeft, useLinkLeft } from '@/terminal/shell/LinkSay';
+import { takeLinkLeft, useLinkLeft } from '@/terminal/shell/link-left';
 import { useSay } from '@/terminal/shell/say';
 import { shelfOn, type ShelfId } from '@/terminal/shell/shelves';
 import { NARROW, useNarrow } from '@/terminal/shell/useNarrow';

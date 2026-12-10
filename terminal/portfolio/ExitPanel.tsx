@@ -6,9 +6,9 @@ import { useLang } from '@/city/lib/i18n/lang';
 import type { Lang } from '@/city/lib/i18n/langs';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
 import { sumText } from '@/terminal/earn/rows';
-import { Action, CoinLogo, Figure, Icon, Kick, Panel, Quiet, Segment, Switch, Title } from '@/terminal/ui';
+import { Action, CoinLogo, Figure, Icon, Kick, Panel, Quiet, QuietLink, Segment, Switch, Title } from '@/terminal/ui';
 import { FEE } from '@/terminal/ui/words';
-import { EXIT_TARGETS, PROTOCOL_NAME, collectLines, exitEstimate, exitLines, exitPicked, exitable, type ExitLine, type ExitTarget, type GroupId } from './all-view';
+import { EXIT_TARGETS, PROTOCOL_NAME, closeWhere, collectLines, exitEstimate, exitLines, exitPicked, exitable, platformName, type ExitLine, type ExitTarget, type GroupId } from './all-view';
 import { ALL } from './all-words';
 import { feeText, solFigure } from './clean-view';
 import { askedOf, buildExit, runExit, setExitIncluded, setExitTarget, useExit } from './exit';
@@ -21,7 +21,7 @@ import p from './portfolio.module.css';
 
 type W = ReturnType<typeof useWords<(typeof ALL)['en']>>;
 
-const SECTIONS: readonly GroupId[] = ['pools', 'staking', 'lending'];
+const SECTIONS: readonly GroupId[] = ['pools', 'staking', 'lending', 'other'];
 
 /** What the picked lines give before the engine built anything: one figure per coin. */
 function estimateParts(picked: readonly ExitLine[], collect: boolean, target: ExitTarget, solUsd: number | null, lang: Lang): string[] {
@@ -34,9 +34,13 @@ function estimateParts(picked: readonly ExitLine[], collect: boolean, target: Ex
   return [estimate.sol !== null ? `${digits(solFigure(estimate.sol), lang)} SOL` : null, estimate.usdc !== null ? `${digits(amountFigure(estimate.usdc), lang)} USDC` : null].filter((part): part is string => part !== null);
 }
 
+function sectionName(section: GroupId, w: W): string {
+  return section === 'pools' ? w.pools : section === 'staking' ? w.staking : section === 'lending' ? w.lendingGroup : w.other;
+}
+
 function lineName(line: ExitLine, w: W): string {
   if (line.row.position.protocol === 'native-stake') return w.stake;
-  return line.row.name ?? PROTOCOL_NAME[line.row.position.protocol] ?? '—';
+  return line.row.name ?? PROTOCOL_NAME[line.row.position.protocol] ?? platformName(line.row.position.platform) ?? '—';
 }
 
 function whyOf(line: Pick<ExitLine, 'reason' | 'partPct' | 'untilEpoch' | 'untilTime'>, w: W, lang: Lang): string {
@@ -145,13 +149,14 @@ export function ExitPanel({ data, onClose }: { data: AllData; onClose: () => voi
               const rows = lines.filter((line) => line.row.group === section && line.reason !== 'NO_SWAP');
               if (!rows.length) return null;
               return (
-                <section key={section} className={a.exitGroup} aria-label={section === 'pools' ? w.pools : section === 'staking' ? w.staking : w.lendingGroup}>
-                  <Kick>{section === 'pools' ? w.pools : section === 'staking' ? w.staking : w.lendingGroup}</Kick>
+                <section key={section} className={a.exitGroup} aria-label={sectionName(section, w)}>
+                  <Kick>{sectionName(section, w)}</Kick>
                   <ul className={a.exitRows}>
                     {rows.map((line) => {
                       const isOn = on.has(line.id);
                       const name = lineName(line, w);
                       const worth = collect ? line.row.earnedUsd : line.row.usd;
+                      const home = closeWhere(line);
                       return (
                         <li key={line.id} className={a.exitRow} data-off={isOn ? undefined : ''}>
                           <span className={a.pair} aria-hidden="true">
@@ -162,6 +167,14 @@ export function ExitPanel({ data, onClose }: { data: AllData; onClose: () => voi
                           <span className={a.words}>
                             <span className={a.name}>{name}</span>
                             {line.can !== 'now' && line.reason ? <span className={a.exitWhy}>{whyOf(line, w, lang)}</span> : PROTOCOL_NAME[line.row.position.protocol] ? <span className={a.sub}>{PROTOCOL_NAME[line.row.position.protocol]}</span> : null}
+                            {!exitable(line) && home?.url ? (
+                              <span className={a.exitHome} data-exit-home="">
+                                <QuietLink href={home.url} size="s" external>
+                                  {w.closeIn(home.name)}
+                                  <span aria-hidden="true"> ↗</span>
+                                </QuietLink>
+                              </span>
+                            ) : null}
                           </span>
                           <span className={a.exitValue}>{worth === null ? '—' : sumText(worth, lang)}</span>
                           {exitable(line) ? <Switch on={isOn} onChange={(next) => setExitIncluded(line.id, next)} label={w.include(name)} disabled={working} /> : null}

@@ -17,16 +17,18 @@ const friend = Keypair.generate().publicKey.toBase58();
 const ID = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 const at = "2026-11-20T12:00:00.000Z";
 
-test("the tabs stand only where the release opened their engines", () => {
-  assert.equal(contactsOpen(undefined), false);
-  assert.equal(contactsOpen(""), false);
+test("the tabs stand by default; `closed` alone takes them away", () => {
+  assert.equal(contactsOpen(undefined), true, "no switch to set");
+  assert.equal(contactsOpen(""), true);
   assert.equal(contactsOpen("1"), true);
-  assert.equal(contactsOpen(" ON "), true);
-  assert.equal(autopayNetwork(undefined), null);
+  assert.equal(contactsOpen(" CLOSED "), false, "the emergency stop");
+  assert.equal(autopayNetwork(undefined), "mainnet", "no switch to set — mainnet");
   assert.equal(autopayNetwork("devnet"), "devnet");
   assert.equal(autopayNetwork("Mainnet"), "mainnet");
-  assert.equal(autopayNetwork("yes"), null);
+  assert.equal(autopayNetwork("yes"), "mainnet");
+  assert.equal(autopayNetwork("closed"), null);
   assert.equal(autopayOpen("devnet"), true);
+  assert.equal(autopayOpen("closed"), false);
   assert.deepEqual(tabsShown(true), ["send", "receive", "invoices"], "closed — «Money» is as it was");
   assert.deepEqual(tabsShown(true, false, { contacts: true, autopay: true }), ["send", "receive", "invoices", "contacts", "autopay"]);
   assert.deepEqual(tabsShown(false, false, { contacts: true }), ["receive", "invoices", "contacts"]);

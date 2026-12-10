@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { MANDATE_NET, useMandate, type MandateCoin } from '../bots/mandate.ts';
+import { MANDATE_NET, stopOnly, useMandate, type MandateCoin } from '../bots/mandate.ts';
 import { AUTOPILOT_NET } from '../autopilot/flag.ts';
 import { readRun } from '../autopilot/runs.ts';
 import { STEADY, type StrategyPlan } from '../../../lib/mandate/plans.ts';
@@ -15,11 +15,11 @@ import type { PilotAsk } from './read.ts';
  * shows it (`/api/bots/pilot`): what it earned this week, the shares now, its last holds. «Stop» is the mandate's own stop
  * — one signature; the savings and the pier stay hers, where they are.
  *
- * The switch: `NEXT_PUBLIC_RYNTRA_CITY_PILOT=open`, over the agent's (`NEXT_PUBLIC_RYNTRA_CITY_AUTOPILOT`) and the
- * mandate's network. Shut by default.
+ * The switch: `NEXT_PUBLIC_RYNTRA_CITY_PILOT`, over the agent's (`NEXT_PUBLIC_RYNTRA_CITY_AUTOPILOT`) and the mandate's
+ * network. Open by default; `closed` is the emergency stop.
  */
 
-export const PILOT_OPEN = process.env.NEXT_PUBLIC_RYNTRA_CITY_PILOT?.trim() === 'open' && AUTOPILOT_NET !== null && MANDATE_NET !== null;
+export const PILOT_OPEN = stopOnly(process.env.NEXT_PUBLIC_RYNTRA_CITY_PILOT) && AUTOPILOT_NET !== null && MANDATE_NET !== null;
 export const PILOT_NET: 'devnet' | 'mainnet' = MANDATE_NET ?? 'devnet';
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;

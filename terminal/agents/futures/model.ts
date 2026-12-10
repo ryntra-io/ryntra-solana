@@ -26,6 +26,12 @@ export type Draft = Readonly<{
   intervalSeconds: number;
   /** Optional TWAP worst entry price cap in USD as typed. */
   priceLimit: string;
+  /** «Trade from the day's plan» from the first entry: off unless she turns it on; one entry only, not a TWAP. */
+  plan: boolean;
+  /** Her risk per trade from the plan, dollars as typed. */
+  planRisk: string;
+  /** Her gap to CoinGecko's price, per cent as typed. */
+  planGap: string;
 }>;
 
 export const DEFAULT_DRAFT: Draft = {
@@ -41,6 +47,9 @@ export const DEFAULT_DRAFT: Draft = {
   slices: 8,
   intervalSeconds: 300,
   priceLimit: '',
+  plan: false,
+  planRisk: '',
+  planGap: '1',
 };
 export const STOP_CHOICES = ['2', '3', '5', '10'] as const;
 export const TAKE_CHOICES = ['', '5', '10', '20'] as const;
@@ -98,10 +107,13 @@ export function draftFromSaid(said: FuturesAgentSay | null): Draft {
     slices,
     intervalSeconds,
     priceLimit: said.twap?.priceLimitUsd ?? '',
+    plan: DEFAULT_DRAFT.plan,
+    planRisk: DEFAULT_DRAFT.planRisk,
+    planGap: DEFAULT_DRAFT.planGap,
   };
 }
 
-export type Issue = 'amount' | 'leverage' | 'stop' | 'take' | 'market' | 'slices' | 'step' | 'sliceSmall' | 'termShort' | 'priceLimit' | null;
+export type Issue = 'amount' | 'leverage' | 'stop' | 'take' | 'market' | 'slices' | 'step' | 'sliceSmall' | 'termShort' | 'priceLimit' | 'plan' | null;
 
 export type MarketNow = Readonly<{ mark: number | null; maxLeverage: number | null }>;
 
@@ -122,6 +134,8 @@ export type ReviewBody = Readonly<{
     priceLimitUsd: number | null;
     slippageBps: number;
   }> | null;
+  /** «Trade from the day's plan» from the first pass; absent — off, as before. Kept off-chain with the agent: no byte she signs carries it. */
+  plan?: PlanModeJson | null;
   smartAccount: string | null;
 }>;
 
@@ -176,6 +190,9 @@ export function checkDraft(draft: Draft, owner: string | null, market: MarketNow
   const limitBad = isTwap && limitText !== '' && (!Number.isFinite(limitNum) || !(limitNum! > 0));
   const perSliceUsd = isTwap && positionUsd !== null && slices >= 2 ? positionUsd / slices : null;
   const minScheduleSeconds = isTwap && slices >= 2 && intervalSeconds >= 60 ? (slices - 1) * intervalSeconds + 60 : 0;
+  /* The plan goes with one entry only: a TWAP keeps its own schedule. */
+  const planOn = draft.plan && !isTwap;
+  const plan = planOn ? planModeTyped(true, draft.planRisk, draft.planGap) : null;
 
   const issue: Issue = !market
     ? 'market'
@@ -197,7 +214,9 @@ export function checkDraft(draft: Draft, owner: string | null, market: MarketNow
                     ? 'sliceSmall'
                     : isTwap && (!Number.isSafeInteger(termSeconds) || termSeconds < minScheduleSeconds)
                       ? 'termShort'
-                      : null;
+                      : planOn && !plan
+                        ? 'plan'
+                        : null;
   const ready = issue === null && owner !== null && margin !== null && usd >= MARGIN_MIN_USD;
   return {
     issue,
@@ -217,6 +236,7 @@ export function checkDraft(draft: Draft, owner: string | null, market: MarketNow
           side: draft.side,
           ...(draft.termSeconds !== null ? { termSeconds: draft.termSeconds } : { days: draft.days }),
           ...(isTwap ? { twap: { slices, intervalSeconds, priceLimitUsd: limitNum, slippageBps: 50 } } : {}),
+          ...(plan ? { plan } : {}),
           smartAccount,
         }
       : null,
@@ -257,7 +277,33 @@ export type AgentCardJson = Readonly<{
   note: string | null;
   smartAccount: string;
   twap?: AgentTwapJson | null;
+  /** «Trade from the day's plan» and the price check's gap, as she set them; absent from an older answer — off. */
+  plan?: PlanModeJson;
+  /** The agent's journal of entries, newest first. */
+  decisions?: readonly DecisionJson[];
 }>;
+
+export type PlanModeJson = Readonly<{ on: boolean; riskUsd: number | null; gapPercent: number }>;
+export const PLAN_MODE_SHOWN_OFF: PlanModeJson = { on: false, riskUsd: null, gapPercent: 1 };
+
+export type DecisionJson = Readonly<{
+  at: number;
+  verdict: 'took' | 'skipped';
+  code: string;
+  symbol: string;
+  mode: 'plan' | 'own';
+  figures: Readonly<Record<string, Readonly<{ value: number; source: string; at: number }>>>;
+}>;
+
+/** Her settings as typed: a risk above zero when the plan is on, a gap above 0 and under 100 %. Null — not yet. */
+export function planModeTyped(on: boolean, risk: string, gap: string): PlanModeJson | null {
+  const riskUsd = risk.trim() === '' ? null : Number(risk.replace(',', '.'));
+  const gapPercent = Number(gap.replace(',', '.'));
+  if (riskUsd !== null && !(Number.isFinite(riskUsd) && riskUsd > 0)) return null;
+  if (on && riskUsd === null) return null;
+  if (!(Number.isFinite(gapPercent) && gapPercent > 0 && gapPercent < 100)) return null;
+  return { on, riskUsd, gapPercent };
+}
 
 export type CardState = 'waiting' | 'working' | 'stopping' | 'returning' | 'done';
 

@@ -233,6 +233,8 @@ export function sourceName(source: BriefSource, w: TodayWords): string {
       return w.srcEarlier;
     case 'ryntra.builder':
       return w.srcBuilder;
+    case 'cross.coingecko':
+      return w.srcCoingecko;
     default:
       return w.srcVenues;
   }

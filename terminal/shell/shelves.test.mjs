@@ -55,7 +55,9 @@ test("the switch: `stand` and `open` open the terminal, the kit page only on a s
   assert.equal(TERMINAL_FLAG, "NEXT_PUBLIC_RYNTRA_TERMINAL");
   assert.equal(terminalMode("stand"), "stand");
   assert.equal(terminalMode(" open "), "open");
-  for (const value of [undefined, null, "", "closed", "OPEN", "true", "1", "yes", "kit"]) assert.equal(terminalMode(value), "closed", String(value));
+  // Open is the state the terminal is built in; the variable is the emergency stop alone.
+  for (const value of [undefined, null, "", "OPEN", "true", "1", "yes", "kit"]) assert.equal(terminalMode(value), "open", String(value));
+  for (const value of ["closed", " Closed "]) assert.equal(terminalMode(value), "closed", String(value));
   assert.equal(terminalOpen("closed"), false);
   assert.equal(terminalOpen("stand"), true);
   assert.equal(terminalOpen("open"), true);
@@ -106,7 +108,7 @@ test("addresses: a shelf's own and the ones under it, a coin's screen in the Mar
   assert.equal(viewOf(`${KIT_PATH}/swap`), "preview");
   assert.equal(viewOf("/swap"), "live");
   assert.equal(isKitPath("/terminal/kits"), false);
-  assert.equal(CITY_PATH, "/city", "the terminal is the home page; the city stands at its own address");
+  assert.equal(CITY_PATH, "/city", "the city's page stays in the code at its own address, hidden from people");
   assert.equal(HOME_PAGE, SHELVES.market.path, "the home page is served from the Market's page");
 });
 
@@ -177,7 +179,7 @@ test("the build's redirects give way to the terminal through this registry, and 
   assert.match(config, /from "\.\/terminal\/shell\/shelves\.ts"/);
   // The config as each switch builds it: no shelf is ready yet, so every switch leaves the redirects as they were.
   const tables = {};
-  for (const value of ["", "stand", "open"]) {
+  for (const value of ["closed", "stand", "open"]) {
     const code = "const c = (await import('./next.config.ts')).default; const r = await c.redirects(); process.stdout.write(JSON.stringify(r));";
     tables[value] = execFileSync(process.execPath, ["--input-type=module", "-e", code], {
       cwd: REPO,
@@ -186,10 +188,10 @@ test("the build's redirects give way to the terminal through this registry, and 
       maxBuffer: 64 * 1024 * 1024,
     });
   }
-  const closed = JSON.parse(tables[""]);
+  const closed = JSON.parse(tables.closed);
   assert.ok(closed.some((row) => row.source === "/swap" && row.destination === "/?open=trade"), "the short /swap still opens the city's trade window");
   if (!SHELF_IDS.some((id) => SHELVES[id].ready)) {
-    assert.equal(tables.stand, tables[""], "a stand with no shelf ready redirects as before");
-    assert.equal(tables.open, tables[""], "open with no shelf ready redirects as before");
+    assert.equal(tables.stand, tables.closed, "a stand with no shelf ready redirects as before");
+    assert.equal(tables.open, tables.closed, "open with no shelf ready redirects as before");
   }
 });

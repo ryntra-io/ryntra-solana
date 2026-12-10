@@ -2,12 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { create } from 'zustand';
 import { opensFromLink, SAY_PARAM, sentenceOfQuery } from '../../lib/mcp/say.ts';
 import { modelWanted } from './ask-route.ts';
 import { beginSentence } from './ask.ts';
 import { useAskRows, useSay } from './say';
 import { shelfHref, shelfOn } from './shelves.ts';
+import { useLinkLeft } from './link-left';
 import { NARROW } from './useNarrow';
 
 /**
@@ -19,24 +19,7 @@ import { NARROW } from './useNarrow';
  * Anything else — a transfer, a question, a sentence only the model could place — stands in the agent's line for the
  * person to read and say themselves. No model is asked on a link's word, and nothing here signs.
  */
-/**
- * A link's sentence left for the person to say themselves, for the agent's own field: on a desk's home page the header's
- * line is hidden (`./shell.module.css`), so the Market's agent panel takes it (`terminal/market/HomeHero.tsx`); a phone
- * has no header's line at all, so the sentence goes to the Agent's screen and its panel takes it there. Fresh
- * for a few seconds — the page the link opens — and taken once.
- */
-export const useLinkLeft = create<{ left: Readonly<{ said: string; at: number }> | null }>(() => ({ left: null }));
-
-/** How long a left sentence waits for the home page's field, ms. */
-export const LINK_LEFT_MS = 10_000;
-
-/** The sentence a link left for the home page's field, once, while fresh; null otherwise. */
-export function takeLinkLeft(now = Date.now()): string | null {
-  const left = useLinkLeft.getState().left;
-  if (!left) return null;
-  useLinkLeft.setState({ left: null });
-  return now - left.at <= LINK_LEFT_MS ? left.said : null;
-}
+export { LINK_LEFT_MS, takeLinkLeft, useLinkLeft } from './link-left';
 
 export function LinkSay() {
   const [said, setSaid] = useState<string | null>(null);

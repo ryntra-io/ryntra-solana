@@ -80,8 +80,14 @@ export function presetConfig(network: Network, preset: string): string | null {
   return ATTRIBUTION_REGISTRY.find((row) => row.id === `solana-launch-config-${preset}` && row.end === null)?.address ?? null;
 }
 
-export function checkCreation(args: Readonly<{ wire: string; network: Network; preset: string; creator: string; token: string; payerCoveredLamports: string; coin: ReviewedCoin }>): CreationCheck {
+/**
+ * `config` — a launch on a config of its own («Розширений», and «Paired with a stock» on it) names the config
+ * the creator signed and sent a moment before; that one, and no registry's, is the curve the creation must open.
+ */
+export function checkCreation(args: Readonly<{ wire: string; network: Network; preset: string; creator: string; token: string; payerCoveredLamports: string; coin: ReviewedCoin; config?: string }>): CreationCheck {
   const no = (reason: string): CreationCheck => ({ ok: false, reason });
+  /* A config of its own is named by the launch itself, on every network; the registry's only for the presets it names. */
+  if ((args.preset === 'advanced') !== (args.config !== undefined)) return no('No config named for this preset.');
   let tx: VersionedTransaction;
   try {
     tx = VersionedTransaction.deserialize(fromBase64(args.wire));
@@ -96,7 +102,7 @@ export function checkCreation(args: Readonly<{ wire: string; network: Network; p
   if (payer === args.creator || signers.length !== 3 || !signers.includes(args.creator) || !signers.includes(args.token)) return no('Unexpected signers.');
   const registeredPayer = poolPayer(args.network);
   if (args.network === 'solana:mainnet' && payer !== registeredPayer) return no('Another payer.');
-  const want = args.network === 'solana:mainnet' ? presetConfig(args.network, args.preset) : null;
+  const want = args.config ?? (args.network === 'solana:mainnet' ? presetConfig(args.network, args.preset) : null);
   if (args.network === 'solana:mainnet' && !want) return no('No config named for this preset.');
 
   let covered = 0n;

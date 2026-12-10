@@ -112,7 +112,7 @@ export type LimitReviewFailure = Readonly<{ ok: false; status: number; code: str
  * verdict says so rather than letting stale bytes read as current.
  */
 async function limitOrderRisk(
-  args: Readonly<{ venue: LimitVenue; outputMint: string; pool: string | null; price: string; pair: LimitPair; builtAt: string; signableMs: number }>,
+  args: Readonly<{ venue: LimitVenue; outputMint: string; pool: string | null; price: string; pair: LimitPair; builtAt: string; signableMs: number; thin?: boolean }>,
 ): Promise<TradeRiskVerdict> {
   const label = args.venue === "trigger" ? "Jupiter Trigger" : "Meteora DLMM";
   const source: TradeRiskSource = { ref: `ryntra.solana.limits:${args.venue}`, label: `Ryntra · ${label}, as the Review was built`, readAt: args.builtAt, slot: null };
@@ -126,7 +126,14 @@ async function limitOrderRisk(
     },
     path: { hops: [{ label: args.pool ? `the bin at ${args.price}` : `the trigger at ${args.price}`, venue: args.pool ? `${label} (${args.pool})` : label }], source },
     quote: { readAt: args.builtAt, expiresAt, source },
-    venue: { id: args.venue, label, status: "LIVE", detail: "The order was built against this venue just now.", source },
+    venue: {
+      id: args.venue,
+      label,
+      status: "LIVE",
+      /* A thin pool takes the order all the same; one line says it may wait long. */
+      detail: args.thin ? "The order was built against this venue just now. The pool is thin: few trade through its price, so the order may wait long." : "The order was built against this venue just now.",
+      source,
+    },
   });
 }
 
@@ -220,7 +227,7 @@ export async function reviewLimitOrder(
       makerFeeShare: true,
       builtAt,
       signableMs: dlmmSignableMs,
-      risk: await limitOrderRisk({ venue: "dlmm", outputMint: amounts.outputMint, pool: pool.pool, price: request.price, pair, builtAt, signableMs: dlmmSignableMs }),
+      risk: await limitOrderRisk({ venue: "dlmm", outputMint: amounts.outputMint, pool: pool.pool, price: request.price, pair, builtAt, signableMs: dlmmSignableMs, thin: pool.thin }),
     },
   };
 }

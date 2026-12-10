@@ -24,10 +24,13 @@
  *    row (`misses`) and asked again later. Ahead of all of it go the day's newest `firstShare` of every pool **not
  *    counted yet**, straight from its own list — so a pool is «counting» for a step or two, never while other pools'
  *    backlogs are read; and where the node refuses its transactions `tries` steps in a row, it is «unknown».
- * 4. **The counts.** The day of every pool that changed (or whose count grew old) is counted again from the database's
- *    rows of the last twenty-four hours — by the database itself where it can (`ProStore.day`, then `summaryOfCount`),
- *    else from the records it gives (`summaryOf`) — and written to the pool's row.
- * 5. **The broom.** Transactions older than `keepDays` are let go (the newest `tapeKeep` of each pool stay).
+ * 4. **The counts.** The day of every pool that changed (or whose count grew old) is counted again — by the database
+ *    itself where it can (`ProStore.day`, then `summaryOfCount`): from v8 the sum of the pool's 24 hourly rows, each
+ *    transaction added to its hour once, as it is read, so the day is exact whatever the pool's pace; before
+ *    v8 from its rows of the last twenty-four hours — else from the records it gives (`summaryOf`) — and written to the
+ *    pool's row.
+ * 5. **The broom.** Transactions older than `keepDays` are let go (the newest `tapeKeep` of each pool stay); from v8 the
+ *    rows already in their hours too, past the pool's page.
  *
  * Reads only: nothing here signs or sends, and no key is held.
  */
@@ -106,8 +109,9 @@ export type IndexerLimits = Readonly<{
   /** The newest transactions of a pool the broom never lets go, whatever their age: a quiet pool's page keeps its tape (`TAPE_PAGE_MAX`). */
   tapeKeep: number;
   /**
-   * A pool's newest rows the database keeps at most (`PRO_POOL_ROW_CAP`, the broom's v7): a pool counted at that many
-   * rows or more has lost its day's oldest to the cap, and its day is a floor («≥»), never whole.
+   * A pool's newest rows the database keeps at most (`PRO_POOL_ROW_CAP`, the broom's v7): before v8, a pool counted at
+   * that many rows or more has lost its day's oldest to the cap, and its day is a floor («≥»), never whole. A day summed
+   * in hours (v8) is not cut by the rows kept: the database says itself where the cap let go of one unread.
    */
   dayCap: number;
   /** Rows in one write. */
@@ -399,9 +403,11 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
      * pool, so a quiet pool's few unread rows of the morning wait until every busier pool's day is read — hours after a
      * pause. Its own list and its read rows say what is left; that goes first.
      */
-    const caught = await catchUp(works, dayStart, readUntil - limits.timeout, new Set(first.map((tx) => `${tx.pool}:${tx.signature}`)), known);
+    /* The rows caught up that the store itself gave as still to read (v8), with their misses. */
+    const stored = new Set<string>();
+    const caught = await catchUp(works, dayStart, readUntil - limits.timeout, new Set(first.map((tx) => `${tx.pool}:${tx.signature}`)), known, stored);
     /* A row caught up that is not among the unread the store gave may be stored already with its misses: a read of it the node refuses is not written, so its misses and its wait stay as they are. */
-    const blind = new Set(caught.filter((tx) => !known.has(`${tx.pool}:${tx.signature}`)).map((tx) => `${tx.pool}:${tx.signature}`));
+    const blind = new Set(caught.filter((tx) => !known.has(`${tx.pool}:${tx.signature}`) && !stored.has(`${tx.pool}:${tx.signature}`)).map((tx) => `${tx.pool}:${tx.signature}`));
     const ahead = [...first, ...caught];
     const taken = new Set(ahead.map((tx) => `${tx.pool}:${tx.signature}`));
     const pending = unread.filter((tx) => !taken.has(`${tx.pool}:${tx.signature}`) && readable(tx, start, limits));
@@ -560,8 +566,10 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
    * What is left of the open day of the smallest pools behind, from their own list against their read rows: at most
    * `catchUpPools` pools whose day was counted with no more than `catchUpDay` transactions and is not whole, and only
    * where the list holds the pool's whole day. A pool the store or the node does not answer for is left to the backlog.
+   * From v8 the store gives the pool's rows still to read itself (`pendingTxs`): those are read, and the node is not
+   * asked for the list — its read rows past the page are no longer kept to tell what is read.
    */
-  async function catchUp(works: readonly Work[], dayStart: number, until: number, taken: ReadonlySet<string>, known: ReadonlyMap<string, PendingTx>): Promise<PendingTx[]> {
+  async function catchUp(works: readonly Work[], dayStart: number, until: number, taken: ReadonlySet<string>, known: ReadonlyMap<string, PendingTx>, stored: Set<string>): Promise<PendingTx[]> {
     const behind = works
       .filter((work) => !work.unwritten && work.was !== null && !work.was.depth.whole && work.was.depth.transactions <= limits.catchUpDay)
       .sort((a, b) => a.was!.depth.transactions - b.was!.depth.transactions)
@@ -572,8 +580,21 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
       const address = work.pool.address;
       try {
         const day = await store.recent(network, address, { kind: "any", since: dayStart, limit: limits.catchUpDay, tries: limits.tries });
-        /* Nothing to read; or more read than the answer holds — the pool is not small, and what it holds would not say what is read. */
-        if (day.pending === 0 || day.txs.length >= limits.catchUpDay) return;
+        if (day.pending === 0) return;
+        if (day.pendingTxs) {
+          let share = limits.catchUpShare;
+          for (const tx of day.pendingTxs) {
+            if (share <= 0) break;
+            const key = `${address}:${tx.signature}`;
+            if (taken.has(key) || !readable(known.get(key) ?? tx, start, limits)) continue;
+            out.push(known.get(key) ?? tx);
+            stored.add(key);
+            share -= 1;
+          }
+          return;
+        }
+        /* More read than the answer holds — the pool is not small, and what it holds would not say what is read. */
+        if (day.txs.length >= limits.catchUpDay) return;
         report.lists += 1;
         const head = await withTimeout(source.list(address, { limit: limits.page }), limits.timeout);
         const inDay = head.filter((listing) => listing.blockTime === null || listing.blockTime >= dayStart);
@@ -718,8 +739,12 @@ export async function indexerStep(deps: IndexerDeps): Promise<StepReport> {
     const since = dayStartOf(now);
     const counted = store.day ? await store.day(network, address, { since, tries: limits.tries, collectedIn: work.pool.collectedIn }) : null;
     if (counted) {
-      /* A pool at the cap kept only its newest rows: its day is a floor, not whole. */
-      const capped = counted.transactions + counted.pending >= limits.dayCap;
+      /*
+       * Before v8 a pool at the cap kept only its newest rows: its day is a floor, not whole. Hours are not cut by the cap:
+       * what it let go of — unread, or before v8 (the migration marks the hour of a capped pool's oldest row kept) — the
+       * database says itself (`truncated`).
+       */
+      const capped = !counted.hourly && counted.transactions + counted.pending >= limits.dayCap;
       work.summary = summaryOfCount(work.pool, capped ? { ...counted, truncated: true } : counted, { cursor: work.cursor, checkedAt: work.checkedAt, newest: work.newest }, now);
     } else {
       const day = await store.recent(network, address, { kind: "any", since, limit: limits.kept, tries: limits.tries });

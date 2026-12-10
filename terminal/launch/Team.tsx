@@ -1,12 +1,16 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { num } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
+import { openExternal } from '@/city/lib/app-bridge/page';
 import { pct } from '@/city/lib/launch/format';
 import { SHARE_MAX_OTHERS, keptPercent, nextRow, type ShareProblem, type ShareRow } from '@/city/lib/launch/share';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
-import { Quiet, Switch, cx } from '@/terminal/ui';
+import { Chip, Quiet, Switch, cx } from '@/terminal/ui';
 import { Glyph } from './glyphs';
+import { shortAddress, teamInviteUrl } from './team-view';
+import { useTeams } from './useTeams';
 import type { LaunchModel } from './useLaunchModel';
 import l from './launch.module.css';
 
@@ -87,11 +91,78 @@ export function Team({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
               {said[m.teamProblem]}
             </p>
           ) : null}
-          {rows.length < SHARE_MAX_OTHERS ? (
-            <Quiet size="s" className={l.teamAdd} disabled={disabled} onClick={() => m.setTeam([...rows, nextRow(rows)])}>
-              {w.teamAdd}
+          <div className={l.teamFacts}>
+            {rows.length < SHARE_MAX_OTHERS ? (
+              <Quiet size="s" disabled={disabled} onClick={() => m.setTeam([...rows, nextRow(rows)])}>
+                {w.teamAdd}
+              </Quiet>
+            ) : null}
+            {/* Teammates asked on X — the post opens for the person to send; nothing is posted for them. */}
+            <Quiet size="s" disabled={disabled} onClick={() => openExternal(teamInviteUrl(m.symbol ? w.teamInviteText(m.symbol) : w.teamInviteTextPlain))} data-launch-team-invite="x">
+              <Glyph name="x" small />
+              {w.teamInviteX}
             </Quiet>
-          ) : null}
+          </div>
+          <MyTeams m={m} disabled={disabled} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * «My teams»: a team of TEAM-1 the person is in fills the split with its members, each at the split's first
+ * part, for the person to set; who signs is said as it is — this launch, the person's own wallet; a launch from the
+ * team's treasury, there, by its members. Shown only where teams are served here; the wallet proves itself once, by one
+ * signed message, at the person's tap.
+ */
+function MyTeams({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
+  const { w } = m;
+  const ids = { how: useId() };
+  const [open, setOpen] = useState(false);
+  const teams = useTeams(m);
+  const state = teams.state;
+  if (!m.connection || state.step === 'closed') return null;
+  const picked = teams.picked;
+  return (
+    <div className={l.block} data-launch-my-teams={state.step}>
+      <div className={l.ladder}>
+        <span className={l.ladderName}>{w.teamMine}</span>
+        <span className={l.grow} />
+        <ExplainButton label={w.teamMineInfo} open={open} controls={ids.how} onToggle={() => setOpen((was) => !was)} />
+      </div>
+      {open ? <ExplainBox id={ids.how}>{w.teamMineHow}</ExplainBox> : null}
+      {state.step === 'ask' || state.step === 'reading' ? (
+        <div className={l.teamFacts}>
+          <Quiet size="s" disabled={disabled || state.step === 'reading'} onClick={() => void teams.show()}>
+            {state.step === 'reading' ? w.teamMineReading : w.teamMineShow}
+          </Quiet>
+          {teams.declined ? <span>{w.teamMineDeclined}</span> : null}
+        </div>
+      ) : state.step === 'none' ? (
+        <p className={l.teamFacts}>{w.teamMineNone}</p>
+      ) : state.step === 'failed' ? (
+        <div className={l.teamFacts}>
+          <span>{w.teamMineFailed}</span>
+          <Quiet size="s" disabled={disabled} onClick={() => void teams.show()}>
+            {w.tryAgain}
+          </Quiet>
+        </div>
+      ) : (
+        <div className={l.openChips} role="radiogroup" aria-label={w.teamMinePick}>
+          {state.teams.map((team) => (
+            <button key={team.id} type="button" role="radio" aria-checked={picked?.team.id === team.id} className={l.openChip} disabled={disabled} onClick={() => void teams.pick(team.id)}>
+              {team.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {picked ? (
+        <div className={l.teamFacts} data-launch-team-picked={picked.right}>
+          <Chip>{w.teamSigns}</Chip>
+          <span>{picked.right === 'treasury' && picked.team.treasury ? w.teamTreasury(shortAddress(picked.team.treasury)) : w.teamNoRight}</span>
+          {picked.filled > 0 ? <span>{w.teamFilled(num(picked.filled))}</span> : null}
+          {picked.left > 0 ? <span>{w.teamLeft(num(picked.left))}</span> : null}
         </div>
       ) : null}
     </div>

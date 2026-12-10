@@ -12,7 +12,7 @@ type Words = (typeof REPORT_WORDS)['en'];
 export function csvWords(w: Words): CsvWords {
   return {
     head: [w.cDate, w.cKind, w.cName, w.cAddress, w.cAmount, w.cCoin, w.cFor, w.cHow, w.cState, w.cTx],
-    kind: { payout: w.kSent, fee: w.kFee, invoice: w.kReceived },
+    kind: { payout: w.kSent, fee: w.kFee, invoice: w.kReceived, refund: w.kRefund },
     how: { private: w.hPrivate, link: w.hLink, open: w.hOpen },
     state: { paid: w.sPaid, failed: w.sFailed, waiting: w.sWaiting },
   };
@@ -54,7 +54,7 @@ export function leadOf(totals: Totals, focus: Focus): Readonly<{ coin: string; s
 /** What a payment row on screen is called: the name, else the invoice's «for what», else the address shortened. */
 export function rowName(row: Pick<ReportRow, 'kind' | 'name' | 'to' | 'note'>, invoiceWord: string): string {
   if (row.name) return row.name;
-  if (row.kind === 'invoice') return row.note ?? invoiceWord;
+  if (row.kind === 'invoice' || row.kind === 'refund') return row.note ?? invoiceWord;
   return row.to.length > 12 ? `${row.to.slice(0, 4)}…${row.to.slice(-4)}` : row.to || '—';
 }
 

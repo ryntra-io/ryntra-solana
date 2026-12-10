@@ -18,7 +18,7 @@ import { appendJournal, chainReadsLeft, claimPass, countChainReads, loadDesk, sa
 import { thesisRequest, requestTokensBound } from "./thesis.ts";
 
 /**
- * One pass of the Scout on this deployment (the cron, every five minutes): only with the switch on (`RYNTRA_SCOUT=paper`)
+ * One pass of the Scout on this deployment (the cron, every five minutes): unless the switch is shut (`RYNTRA_SCOUT=closed`)
  * and a store every instance shares; one instance a slot. The feed is the market's own «New» lists through the shared
  * cache (no read of its own while the market is open); the chain reads are our gateway's facts and the chain's events,
  * each behind its own switch and day ceiling, and the Scout's own (`SCOUT_READS`) — where the gateway gave no holders,

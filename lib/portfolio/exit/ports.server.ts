@@ -1,12 +1,13 @@
 /**
  * The exit's real builders: each one the engine's own builder for that action, asked as its own screen asks
- * it, behind that engine's own gate. Nothing here changes a route, a fee, a signature or a check of theirs; it only asks.
+ * it. Nothing here changes a route, a fee, a signature or a check of theirs; it only asks. A gate of adding never holds
+ * the way out: each engine's switch holds the exit only where it says `closed`.
  *
- * | Port | The engine's builder | Its gate |
+ * | Port | The engine's builder | Its emergency stop |
  * |---|---|---|
- * | `pool` | the pools engine's withdraw-and-close and claim (`lib/liquidity/studio`) | `RYNTRA_LIQUIDITY_ACTIONS` |
- * | `pro` | DLMM Pro's remove and collect, through earning's door (`lib/earn-pro`) | `RYNTRA_EARN_PRO` on mainnet |
- * | `lend` | Jupiter Lend's withdraw (`lib/earn`) | `RYNTRA_EARN_ACTIONS` |
+ * | `pool` | the pools engine's withdraw-and-close and claim (`lib/liquidity/studio`) | `RYNTRA_LIQUIDITY_ACTIONS=closed` |
+ * | `pro` | DLMM Pro's remove and collect, on mainnet (`lib/earn-pro`) | `RYNTRA_EARN_PRO=closed` |
+ * | `lend` | Jupiter Lend's withdraw (`lib/earn`) | `RYNTRA_EARN_ACTIONS=closed` |
  * | `stake` | the stake program's withdraw and deactivate (`./stake.ts`) | — |
  * | `swap` | the swap engine's order: its venue, fee policy and lane, referral, the taker's discount, its pre-sign check | the SWAP lane |
  * | `sweep` | Meteora's Zap Out over Jupiter's `/build` route (the SDK the Zap already uses), Ryntra's fee by the same fee policy's `/build` lane | the SWAP lane |
@@ -27,18 +28,15 @@ import { discountedFeeBps, readRefereeDiscountBps } from "../../core/referee-dis
 import { buildFeeFor, chooseQuote, feePolicyInForce, flowOfSwap } from "../../core/solana-swap/fee-route.server.ts";
 import { askVenueOrder } from "../../core/solana-swap/venue-order.ts";
 import { createJupiterSwapVenue, type JupiterSwapVenue } from "../../core/venues/jupiter.ts";
-import { admitEarn, withinCanary } from "../../earn/gate.ts";
 import { JUPITER_LEND_EARN_PROGRAM, JUPITER_LEND_LIQUIDITY_PROGRAM } from "../../earn/jupiter.ts";
-import { usdOf } from "../../earn/model.ts";
 import { earnAdapters } from "../../earn/service.server.ts";
 import { LEAVE_BAND_BPS } from "../../earn-pro/actions.server.ts";
-import { earnProGate } from "../../earn-pro/gate.ts";
+import { EARN_PRO_ENV } from "../../earn-pro/gate.ts";
 import { readPier } from "../../earn-pro/piers.server.ts";
 import { DLMM_PRO_PROGRAM, DlmmProRefusal, earnProConnection, earnProVenue, type DlmmProTx } from "../../earn-pro/venue.server.ts";
 import { getGuardRuntime } from "../../guard/runtime.ts";
 import { forgetWalletPositions, positionsConnections } from "../../liquidity/catalog/chain.server.ts";
 import { LiquidityRefusal, type LiquidityVenueId, type RentCost } from "../../liquidity/studio/contract.ts";
-import { admitLiquidityAction } from "../../liquidity/studio/gate.ts";
 import { liquidityVenues } from "../../liquidity/studio/venues.server.ts";
 import { againstReference, ZAP_PROGRAM } from "../../liquidity/studio/zap-check.ts";
 import { BLOCKHASH_SUBMIT_MARGIN_MS, readBlockhashLife, signableWindowMs, web3ChainReader } from "../../solana/blockhash-life.ts";
@@ -55,6 +53,7 @@ import { forgetPortfolio } from "../service.ts";
 import { zapOutCounts } from "./checks.ts";
 import type { ExitChain, ExitPorts, ExitRoutable, UnitBuilt } from "./ports.ts";
 import { stakeWire } from "./stake.ts";
+import { exitStopped } from "./stops.ts";
 import type { Bring } from "./sweeps.ts";
 import { lookupsOf } from "./ticket.ts";
 
@@ -87,9 +86,11 @@ type StudioAmount = Readonly<{ asset: string; units: string; decimals: number }>
 const bring = (amount: StudioAmount, floorBps: number): Bring => ({ mint: amount.asset, decimals: amount.decimals, expectedRaw: digits(amount.units), minRaw: floorOf(digits(amount.units), floorBps) });
 const rentBack = (rent: readonly RentCost[]): bigint => rent.reduce((sum, row) => (row.direction === "return" ? sum + digits(row.lamports) : sum), 0n);
 
+/* A gate on adding money never holds the way out — only an engine's own `closed` (`./stops.ts`). */
+
 function poolPort(env: Env): ExitPorts["pool"] {
   return async (request) => {
-    if (!admitLiquidityAction(request.owner, env).ok) return no("CLOSED_HERE");
+    if (exitStopped("pool", env)) return no("CLOSED_HERE");
     const id = STUDIO_VENUE[request.venue];
     for (const connection of positionsConnections()) {
       try {
@@ -133,11 +134,13 @@ function poolPort(env: Env): ExitPorts["pool"] {
 
 function proPort(env: Env): ExitPorts["pro"] {
   return async (request) => {
-    const gate = earnProGate(env);
-    /* The portfolio reads DLMM Pro on mainnet only; so does its exit. */
-    if (!gate.open || gate.network !== "mainnet") return no("CLOSED_HERE");
+    /* The portfolio reads DLMM Pro on mainnet only; so does its exit — wherever the pier's own switch is not `closed`. */
+    if (exitStopped("pro", env)) return no("CLOSED_HERE");
+    const gate = { network: "mainnet" as const };
+    /* Leaving is not adding: DLMM Pro's door is read as open on mainnet for the exit alone. */
+    const leaveEnv: Env = { ...env, [EARN_PRO_ENV]: gate.network };
     const connection = earnProConnection(gate.network);
-    const venue = earnProVenue(gate.network, connection, env);
+    const venue = earnProVenue(gate.network, connection, leaveEnv);
     const nothing = async <T>(work: () => Promise<T>): Promise<T | null> => {
       try {
         return await work();
@@ -147,7 +150,7 @@ function proPort(env: Env): ExitPorts["pro"] {
       }
     };
     try {
-      const read = await readPier(gate.network, request.pool, { env, connection, venue });
+      const read = await readPier(gate.network, request.pool, { env: leaveEnv, connection, venue });
       if (!read) return no("REFUSED");
       const { pier } = read;
       const at = { pool: request.pool, nftMint: request.nftMint, owner: request.owner };
@@ -181,8 +184,7 @@ function proPort(env: Env): ExitPorts["pro"] {
 
 function lendPort(env: Env): ExitPorts["lend"] {
   return async (request) => {
-    const admission = admitEarn(request.owner, env);
-    if (!admission.ok) return no("CLOSED_HERE");
+    if (exitStopped("lend", env)) return no("CLOSED_HERE");
     const adapter = earnAdapters(env as NodeJS.ProcessEnv).find((entry) => entry.provider === "jupiter");
     if (!adapter || adapter.blocked) return no("CLOSED_HERE");
     const markets = await adapter.markets();
@@ -196,8 +198,6 @@ function lendPort(env: Env): ExitPorts["lend"] {
     if (all <= 0n) return no("NOTHING_TO_DO");
     const built = await adapter.build({ action: "withdraw", owner: request.owner, marketId: market.id, askedRaw: all, walletRaw: null, positionRaw: all });
     if (!built.ok) return no("REFUSED");
-    /* The canary's ceiling holds here as on Earn's own screen: on what actually moves. */
-    if (!withinCanary(admission, usdOf(built.amountRaw, built.market.asset.decimals, built.market.priceUsd))) return no("CLOSED_HERE");
     const brings: Bring[] = [{ mint: built.market.asset.mint, decimals: built.market.asset.decimals, expectedRaw: built.amountRaw, minRaw: floorOf(built.amountRaw, LEND_ROUNDING_BPS) }];
     return { ok: true, txs: [{ wire: built.wireBase64, requestId: null, rule: { kind: "lend", programs: [JUPITER_LEND_EARN_PROGRAM, JUPITER_LEND_LIQUIDITY_PROGRAM], assetMint: built.market.asset.mint, shareMint: built.market.share.mint } }], chained: true, brings, rentLamports: 0n, feeBps: null };
   };

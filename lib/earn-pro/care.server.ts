@@ -29,7 +29,8 @@ import type { GuardStore } from "../guard/store.ts";
 import type { KeySigner } from "../launch/signer/signer.server.ts";
 import { agentKeyFor } from "../mandate/agent-service.server.ts";
 import { ed25519Valid } from "../solana/limits/trigger-tx.ts";
-import { EXIT_LANDS_WITHIN_MS, PRO_CARE_PENDING_MS, inTokenY, lamportsInTokenY, proCareAction, proCareKey, proCarePrefix, settleExit, watchOf, withEvent, type ProCareEntry } from "./care.ts";
+import { jupiterUsd } from "../earn-pools/market-price.ts";
+import { EXIT_LANDS_WITHIN_MS, PRO_CARE_PENDING_MS, inTokenY, lamportsInTokenY, outsideWatchOf, proCareAction, proCareKey, proCarePrefix, settleExit, stopConfirmed, watchOf, withEvent, type ProCareEntry } from "./care.ts";
 import { coinKindOf } from "./coins.ts";
 import { earnProGate, type EarnProNetwork } from "./gate.ts";
 import { readPier } from "./piers.server.ts";
@@ -71,7 +72,10 @@ export function proCareKey$(env: Env, gate: Extract<ProCareGate, { open: true }>
 const bookOf = (store: GuardStore) => store.collection<ProCareEntry>(CARE_BOOK);
 const isRow = (row: ProCareEntry | undefined): row is ProCareEntry => row?.v === 1 && row.kind === "dlmm-pro";
 
-export type ProCareDeps = Readonly<{ env?: Env; store?: GuardStore; connection?: Connection; venue?: DlmmProVenue; now?: () => number; key?: KeySigner | null }>;
+/** The market's dollars of each mint, outside the pool (Jupiter's Price API); a mint it does not price is absent. */
+export type MarketUsd = (mints: readonly string[]) => Promise<Readonly<Record<string, number>>>;
+
+export type ProCareDeps = Readonly<{ env?: Env; store?: GuardStore; connection?: Connection; venue?: DlmmProVenue; now?: () => number; key?: KeySigner | null; market?: MarketUsd | null }>;
 
 const contextOf = (gate: Extract<ProCareGate, { open: true }>, deps: ProCareDeps) => {
   const connection = deps.connection ?? earnProConnection(gate.network);
@@ -234,7 +238,11 @@ export async function actAsAgent(build: DlmmProBuild, entry: ProCareEntry, conte
 
 /* ------------------------------------------------------------------ the pass */
 
-type StepContext = Readonly<{ env: Env; network: EarnProNetwork; connection: Connection; venue: DlmmProVenue; store: GuardStore; key: KeySigner; now: () => number; act?: typeof actAsAgent }>;
+/**
+ * `market` — where the stop's price is set against the market outside the pool before an exit (`stopConfirmed`): by
+ * default Jupiter on mainnet; on devnet there is no market to ask (Jupiter prices mainnet's coins). Null — not asked.
+ */
+type StepContext = Readonly<{ env: Env; network: EarnProNetwork; connection: Connection; venue: DlmmProVenue; store: GuardStore; key: KeySigner; now: () => number; act?: typeof actAsAgent; market?: MarketUsd | null }>;
 
 const refusedEvent = (at: number): CareEvent => ({ at, kind: "refused", valueInY: 0, signature: null });
 
@@ -296,7 +304,8 @@ export async function proCareStep(entry: ProCareEntry, context: StepContext): Pr
   const income = await venue.earn.income(subject, pool);
   const scale = { price: pier.price, decimalsX: pier.x.decimals, decimalsY: pier.y.decimals };
   const hasLiquidity = income.position.slots.some((slot) => slot.unlocked !== "0");
-  const watch = watchOf(pier, coinKindOf(entry.network, pier.solIsX ? pier.y.mint : pier.x.mint, context.env));
+  const kind = coinKindOf(entry.network, pier.solIsX ? pier.y.mint : pier.x.mint, context.env);
+  const watch = watchOf(pier, kind);
   /* A collect costs the agent a signature for each transaction it sends — the fees, and each reward the venue collects:
      running, or with something accrued — and the rent of every owner's account the payout must open first. */
   const rewarding = income.rewards.filter((reward) => reward.running || BigInt(reward.accruedRaw) > 0n);
@@ -338,6 +347,18 @@ export async function proCareStep(entry: ProCareEntry, context: StepContext): Pr
   if (outAtStop) {
     const rest = await collectAll().catch(() => ({ ok: false, signature: null }));
     return rest.ok ? { ...entry, status: "stopped", stoppedBy: "stop", updatedAt: at } : entry;
+  }
+  if (action.kind === "exit" && hasLiquidity) {
+    /*
+     * A care looks after a position in any coin, and a thin pool's price can be pushed under the stop by one
+     * sale. Before everything goes out at that price, the market outside the pool is asked: where it disagrees beyond the
+     * bound, the agent does not exit on the pool's word alone — it waits, and reads both again next pass.
+     */
+    const market = context.market === undefined ? (context.network === "mainnet" ? jupiterUsd : null) : context.market;
+    if (market) {
+      const usd = await market([pier.x.mint, pier.y.mint]).catch((): Readonly<Record<string, number>> => ({}));
+      if (!stopConfirmed(watch.value, outsideWatchOf(pier, kind, usd))) return entry;
+    }
   }
   if (action.kind === "exit") {
     const worth = inTokenY(BigInt(income.position.xRaw), BigInt(income.position.yRaw), scale) + inTokenY(BigInt(income.fees.xRaw), BigInt(income.fees.yRaw), scale);
@@ -400,7 +421,7 @@ export async function proCareMinute(env: Env = process.env, deps: ProCareDeps & 
       continue;
     }
     try {
-      const after = await step(row, { env, network: gate.network, connection, venue, store, key, now, ...(deps.act ? { act: deps.act } : {}) });
+      const after = await step(row, { env, network: gate.network, connection, venue, store, key, now, ...(deps.act ? { act: deps.act } : {}), ...(deps.market !== undefined ? { market: deps.market } : {}) });
       if (after !== row) {
         await bookOf(store).set(row.key, after);
         acted += 1;

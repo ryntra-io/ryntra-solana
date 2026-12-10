@@ -314,14 +314,14 @@ export function askOpen(ask: AgentAsk, launchReady: boolean = launchOpenHere(use
  * `stock` — the ticket's coin is a tokenized stock, and the exit it showed is the stock's (the stop alone); `scout` — the
  * card was opened from the Scout on a coin it found, and the exit it showed is the Scout's.
  */
-export async function signTrade(who: Readonly<{ wallet: string; owner: string }>, options: Readonly<{ exit?: boolean; stock?: boolean; scout?: boolean }> = {}): Promise<MandateRecord | null> {
+export async function signTrade(who: Readonly<{ wallet: string; owner: string }>, options: Readonly<{ exit?: boolean; stock?: boolean; scout?: boolean; /** The slippage she picked; absent — 1 %. */ slippageBps?: number }> = {}): Promise<MandateRecord | null> {
   const st = useAutopilot.getState();
   if (!st.budget || st.ask?.kind !== 'trade') return null;
   useMandate.getState().setBudget(st.budget);
   const { tapEnable } = await import('../bots/mandate-sign.ts');
   // The plan said — or the practice's, when the person goes live from paper — travels with the mandate.
   const plan = planNow();
-  const record = await tapEnable(who, { strategy: plan.id, plan: planText(plan), said: st.ask.said, exit: options.exit === true, ...(options.stock === true ? { stock: true } : {}), ...(options.scout === true ? { scout: true } : {}) });
+  const record = await tapEnable(who, { strategy: plan.id, plan: planText(plan), said: st.ask.said, exit: options.exit === true, ...(options.stock === true ? { stock: true } : {}), ...(options.scout === true ? { scout: true } : {}), ...(options.slippageBps !== undefined ? { slippageBps: options.slippageBps } : {}) });
   if (record) useAutopilot.getState().setPaper(null);
   return record;
 }

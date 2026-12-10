@@ -7,10 +7,11 @@ import { fieldText, fieldValue } from '@/city/lib/i18n/figures';
 import { cleanAmount } from '@/city/lib/money/amount';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { PAY_PATH } from '@/lib/privacy/invoices/code';
-import { DEFAULT_EXPIRY, EXPIRIES, FOR_WHAT_MAX, PRIVATE_INVOICE_COINS, amountUnits, coinOf, timeLeft, unitsText, type Expiry, type Left, type PrivateInvoice } from '@/lib/privacy/invoices/model';
-import { listOrder, waitingTotals, type InvoiceState } from '@/lib/privacy/invoices/status';
+import { DEFAULT_EXPIRY, EXPIRIES, FOR_WHAT_MAX, ITEMS_MAX, ITEM_NAME_MAX, PRIVATE_INVOICE_COINS, amountUnits, cartTotal, coinOf, itemsFrom, timeLeft, unitsText, type Expiry, type Left, type PrivateInvoice, type TypedItem } from '@/lib/privacy/invoices/model';
+import { listOrder, refundHeld, refundLeft, refundTo, waitingTotals, type InvoiceState } from '@/lib/privacy/invoices/status';
 import type { KeptInvoice } from '@/lib/privacy/invoices/store.client';
-import { keptUrl, usePrivateInvoices } from '@/lib/privacy/invoices/usePrivateInvoices';
+import { keptUrl, usePrivateInvoices, type RefundOutcome } from '@/lib/privacy/invoices/usePrivateInvoices';
+import { solanaPayUrl } from '@/lib/privacy/invoices/solana-pay';
 import { PRIVATE_TEST, explorerUrl } from '@/lib/privacy/network';
 import { usePrivate } from '@/lib/privacy/usePrivate';
 import { ExplainBox, ExplainButton } from '@/terminal/coin/parts';
@@ -202,26 +203,56 @@ function NewInvoice({ w, onBack, onMade }: { w: Words; onBack: () => void; onMad
   const [about, setAbout] = useState('');
   const [expiry, setExpiry] = useState<Expiry>(DEFAULT_EXPIRY);
   const [line, setLine] = useState<string | null>(null);
-  const amount = amountUnits(typed, coin.decimals);
+  // The till: lines of what was sold; with any, the sum is theirs.
+  const [rows, setRows] = useState<readonly TypedItem[]>([]);
+  const tilled = rows.some((row) => row.name.trim() !== '' || row.price.trim() !== '');
+  const items = tilled ? itemsFrom(rows, coin.decimals) : null;
+  const total = items ? cartTotal(items) : null;
+  const amount = tilled ? total : amountUnits(typed, coin.decimals);
+  const setRow = (index: number, patch: Partial<TypedItem>) => setRows((was) => was.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   const expiryWord: Readonly<Record<Expiry, string>> = { '1h': w.expiry1h, '24h': w.expiry24h, '7d': w.expiry7d, '30d': w.expiry30d };
 
   const submit = async () => {
     if (amount === null || making) return;
     setLine(null);
-    const done = await usePrivateInvoices.getState().make({ mint: coin.mint, typed, forWhat: about, expiry });
+    const done = await usePrivateInvoices.getState().make({ mint: coin.mint, typed, forWhat: about, expiry, ...(tilled ? { items: rows } : {}) });
     if (done.ok) return onMade({ kept: done.kept, url: done.url });
-    setLine(done.reason === 'closed' ? w.closedHere : w.createFailed);
+    setLine(done.reason === 'closed' ? w.closedHere : done.reason === 'long' ? w.tooLong : w.createFailed);
   };
 
   return (
     <>
-      <fieldset className={t.group} disabled={making}>
-        <AmountField
-          label={w.amount}
-          value={fieldText(typed, lang)}
-          onChange={(text) => setTyped(cleanAmount(fieldValue(text, lang)))}
-          asset={{ symbol: coin.symbol, icon: SOL_ICON }}
-        />
+      {tilled ? (
+        <div className={p.total} data-till-total="">
+          <Kick>{w.total}</Kick>
+          <Figure value={total === null ? '—' : digits(unitsText(total, coin.decimals), lang)} unit={coin.symbol} />
+        </div>
+      ) : (
+        <fieldset className={t.group} disabled={making}>
+          <AmountField
+            label={w.amount}
+            value={fieldText(typed, lang)}
+            onChange={(text) => setTyped(cleanAmount(fieldValue(text, lang)))}
+            asset={{ symbol: coin.symbol, icon: SOL_ICON }}
+          />
+        </fieldset>
+      )}
+      <fieldset className={p.till} disabled={making} aria-label={w.items}>
+        {rows.map((row, index) => (
+          <div key={index} className={p.tillRow} data-till-row="">
+            <input className={p.tillName} value={row.name} maxLength={ITEM_NAME_MAX} placeholder={w.itemName} aria-label={w.itemName} autoComplete="off" onChange={(event) => setRow(index, { name: event.target.value })} />
+            <input className={p.tillQty} value={row.qty} inputMode="numeric" maxLength={3} aria-label={w.itemQty} onChange={(event) => setRow(index, { qty: event.target.value.replace(/\D/g, '') })} />
+            <input className={p.tillPrice} value={fieldText(row.price, lang)} inputMode="decimal" placeholder={w.itemPrice} aria-label={w.itemPrice} onChange={(event) => setRow(index, { price: cleanAmount(fieldValue(event.target.value, lang)) })} />
+            <Quiet size="s" className={p.tillDrop} aria-label={w.removeItem(row.name || w.itemName)} onClick={() => setRows((was) => was.filter((_, i) => i !== index))}>
+              <Icon name="close" size="s" />
+            </Quiet>
+          </div>
+        ))}
+        {rows.length < ITEMS_MAX ? (
+          <Quiet size="s" onClick={() => setRows((was) => [...was, { name: '', qty: '1', price: '' }])}>
+            {w.addItem}
+          </Quiet>
+        ) : null}
       </fieldset>
       <label className={s.big}>
         <span className={s.bigHead}>
@@ -259,10 +290,23 @@ function MadeInvoice({ made, w, onDone }: { made: Readonly<{ kept: KeptInvoice; 
   const sum = sumOf(invoice, lang);
   // The page's address without the invoice after `#`: the link itself is what «Copy link» copies.
   const shown = `${new URL(made.url).host}${PAY_PATH}`;
+  // The QR: the payer's page first — its payment comes with the payer's confirmation, so it is sealed «Paid»
+  // and can be refunded. Solana Pay beside it: any wallet's camera pays straight into the private balance, but a wallet
+  // brings no confirmation, so such a payment stays «Came in» — said in one line under the QR.
+  const [qr, setQr] = useState<'pay' | 'link'>('link');
+  const payQr = solanaPayUrl(new URL(made.url).origin, made.kept.fragment);
   return (
     <>
       <div className={m.made} data-private-invoice-made="">
-        <Qr value={made.url} label={w.qr(`${sum.value} ${sum.unit}`)} />
+        <div className={p.qrSide}>
+          <Qr value={qr === 'pay' ? payQr : made.url} label={w.qr(`${sum.value} ${sum.unit}`)} />
+          <Shares label={w.qrWallet} options={[{ id: 'link', label: w.qrLink }, { id: 'pay', label: w.qrPay }]} value={qr} onPick={(id) => setQr(id as 'pay' | 'link')} />
+          {qr === 'pay' ? (
+            <span className={p.qrNote} data-qr-pay-note="">
+              {w.qrPayNote}
+            </span>
+          ) : null}
+        </div>
         <div className={m.receiveWords}>
           <Kick className={m.madeKick}>{w.made}</Kick>
           <Figure value={sum.value} unit={sum.unit} />
@@ -273,11 +317,57 @@ function MadeInvoice({ made, w, onDone }: { made: Readonly<{ kept: KeptInvoice; 
           </a>
         </div>
       </div>
+      {invoice.items?.length ? <ItemLines items={invoice.items} decimals={(coinOf(invoice.mint) ?? PRIVATE_INVOICE_COINS[0]).decimals} unit={sum.unit} /> : null}
       <div className={m.grow} />
       <Quiet full onClick={onDone}>
         {w.toInvoices}
       </Quiet>
       <Action onClick={() => copy(made.url)}>{copied === made.url ? w.copied : w.copyLink}</Action>
+    </>
+  );
+}
+
+/** The till's lines as a short list: «2 × Coffee  0.02 SOL». */
+export function ItemLines({ items, decimals, unit }: { items: NonNullable<PrivateInvoice['items']>; decimals: number; unit: string }) {
+  const lang = useLang();
+  return (
+    <ul className={p.lines} data-till-lines="">
+      {items.map((item, index) => (
+        <li key={index}>
+          <span>{`${digits(String(item.qty), lang)} × ${item.name}`}</span>
+          <span translate="no">{`${digits(unitsText(item.price * BigInt(item.qty), decimals), lang)} ${unit}`}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** «Refund» on a paid invoice: what is left goes back to the payer privately, one signature; then one line. */
+function RefundPress({ id, left, label, w }: { id: string; left: string; label: string; w: Words }) {
+  const busy = usePrivate((st) => st.busy);
+  const [sending, setSending] = useState(false);
+  const [said, setSaid] = useState<RefundOutcome | null>(null);
+  const line: Partial<Record<RefundOutcome, string>> = { failed: w.refundFailed, nopayer: w.refundNoPayer, unregistered: w.refundNoPrivate, unsaved: w.refundUnsaved, unsure: w.refundUnsure };
+  return (
+    <>
+      <Quiet
+        size="s"
+        aria-label={w.refundSure(left)}
+        disabled={busy !== null || sending}
+        aria-busy={sending || undefined}
+        onClick={async () => {
+          setSending(true);
+          setSaid(await usePrivateInvoices.getState().refund(id));
+          setSending(false);
+        }}
+      >
+        {sending ? w.refunding : label}
+      </Quiet>
+      {said && line[said] ? (
+        <span className={p.refundLine} role="alert">
+          {line[said]}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -354,11 +444,11 @@ export function PrivateInvoiceList({ owner }: { owner: string }) {
             <li key={invoice.id} className={p.item} data-private-invoice={state}>
               <span className={p.itemNames}>
                 <b>{`${sum.value} ${sum.unit}`}</b>
-                <span>{invoice.forWhat ?? under}</span>
+                <span>{invoice.forWhat ?? (invoice.items?.length ? invoice.items.map((item) => item.name).join(', ') : under)}</span>
               </span>
               <span className={m.linkState}>
                 <Chip tone={TONE[state]} dot={state === 'waiting'}>
-                  {stateWord[state]}
+                  {state === 'paid' && refundHeld(one) ? w.refundHeld : state === 'paid' && one.refunds?.length ? (refundLeft(one) === 0n ? w.refunded : w.refundedPart(`${digits(unitsText(invoice.amount - refundLeft(one), (coinOf(invoice.mint) ?? PRIVATE_INVOICE_COINS[0]).decimals), lang)} ${sum.unit}`)) : stateWord[state]}
                 </Chip>
                 {invoice.forWhat && under ? <span className={p.under}>{under}</span> : null}
               </span>
@@ -367,6 +457,9 @@ export function PrivateInvoiceList({ owner }: { owner: string }) {
                   <Quiet size="s" aria-label={w.copyOne(`${sum.value} ${sum.unit}`)} onClick={() => copy(keptUrl(one))}>
                     {copied === keptUrl(one) ? w.copied : w.copy}
                   </Quiet>
+                ) : null}
+                {state === 'paid' && phase === 'ready' && refundTo(one) && refundLeft(one) > 0n ? (
+                  <RefundPress id={invoice.id} left={`${digits(unitsText(refundLeft(one), (coinOf(invoice.mint) ?? PRIVATE_INVOICE_COINS[0]).decimals), lang)} ${sum.unit}`} label={w.refund} w={w} />
                 ) : null}
                 {seen ? (
                   <a className={p.txLink} href={explorerUrl('tx', seen.signature)} target="_blank" rel="noreferrer">

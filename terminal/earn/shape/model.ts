@@ -28,8 +28,8 @@ export type Columns = readonly number[];
 export const PRESETS = ['even', 'near', 'edges', 'wave'] as const;
 export type Preset = (typeof PRESETS)[number];
 
-/** Meteora's Wave — a goal and a starting shape — only where its own switch is open (exactly `open`). */
-export const WAVE_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_WAVE === 'open';
+/** Meteora's Wave — a goal and a starting shape: open until its switch says `closed`. */
+export const WAVE_OPEN = process.env.NEXT_PUBLIC_RYNTRA_EARN_PRO_WAVE?.trim().toLowerCase() !== 'closed';
 
 /** The shapes «Start from» offers: Wave only with its switch open. */
 export function presetsShown(waveOpen: boolean = WAVE_OPEN): readonly Preset[] {

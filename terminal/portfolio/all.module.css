@@ -889,6 +889,14 @@
   white-space: normal;
 }
 
+/* A position its own protocol closes: one quiet tap to its app — the kit's quiet link, under its reason,
+   so the reason keeps the row's width. */
+.exitHome {
+  display: block;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
 .exitStatus {
   margin: 0;
   font-size: var(--type-body);

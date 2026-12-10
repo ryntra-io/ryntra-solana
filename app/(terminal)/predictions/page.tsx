@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { PredictScreen } from "@/terminal/predict/PredictScreen";
 import { terminalMetadata } from "@/terminal/shell/metadata.server";
 import { shelfOn } from "@/terminal/shell/shelves";
+import { PREDICT_EARLY } from "@/terminal/shell/early";
+import { EarlyReads } from "@/terminal/shell/EarlyReads";
 
 export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Predictions", path: "/predictions" });
 
@@ -12,5 +14,11 @@ export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name
    terminal does. */
 export default function Page() {
   if (!shelfOn("predict")) notFound();
-  return <PredictScreen />;
+  return (
+    <>
+      {/* The shelf's first reads, asked as the page arrives. */}
+      <EarlyReads urls={PREDICT_EARLY} />
+      <PredictScreen />
+    </>
+  );
 }

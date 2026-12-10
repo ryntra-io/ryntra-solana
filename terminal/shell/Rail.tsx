@@ -7,7 +7,9 @@ import { BRAND } from '@/city/lib/brand';
 import { digits, useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { flowLive } from '@/city/lib/money/flag';
+import { payoutsNow, usePayouts } from '@/city/lib/partners/payouts';
 import { botDoors } from '@/terminal/bots/kinds';
+import { partnersOpen } from '@/terminal/rewards/partners';
 import { Icon, scaleOf } from '@/terminal/ui';
 import { useAddressTail } from './address';
 import { useBotsWorking } from './bots-count';
@@ -18,16 +20,18 @@ import { MenuIcon } from './menu-icons';
 import { More } from './More';
 import { usePoolKind } from './pool-kind';
 import { setRailFolded, useRailFolded } from './rail-fold';
-import { CITY_PATH, KIT_PATH, POOL_PATH, type View } from './shelves';
+import { KIT_PATH, POOL_PATH, type View } from './shelves';
 import { useDismiss } from './useDismiss';
 import { MENU_WORDS, SHELL } from './words';
 import s from './shell.module.css';
 
 /**
  * The engine's doors an item waits for on this deployment: the money flows (the bridge stands where a move between
- * networks does) and the bots' engines, as their screens open (`terminal/bots/kinds.ts` `botDoors`).
+ * networks does), the bots' engines, as their screens open (`terminal/bots/kinds.ts` `botDoors`), and «For partners»,
+ * once the server says its payouts run (`city/lib/partners/payouts.ts`).
  */
 export const engineDoor = (gate: MenuGate): boolean => {
+  if (gate === 'partners') return partnersOpen(payoutsNow());
   if (gate === 'trader' || gate === 'ladder' || gate === 'funding' || gate === 'pilot' || gate === 'keeper') return botDoors()[gate];
   if (gate === 'bridge') return flowLive('bridge') || flowLive('deposit');
   return flowLive(gate);
@@ -57,6 +61,8 @@ function useRailIcons(): boolean {
 export function useMenu(): Readonly<{ view: View; groups: MenuGroup[]; marketOn: boolean; at: MenuItemId | null }> {
   const { view, pathname } = useWhere();
   const tail = useAddressTail();
+  // The server's word on partner payouts, asked once for the page: the menu is drawn again when it answers.
+  usePayouts();
   const groups = menuShown(view, engineDoor);
   const marketOn = itemShown(MARKET_ITEM, view, engineDoor);
   const poolKind = usePoolKind(pathname.startsWith(`${POOL_PATH}/`) ? (pathname.slice(POOL_PATH.length + 1).split('/')[0] ?? null) : null);
@@ -77,7 +83,8 @@ export function handTo(item: MenuItem, view: View, event?: MouseEvent): void {
 
 /**
  * The rail: the mark, the Market, the menu's groups — each with its items, open by default and folded with the arrow by
- * its name (the browser remembers) — and at its foot «City», «More» and the button that folds the rail to its icons.
+ * its name (the browser remembers) — and at its foot «More» and the button that folds the rail to its icons. The city is
+ * hidden from people: no way into it stands here.
  * Folded (or on a desk narrower than 1360 px), each group is one icon, and its items open beside it. A long menu scrolls
  * inside the rail; the page never moves for it.
  */
@@ -145,11 +152,6 @@ export function Rail() {
         ))}
       </div>
       <div className={s.railSep} />
-      {/* The city is its own view: a page of its own, loaded whole. */}
-      <a className={s.nav} href={CITY_PATH} title={w.city}>
-        <Icon name="city" />
-        <span className={s.quietName}>{w.city}</span>
-      </a>
       <div className={s.railMore} ref={moreWrap}>
         <button type="button" className={s.nav} data-terminal="more" aria-expanded={moreOpen} aria-haspopup="dialog" title={w.more} onClick={() => togglePanel('more')}>
           <Icon name="more" />

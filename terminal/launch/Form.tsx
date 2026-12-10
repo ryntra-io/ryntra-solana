@@ -14,11 +14,14 @@ import { ExplainBox, ExplainButton, Rows } from '@/terminal/coin/parts';
 import { Kick, Segment, Switch, cx } from '@/terminal/ui';
 import { Glyph } from './glyphs';
 import { StartFromSet } from './presets/StartFromSet';
+import { StockPair } from './StockPair';
+import { stockThreshold } from './stock-view';
 import { Team } from './Team';
 import { LADDER, POOL_SPLIT_BPS, dayOf, shareBpsOf, signaturesOf, sniperOf, solOf } from './launch-view';
 import { ProRewards } from './pro-rewards/ProRewards';
 import { rewardHowOf } from './pro-rewards/view';
 import type { LaunchModel } from './useLaunchModel';
+import { usdShort } from './usd';
 import { useSeconds } from './useSeconds';
 import l from './launch.module.css';
 
@@ -44,12 +47,8 @@ export function useWhen(m: LaunchModel): (at: number, inline?: boolean) => strin
   };
 }
 
-/** A dollar figure, short, as the city writes a preset's cap: «$75K». */
-export function usdShort(value: number): string {
-  if (value >= 1e6) return `$${num(Number((value / 1e6).toFixed(2)))}M`;
-  if (value >= 1e3) return `$${num(Number((value / 1e3).toFixed(value >= 1e4 ? 0 : 1)))}K`;
-  return `$${num(Math.round(value))}`;
-}
+/** A dollar figure, short, as the city writes a preset's cap: «$75K» — in its own file, so the stock's step needs no cycle. */
+export { usdShort };
 
 /**
  * The new coin, as a launchpad lays it out: a large picture — dropped or chosen, seen square and round — beside
@@ -166,6 +165,8 @@ export function Form({ m, fileRef, nameRef, convictionOpen }: { m: LaunchModel; 
 
       {m.format === 'pool' ? <OpeningChips m={m} disabled={still} /> : null}
       {m.format === 'early' ? <EarlyGoal m={m} disabled={still} /> : null}
+      {/* The stock the coin is bought and sold for, and the one line of what its issuer can do. */}
+      {m.format === 'stock' ? <StockPair m={m} disabled={still} /> : null}
 
       {m.format === 'pool' && m.choice ? (
         <Toggle
@@ -180,7 +181,7 @@ export function Form({ m, fileRef, nameRef, convictionOpen }: { m: LaunchModel; 
       ) : null}
 
       {m.format === 'pool' && m.choice ? <ProRewards choice={m.choice} onChoice={m.setChoice} symbol={m.symbol || w.tickerPlaceholder} disabled={still} /> : null}
-      {m.format === 'early' ? null : <StartFromSet m={m} />}
+      {m.format === 'early' || m.format === 'stock' ? null : <StartFromSet m={m} />}
 
       {m.format === 'curve' && m.shield?.switchable ? (
         <Toggle name={w.fmtShield} on={m.shield.on} onChange={m.chooseShield} disabled={still} info={w.shieldInfo} how={w.settingsHow} mark="shield" />
@@ -404,8 +405,10 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
   // The launch fee: none where the format takes none. What Solana keeps as its deposit is behind «i», with its figure.
   const free = m.free || m.preset === null;
   const ladder = m.format === 'pool' && m.choice?.ladder === true;
-  const sniper = sniperOf(m.format, m.preset);
+  const sniper = sniperOf(m.format, m.preset, m.stockPreset);
   const early = m.format === 'early';
+  const onStock = m.format === 'stock';
+  const threshold = onStock ? stockThreshold(m.stock) : null;
   const fee = sniper
     ? sniper.seconds !== null
       ? w.curveFee(pct(sniper.startBps), pct(sniper.endBps), span(sniper.seconds))
@@ -414,10 +417,11 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
   const facts: (readonly [string, string])[] = [
     // The deposit's figure stands in the row once it is known; until then «i» says who works it out.
     ...(deposit === null ? [[w.cost, w.costSoon] as const] : []),
-    [w.signatures, early ? w.earlySign(num(signaturesOf(m.format))) : num(signaturesOf(m.format))],
+    [w.signatures, early ? w.earlySign(num(signaturesOf(m.format))) : onStock ? w.stockSign(num(signaturesOf(m.format))) : num(signaturesOf(m.format))],
     ...(fee ? [[w.firstBuyers, fee] as const] : []),
     ...(m.format === 'pool' && m.choice && now !== null ? [[w.opening, when(poolOpensAt(m.choice, now))] as const] : []),
     ...(m.format === 'curve' && m.preset ? [[w.movesAt, usdShort(m.preset.graduationMarketCapUsd)] as const] : []),
+    ...(threshold ? [[w.stockMoves, `${threshold.units} · ${w.stockAbout(usdShort(threshold.usd))}`] as const] : []),
   ];
   const split: readonly (readonly [string, readonly string[]])[] =
     m.format === 'pool'
@@ -428,6 +432,13 @@ function Terms({ m, disabled }: { m: LaunchModel; disabled: boolean }) {
         ]
       : early
         ? [[w.earlyHead, [w.earlyHow, w.earlyPublic, w.earlyKeeps]]]
+        : onStock
+        ? m.stockPreset && m.stock
+          ? [
+              [w.how, [w.stockHow(m.stock.symbol, threshold?.units ?? m.stock.symbol)]],
+              [w.share, [w.stockShare(pct(m.stockPreset.creatorTradingFeePct * 100))]],
+            ]
+          : []
         : m.preset && m.network
         ? // The city's review: the whole split before the signature — you, Ryntra, Meteora, the exit.
           reviewRows(m.preset, m.network, m.cost, false)

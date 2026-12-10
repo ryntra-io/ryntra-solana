@@ -64,6 +64,8 @@ export type PrivateErrorCode =
   | 'COIN_NOT_ADMITTED'
   /** The relay's ceiling for the whole network is spent for now: nothing was sent, nothing moved. */
   | 'RELAY_BUDGET'
+  /** A proven wallet's way back waits a few minutes for its pace: nothing was sent, nothing moved. */
+  | 'RELAY_PACE'
   | GateCode;
 
 export class PrivateError extends Error {
@@ -340,11 +342,23 @@ export async function canReceive(ctx: Ctx, to: string): Promise<boolean> {
   return Boolean(records[0]);
 }
 
-/** «Send privately» to a wallet with a private balance: who and to whom are seen, coin and amount are not. */
-export async function send(ctx: Ctx, wallet: PrivateSigner, book: Book, to: string, amount: bigint, mint?: string): Promise<Landed> {
+/** Ryntra's fee on one private transfer: the same transfer's extra output to Ryntra's private address (`payouts/fee.ts`). */
+export type SendFee = Readonly<{ to: string; amount: bigint }>;
+
+/**
+ * «Send privately» to a wallet with a private balance: who and to whom are seen, coin and amount are not. With `fee`, Ryntra's fee rides as the same transfer's second output — one proof, one signature, no transaction of its
+ * own; without a fee setting nothing is added.
+ */
+export async function send(ctx: Ctx, wallet: PrivateSigner, book: Book, to: string, amount: bigint, mint?: string, fee?: SendFee | null): Promise<Landed> {
   if (!(await canReceive(ctx, to))) throw new PrivateError('NOT_REGISTERED');
   await passGate(ctx, { kind: 'send', owner: wallet.address, to });
-  const tx = await ctx.sdk.buildTransferTransaction({ client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, recipient: to, amount, ...coinOf(ctx, mint).asset });
+  const base = { client: ctx.client, wallet: book.wallet, keys: book.keys, feePayer: wallet.address, ...coinOf(ctx, mint).asset };
+  // Ryntra's address must take private transfers, or the ring would refuse the whole transfer: then no fee, never a failure.
+  const charged = fee && fee.amount > 0n && fee.to !== to && fee.to !== wallet.address && (await canReceive(ctx, fee.to).catch(() => false));
+  const tx =
+    charged && fee
+      ? await ctx.sdk.buildMultiTransferTransaction({ ...base, payments: [{ recipient: to, amount }, { recipient: fee.to, amount: fee.amount }] })
+      : await ctx.sdk.buildTransferTransaction({ ...base, recipient: to, amount });
   return submit(ctx, tx, { wallet });
 }
 

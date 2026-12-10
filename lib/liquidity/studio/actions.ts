@@ -33,11 +33,15 @@ import {
   type RemoveLiquidityRequest,
   type UnsignedLiquidityTx,
 } from "./contract.ts";
+import { pierStopped } from "../../../city/lib/earn/pier-gate.ts";
 import { admitLiquidityAction, depositUsd, type Env, type GatedAction } from "./gate.ts";
+import { DRIFT_FLOOR_PCT } from "../../earn-pools/first-deposit.ts";
 import { LIMIT_SIDES, type BuiltLimit, type CancelLimitRequest, type LimitBins, type LimitPreview, type LimitSide, type LimitVenue, type PlaceLimitRequest, type RollLimitRequest } from "./limit-orders.ts";
 import { builtCallsOnly, checkSigned, decodeWire, issueTicket, MAX_TICKET_LOOKUPS, messageDigest, openCosigners, readTicket, sealCosigners, ticketKeyConfigured, TICKET_TTL_MS, withoutSignaturesOf, type Cosigner, type TicketAction } from "./ticket.ts";
 import { ZAP_MAX_HALF, ZAP_SWAP_SLIPPAGE_BPS, type BuiltZap, type RepositionRequest, type ZapFee, type ZapInRequest, type ZapOutRequest, type ZapPreview, type ZapRestRequest, type ZapVenue } from "./zap.ts";
 import { feeOn } from "./coin.ts";
+import { feeFits } from "./create-fee.ts";
+import type { BuiltCreate, CreatePoolPreview, CreatePoolRequest, CreateVenue } from "./damm-create.ts";
 import { againstReference, zapCallsOnly, type ZapCheckContext } from "./zap-check.ts";
 
 export type ActionFailure = Readonly<{ ok: false; status: number; code: string; reason: string }>;
@@ -112,6 +116,15 @@ export type ActionDeps = Readonly<{
   zapVenueFor?: (connection: Connection) => ZapVenue;
   /** Ryntra's fee on a Zap's Jupiter leg from SOL into `outputMint` (fee policy v2's `/build` lane), or null for none. */
   zapFeeFor?: (outputMint: string) => Promise<ZapFee | null>;
+  /** «Create a pool» (`damm-create.ts`) on an endpoint; without it no pool is created. */
+  createVenueFor?: (connection: Connection) => CreateVenue;
+  /**
+   * «Create a pool»: whether a coin of the pair holds new money back now — an issuer's pause, a step of its units, a hook
+   * (`./coin-hold.server.ts`); null — none does. Without it the coins' own door is not asked.
+   */
+  coinHold?: (mints: readonly string[]) => Promise<Readonly<{ code: string; message: string }> | null>;
+  /** The market's dollars of each mint (Jupiter's Price API); a mint it does not price is absent. Without it no start price is set against the market's. */
+  marketUsd?: (mints: readonly string[]) => Promise<Readonly<Record<string, number>>>;
   /** The lookup tables a relay resolves version-0 bytes with; the endpoint's own read by default. */
   lookupTables?: (connection: Connection, addresses: readonly string[]) => Promise<readonly AddressLookupTableAccount[] | null>;
 }>;
@@ -197,7 +210,7 @@ async function onFirstAnswering<T>(connections: readonly Connection[], run: (con
 }
 
 /* The coin door's refusals answer as the route's own door answers them: 409, the request is right and the coin holds it now. */
-const REFUSAL_STATUS: Readonly<Record<string, number>> = { POOL_NOT_FOUND: 404, POSITION_NOT_FOUND: 404, ORDER_NOT_FOUND: 404, NOT_OWNER: 403, PREVIEW_EXPIRED: 409, COIN_HOOK: 409, COIN_PAUSED: 409, COIN_STEP_HOLD: 409, COIN_FEE: 409 };
+const REFUSAL_STATUS: Readonly<Record<string, number>> = { POOL_EXISTS: 409, POOL_NOT_FOUND: 404, POSITION_NOT_FOUND: 404, ORDER_NOT_FOUND: 404, NOT_OWNER: 403, PREVIEW_EXPIRED: 409, COIN_HOOK: 409, COIN_PAUSED: 409, COIN_STEP_HOLD: 409, COIN_FEE: 409 };
 
 /** What the network takes for one transaction: five thousand lamports a signature, plus units × the price the build set. */
 export function networkFeeOf(wireBase64: string): bigint {
@@ -271,6 +284,95 @@ export async function reviewLiquidityAction(body: unknown, deps: ActionDeps): Pr
   if (!sealed.ok) return sealed;
   const { transactions, ticket, expiresAt, signableMs, networkFeeLamports } = sealed.value;
   return { ok: true, value: { preview: built.preview, transactions, position: built.position, ticket, expiresAt, signableMs, networkFeeLamports, depositUsd: usd } };
+}
+
+/* ------------------------------------------------------------ create a pool */
+
+export type CreateReview = Readonly<{
+  preview: CreatePoolPreview;
+  transactions: readonly UnsignedLiquidityTx[];
+  /** The new position, the person's NFT's. */
+  position: string;
+  ticket: string;
+  expiresAt: number;
+  signableMs: number;
+  networkFeeLamports: string;
+  /**
+   * The start price against the market's (`startGapOf`): how far it stands, per cent of the market's price, positive
+   * above, and whether that is beyond 1 % — one warning line before the signature, never a refusal (the person may want
+   * another price). Null where the market prices either coin not.
+   */
+  startGap: StartGap | null;
+}>;
+
+/** How far a new pool's start price stands from the market's: per cent of the market's price, positive — above it. */
+export type StartGap = Readonly<{ pct: number; far: boolean }>;
+
+/**
+ * The start price (units of B for one A, in whole coins) against the market's — each coin's dollars, B per A — the gap
+ * per cent of the market's price; far beyond 1 % (`DRIFT_FLOOR_PCT`, the doors' own floor). Null where either coin is not
+ * priced or the start price is not one.
+ */
+export function startGapOf(price: number, usdA: number | null | undefined, usdB: number | null | undefined): StartGap | null {
+  const priced = (usd: number | null | undefined): usd is number => typeof usd === "number" && Number.isFinite(usd) && usd > 0;
+  if (!priced(usdA) || !priced(usdB) || !Number.isFinite(price) || !(price > 0)) return null;
+  const pct = (price / (usdA / usdB) - 1) * 100;
+  return Number.isFinite(pct) ? { pct, far: Math.abs(pct) > DRIFT_FLOOR_PCT } : null;
+}
+
+/** «Create a pool»'s body: two coins, their amounts in base units, the fee in bps — any the program takes. */
+export function parseCreateInput(body: unknown): CreatePoolRequest | null {
+  if (!body || typeof body !== "object") return null;
+  const { action, venue, request } = body as Record<string, unknown>;
+  if (action !== "create" || venue !== "meteora-damm2" || !request || typeof request !== "object") return null;
+  const r = request as Record<string, unknown>;
+  if (!isKey(r.owner) || !isKey(r.mintA) || !isKey(r.mintB) || r.mintA === r.mintB || !isUnits(r.amountA) || !isUnits(r.amountB) || !feeFits(r.feeBps)) return null;
+  return { owner: r.owner, mintA: r.mintA, amountA: r.amountA, mintB: r.mintB, amountB: r.amountB, feeBps: r.feeBps };
+}
+
+/**
+ * The Review of a new pool: the venue reads both mints and the pair's pool address, builds the pool with the person's
+ * first position, and the bytes are held to the same rules as any pool action — paid by the wallet, the venue's program
+ * and the wallet's own plumbing only, a simulation — before a ticket seals them for the relay.
+ */
+export async function reviewCreateAction(body: unknown, deps: ActionDeps): Promise<Readonly<{ ok: true; value: CreateReview }> | ActionFailure> {
+  const request = parseCreateInput(body);
+  if (!request) return failure(400, "BAD_REQUEST", "The pool is not one this route builds.");
+  const owner = request.owner;
+  if (!admitLiquidityAction(owner, deps.env).ok) return failure(403, "ACTIONS_CLOSED", "Pool actions are not open for this wallet yet.");
+  /* A new pool is new money: the Harbor's stop (`RYNTRA_CITY_HARBOR_STOP`) holds it as it holds every deposit — taking fees and leaving stay open. */
+  if (pierStopped(deps.env)) return failure(403, "PIER_STOPPED", "New deposits are paused right now; taking fees and leaving stay open. Nothing was built.");
+  if (!ticketKeyConfigured(deps.env)) return failure(503, "ACTIONS_UNAVAILABLE", "The server cannot seal a Review now.");
+  const createVenueFor = deps.createVenueFor;
+  if (!createVenueFor) return failure(503, "ACTIONS_UNAVAILABLE", "A pool cannot be created here now.");
+  const mints = [request.mintA, request.mintB] as const;
+  /* Both asked beside the build: the coins' own door (a pause, a step of units) and the market's dollars of each. */
+  const coinHeld = deps.coinHold ? deps.coinHold(mints).catch(() => ({ code: "COIN_UNREAD", message: "The pool's coins could not be read right now: try again in a moment. Nothing was built." })) : Promise.resolve(null);
+  const market = deps.marketUsd ? deps.marketUsd(mints).catch((): Readonly<Record<string, number>> => ({})) : Promise.resolve<Readonly<Record<string, number>>>({});
+  let built: BuiltCreate;
+  let connection: Connection;
+  try {
+    const answer = await onFirstAnswering(deps.connections, async (candidate) => {
+      const venue = createVenueFor(candidate);
+      return venue.buildCreate(await venue.previewCreate(request));
+    });
+    built = answer.value;
+    connection = answer.connection;
+  } catch (error) {
+    const held = await coinHeld;
+    if (held) return failure(409, held.code, held.message);
+    if (error instanceof LiquidityRefusal) return failure(REFUSAL_STATUS[error.code] ?? 422, error.code, error.message);
+    console.warn(`liquidity review: meteora-damm2 create — ${redacted(error)}`);
+    return failure(503, "UNAVAILABLE", "Solana did not answer. Nothing was built.");
+  }
+  const held = await coinHeld;
+  if (held) return failure(409, held.code, held.message);
+  const sealed = await sealBuilt({ owner, venue: "meteora-damm2", action: "pool_create", pool: built.preview.pool, position: built.position, transactions: built.transactions, validUntil: built.validUntil }, connection, createVenueFor(connection).program, deps);
+  if (!sealed.ok) return sealed;
+  const { transactions, ticket, expiresAt, signableMs, networkFeeLamports } = sealed.value;
+  const usd = await market;
+  const startGap = startGapOf(Number(built.preview.price), usd[request.mintA], usd[request.mintB]);
+  return { ok: true, value: { preview: built.preview, transactions, position: built.position, ticket, expiresAt, signableMs, networkFeeLamports, startGap } };
 }
 
 /* ------------------------------------------------------------ limit orders */

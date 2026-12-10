@@ -8,7 +8,9 @@ import { useLang } from '@/city/lib/i18n/lang';
 import { startWallets, useWallet } from '@/city/lib/trade/wallet';
 import { connectOrPick } from '@/terminal/coin/parts';
 import { WalletPick } from '@/terminal/coin/WalletPick';
-import { Action, ActionBody, AmountField, Info, Kick, Page, PageHead, Panel, PanelFoot, Segment, Select, Shares, Slider, Tabs, Title, priceText, usdText } from '@/terminal/ui';
+import { Action, ActionBody, AmountField, Info, Kick, Page, PageHead, Panel, PanelFoot, Segment, Select, Shares, Slider, SwitchRow, Tabs, TextField, Title, priceText, usdText } from '@/terminal/ui';
+import { useBriefRead } from '@/terminal/futures/brief/useBrief';
+import { currentDaySymbols } from '@/terminal/futures/today/day-list';
 import { AgentTabs } from '../scout/AgentTabs';
 import { SCOUT } from '../scout/words';
 import { FuturesAgentCards } from './FuturesAgentCards';
@@ -75,6 +77,11 @@ export function FuturesAgentScreen({ said }: { said: string | null }) {
     const listed = markets?.find((entry) => entry.symbol.toUpperCase() === draft.symbol.toUpperCase() && entry.status === 'active' && !entry.isolatedOnly);
     return listed ? { mark: listed.markPrice, maxLeverage: listed.maxLeverage } : null;
   }, [markets, draft.symbol]);
+  /* The day's plans this browser already holds — the analysis read on «Today», or the markets pinned there. Only a hint: the switch stays as she leaves it. */
+  const planned = useBriefRead((st) => st.brief?.candidates.some((one) => one.symbol.toUpperCase() === draft.symbol.toUpperCase()) ?? false);
+  const [pinned, setPinned] = useState<readonly string[]>([]);
+  useEffect(() => setPinned(currentDaySymbols()), []);
+  const inPlan = planned || pinned.some((symbol) => symbol.toUpperCase() === draft.symbol.toUpperCase());
   const owner = connection?.address ?? null;
   const check = checkDraft(draft, owner, markets === null ? { mark: null, maxLeverage: null } : market, null);
   const set = (patch: Partial<Draft>) => {
@@ -101,7 +108,9 @@ export function FuturesAgentScreen({ said }: { said: string | null }) {
                     ? w.twapTermShort
                     : check.issue === 'priceLimit'
                       ? w.twapLimitBad
-                      : check.issue === 'market' && markets !== null
+                      : check.issue === 'plan'
+                        ? w.planBad
+                        : check.issue === 'market' && markets !== null
                         ? w.notMarket
                         : null;
   const said_ =
@@ -127,7 +136,13 @@ export function FuturesAgentScreen({ said }: { said: string | null }) {
       ]
         .filter(Boolean)
         .join(' · ')
-    : [check.positionUsd ? w.position(usdText(check.positionUsd, lang)) : '', check.stopUsd ? w.stopAt(priceText(check.stopUsd, lang)) : n(w.stopPct(draft.stop || '—')), w.fee].filter(Boolean).join(' · ');
+    : [
+        check.positionUsd ? w.position(usdText(check.positionUsd, lang)) : '',
+        check.body?.plan?.riskUsd ? w.planSum(usdText(check.body.plan.riskUsd, lang)) : check.stopUsd ? w.stopAt(priceText(check.stopUsd, lang)) : n(w.stopPct(draft.stop || '—')),
+        w.fee,
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
   const start = () => {
     if (!connection) return connectOrPick(() => setPicking(true));
@@ -308,6 +323,25 @@ export function FuturesAgentScreen({ said }: { said: string | null }) {
               <Shares label={w.term} value={String(draft.days)} options={withSaid<number>(DAY_CHOICES, draft.days).map((days) => ({ id: String(days), label: n(w.days(String(days))) }))} onPick={(days) => set({ days: Number(days), termSeconds: null })} />
             )}
           </div>
+          {/* «Trade from the day's plan» from the first entry: off until she turns it on; her risk and gap open with it. One entry only — a TWAP keeps its schedule. */}
+          {isTwap ? null : (
+            <div className={f.plan} data-plan-start={draft.plan ? 'on' : 'off'}>
+              <div className={f.row}>
+                <SwitchRow label={w.planTitle} on={draft.plan} onChange={(plan) => set({ plan })} />
+                <Info label={w.planTitle}>{w.planHow}</Info>
+              </div>
+              {draft.plan ? (
+                <div className={f.planFields}>
+                  <TextField label={w.planRisk} value={draft.planRisk} onChange={(text) => set({ planRisk: text.replace(/[^\d.,]/g, '') })} max={12} bad={check.issue === 'plan' && draft.planRisk !== ''} />
+                  <TextField label={w.planGap} value={draft.planGap} onChange={(text) => set({ planGap: text.replace(/[^\d.,]/g, '') })} max={6} bad={check.issue === 'plan' && draft.planGap !== ''} />
+                </div>
+              ) : inPlan ? (
+                <p className={f.quiet} data-plan-hint="">
+                  {w.planHint(`${draft.symbol}-PERP`)}
+                </p>
+              ) : null}
+            </div>
+          )}
           {/* The sum, the one action and its line stay in sight at the window's foot while the form scrolls. */}
           <PanelFoot>
             {issue ? <p className={f.issue}>{issue}</p> : <p className={f.line}>{sum}</p>}

@@ -34,6 +34,14 @@ import { DLMM_PRO_PROGRAM_ID, GRID_ORDER_TICKS, TOKEN_2022_PROGRAM as TOKEN_2022
 /** How long a sent transaction may still land: a blockhash lives some 150 blocks — a minute, and a margin. */
 export const GRID_PENDING_SECONDS = 90;
 
+/**
+ * How long a grid at rest goes without its orders read whole. A round whose full read found nothing to do reads
+ * the pool alone after it (her stop needs the price every minute) while the price stays between the same two levels: an
+ * order fills only as the price passes its level. Once in this long the orders are read whole all the same — a price that
+ * crossed a level and came back between two rounds is seen by then.
+ */
+export const GRID_FULL_READ_SECONDS = 5 * 60;
+
 type Side = "ask" | "bid";
 /** Ticks with what each still has to rest, base units as text. */
 type Queue = Readonly<Record<Side, Readonly<Record<string, string>>>>;
@@ -53,6 +61,11 @@ export type GridPassState = Readonly<{
    * a grid half taken off is never placed again from a queue it no longer has — every later round finishes the stop.
    */
   halting?: true;
+  /**
+   * The last full round found nothing to collect or place, with the price in this gap between the grid's levels
+   * (`levelGapOf`), at this time (unix seconds). Rounds after it read the pool alone while the price stays in that gap.
+   */
+  quiet?: Readonly<{ gap: number; at: number }>;
 }>;
 
 export type GridBook = Readonly<{ read(key: string): Promise<GridPassState | null>; write(key: string, state: GridPassState): Promise<void> }>;
@@ -214,6 +227,19 @@ export async function gridPass(deps: GridPassDeps): Promise<readonly PassLine[]>
     return lines;
   }
 
+  /*
+   * A grid at rest: the last full round had nothing to do and the price has crossed none of its levels since —
+   * no order of it can have filled, and nothing new can be placed. The round has read the pool for her stop above and ends
+   * here, every order's read spared, until a level is crossed or `GRID_FULL_READ_SECONDS` pass.
+   */
+  const gap = levelGapOf(levels, tickNow, pool.tickSpacing);
+  if (!lines.length && state.quiet && gap !== null && state.quiet.gap === gap && deps.now() - state.quiet.at < GRID_FULL_READ_SECONDS) {
+    return [{ did: "nothing", why: "the price crossed no level" }];
+  }
+  /* A full read: the mark of rest is this round's to write again — nothing it saves on the way carries the old one. */
+  const hadQuiet = Boolean(state.quiet);
+  if (hadQuiet) state = { ...state, quiet: undefined };
+
   /* 2 · collect what filled, order by order; close an order emptied whole. */
   for (const order of [...state.orders]) {
     const nft = new PublicKey(order.nftMint);
@@ -307,6 +333,9 @@ export async function gridPass(deps: GridPassDeps): Promise<readonly PassLine[]>
     }
   }
   if (!lines.length) lines.push({ did: "nothing" });
+  /* A full round with nothing to do, the price between two levels, marks the grid at rest; anything else clears the mark. */
+  if (gap !== null && lines.every((line) => line.did === "nothing")) await save({ ...state, quiet: { gap, at: deps.now() } });
+  else if (hadQuiet) await save(state);
   return lines;
 }
 
@@ -322,6 +351,19 @@ async function withoutTransferFee(client: DlmmProClient, mint: PublicKey, progra
 async function balanceOf(client: DlmmProClient, account: PublicKey): Promise<bigint> {
   const info = await client.connection.getAccountInfo(account, "confirmed");
   return info && info.data.length >= 72 ? Buffer.from(info.data).readBigUInt64LE(64) : 0n;
+}
+
+/**
+ * Which gap between the grid's levels the price stands in: how many levels lie under it. Null when it stands on
+ * a level or within a tick spacing of one — an order there may be filling now, so the round reads it whole.
+ */
+export function levelGapOf(levels: readonly number[], tick: number, tickSpacing: number): number | null {
+  let gap = 0;
+  for (const level of levels) {
+    if (Math.abs(tick - level) <= Math.max(tickSpacing, 1)) return null;
+    if (level < tick) gap += 1;
+  }
+  return gap;
 }
 
 const ticksOf = (read: OrderRead): readonly TickRead[] =>

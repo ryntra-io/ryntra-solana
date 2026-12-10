@@ -2,8 +2,9 @@
  * News and insights from CoinGecko — types and parsing, no network. Both are served on the paid plan only
  * (`/news`, `/insights`); the keyless way answers neither, and the readers say `NEEDS_KEY` instead of an empty list.
  *
- * The answers were not seen keyless: the fields are read by the names CoinGecko's documents give, from the list or a
- * `{ data: [...] }` around it, and a field that is not there stays null.
+ * The fields are the ones CoinGecko's reference gives (`/reference/news`, `/reference/insights`): a piece's time is
+ * `posted_at`, its outlet `source_name`, its coins `related_coin_ids`; an insight is a `title` and a `description`. Older
+ * names are read after them, from the list or a `{ data: [...] }` around it; a field that is not there stays null.
  */
 
 import { timeOf } from "./derivatives.ts";
@@ -63,8 +64,8 @@ export function parseNews(body: unknown): readonly NewsItem[] | null {
       title,
       url,
       image: linkOf(raw.image ?? raw.thumb_2x ?? raw.thumb),
-      source: text(raw.news_site ?? raw.source ?? raw.author, 120),
-      publishedAt: timeOf(raw.published_at ?? raw.created_at ?? raw.updated_at),
+      source: text(raw.source_name ?? raw.news_site ?? raw.source ?? raw.author, 120),
+      publishedAt: timeOf(raw.posted_at ?? raw.published_at ?? raw.created_at ?? raw.updated_at),
       coins: coinIds(raw.related_coin_ids ?? raw.coins ?? raw.related_coins),
     });
   }
@@ -72,9 +73,14 @@ export function parseNews(body: unknown): readonly NewsItem[] | null {
 }
 
 export type Insight = Readonly<{
-  /** The coin it is about, CoinGecko id; null when the answer does not say. */
+  /** The coin it is about, CoinGecko id — the first of its coins; null when the answer does not say. */
   coinId: string | null;
+  /** Every coin it names, CoinGecko ids. */
+  coins: readonly string[];
+  /** Its headline, or its only text. */
   text: string;
+  /** The description under the headline; null when there is only one text. */
+  detail: string | null;
   at: number | null;
 }>;
 
@@ -85,9 +91,17 @@ export function parseInsights(body: unknown): readonly Insight[] | null {
   const out: Insight[] = [];
   for (const raw of list) {
     if (!isObject(raw)) continue;
-    const said = text(raw.insight ?? raw.summary ?? raw.text ?? raw.content ?? raw.description, 4_000);
-    if (!said) continue;
-    out.push({ coinId: text(raw.coin_id ?? raw.id, 120), text: said, at: timeOf(raw.created_at ?? raw.published_at ?? raw.timestamp ?? raw.date) });
+    const title = text(raw.title, 400);
+    const said = text(raw.description ?? raw.insight ?? raw.summary ?? raw.text ?? raw.content, 4_000);
+    if (!title && !said) continue;
+    const coins = coinIds(raw.related_coin_ids ?? raw.coins);
+    out.push({
+      coinId: text(raw.coin_id, 120) ?? coins[0] ?? null,
+      coins,
+      text: (title ?? said) as string,
+      detail: title && said ? said : null,
+      at: timeOf(raw.posted_at ?? raw.created_at ?? raw.published_at ?? raw.timestamp ?? raw.date),
+    });
   }
   return out;
 }

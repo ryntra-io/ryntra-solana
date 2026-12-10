@@ -22,8 +22,12 @@ import { withDlmmOrderKey } from "./dlmm-tx.ts";
 import { base58, DLMM_PROGRAM, dlmmIsAskSide, dlmmPoolPrice, type LimitSide } from "./model.ts";
 
 const DATA_API = "https://dlmm.datapi.meteora.ag";
-/** Pools below this much liquidity are not offered: a thin pool's bins are a price nobody trades through. */
-export const DLMM_MIN_POOL_TVL_USD = 5_000;
+/**
+ * A pool below this much liquidity is thin: its bins are a price few trade through, so an order there may wait long. It is
+ * still offered: the Review says it in one line
+ * (`thin`), never a refusal.
+ */
+export const DLMM_THIN_POOL_TVL_USD = 5_000;
 const POOL_CANDIDATES = 5;
 
 
@@ -39,9 +43,11 @@ export type DlmmLimitPool = Readonly<{
   /** Quote per base at the active bin. */
   activePrice: number;
   tvlUsd: number;
+  /** Below `DLMM_THIN_POOL_TVL_USD`: said before the signature, never refused. */
+  thin: boolean;
 }>;
 
-type ApiPool = { address?: string; name?: string; tvl?: number; is_blacklisted?: boolean; token_x?: { address?: string }; token_y?: { address?: string } };
+export type ApiPool = { address?: string; name?: string; tvl?: number; is_blacklisted?: boolean; token_x?: { address?: string }; token_y?: { address?: string } };
 
 const pools = new Map<string, Readonly<{ at: number; answer: DlmmLimitPool | DlmmFailure }>>();
 const POOL_TTL_MS = 2 * 60 * 1000;
@@ -52,8 +58,19 @@ async function candidatePools(baseMint: string, quoteMint: string): Promise<read
   const response = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(6_000), cache: "no-store" });
   if (!response.ok) throw new Error(`Meteora answered ${response.status}.`);
   const body = (await response.json()) as { data?: ApiPool[] };
-  return (body.data ?? []).filter((pool) => pool.address && !pool.is_blacklisted && (pool.tvl ?? 0) >= DLMM_MIN_POOL_TVL_USD);
+  return listedPools(body.data ?? []);
 }
+
+/**
+ * The pools of a pair a limit order may rest in, as Meteora's list gives them (deepest first): every pool with an
+ * address that Meteora does not blacklist — however thin; a thin one is said, not hidden (`isThinPool`).
+ */
+export function listedPools(data: readonly ApiPool[]): readonly ApiPool[] {
+  return data.filter((pool) => Boolean(pool.address) && !pool.is_blacklisted);
+}
+
+/** Whether a pool holds less than a pool a price is traded through usually does. */
+export const isThinPool = (tvlUsd: number | null | undefined): boolean => !(typeof tvlUsd === "number" && Number.isFinite(tvlUsd) && tvlUsd >= DLMM_THIN_POOL_TVL_USD);
 
 /** Quote per base at a bin, from the pool's own price of Y per X. */
 function binPrice(dlmm: DLMM, binId: number, baseIsX: boolean): number {
@@ -84,7 +101,7 @@ export async function findDlmmLimitPool(
   let answer: DlmmLimitPool | DlmmFailure = { ok: false, code: "NO_LIMIT_POOL", reason: "No Meteora pool of this pair takes limit orders." };
   try {
     const listed = await candidatePools(baseMint, quoteMint);
-    if (listed.length === 0) answer = { ok: false, code: "NO_POOL", reason: "Meteora has no pool of this pair with enough liquidity." };
+    if (listed.length === 0) answer = { ok: false, code: "NO_POOL", reason: "Meteora has no pool of this pair." };
     for (const pool of listed) {
       const dlmm = await DLMM.create(connection, new PublicKey(pool.address as string));
       if (!isSupportLimitOrder(dlmm.lbPair)) continue;
@@ -98,6 +115,7 @@ export async function findDlmmLimitPool(
         activeId: dlmm.lbPair.activeId,
         activePrice: binPrice(dlmm, dlmm.lbPair.activeId, baseIsX),
         tvlUsd: pool.tvl ?? 0,
+        thin: isThinPool(pool.tvl),
       };
       break;
     }

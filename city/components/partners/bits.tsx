@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLaunch } from '@/city/lib/launch/district';
-import { PAYOUTS } from '@/city/lib/partners/facts';
+import { usePayouts } from '@/city/lib/partners/payouts';
 import { PARTNER_TERMS } from '@/city/lib/partners/terms';
 import { usePartners } from '@/city/lib/partners/store';
 import s from './partners.module.css';
@@ -34,13 +34,18 @@ export function Info({ open, label, onToggle, className }: { open: boolean; labe
   );
 }
 
-/** Where payouts stand: counted from today and paid weekly in USDC once the weekly pass runs. */
-export function Status({ open = PAYOUTS === 'open', weekly = false }: { open?: boolean; weekly?: boolean }) {
+/**
+ * Where payouts stand: «open» only where the server says its weekly payouts run (`usePayouts`); counted from today and
+ * paid weekly in USDC once they do — never a promise the server does not keep.
+ */
+export function Status({ open, weekly = false }: { open?: boolean; weekly?: boolean }) {
   const w = useWords(PARTNERS);
+  const said = usePayouts();
+  const live = open ?? said === 'open';
   return (
-    <span className={`${s.pill} ${open || weekly ? s.pillLive : s.pillCounted}`}>
+    <span className={`${s.pill} ${live || weekly ? s.pillLive : s.pillCounted}`}>
       <span className={s.pulse} aria-hidden="true" />
-      {weekly ? w.weekly(PARTNER_TERMS.payoutAsset ?? 'USDC') : open ? w.open : w.counting}
+      {weekly ? w.weekly(PARTNER_TERMS.payoutAsset ?? 'USDC') : live ? w.open : w.counting}
     </span>
   );
 }

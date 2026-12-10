@@ -13,7 +13,7 @@ import { groupOpen, toggleGroup, useMenuChoice } from './menu-fold';
 import { MenuIcon } from './menu-icons';
 import { useBotsWorking } from './bots-count';
 import { handTo, useMenu } from './Rail';
-import { CITY_PATH, type View } from './shelves';
+import { type View } from './shelves';
 import { isSheetEntry, pullCloses, PULL_SLOP_PX, sheetEntry, withoutSheet } from './sheet-moves';
 import { TabsPicker } from './TabsPicker';
 import { WalletPanel, cancelWallet } from './Wallet';
@@ -26,7 +26,7 @@ const LEAVE_MS = 200;
 /**
  * The phone's menu, opened by the menu's button in the header: a sheet over the whole screen but a strip at its
  * top, with the wallet, the Market and the menu's groups — the same as the rail's, folded but for the one
- * the person is in, each opened with a tap and remembered as the rail remembers it — then the city, the language and the
+ * the person is in, each opened with a tap and remembered as the rail remembers it — then the language and the
  * site's pages. The place the person is in is lit. It goes with its close control, a pull down, the phone's «Back», a tap
  * on the strip above it and Escape; it rises and leaves smoothly.
  *
@@ -192,7 +192,7 @@ export function SectionsSheet() {
     });
   };
 
-  // A page of this site loaded whole (the city, the docs, help, «About»): the same order — the entry back, then the page.
+  // A page of this site loaded whole (the docs, help, «About»): the same order — the entry back, then the page.
   const leave = (event: MouseEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || !plainClick(event)) return;
     const link = (event.target as Element).closest?.('a[href]');
@@ -256,11 +256,6 @@ export function SectionsSheet() {
             <span>{w.tabsTitle}</span>
             <Icon name="arrow" size="s" />
           </button>
-          <a className={s.door} href={CITY_PATH}>
-            <Icon name="city" />
-            <span>{w.city}</span>
-            <Icon name="arrow" size="s" />
-          </a>
           <div className={s.sheetSep} />
           <More />
             </>

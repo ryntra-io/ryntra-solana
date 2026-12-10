@@ -64,9 +64,9 @@ test("the one-pier read of DLMM Pro: the pier where new money may go in, none wh
   assert.deepEqual(oneProOf(POOL, 404, { error: { code: "CAPABILITY_UNAVAILABLE" } }), { status: "error" });
 });
 
-test("Earn's table: a DLMM pool of SOL says «Add» and leads to its own page — no page at the venue beside it", () => {
+test("Earn's table: every DLMM and DAMM v2 pool says «Add» and leads to its own page — no page at the venue beside it", () => {
   const chooser = readFileSync(new URL("../earn/Chooser.tsx", import.meta.url), "utf8");
-  assert.match(chooser, /if \(EARN_OPEN && \(x\.mint === SOL_MINT\) !== \(y\.mint === SOL_MINT\)\) return true;/u);
+  assert.match(chooser, /if \(EARN_OPEN && \(row\.type === 'dlmm' \|\| row\.type === 'damm-v2'\)\) return true;/u, "SOL or none");
   const view = readFileSync(new URL("../earn/ViewTicket.tsx", import.meta.url), "utf8");
   assert.match(view, /\{row\.page && !adds \? \(/u, "the venue's page only where the deposit does not open here");
 });

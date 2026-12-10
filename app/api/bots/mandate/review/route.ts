@@ -4,6 +4,7 @@ import { mandateFailure, mandateHeaders, openMandate, readMandateBody } from "@/
 import { DAYS_MAX } from "@/lib/mandate/budget";
 import { AGENT_EXIT_ENV, agentExitOn } from "@/lib/mandate/exit.server";
 import { reviewEnable } from "@/lib/mandate/service.server";
+import { SLIPPAGE_MAX_BPS } from "@/lib/mandate/terms";
 import { planFrom } from "@/lib/mandate/plans";
 import { botMoneyRefusal, botOfPlan } from "@/lib/bots/money/gates";
 
@@ -17,7 +18,7 @@ export const maxDuration = 30;
  * agent buys; the answer is her unsigned transactions (one wallet approval), the mandate's public addresses, and what the
  * signature moves into her vault and gives the agent for its fees. `exit` — the agent keeps the coin in her
  * vault and sells it on its own by the rules her ticket shows (a second policy, the same approval), while the deployment
- * says `RYNTRA_AGENT_EXIT=on`. `plan` — the plan the budget is for; a bot that sells (the grid's levels,
+ * does not say `RYNTRA_AGENT_EXIT=closed`. `plan` — the plan the budget is for; a bot that sells (the grid's levels,
  * signals) is reviewed only while its money is open (`RYNTRA_BOTS_*_MONEY`) and always with the sale — refused before
  * her signature, never after. `income` — what the agent brings her goes into her private balance by itself (the
  * income policy, the same approval), while the deployment says `RYNTRA_AGENT_INCOME_PRIVATE=devnet` — devnet only. This
@@ -27,7 +28,7 @@ export const maxDuration = 30;
 const Base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 const Lamports = z.string().regex(/^\d{1,20}$/);
 const BodySchema = z
-  .object({ owner: Base58, perDay: Lamports, perTrade: Lamports, days: z.number().int().min(1).max(DAYS_MAX), smartAccount: Base58.nullish(), coin: Base58.nullish(), exit: z.boolean().optional(), plan: z.string().max(80).nullish(), income: z.boolean().optional() })
+  .object({ owner: Base58, perDay: Lamports, perTrade: Lamports, days: z.number().int().min(1).max(DAYS_MAX), smartAccount: Base58.nullish(), coin: Base58.nullish(), exit: z.boolean().optional(), plan: z.string().max(80).nullish(), income: z.boolean().optional(), slippageBps: z.number().int().min(1).max(SLIPPAGE_MAX_BPS).optional() })
   .strict();
 
 export async function POST(request: Request) {
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
   if (closed) return mandateFailure(422, "REFUSED", closed, gate.rate);
   if (botOfPlan(plan) !== null && !exit) return mandateFailure(422, "REFUSED", "A bot that sells needs its budget signed with the sale.", gate.rate);
   /* `income` — her income goes into her private balance by itself; refused unless the deployment opens it (devnet only). */
-  const review = await reviewEnable({ owner: body.owner, budget, smartAccount: body.smartAccount ?? null, coin: body.coin ?? null, exit, ...(body.income ? { income: true } : {}) }, gate);
+  const review = await reviewEnable({ owner: body.owner, budget, smartAccount: body.smartAccount ?? null, coin: body.coin ?? null, exit, ...(body.income ? { income: true } : {}), ...(body.slippageBps !== undefined ? { slippageBps: body.slippageBps } : {}) }, gate);
   if (!review.ok) return mandateFailure(review.code === "VALIDATION_ERROR" ? 400 : 422, review.code, review.reason, gate.rate);
   return Response.json(
     { network: gate.network, record: review.record, transactions: review.transactions, fundLamports: review.fundLamports, networkLamports: review.networkLamports, ...(review.incomeSkipped ? { incomeSkipped: review.incomeSkipped } : {}) },

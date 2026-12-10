@@ -91,7 +91,6 @@ export const ALL = words(
     // `of` — the dust group's own count, where the clean takes only some of it: «51 of 307 coins».
     cleanFact: (sol: string, coins: number, accounts: number, of?: number | null) =>
       [`≈ ${sol} SOL`, coins ? (of ? `${coins} of ${en(of, 'coin', 'coins')}` : en(coins, 'coin', 'coins')) : null, accounts ? en(accounts, 'account', 'accounts') : null].filter(Boolean).join(' · '),
-    soon: 'Soon',
     // The panels.
     into: 'Coin to exit into',
     half: '50/50',
@@ -113,6 +112,7 @@ export const ALL = words(
     failed: 'Could not prepare it now.',
     nothing: 'Nothing to do here right now.',
     // The coins Jupiter carries no route for now, in one line, by their names.
+    closeIn: (name: string) => `Close in ${name}`,
     noRoute: (names: string, n: number) => `Jupiter isn’t taking ${n === 1 ? 'this coin' : 'these coins'} right now${names ? ` · ${names}` : ''}`,
     exitDone: (figure: string) => `Received ≈ ${figure}`,
     collectDone: (figure: string) => `Collected ≈ ${figure}`,
@@ -146,11 +146,11 @@ export const ALL = words(
         case 'NOT_WITHDRAWER':
           return 'This wallet cannot withdraw it';
         case 'NO_ROUTE':
-          return 'Exit from here is coming — close it in its own app for now';
+          return 'Closes in its own app';
         case 'NO_SWAP':
           return 'Jupiter isn’t taking this coin right now';
         case 'PROJECTION':
-          return 'Only its worth is seen — close it in its own app';
+          return 'Closes in its own app';
         case 'NOT_READ':
           return 'Couldn’t read it right now';
         case 'CLOSED_HERE':
@@ -251,7 +251,6 @@ export const ALL = words(
     exitFact: (n: number) => `${uk(n, 'позиція', 'позиції', 'позицій')} → SOL, USDC або 50/50`,
     cleanFact: (sol: string, coins: number, accounts: number, of?: number | null) =>
       [`≈ ${sol} SOL`, coins ? (of ? `${coins} з ${uk(of, 'монети', 'монет', 'монет')}` : uk(coins, 'монета', 'монети', 'монет')) : null, accounts ? uk(accounts, 'рахунок', 'рахунки', 'рахунків') : null].filter(Boolean).join(' · '),
-    soon: 'Скоро',
     into: 'У яку монету вийти',
     half: '50/50',
     youGet: 'Отримаєш',
@@ -271,6 +270,7 @@ export const ALL = words(
     changed: 'Числа змінились — перевір і натисни ще раз.',
     failed: 'Зараз не вдалося підготувати.',
     nothing: 'Зараз тут нічого робити.',
+    closeIn: (name: string) => `Закрити в ${name}`,
     noRoute: (names: string, n: number) => `Jupiter не бере ${n === 1 ? 'цю монету' : 'ці монети'} зараз${names ? ` · ${names}` : ''}`,
     exitDone: (figure: string) => `Отримано ≈ ${figure}`,
     collectDone: (figure: string) => `Зібрано ≈ ${figure}`,
@@ -304,11 +304,11 @@ export const ALL = words(
         case 'NOT_WITHDRAWER':
           return 'Цей гаманець не може його забрати';
         case 'NO_ROUTE':
-          return 'Вихід звідси скоро — поки закрий у самому застосунку';
+          return 'Закривається у своєму застосунку';
         case 'NO_SWAP':
           return 'Jupiter не бере цю монету зараз';
         case 'PROJECTION':
-          return 'Бачимо лише вартість — закрий у самому застосунку';
+          return 'Закривається у своєму застосунку';
         case 'NOT_READ':
           return 'Зараз не вдалося прочитати';
         case 'CLOSED_HERE':

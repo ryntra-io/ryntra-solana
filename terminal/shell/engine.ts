@@ -1,5 +1,6 @@
 import type { Gates } from '../../city/lib/command/parse.ts';
 import { switchGates } from '../../city/lib/command/switches.ts';
+import { stopOnly } from '../../lib/core/stop-only.ts';
 import { CITY_LAUNCH_SWITCH } from '../../city/lib/launch/gate.ts';
 import { proLimitsWindow } from '../../lib/pro-limits/gate.ts';
 
@@ -19,7 +20,7 @@ export function engineGates(): Gates {
     launch: CITY_LAUNCH_SWITCH,
     // The Agents screen takes the autopilot's plan, by the city's own rule (`city/lib/pilot/store.ts` `PILOT_OPEN`): its
     // switch over the agent's and the mandate's — written out here, so the frame does not load the autopilot's store.
-    pilot: process.env.NEXT_PUBLIC_RYNTRA_CITY_PILOT?.trim() === 'open' && switches.agentTrade === true,
+    pilot: stopOnly(process.env.NEXT_PUBLIC_RYNTRA_CITY_PILOT) && switches.agentTrade === true,
     // The agent's one-sentence instructions have no screen in the terminal yet: the line does not offer them.
     instruct: false,
     // The coin's screen takes «buy cheaper», «sell higher» on its Limit tab, by the city's own rule (`city/lib/command/doors.ts`

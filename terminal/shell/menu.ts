@@ -1,5 +1,5 @@
 import { terminalOpen, TERMINAL_MODE, type TerminalMode } from './flag.ts';
-import { PARTNERS_OPEN } from '../rewards/partners.ts';
+import { PARTNERS_OFFER } from '../rewards/partners.ts';
 import { autopayOpen } from '../money/autopay/open.ts';
 import { contactsOpen } from '../money/contacts/open.ts';
 import { privateNetwork } from '../../lib/privacy/network.ts';
@@ -80,9 +80,9 @@ export type MenuItemId =
 /**
  * An engine's own door an item waits for, besides its shelf: the money flows this deployment runs, the engines of the
  * bots — the mandate's (Recurring buys), the ladder's network, the money autopilot's switch, the pool keeper's (open
- * unless the care's public switch closes it).
+ * unless the care's public switch closes it) — and the partner programme's payouts, as the server says they run.
  */
-export type MenuGate = 'send' | 'deposit' | 'bridge' | 'trader' | 'ladder' | 'funding' | 'pilot' | 'keeper';
+export type MenuGate = 'send' | 'deposit' | 'bridge' | 'trader' | 'ladder' | 'funding' | 'pilot' | 'keeper' | 'partners';
 
 type ItemBase = Readonly<{ id: MenuItemId; ready: boolean }>;
 /** An item inside the terminal: a shelf's screen at `href` (a path of the shelf, with its tab, panel or place). */
@@ -154,7 +154,7 @@ export const MENU: readonly MenuGroup[] = [
       inner('watch', 'agents', '/agent?ai=watch', true),
       // The analyst: a question about any coin or the market, and Ryntra's answer — the Agents screen.
       inner('analyst', 'agents', '/agent', true),
-      inner('ownAi', 'agents', '/agent?ai=own', false),
+      inner('ownAi', 'agents', '/agent?ai=own', true),
     ],
   },
   {
@@ -183,7 +183,7 @@ export const MENU: readonly MenuGroup[] = [
     id: 'money',
     items: [
       // «Money»: one page, its tabs; «Send» stands only where money may move. The rest come with their screens;
-      // «Contacts» and «Autopay» where the release opened their engines.
+      // «Contacts» and «Autopay» open by default; their switches only say `closed`.
       inner('send', 'portfolio', '/money', true, { gate: 'send' }),
       inner('receive', 'portfolio', '/money?tab=receive', true),
       inner('invoices', 'portfolio', '/money?tab=invoices', true),
@@ -196,12 +196,13 @@ export const MENU: readonly MenuGroup[] = [
   },
   {
     id: 'rewards',
-    // «Rewards»: points, weekly leagues, invite a friend; «For partners» only while the programme is open.
+    // «Rewards»: points, weekly leagues, invite a friend; «For partners» only while the programme is open — its terms
+    // set, and its door the server's word that payouts run here.
     items: [
       inner('points', 'portfolio', REWARDS_PATH, true),
       inner('leagues', 'portfolio', LEAGUES_PATH, true),
       inner('invite', 'portfolio', `${REWARDS_PATH}?tab=invite`, true),
-      inner('partners', 'portfolio', `${REWARDS_PATH}?tab=partners`, PARTNERS_OPEN),
+      inner('partners', 'portfolio', `${REWARDS_PATH}?tab=partners`, PARTNERS_OFFER !== null, { gate: 'partners' }),
     ],
   },
 ];

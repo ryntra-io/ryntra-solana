@@ -14,14 +14,14 @@ import { lamportsFromText } from './saver.ts';
  * own reward is a second line of income, «take and put back» is one transaction, and an agent may look after it with
  * one approval.
  *
- * **Switch:** `NEXT_PUBLIC_RYNTRA_CITY_EARN_PRO=open` (exactly). Closed, the window asks nothing and draws nothing of
- * it. What is served is the server's own gate: a window that
- * asks a closed server is told so, and stays as it was.
+ * **Switch:** open until `NEXT_PUBLIC_RYNTRA_CITY_EARN_PRO=closed`. Closed, the window asks
+ * nothing and draws nothing of it. What is served is the server's own gate (`RYNTRA_EARN_PRO`, open the same way): a
+ * window that asks a closed server is told so, and stays as it was.
  *
  * Pure: no I/O.
  */
 
-export const EARN_PRO_OPEN = process.env.NEXT_PUBLIC_RYNTRA_CITY_EARN_PRO === 'open';
+export const EARN_PRO_OPEN = process.env.NEXT_PUBLIC_RYNTRA_CITY_EARN_PRO?.trim().toLowerCase() !== 'closed';
 
 export type ProPier = EarnProPier;
 export type ProBoat = EarnProPosition;

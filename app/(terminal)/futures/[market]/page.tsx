@@ -5,6 +5,8 @@ import { FuturesScreen } from "@/terminal/futures/FuturesScreen";
 import { symbolOf } from "@/terminal/futures/market";
 import { terminalMetadata } from "@/terminal/shell/metadata.server";
 import { shelfOn } from "@/terminal/shell/shelves";
+import { futuresEarly } from "@/terminal/shell/early";
+import { EarlyReads } from "@/terminal/shell/EarlyReads";
 
 export const generateMetadata = (): Promise<Metadata> => terminalMetadata({ name: "Perps", path: "/futures" });
 
@@ -16,5 +18,11 @@ export default async function Page({ params }: Props) {
   if (!shelfOn("futures")) notFound();
   const symbol = symbolOf((await params).market);
   if (symbol === null) notFound();
-  return <FuturesScreen symbol={symbol} />;
+  return (
+    <>
+      {/* The market's first reads, asked as the page arrives. */}
+      <EarlyReads urls={futuresEarly(symbol)} />
+      <FuturesScreen symbol={symbol} />
+    </>
+  );
 }

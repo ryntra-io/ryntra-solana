@@ -37,6 +37,7 @@
     { "path": "/api/cron/demand-week", "schedule": "43 5 * * 1" },
     { "path": "/api/cron/agent-care", "schedule": "*/10 * * * *" },
     { "path": "/api/cron/agent-ladders", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/grid-auto", "schedule": "* * * * *" },
     { "path": "/api/cron/pro-pools", "schedule": "* * * * *" },
     { "path": "/api/cron/autopay", "schedule": "* * * * *" },
     { "path": "/api/cron/privacy-ofac", "schedule": "13 6 * * *" },

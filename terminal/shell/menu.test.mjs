@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ import { FUTURES_OPEN } from "../futures/flag.ts";
 import * as MENU_MODULE from "./menu.ts";
 import { MENU_BOOT_SCRIPT, MENU_KEY, MENU_OPEN_ATTR, MENU_SHUT_ATTR, groupOpen, parseChoice, toggledChoice } from "./menu-fold.ts";
 import { KIT_PATH, LEAGUES_PATH, ownAddresses, REWARDS_PATH, SHELVES, shelfAt } from "./shelves.ts";
-import { PARTNERS_OPEN } from "../rewards/partners.ts";
+import { PARTNERS_OFFER } from "../rewards/partners.ts";
 import { BOTS } from "../bots/words.ts";
 import { LAUNCH_SCREEN } from "../launch/words.ts";
 import { MENU_WORDS } from "./words.ts";
@@ -51,14 +51,17 @@ test("an item stands only once its screen is ready: today's menu, and no group w
     // The pool keeper has its screen — its item stands, in its place between «Signals» and the autopilot.
     ["bots", ["allBots", "recurring", "grid", "ladder", "funding", "copy", "signals", "keeper", "autopilot"]],
     // The futures agent stands while the Futures shelf does (its emergency stop takes both away).
-    ["agents", FUTURES_OPEN ? ["aiTrader", "futuresAgent", "scout", "watch", "analyst"] : ["aiTrader", "scout", "watch", "analyst"]],
+    // «Your own AI» opens the connector's page on the Agents shelf — the address any MCP client adds.
+    ["agents", FUTURES_OPEN ? ["aiTrader", "futuresAgent", "scout", "watch", "analyst", "ownAi"] : ["aiTrader", "scout", "watch", "analyst", "ownAi"]],
     ["earn", ["pools", "dlmmPro", "staking", "lending", "earnMine"]],
     ["portfolio", ["overview", "positions", "history", "saved"]],
-    ["money", ["send", "receive", "invoices"]],
-    ["rewards", PARTNERS_OPEN ? ["points", "leagues", "invite", "partners"] : ["points", "leagues", "invite"]],
+    // «Contacts» and «Autopay» stand by default; «Payouts» with the private balance's relay key.
+    ["money", ["send", "receive", "invoices", "contacts", "autopay"]],
+    // «For partners» stands where the terms are set and its door — the server's word that payouts run — is open.
+    ["rewards", PARTNERS_OFFER !== null ? ["points", "leagues", "invite", "partners"] : ["points", "leagues", "invite"]],
   ]);
   const shown = new Set(menuShown("live", DOORS_OPEN, "stand").flatMap((group) => group.items.map((item) => item.id)));
-  for (const id of ["ownAi", "payouts", "private", "contacts", "autopay", ...(SHELVES.predict.ready ? [] : ["predict"]), ...(PARTNERS_OPEN ? [] : ["partners"])]) {
+  for (const id of ["payouts", "private", ...(SHELVES.predict.ready ? [] : ["predict"]), ...(PARTNERS_OFFER !== null ? [] : ["partners"])]) {
     assert.equal(shown.has(id), false, `${id} has no screen yet`);
   }
   assert.deepEqual(menuShown("live", DOORS_OPEN, "closed"), [], "with the switch closed nothing of the menu stands");
@@ -66,9 +69,13 @@ test("an item stands only once its screen is ready: today's menu, and no group w
 
 test("an engine door that is shut takes its item away, and an empty group with it", () => {
   const noSend = menuShown("live", (gate) => gate !== "send", "stand");
-  assert.deepEqual(noSend.find((group) => group.id === "money")?.items.map((item) => item.id), ["receive", "invoices"]);
+  assert.deepEqual(noSend.find((group) => group.id === "money")?.items.map((item) => item.id), ["receive", "invoices", "contacts", "autopay"]);
+  // «For partners» waits for the server's word that payouts run here (`city/lib/partners/payouts.ts`): shut, no item.
+  const counting = menuShown("live", (gate) => gate !== "partners", "stand");
+  assert.deepEqual(counting.find((group) => group.id === "rewards")?.items.map((item) => item.id), ["points", "leagues", "invite"]);
+  assert.match(read("terminal/shell/Rail.tsx"), /if \(gate === 'partners'\) return partnersOpen\(payoutsNow\(\)\);/);
   const noMoney = menuShown("live", () => false, "stand");
-  assert.deepEqual(noMoney.find((group) => group.id === "money")?.items.map((item) => item.id), ["receive", "invoices"], "an address and a payment link move nothing: they stand without the money switch");
+  assert.deepEqual(noMoney.find((group) => group.id === "money")?.items.map((item) => item.id), ["receive", "invoices", "contacts", "autopay"], "an address and a payment link move nothing: they stand without the money switch");
   assert.equal(MENU.some((group) => group.items.some((item) => item.id === "bridge")), false, "the bridge is the Swap's own tab: no item of its own");
   // The bots: each by its engine's door — the mandate's, the ladder's network, the money autopilot's switch,
   // the pool keeper's (open unless the deployment closes the care); the paper ones stand everywhere, so «Bots»
@@ -170,7 +177,8 @@ test("the item a person is at: the closest address, a coin's page is the Spot, a
   assert.equal(at("/money"), "send", "«Money» opens on «Send»");
   assert.equal(at("/money", "?tab=receive"), "receive");
   assert.equal(at("/money", "?tab=invoices"), "invoices");
-  assert.equal(at("/money", "?tab=contacts"), "send", "a tab without an item lights the section's first");
+  assert.equal(at("/money", "?tab=contacts"), "contacts", "«Contacts» lights its own item, open by default");
+  assert.equal(at("/money", "?tab=payouts"), "send", "a tab without an item lights the section's first");
   const payouts = MENU.map((group) => ({ ...group, items: group.items.map((item) => (item.id === "payouts" ? { ...item, ready: true } : item)) }));
   const withPayouts = menuShown("live", DOORS_OPEN, "stand", payouts);
   assert.equal(itemAt("/money", "?tab=payouts", withPayouts, true), "payouts", "«Payouts» lights its own item, never «Send»");
@@ -180,7 +188,7 @@ test("the item a person is at: the closest address, a coin's page is the Spot, a
   assert.equal(at(LEAGUES_PATH), "leagues", "«Leagues» lights its own item in «Rewards»");
   assert.equal(at(LEAGUES_PATH, "?league=predictors"), "leagues");
   assert.equal(at(REWARDS_PATH, "?tab=invite"), "invite");
-  assert.equal(at(REWARDS_PATH, "?tab=partners"), PARTNERS_OPEN ? "partners" : "points", "a tab without an item lights its screen");
+  assert.equal(at(REWARDS_PATH, "?tab=partners"), PARTNERS_OFFER !== null ? "partners" : "points", "a tab without an item lights its screen");
   assert.equal(at("/watch"), "overview", "the wallets a person watches stand in the Portfolio");
   assert.equal(at("/wallet/9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"), "overview", "a wallet's own page too");
   assert.equal(at("/watcher"), null);
@@ -294,6 +302,19 @@ test("the address's parts: read and written back, the fragment kept", () => {
   assert.equal(partOf("", "act"), null);
   assert.equal(withPart("https://ryntra.io/earn?tab=pools#a", "tab", "staking"), "https://ryntra.io/earn?tab=staking#a");
   assert.equal(withPart("https://ryntra.io/earn?tab=pools", "tab", null), "https://ryntra.io/earn");
+});
+
+/* The city is hidden. No menu of the terminal — the rail, the header's menus, the
+   phone's sheet — leads into it, and the frame's words have no «City». */
+test("no way into the city stands in the terminal's frame", () => {
+  const frame = readdirSync(join(REPO, "terminal/shell")).filter((file) => file.endsWith(".tsx"));
+  assert.ok(frame.includes("Rail.tsx") && frame.includes("TopNav.tsx") && frame.includes("SectionsSheet.tsx"));
+  for (const file of frame) {
+    const source = read(join("terminal/shell", file));
+    assert.doesNotMatch(source, /CITY_PATH|cityHome|['"`]\/city(?:[?'"`])|name="city"|\bw\.city\b/, `${file} leads into the city`);
+  }
+  const words = read("terminal/shell/words.ts");
+  assert.doesNotMatch(words, /\bcity: '/, "the frame's words have no «City»");
 });
 
 test("the screens read their tab or panel from the address the menu leads to", () => {

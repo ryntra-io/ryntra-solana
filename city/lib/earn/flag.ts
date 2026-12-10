@@ -1,15 +1,15 @@
 /**
  * Earn in the city: one window with three tabs — the Shelf
- * of products, the Piers and Mine. It opens to people only where the deployment's switch says `open`
- * (`NEXT_PUBLIC_RYNTRA_CITY_EARN`), after the owner's eyes and the SOL Saver's canary with a small sum (spec §18.3).
- * Until then nothing of Earn is drawn and its routes answer «closed».
+ * of products, the Piers and Mine. Open to people: the deployment's switch
+ * (`NEXT_PUBLIC_RYNTRA_CITY_EARN`) is the emergency stop alone — only `closed` shuts it, and then nothing of Earn is
+ * drawn and its routes answer «closed».
  */
 
 export const EARN_TABS = ['shelf', 'piers', 'mine'] as const;
 export type EarnTab = (typeof EARN_TABS)[number];
 
 export function earnOpen(value: string | undefined): boolean {
-  return value?.trim() === 'open';
+  return value?.trim().toLowerCase() !== 'closed';
 }
 
 export const EARN_OPEN = earnOpen(process.env.NEXT_PUBLIC_RYNTRA_CITY_EARN);

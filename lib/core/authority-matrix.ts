@@ -100,15 +100,12 @@ export type AuthorityVenue = (typeof AUTHORITY_VENUES)[number];
 export const AUTHORITY_SURFACES = ["trade", "perps", "pools", "bots", "launch", "money", "treasury", "predictions", "agents"] as const;
 export type AuthoritySurface = (typeof AUTHORITY_SURFACES)[number];
 
-/** The three-state gates: `CLOSED` (the default, and any other value) · `CANARY` (one wallet) · `OPEN`. */
-export const TRIAD_GATE_KEYS = ["RYNTRA_LIQUIDITY_ACTIONS"] as const;
-export type TriadGateKey = (typeof TRIAD_GATE_KEYS)[number];
-
 /**
  * The emergency stops: open is the state the row is built in — unset, empty and any other value —, and
- * only the one word `closed` shuts it. Team Launch reads its switch this way (`teamLaunchGate`).
+ * only the one word `closed` shuts it. Team Launch reads its switch this way (`teamLaunchGate`); the pools'
+ * actions too since their one-wallet canary retired (`liquidityGateMode`).
  */
-export const STOP_GATE_KEYS = ["RYNTRA_TEAM_LAUNCH", "RYNTRA_PHOENIX_COLLATERAL", "RYNTRA_PHOENIX_ORDERS"] as const;
+export const STOP_GATE_KEYS = ["RYNTRA_TEAM_LAUNCH", "RYNTRA_PHOENIX_COLLATERAL", "RYNTRA_PHOENIX_ORDERS", "RYNTRA_LIQUIDITY_ACTIONS"] as const;
 export type StopGateKey = (typeof STOP_GATE_KEYS)[number];
 
 /** The network a surface is served on: `mainnet` · `devnet` · unset (not served). */
@@ -125,7 +122,6 @@ export type AuthorityGate =
   /** Two lanes, both open: an action that needs the second on top of the first. */
   | Readonly<{ kind: "LANES"; lanes: readonly [SolanaLane, SolanaLane] }>
   /** A three-state gate. */
-  | Readonly<{ kind: "TRIAD"; key: TriadGateKey }>
   /** An emergency stop: open unless the deployment says `closed`. */
   | Readonly<{ kind: "STOP"; key: StopGateKey }>
   /** The network the surface is served on. */
@@ -176,7 +172,6 @@ const NONE_OF_SEVEN: AutomationElements = Object.freeze({
 const seven = (present: Partial<AutomationElements>): AutomationElements => Object.freeze({ ...NONE_OF_SEVEN, ...present });
 
 const lane = (name: SolanaLane): AuthorityGate => ({ kind: "LANE", lane: name });
-const triad = (key: TriadGateKey): AuthorityGate => ({ kind: "TRIAD", key });
 const stop = (key: StopGateKey): AuthorityGate => ({ kind: "STOP", key });
 const served = (key: NetworkGateKey): AuthorityGate => ({ kind: "NETWORK", key });
 const NO_GATE: AuthorityGate = { kind: "NONE" };
@@ -360,7 +355,7 @@ export const AUTHORITY_MATRIX: readonly AuthorityRow[] = Object.freeze([
     signer: "PERSON_EACH",
     runsAlone: "NOTHING",
     network: "mainnet",
-    gate: triad("RYNTRA_LIQUIDITY_ACTIONS"),
+    gate: stop("RYNTRA_LIQUIDITY_ACTIONS"),
     automation: NONE_OF_SEVEN,
     evidence: "A canary added, claimed and withdrew on mainnet before the actions opened to everyone",
     notCovered: null,
@@ -381,7 +376,7 @@ export const AUTHORITY_MATRIX: readonly AuthorityRow[] = Object.freeze([
     signer: "PERSON_EACH",
     runsAlone: "NOTHING",
     network: "mainnet",
-    gate: triad("RYNTRA_LIQUIDITY_ACTIONS"),
+    gate: stop("RYNTRA_LIQUIDITY_ACTIONS"),
     automation: NONE_OF_SEVEN,
     evidence: null,
     notCovered: null,
@@ -402,7 +397,7 @@ export const AUTHORITY_MATRIX: readonly AuthorityRow[] = Object.freeze([
     signer: "PERSON_ONCE",
     runsAlone: "VENUE",
     network: "mainnet",
-    gate: triad("RYNTRA_LIQUIDITY_ACTIONS"),
+    gate: stop("RYNTRA_LIQUIDITY_ACTIONS"),
     /* The levels are the pool's bins: the pool fills them both ways. Nothing of Ryntra's re-grids, stops or collects. */
     automation: seven({ strategyDefinition: true, trigger: true }),
     evidence: "A grid placed and stopped on mainnet, 2026-10-21",
@@ -885,8 +880,7 @@ export function resolveAuthority(row: AuthorityRow, env: Readonly<Record<string,
   const gate = gatePosition(row.gate, env);
   if (row.ceiling === "UNAVAILABLE") return { id: row.id, state: "UNAVAILABLE", eligibility: "NOBODY", gate };
   if (gate === "CLOSED") return { id: row.id, state: "DISABLED", eligibility: "NOBODY", gate };
-  /* A canary is not announced: a stranger is told what `CLOSED` tells them (`lib/liquidity/studio/gate.ts`). A pilot is named on its own surface. */
-  if (gate === "CANARY" && row.gate.kind === "TRIAD") return { id: row.id, state: "DISABLED", eligibility: "NOBODY", gate: "CLOSED" };
+  /* A pilot is named on its own surface. */
   if (gate === "CANARY") return { id: row.id, state: "PREVIEW", eligibility: "PILOT", gate };
   /* Served on devnet only: test money, never LIVE. */
   if (gate === "DEVNET") return { id: row.id, state: row.ceiling === "PAPER" ? "PAPER" : "PREVIEW", eligibility: row.eligibility, gate };
@@ -927,7 +921,6 @@ const RowSchema = z
     gate: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("LANE"), lane: z.enum(SOLANA_LANES) }).strict(),
       z.object({ kind: z.literal("LANES"), lanes: z.tuple([z.enum(SOLANA_LANES), z.enum(SOLANA_LANES)]) }).strict(),
-      z.object({ kind: z.literal("TRIAD"), key: z.enum(TRIAD_GATE_KEYS) }).strict(),
       z.object({ kind: z.literal("STOP"), key: z.enum(STOP_GATE_KEYS) }).strict(),
       z.object({ kind: z.literal("NETWORK"), key: z.enum(NETWORK_GATE_KEYS) }).strict(),
       z.object({ kind: z.literal("PILOT"), key: z.enum(PILOT_GATE_KEYS) }).strict(),

@@ -19,10 +19,10 @@ export function storeKind(env: Env): "database" | "memory" {
 }
 
 /**
- * Whether the routes and the cron answer. The switch must say `open` — the same switch the city reads
- * (`NEXT_PUBLIC_RYNTRA_CITY_STOPS`), opened by the operator once the migration is applied; in production the store must
- * also be the database: one instance's memory would give every instance its own stops and the cron none of them.
+ * Whether the routes and the cron answer. The switch — the same one the city reads (`NEXT_PUBLIC_RYNTRA_CITY_STOPS`) —
+ * is the emergency stop alone: only `closed` shuts it. In production the store must also be the
+ * database: one instance's memory would give every instance its own stops and the cron none of them.
  */
 export function stopsReady(store: Pick<StopsStore, "durable">, flag: string | undefined, mode: string | undefined): boolean {
-  return flag?.trim() === "open" && (store.durable || mode !== "production");
+  return flag?.trim().toLowerCase() !== "closed" && (store.durable || mode !== "production");
 }

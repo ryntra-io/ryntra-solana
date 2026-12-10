@@ -16,6 +16,8 @@ import { useJudge } from '@/terminal/predict/pari/usePari';
 import { coinHref, shelfOn } from '@/terminal/shell/shelves';
 import { Action, Quiet } from '@/terminal/ui';
 import { clockLeft, refusalOf } from './launch-view';
+import { coinPostUrl } from './team-view';
+import { openExternal } from '@/city/lib/app-bridge/page';
 import type { LaunchModel } from './useLaunchModel';
 import { useSeconds } from './useSeconds';
 import l from './launch.module.css';
@@ -78,7 +80,12 @@ function Progress({ m, phase }: { m: LaunchModel; phase: Exclude<Phase, { step: 
   const when = useWhen(m);
   const stage = phase.step === 'sign' || phase.step === 'send' ? (phase.pool?.stage ?? null) : null;
   const stageName = stage === 'COIN' ? w.stepCoin : stage === 'POOL' ? w.stepPool : w.stepSupply;
-  const [title, line] = stage
+  // A coin paired with a stock — its pair, then its coin, each its own signature.
+  const stock = phase.step === 'sign' || phase.step === 'send' ? (phase.stock?.stage ?? null) : null;
+  const stockName = stock === 'PAIR' ? w.stockStepPair : w.stepCoin;
+  const [title, line] = stock
+    ? [w.stepOf(stock === 'PAIR' ? 1 : 2, 2), phase.step === 'sign' ? (phase.again ? w.signAgain : w.signStep(stockName)) : w.sendingStep(stockName)]
+    : stage
     ? [
         w.stepOf(stage === 'COIN' ? 1 : stage === 'POOL' ? 2 : 3, 3),
         phase.step === 'sign' ? `${w.signStep(stageName)}${stage === 'POOL' && phase.pool?.opensAt ? ` · ${w.pooledLine(when(phase.pool.opensAt, true))}` : ''}` : w.sendingStep(stageName),
@@ -159,13 +166,19 @@ function Refused({ m, failure, onTopUp, onNewPicture, onEdit }: { m: LaunchModel
 }
 
 /** The coin is out: its name, one way on — the coin's own screen — and a quiet «Launch another». */
-function Landed({ m, title, mint, line }: { m: LaunchModel; title: string; mint: string; line: string | null }) {
+function Landed({ m, title, mint, line, symbol }: { m: LaunchModel; title: string; mint: string; line: string | null; symbol?: string }) {
   const router = useRouter();
   return (
     <div className={l.landed} role="status" data-launch-landed="">
       <b className={l.landedTitle}>{title}</b>
       {line ? <span className={l.landedLine}>{line}</span> : null}
       <Action onClick={() => router.push(coinHref(mint, 'live'))}>{m.w.openCoin}</Action>
+      {/* The coin out in one tap — X opens with the words and the coin's own link; the person sends it. */}
+      {symbol ? (
+        <Quiet full onClick={() => openExternal(coinPostUrl(m.w.shareText(symbol), mint))} data-launch-share="x">
+          {m.w.shareX}
+        </Quiet>
+      ) : null}
       <Quiet full onClick={m.another}>
         {m.w.another}
       </Quiet>
@@ -207,7 +220,7 @@ function Done({ m, liftoff }: { m: LaunchModel; liftoff: Extract<Phase, { step: 
       </div>
     );
   }
-  return <Landed m={m} title={title} mint={liftoff.token} line={hold} />;
+  return <Landed m={m} title={title} mint={liftoff.token} line={hold} symbol={liftoff.state === 'LAUNCHED' ? liftoff.symbol : undefined} />;
 }
 
 /** The coin is in its pool: when trading opens, counted down. */

@@ -1,7 +1,7 @@
 /**
  * «У парі з акцією» on the server (the preset and its reasons — `../core/launch/stock-pair.ts`).
  *
- * Two doors, both behind `RYNTRA_LAUNCH_STOCK_PAIR=open`:
+ * Two doors, both open unless `RYNTRA_LAUNCH_STOCK_PAIR=closed`:
  * - the offer: every checked pair currency of the register that is a stock of the shelf, read now — open or closed
  *   with the reasons, the curve's threshold in the stock's units, its market caps, and the facts of the line before
  *   the signature (what the issuer can do, the exchange, the issuer's terms);

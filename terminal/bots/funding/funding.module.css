@@ -496,3 +496,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The same market's funding on the other exchanges, by CoinGecko: one quiet line with its credit, its height held. */
+.elsewhere {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 1.45em;
+  color: var(--soft);
+  font-size: var(--type-small);
+  line-height: 1.45;
+}

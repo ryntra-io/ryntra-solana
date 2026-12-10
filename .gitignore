@@ -10,6 +10,7 @@ next-env.d.ts
 # environment — secrets never enter this repository
 .env
 .env.*
+!.env.example
 
 # the phone app's generated native projects and builds
 /apps/mobile/android/

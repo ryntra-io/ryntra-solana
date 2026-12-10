@@ -13,9 +13,11 @@ const read = (path) => readFileSync(join(REPO, path), "utf8");
 /** The code without its comments: what it does, not what it says about itself. */
 const code = (path) => read(path).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
-test("«Payouts» stands only with the private balance open; without it «Money» is as it was", () => {
+test("«Payouts» stands with the private balance open — by default where the build has its relay key; `closed` takes it away", () => {
   assert.equal(payoutsOpen("devnet"), true);
-  for (const flag of [undefined, "", "mainnet", "open", "DEVNET"]) assert.equal(payoutsOpen(flag), false, String(flag));
+  assert.equal(payoutsOpen(" DEVNET "), true);
+  // This test's process saw no mainnet relay key: without one there is nothing to talk to, whatever the switch says.
+  for (const flag of [undefined, "", "mainnet", "open", "closed"]) assert.equal(payoutsOpen(flag), false, String(flag));
   assert.deepEqual(tabsShown(true), ["send", "receive", "invoices"]);
   assert.deepEqual(tabsShown(true, true), ["send", "receive", "invoices", "payouts"]);
   assert.deepEqual(tabsShown(false, true), ["receive", "invoices", "payouts"]);

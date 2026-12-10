@@ -10,11 +10,11 @@ import s from "@/city/styles/city.module.css";
 import { buildCityMetadata, CITY_HOME_WORDS } from "../seo";
 
 /* `/city` — Ryntra City at its own address once the terminal is the home page: the same city
-   as it always was, its scene, its Arena and its windows, opened from the terminal's rail («City»). Its windows open
-   from this address as they did from `/` (`/city?open=oracle`). With the terminal's switch closed `/city` leads to `/`,
-   where the city still is (`city/lib/open/old-addresses.ts`), so this page answers only once the switch is open. */
+   as it always was, its scene, its Arena and its windows. Hidden from people: no menu leads here, and `/city` leads to the Market (`terminal/shell/home.ts`) — the page answers only the
+   link an early launch's creator hands their people (`/city?early=<mint>`), whose window stands here. Out of
+   every index. With the terminal's switch closed `/city` leads to `/`, where the city still is. */
 
-export const metadata: Metadata = buildCityMetadata("/city");
+export const metadata: Metadata = { ...buildCityMetadata("/city"), robots: { index: false, follow: false } };
 
 export const viewport: Viewport = { themeColor: PALETTE.inkDeep, viewportFit: "cover", maximumScale: 1 };
 

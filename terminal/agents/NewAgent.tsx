@@ -30,6 +30,8 @@ import { connectWallet } from '@/terminal/shell/Wallet';
 import { Action, AmountField, CoinLogo, Figure, Icon, Info, Kick, Panel, Quiet, Search, Shares, Title, usdText } from '@/terminal/ui';
 import { FEE } from '@/terminal/ui/words';
 import { ExitLine, sellsOnItsOwn, stockTicket } from './Exit';
+import { SlippagePick } from './SlippagePick';
+import { SLIPPAGE_DEFAULT_BPS, slippagePct, slippageRisky } from './slippage';
 import { exitRulesOf } from '@/lib/bots/money/gates';
 import { budgetText, lamportsTyped, solPlain, usdShown } from './figures';
 import { PlusIcon, RoleBadge } from './glyphs';
@@ -407,6 +409,9 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
   // A card opened from the Scout on a coin it found is signed with the Scout's own exits — the line says them.
   // For that coin only: another coin picked on the card is the Trader's again.
   const scout = useAutopilot((st) => st.ask?.kind === 'trade' && st.ask.by === 'scout' && st.ask.coin?.mint === coin?.mint);
+  // The slippage of the agent's trades is hers — 1 % until she picks another; the policy she signs holds it.
+  // Null — her own figure is not one she may sign yet: «Give» waits, so the card never signs a slippage it does not show.
+  const [slippage, setSlippage] = useState<number | null>(SLIPPAGE_DEFAULT_BPS);
   return (
     <Panel tone="hi" pad="l" gap={16} label={w.newAgent}>
       <Head role="trader" kick={w.newAgent} {...(parts?.head ? { own: parts.head } : {})}>
@@ -418,6 +423,9 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
       {line ? <span className={a.plan}>{line}</span> : null}
       {parts?.budget ?? <Budget />}
       <Terms budget={budget} />
+      {needsCoin ? <SlippagePick value={slippage} onChange={setSlippage} /> : null}
+      {/* A wide slippage is hers to pick — said honestly in one line before the signature. */}
+      {needsCoin && slippageRisky(slippage) ? <Note warn>{w.slippageRisk(slippagePct(slippage, lang))}</Note> : null}
       {sells ? <ExitLine rules={exitRulesOf(plan, stock, scout)} stock={stock ? { hours: plan?.hours === true } : null} /> : null}
       {parts?.terms}
       {needsCoin && !coin && owner ? <Note>{w.pickCoin}</Note> : null}
@@ -445,11 +453,12 @@ function TraderForm({ note, onAct, parts }: { note: ReactNode; onAct: () => void
           <Give
             label={giveLabel(w, lang, budget)}
             busy={busy}
-            disabled={!budget || (needsCoin && !coin) || short || Boolean(parts?.closed)}
+            disabled={!budget || (needsCoin && !coin) || short || Boolean(parts?.closed) || slippage === null}
             empty={!budget && !(needsCoin && !coin) && !parts?.closed}
             onPress={(who) => {
+              if (slippage === null) return;
               onAct();
-              void signTrade(who, { exit: sells, stock, scout });
+              void signTrade(who, { exit: sells, stock, scout, slippageBps: slippage });
             }}
           />
           {needsCoin ? (

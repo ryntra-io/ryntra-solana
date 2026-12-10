@@ -27,6 +27,7 @@ export function failureText(failure: PrivateFailure, w: Words): string {
   if (failure.code === 'GATE_UNCHECKED') return w.gateUnchecked;
   if (failure.code === 'GATE_STALE') return w.gateStale;
   if (failure.code === 'RELAY_BUDGET') return w.relayBudget;
+  if (failure.code === 'RELAY_PACE') return w.relayPace;
   if (failure.code === 'COIN_NOT_ADMITTED') {
     const kind = ringRefusalKind(failure.detail.split(',').filter(Boolean));
     return kind === 'freezeOrPause' ? w.ringFreezeOrPause : kind === 'hook' ? w.ringHook : w.ringNotAdmitted;

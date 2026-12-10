@@ -31,7 +31,7 @@ import { readShelfCoin, stocksOf, type StockShelf } from "./stocks.server.ts";
 import { EXTENSION, TOKEN_2022_PROGRAM_ID, USDC_MINTS, isTokenProgram, mintExtensions, pausedNow, readCoin, type Coin } from "./token-2022.ts";
 import { agentNetworkOf, budgetFund, budgetRefusal, type AgentBudget } from "./budget.ts";
 import { heldIn } from "./result.ts";
-import { HELD_SALE_WHOLE, heldAccountOf, proceedsAccountOf } from "./terms.ts";
+import { HELD_SALE_WHOLE, SLIPPAGE_DEFAULT_BPS, heldAccountOf, proceedsAccountOf, slippageSigns } from "./terms.ts";
 import { NO_TIDY, tidyIsEmpty, withTidy, type Tidy } from "./tidy.ts";
 import { names, selfShareOf, sharedAccountAtStop, vaultNeighbours, type BooksOf, type Neighbours } from "./shared-vault.server.ts";
 import { getGuardRuntime } from "../guard/runtime.ts";
@@ -150,6 +150,11 @@ export type MandateRecord = Readonly<{
    * it (`./terms.ts` `feeWallet`). Absent — a mandate of before 2026-12-01, which pays the wallet of 2026-10.
    */
   feeWallet?: string;
+  /**
+   * The slippage her policy holds, basis points as digits (`./terms.ts` `slippageOfRecord`), when she picked
+   * another than 1 %; absent — 1 %, as every budget before. The policy holds it on chain at every trade.
+   */
+  slippageBps?: string;
 }>;
 
 export const recordOf = (mandate: Mandate): MandateRecord => ({
@@ -171,6 +176,7 @@ export const recordOf = (mandate: Mandate): MandateRecord => ({
     : {}),
   ...(mandate.incomePolicy && mandate.terms.income ? { incomePolicy: mandate.incomePolicy.toBase58(), incomeHash: Buffer.from(mandate.terms.income.ownerHash).toString("hex") } : {}),
   ...(mandate.terms.feeWallet ? { feeWallet: mandate.terms.feeWallet.toBase58() } : {}),
+  ...(mandate.terms.slippageBps !== SLIPPAGE_DEFAULT_BPS ? { slippageBps: String(mandate.terms.slippageBps) } : {}),
 });
 
 /** `fundLamports` — what the signature moves into her vault; `networkLamports` — what it gives the agent for its fees. */
@@ -292,7 +298,7 @@ async function withinMs(promise: Promise<unknown>, ms: number): Promise<void> {
  * the agent would refuse at its buys is refused here, before a signature (`coinForBudget`).
  */
 export async function reviewEnable(
-  input: Readonly<{ owner: string; budget: AgentBudget; smartAccount?: string | null; coin?: string | null; exit?: boolean; income?: boolean }>,
+  input: Readonly<{ owner: string; budget: AgentBudget; smartAccount?: string | null; coin?: string | null; exit?: boolean; income?: boolean; /** The slippage she picks; absent — 1 %. */ slippageBps?: number }>,
   gate: Extract<MandateGate, { open: true }>,
   connection: Connection = mandateConnection(gate.network),
   dependencies: Readonly<{
@@ -309,6 +315,8 @@ export async function reviewEnable(
 ): Promise<ReviewResult> {
   const budgetWrong = budgetRefusal(input.budget);
   if (budgetWrong) return { ok: false, code: "VALIDATION_ERROR", reason: `Not a budget: ${budgetWrong}.` };
+  const slippageBps = input.slippageBps ?? SLIPPAGE_DEFAULT_BPS;
+  if (!slippageSigns(slippageBps)) return { ok: false, code: "VALIDATION_ERROR", reason: "Not a slippage: a whole number of basis points under the whole trade." };
   if (!(await onNetwork(connection, gate.network))) return notNetwork(gate.network);
   const owner = addressOf(input.owner);
   if (!owner) return { ok: false, code: "VALIDATION_ERROR", reason: "Not a wallet address." };
@@ -394,7 +402,7 @@ export async function reviewEnable(
         budgetMint: NATIVE_MINT,
         perTrade: budget.perTrade,
         perDay: budget.perDay,
-        slippageBps: 100,
+        slippageBps,
         expiresAt: now + BigInt(budget.days) * 86_400n,
         venue: gate.network === "mainnet" ? { kind: "jupiter" } : { kind: "dlmm", pool: gate.pool },
         /* The agent keeps the coin in her vault and may sell it on its own — a second policy, the same approval. */

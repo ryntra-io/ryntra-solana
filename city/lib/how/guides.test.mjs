@@ -36,8 +36,8 @@ test("a film for a function the page does not know is never shown", () => {
 
 test("production: what everyone can do, launch, trade, beacons and money; the shut switches stay out", () => {
   /* Launch and money are open unless their switches say closed: a deployment that names nothing has them. */
-  assert.deepEqual(ids(guideFlags(PROD)), ["launch", "trade", "city", "search", "chart", "assistant", "quarter", "beacons", "money"]);
-  assert.deepEqual(ids(guideFlags({ ...PROD, launch: "closed", money: "closed" })), ["trade", "city", "search", "chart", "assistant", "quarter", "beacons"]);
+  assert.deepEqual(ids(guideFlags(PROD)), ["launch", "trade", "city", "search", "chart", "assistant", "quarter", "spot", "beacons", "money"]);
+  assert.deepEqual(ids(guideFlags({ ...PROD, launch: "closed", money: "closed", spot: "closed" })), ["trade", "city", "search", "chart", "assistant", "quarter", "beacons"]);
 });
 
 test("with every switch shut, only what needs none stays", () => {
@@ -57,7 +57,8 @@ test("agents opens with open; money opens unless its switch says closed", () => 
 test("limit and stop need both the trade and the spot switch", () => {
   assert.equal(ids(guideFlags({ ...PROD, spot: "open" })).includes("spot"), true);
   assert.equal(ids(guideFlags({ ...PROD, spot: "open", trade: "closed" })).includes("spot"), false);
-  assert.equal(ids(guideFlags({ ...PROD, spot: "on" })).includes("spot"), false);
+  assert.equal(ids(guideFlags({ ...PROD, spot: "on" })).includes("spot"), true, "anything but closed is open");
+  assert.equal(ids(guideFlags({ ...PROD, spot: "closed" })).includes("spot"), false);
 });
 
 test("trade and beacons follow their switches as the city reads them", () => {

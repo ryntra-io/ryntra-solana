@@ -7,7 +7,7 @@ import { useWallet } from '@/city/lib/trade/wallet';
 import { buildWalletPayment, paidIn, walletLamports } from '@/lib/privacy/invoices/chain.client';
 import { PAY_PATH, decodeInvoice, encodeInvoice } from '@/lib/privacy/invoices/code';
 import { checkMark, encodeMark, markMessage, markedFragment, splitPayHash, type MarkRefusal, type PaymentMark } from '@/lib/privacy/invoices/mark';
-import { shortAddress, timeLeft, type PrivateInvoice } from '@/lib/privacy/invoices/model';
+import { PRIVATE_INVOICE_COINS, coinOf, shortAddress, timeLeft, type PrivateInvoice } from '@/lib/privacy/invoices/model';
 import { WAY_SEEN, failureOf, payView, payWay, walletShort, type PayFailure, type PayWay } from '@/lib/privacy/invoices/pay';
 import { paymentHere, rememberPayment, type PaidHere } from '@/lib/privacy/invoices/store.client';
 import { usePrivateInvoices, type Confirmed } from '@/lib/privacy/invoices/usePrivateInvoices';
@@ -24,7 +24,7 @@ import { SeenLine } from '@/terminal/portfolio/private/PrivateBalance';
 import { PRIVATE } from '@/terminal/portfolio/private/words';
 import { connectWallet } from '@/terminal/shell/Wallet';
 import { Action, ActionBody, Chip, Figure, Info, Kick, Page, PageHead, Panel, Quiet } from '@/terminal/ui';
-import { leftText, sumOf } from './PrivateInvoices';
+import { ItemLines, leftText, sumOf } from './PrivateInvoices';
 import { PRIVATE_INVOICE_WORDS } from './words';
 import m from '../money.module.css';
 import p from './private-invoices.module.css';
@@ -400,6 +400,7 @@ export function PayScreen() {
                     {w.from} · <span translate="no">{shortAddress(invoice.to)}</span>
                   </Kick>
                   <Figure value={sum.value} unit={sum.unit} size="xl" />
+                  {invoice.items?.length ? <ItemLines items={invoice.items} decimals={(coinOf(invoice.mint) ?? PRIVATE_INVOICE_COINS[0]).decimals} unit={sum.unit} /> : null}
                   {invoice.forWhat ? <p className={p.forWhat}>{invoice.forWhat}</p> : null}
                   {view === 'paidHere' || (checks && settledBy) ? (
                     <span className={p.left}>

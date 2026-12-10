@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
 import { KNOWN_STOCK_BOOK } from '@/lib/stocks/stock-book';
-import { CoinChart } from '@/terminal/coin/CoinChart';
+import { CoinChart } from '@/terminal/coin/LazyChart';
 import { standIn } from '@/terminal/coin/coin-view';
 import { useDayMove } from '@/terminal/market/day-move';
 import { coinName } from '@/terminal/market/market-view';

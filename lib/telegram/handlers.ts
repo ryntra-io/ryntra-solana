@@ -390,7 +390,7 @@ export async function handleUpdate(update: TgUpdate): Promise<void> {
     await sendMessage(msg.chat.id, `Your Telegram ID: <code>${msg.from.id}</code>`);
     return;
   }
-  if (cmd === "/help" || cmd === "/watch" || cmd === "/plans" || cmd === "/brief" || cmd === "/credits") {
+  if (cmd === "/help" || cmd === "/watch" || cmd === "/plans" || cmd === "/brief" || cmd === "/credits" || cmd === "/do" || cmd === "/agent") {
     await assistantCommand(assistantBotDeps(), msg, cmd, arg);
     return;
   }

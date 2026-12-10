@@ -14,7 +14,7 @@ import { MARKET_ITEM, groupOf, isOuter, itemHref, type MenuGroupId, type MenuIte
 import { MenuIcon } from './menu-icons';
 import { More } from './More';
 import { handTo, useMenu } from './Rail';
-import { CITY_PATH, KIT_PATH, type View } from './shelves';
+import { KIT_PATH, type View } from './shelves';
 import { useDismiss } from './useDismiss';
 import { MENU_HINTS, MENU_WORDS, SHELL } from './words';
 import s from './shell.module.css';
@@ -177,11 +177,6 @@ export function TopNav() {
               </div>
             ))}
             <div className={s.megaFoot}>
-              <a className={s.door} href={CITY_PATH} onClick={() => setOpen(null)}>
-                <Icon name="city" />
-                <span>{w.city}</span>
-                <Icon name="arrow" size="s" />
-              </a>
               <div className={s.megaMore}>
                 <More />
               </div>
@@ -314,11 +309,6 @@ export function TopNav() {
                 </div>
               </div>
             ))}
-            <a className={s.door} href={CITY_PATH} onClick={() => setOpen(null)}>
-              <Icon name="city" />
-              <span>{w.city}</span>
-              <Icon name="arrow" size="s" />
-            </a>
             <div className={s.sheetSep} />
             <More />
           </div>

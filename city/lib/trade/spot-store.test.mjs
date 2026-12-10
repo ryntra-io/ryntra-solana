@@ -23,13 +23,14 @@ function memoryStorage() {
   return { map, read: (key) => map.get(key) ?? null, write: (key, value) => map.set(key, value) };
 }
 
+/* The stops here are the ones kept on this device; the engine's own are `stops-engine.test.mjs`. */
 function scene(script = {}, { open = true, wallet = stubWallet(), quote = [{ status: 200, body: QUOTE }] } = {}) {
   const limits = scriptedLimits({ market: [{ status: 200, body: { price: 2.6, quoteUsd: 1 } }], review: [{ status: 200, body: { review: review() } }], orders: [{ status: 200, body: { orders: [], tokens: {}, complete: true } }], submit: [{ status: 200, body: { state: "OPEN", signature: "sigPlace", settled: true } }], ...script });
   const swap = scriptedEngine({ quote });
   const storage = memoryStorage();
   const reads = [];
   let n = 0;
-  setSpotEnv({ api: limits.api, engine: swap.engine, sign: (_c, wire) => wallet.sign(wire), now: () => NOW, open, storage, wallet: () => ({ connection: PHANTOM }), refreshHoldings: (delays) => reads.push(delays), later: () => {}, id: () => `id-${++n}` });
+  setSpotEnv({ api: limits.api, engine: swap.engine, sign: (_c, wire) => wallet.sign(wire), now: () => NOW, open, storage, wallet: () => ({ connection: PHANTOM }), refreshHoldings: (delays) => reads.push(delays), later: () => {}, id: () => `id-${++n}`, engineStops: false });
   setTradeEnv({ engine: swap.engine, attempts: memoryAttempts().store, now: () => NOW, sleep: async () => {}, wallet: () => ({ connection: PHANTOM, holdings: HOLDINGS }), refreshHoldings: () => {} });
   useTrade.setState({ open: false, tower: null, phase: "idle", pay: "SOL", other: null, mode: "market", held: false, typed: "", review: null, done: null, notice: null });
   useSpot.getState().reset();

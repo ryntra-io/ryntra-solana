@@ -19,6 +19,8 @@ export const WALLET_REFUSED = 'WALLET_REFUSED';
 export const BUILD_AGED = 'LAUNCH_BUILD_EXPIRED';
 /** An early-access creation landed only in part. */
 export const EARLY_PARTIAL = 'CITY_EARLY_PARTIAL';
+/** A launch paired with a stock stopped after its pair landed — the pair's rent is spent, the coin is not out. */
+export const STOCK_HALF_WAY = 'CITY_STOCK_HALF_WAY';
 
 export type RefusalKind =
   | 'closed'

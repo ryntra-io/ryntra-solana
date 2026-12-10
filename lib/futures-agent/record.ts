@@ -11,6 +11,7 @@ import { PublicKey } from "@solana/web3.js";
 import { futuresAccountsOf, futuresVaultIndexOk } from "./accounts.ts";
 import { FUTURES_STATUSES, OPEN_ROOM_BPS, type FuturesStatus, type Opened, type Side, type TwapProgress } from "./decide.ts";
 import type { FuturesAgent } from "./enable.ts";
+import type { Decision, PlanMode } from "./plan-mode.ts";
 import { termsFromJson, termsJson, type FuturesTermsJson } from "./terms.ts";
 
 export const FUTURES_BOOK_PREFIX = "f:";
@@ -57,6 +58,10 @@ export type FuturesRecord = Readonly<{
   actions: readonly FuturesAction[];
   /** The last pass's word, for her screen: what the agent waits for, or why it stands still. */
   note: string | null;
+  /** «Trade from the day's plan» and the price check's gap, as she set them; absent — off, the default gap. */
+  plan?: PlanMode | null;
+  /** The agent's journal of entries: each «took» or «skipped», with its reason and the numbers it stood on. */
+  decisions?: readonly Decision[];
 }>;
 
 export const openedJson = (opened: Opened): OpenedJson => ({ ...opened, lots: opened.lots.toString() });
@@ -87,7 +92,12 @@ export const twapProgressOf = (json: TwapProgressJson | null | undefined): TwapP
       }
     : null;
 
-export function newRecord(agent: FuturesAgent, now: number): FuturesRecord {
+/**
+ * A new agent's record. `plan` — «Trade from the day's plan» as she set it on the form before her signature: kept only
+ * when on and the agent enters in one go (a TWAP keeps its own schedule), so the first pass already reads it. Off-chain:
+ * nothing of it is in her terms or in a byte she signs.
+ */
+export function newRecord(agent: FuturesAgent, now: number, plan: PlanMode | null = null): FuturesRecord {
   const twap = agent.terms.twap
     ? {
         side: agent.terms.side === "auto" ? null : agent.terms.side,
@@ -114,6 +124,7 @@ export function newRecord(agent: FuturesAgent, now: number): FuturesRecord {
     homeMicro: "0",
     actions: [],
     note: null,
+    ...(plan?.on && !twap ? { plan } : {}),
   };
 }
 

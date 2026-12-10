@@ -13,6 +13,8 @@ import { mintOf } from "@/terminal/coin/coin-view";
 import { requestLang } from "@/terminal/shell/lang.server";
 import { inLang } from "@/terminal/shell/metadata.server";
 import { shelfOn } from "@/terminal/shell/shelves";
+import { coinEarly } from "@/terminal/shell/early";
+import { EarlyReads } from "@/terminal/shell/EarlyReads";
 
 import { buildTerminalMetadata, SITE, SITE_NAME, TWITTER } from "../../../seo";
 
@@ -70,5 +72,11 @@ export default async function Page({ params }: Props) {
   const initialCard = card
     ? { mint: coin, symbol: card.symbol, name: card.name, icon: card.icon, verified: card.verified }
     : null;
-  return <CoinScreen key={coin} mint={coin} creator={creatorOpen()} initialCard={initialCard} />;
+  return (
+    <>
+      {/* The coin's first reads, asked as the page arrives. */}
+      <EarlyReads urls={coinEarly(coin)} />
+      <CoinScreen key={coin} mint={coin} creator={creatorOpen()} initialCard={initialCard} />
+    </>
+  );
 }

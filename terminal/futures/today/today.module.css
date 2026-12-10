@@ -460,6 +460,56 @@
   color: var(--soft);
 }
 
+/* The market around the plan, by CoinGecko: one line of short facts and the credit, its room kept from the first paint
+   so nothing moves when it comes; empty when CoinGecko gave nothing. */
+.around {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  min-height: 1.45em;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  color: var(--ice);
+}
+
+.aroundItem {
+  min-width: 0;
+}
+
+.headline {
+  display: block;
+  overflow: hidden;
+  color: var(--ice);
+  font: 500 var(--type-small) / 1.45 var(--ui);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.headline:hover,
+.headline:focus-visible {
+  text-decoration-color: var(--ice);
+}
+
+/* A headline or an insight with who said it and when under it. */
+.story {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.byline {
+  margin: 0;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  color: var(--soft);
+}
+
 .more {
   display: flex;
   align-items: center;

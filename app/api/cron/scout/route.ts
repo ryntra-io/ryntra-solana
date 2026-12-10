@@ -11,7 +11,7 @@ export const maxDuration = 60;
 /**
  * The Scout at work (vercel.json, every five minutes): one pass on paper — the market's new coins screened for free, the
  * chain read for the few that pass, a thesis from the model for the fewer, sized by the risk engine, opened and closed on
- * paper with live prices, every decision journalled. It runs only with `RYNTRA_SCOUT=paper` and a store every instance
+ * paper with live prices, every decision journalled. It runs unless `RYNTRA_SCOUT=closed`, with a store every instance
  * shares; anywhere else it sits still and says why. Nothing here signs or sends. Called by Vercel's cron with
  * `CRON_SECRET`; anything else is refused.
  */

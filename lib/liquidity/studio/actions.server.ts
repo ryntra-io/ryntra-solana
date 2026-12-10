@@ -13,16 +13,25 @@ import { KIND_OF_VENUE, forgetWalletPositions, positionsConnections } from "../c
 import { readPoolRecord } from "../catalog/service.server.ts";
 import { FEE_POLICY_V2, WRAPPED_SOL_MINT } from "../../core/fee-policy.ts";
 import { buildFeeFor, feePolicyInForce, flowOfSwap } from "../../core/solana-swap/fee-route.server.ts";
+import { jupiterUsd } from "../../earn-pools/market-price.ts";
 import { resolveJupiterSwapEndpoint } from "../../solana/quotes.ts";
 import { createSolanaRpcHandle } from "../../solana/rpc.ts";
-import { reviewLimitAction as reviewLimit, reviewLiquidityAction as review, reviewZapAction as reviewZap, signatureStates, submitLiquidityAction as submit, type ActionDeps } from "./actions.ts";
-import type { LiquidityVenueAdapter, LiquidityVenueId } from "./contract.ts";
+import { reviewCreateAction as reviewCreate, reviewLimitAction as reviewLimit, reviewLiquidityAction as review, reviewZapAction as reviewZap, signatureStates, submitLiquidityAction as submit, type ActionDeps } from "./actions.ts";
+import { mintsCoinHold } from "./coin-hold.server.ts";
+import type { LiquidityPool, LiquidityVenueAdapter, LiquidityVenueId } from "./contract.ts";
+import { createDammPoolVenue, type CreateVenue } from "./damm-create.ts";
 import type { LimitOrderView, LimitPool, LimitVenue } from "./limit-orders.ts";
 import { limitVenue, liquidityVenues, zapVenue } from "./venues.server.ts";
 import type { ZapFee, ZapVenue } from "./zap.ts";
 
 const venueCache = new WeakMap<Connection, Readonly<Record<LiquidityVenueId, LiquidityVenueAdapter>>>();
 const limitCache = new WeakMap<Connection, LimitVenue>();
+const createCache = new WeakMap<Connection, CreateVenue>();
+function createVenueFor(connection: Connection): CreateVenue {
+  const known = createCache.get(connection) ?? createDammPoolVenue({ connection, newKeypair: freshKeypair });
+  createCache.set(connection, known);
+  return known;
+}
 function limitVenueFor(connection: Connection): LimitVenue {
   const known = limitCache.get(connection) ?? limitVenue(connection, freshKeypair);
   limitCache.set(connection, known);
@@ -76,15 +85,17 @@ function takeFreshKey(publicKey: string): Keypair | null {
   return held?.key ?? null;
 }
 
+function venuesFor(connection: Connection): Readonly<Record<LiquidityVenueId, LiquidityVenueAdapter>> {
+  const known = venueCache.get(connection) ?? liquidityVenues(connection, freshKeypair);
+  venueCache.set(connection, known);
+  return known;
+}
+
 function deps(): ActionDeps {
   return {
     env: process.env,
     connections: positionsConnections(),
-    venuesFor(connection) {
-      const known = venueCache.get(connection) ?? liquidityVenues(connection, freshKeypair);
-      venueCache.set(connection, known);
-      return known;
-    },
+    venuesFor,
     async pricesOf(venue, pool) {
       const read = await readPoolRecord(KIND_OF_VENUE[venue], pool, { meteora: { timeoutMs: 4_000 } });
       return { x: read.pool?.x.priceUsd ?? null, y: read.pool?.y.priceUsd ?? null, xMint: read.pool?.x.mint ?? null, yMint: read.pool?.y.mint ?? null };
@@ -94,7 +105,31 @@ function deps(): ActionDeps {
     limitVenueFor,
     zapVenueFor,
     zapFeeFor,
+    createVenueFor,
+    /* «Create a pool»: the coins' own door (an issuer's pause, a step of its units) and the market's dollars of each. */
+    coinHold: (mints) => mintsCoinHold(mints),
+    marketUsd: (mints) => jupiterUsd(mints),
   };
+}
+
+/**
+ * A DAMM v2 pool as its account holds it now — price, reserves, both coins — from the first endpoint that answers; null
+ * where none answered or the address holds no such pool. The Harbor's door reads its price check from it (`./damm-first.server.ts`).
+ */
+export async function readDammPool(address: string): Promise<LiquidityPool | null> {
+  for (const connection of positionsConnections()) {
+    try {
+      return await venuesFor(connection)["meteora-damm2"].pool(address);
+    } catch (error) {
+      if (error instanceof Error && error.name === "LiquidityRefusal") return null;
+    }
+  }
+  return null;
+}
+
+/** «Create a pool»: a new DAMM v2 pool of any two coins with the person's first position, under one approval. */
+export function reviewCreateAction(body: unknown) {
+  return reviewCreate(body, deps());
 }
 
 /** A Zap's Review: SOL into a new position of a SOL pier in one approval, or «Take the rest» of one. */
@@ -152,4 +187,4 @@ export async function readSignatureStates(signatures: readonly string[]) {
   }
 }
 
-export type { LimitReview, LiquidityRelay, LiquidityReview, RelayState, ZapReview } from "./actions.ts";
+export type { CreateReview, LimitReview, LiquidityRelay, LiquidityReview, RelayState, ZapReview } from "./actions.ts";

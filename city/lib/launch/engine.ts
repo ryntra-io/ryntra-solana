@@ -1,4 +1,6 @@
 import type {
+  LaunchAdvancedConfigSubmitRequest,
+  LaunchAdvancedConfigSubmitResponse,
   LaunchBuildRequest,
   LaunchBuildResponse,
   LaunchClaimBuildResponse,
@@ -17,6 +19,9 @@ import type {
   LaunchMetadataRequest,
   LaunchMetadataResponse,
   LaunchPresetsResponse,
+  LaunchStockPairBuildRequest,
+  LaunchStockPairBuildResponse,
+  LaunchStockPairResponse,
   LaunchSubmitRequest,
   LaunchSubmitResponse,
   LaunchSurvivalResponse,
@@ -70,6 +75,14 @@ export interface LaunchEngine {
   earlySubmit(body: LaunchEarlyAccessSubmitRequest): Promise<Answer<LaunchEarlyAccessSubmitResponse>>;
   /** A creator's own early-access launches, newest first — optional: an engine stand-in may not keep them. */
   earlyMine?(creator: string): Promise<Answer<LaunchEarlyAccessListResponse>>;
+  /*
+   * «Paired with a stock» — the stocks a coin may pair with now, the config of one
+   * such launch the creator signs first, and its send (`advanced/config/submit`); the launch on it is an ordinary
+   * «Розширений» `build` that names the config. Optional: an engine stand-in may not serve them.
+   */
+  stockPairs?(): Promise<Answer<LaunchStockPairResponse>>;
+  stockPairBuild?(body: LaunchStockPairBuildRequest): Promise<Answer<LaunchStockPairBuildResponse>>;
+  configSubmit?(body: LaunchAdvancedConfigSubmitRequest): Promise<Answer<LaunchAdvancedConfigSubmitResponse>>;
 }
 
 /**
@@ -159,5 +172,8 @@ export function httpEngine(fetcher: typeof fetch = (input, init) => fetch(input,
     earlyBuild: (body) => post('/api/v1/launch/early-access/build', body),
     earlySubmit: (body) => post('/api/v1/launch/early-access/submit', body),
     earlyMine: (creator) => (BASE58.test(creator) ? call(`/api/v1/launch/early-access?creator=${creator}`) : refused()),
+    stockPairs: () => call('/api/v1/launch/stock-pair'),
+    stockPairBuild: (body) => post('/api/v1/launch/stock-pair/build', body),
+    configSubmit: (body) => post('/api/v1/launch/advanced/config/submit', body),
   };
 }

@@ -101,6 +101,11 @@ export const AGENTS = words(
     pausedSelf: 'Paused to save your budget',
     // The new agent.
     newAgent: 'New bot',
+    // The slippage she picks for the agent's trades — the policy she signs holds it.
+    slippage: 'Slippage',
+    slippageOwn: 'Own',
+    slippageOwnLabel: 'Slippage, %',
+    slippageRisk: (pct: string) => `With ${pct} slippage a trade can fill far below the price — bots can take the difference`,
     how: 'How the bot works and what it can do',
     howBudget: 'One signature gives the bot your budget — how much a day, a trade and how many days, any numbers you choose. It buys by itself inside them, the chain holds them, and what it buys lands in your wallet.',
     howSafe: 'Your keys stay with you. Stop anytime with one more signature — the rest comes back to your wallet.',
@@ -312,6 +317,10 @@ export const AGENTS = words(
     holdBeside: (figure: string) => `Просте тримання тих самих SOL: ${figure}`,
     pausedSelf: 'Пауза — бережемо твій бюджет',
     newAgent: 'Новий бот',
+    slippage: 'Прослизання',
+    slippageOwn: 'Своє',
+    slippageOwnLabel: 'Прослизання, %',
+    slippageRisk: (pct: string) => `З прослизанням ${pct} угода може пройти значно нижче ціни — різницю можуть забрати боти`,
     how: 'Як працює бот і що він може',
     howBudget: 'Один підпис дає ботові твій бюджет — скільки на день, за угоду й на скільки днів, будь-які числа. Далі він купує сам у цих межах, їх тримає блокчейн, а куплене одразу йде у твій гаманець.',
     howSafe: 'Ключі лишаються в тебе. Зупиниш будь-коли ще одним підписом — залишок повернеться в гаманець.',

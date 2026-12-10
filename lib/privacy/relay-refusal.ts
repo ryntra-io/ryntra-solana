@@ -8,8 +8,8 @@
  * Pure: the clock comes in.
  */
 
-/** The relay's own refusals: the rules before money, the network's ceiling, a link's session asked for more than a read. */
-export const RELAY_REFUSALS = Object.freeze(['GATE_FLAGGED', 'GATE_FLAGGED_TO', 'GATE_BACK_ONLY', 'GATE_PAUSED', 'GATE_UNCHECKED', 'GATE_STALE', 'RELAY_BUDGET', 'LINK_READ_ONLY'] as const);
+/** The relay's own refusals: the rules before money, the network's ceiling, a way back waiting for its pace, a link's session asked for more than a read. */
+export const RELAY_REFUSALS = Object.freeze(['GATE_FLAGGED', 'GATE_FLAGGED_TO', 'GATE_BACK_ONLY', 'GATE_PAUSED', 'GATE_UNCHECKED', 'GATE_STALE', 'RELAY_BUDGET', 'RELAY_PACE', 'LINK_READ_ONLY'] as const);
 export type RelayRefusal = (typeof RELAY_REFUSALS)[number];
 
 /** A refusal is the reason for a failure only this soon after it: an older one belongs to another step. */

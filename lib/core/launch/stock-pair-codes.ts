@@ -4,7 +4,7 @@
  * it, and the exchange as a pool page reads it (`../../stocks/pool-facts.ts`). The rules are in `./stock-pair.ts`.
  */
 
-/** The environment variable that opens a launch paired with a stock; `open` — open, anything else — closed. */
+/** The emergency stop of a launch paired with a stock: `closed` shuts it; unset or anything else — open. */
 export const STOCK_PAIR_FLAG = "RYNTRA_LAUNCH_STOCK_PAIR";
 
 /** What a stock's issuer can do to it, and what the exchange is doing — each a code for the line before the signature. */

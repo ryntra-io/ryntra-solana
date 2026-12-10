@@ -1,5 +1,7 @@
 import { VersionedTransaction } from '@solana/web3.js';
 
+import { slippageHeldRefusal } from '../../../lib/mandate/terms.ts';
+
 /**
  * The checks the window makes on the mandate's transactions, before the wallet and after it — loaded with
  * `mandate-sign.ts` on the tap.
@@ -32,6 +34,27 @@ export function checkUnsigned(transactions: readonly string[], owner: string, ma
     if (!tx.message.compiledInstructions.some((ix) => keys[ix.programIdIndex] === SSA)) return { ok: false, reason: 'Not a mandate transaction.' };
   }
   return { ok: true };
+}
+
+/**
+ * The slippage her wallet would sign, read from the bytes themselves: every policy the transactions write holds
+ * hers on each Jupiter route and no other (`slippageHeldRefusal`). The server's record saying so is not enough — what is
+ * signed is the policy, not the record. Unreadable bytes hold nothing she picked.
+ */
+export function slippageSigned(transactions: readonly string[], bps: number): boolean {
+  for (const wire of transactions) {
+    let tx: VersionedTransaction;
+    try {
+      tx = VersionedTransaction.deserialize(fromBase64(wire));
+    } catch {
+      return false;
+    }
+    const keys = tx.message.staticAccountKeys.map((key) => key.toBase58());
+    for (const ix of tx.message.compiledInstructions) {
+      if (keys[ix.programIdIndex] === SSA && slippageHeldRefusal(ix.data, bps)) return false;
+    }
+  }
+  return true;
 }
 
 /** What the wallet hands back is the same message, signed: nothing changed between the check and the signature. */

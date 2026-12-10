@@ -42,11 +42,13 @@ export function usePositionWay(pool: DeskPool): PositionWay {
     return proOffer(pool.pro, pro !== null, pro !== null && proOffered(pro, proList.value.network)) === 'ticket' ? 'open' : 'none';
   }
   if (harbor) return 'open';
-  // A DLMM pool of SOL against any other coin is one a position opens in: not known until Earn's pools — or the pool
+  if (!EARN_OPEN) return 'none';
+  // A DLMM pool of SOL against any other coin opens Earn's own form from SOL: not known until Earn's pools — or the pool
   // itself, read one by one — are read.
-  const solLike = pool.venue === 'dlmm' && solPair(pool) && EARN_OPEN;
-  if (!solLike) return 'none';
-  return harborList.status === 'idle' || harborList.status === 'loading' || !one || one.status === 'loading' ? 'waiting' : 'none';
+  const solLike = pool.venue === 'dlmm' && solPair(pool);
+  if (solLike && (harborList.status === 'idle' || harborList.status === 'loading' || !one || one.status === 'loading')) return 'waiting';
+  // Every other DLMM and DAMM v2 pool — a pair without SOL included — takes its own two coins (`./two-coin/`).
+  return 'open';
 }
 
 /**

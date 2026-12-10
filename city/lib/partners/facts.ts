@@ -43,11 +43,11 @@ export function offerOf(terms: PartnerTerms): Offer | null {
 
 export const OFFER: Offer | null = offerOf(PARTNER_TERMS);
 
-/**
- * Where payouts stand. A partner's share is counted from today and paid once the revenue ledger runs: until
- * then nothing is claimable. The day it runs this turns `open` in the same change as that row.
+/*
+ * Where payouts stand is not typed here: it is the server's word (`./payouts.ts`, `GET /api/rewards/partner-facts`) —
+ * paid weekly in USDC from the partners' treasury (`lib/partner-payouts`) only where that runs; counted and
+ * kept everywhere else.
  */
-export const PAYOUTS: 'counting' | 'open' = 'counting';
 
 /** A per cent as the language writes it — `40%`, `40 %`, `0,32 %` — as the partner deck prints it. */
 export function percent(value: number, lang: 'en' | 'uk'): string {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  closeWhere,
   DUST_USD,
   addressOf,
   collectLines,
@@ -240,6 +241,7 @@ test('«Exit everything» is what works — never the wallet’s coins — each 
       ['jupiter-lend:USDC', 'now'],
       ['kamino:O1:deposit', 'no'],
       ['kamino:O1:borrow', 'no'],
+      ['other:orca:1', 'no'],
     ],
   );
   assert.equal(lines.find((line) => line.id === 'meteora-damm-v2:P2').partPct, 60);
@@ -250,6 +252,21 @@ test('«Exit everything» is what works — never the wallet’s coins — each 
   assert.deepEqual(exitPicked(lines, [], ['jupiter-lend:USDC']).map((line) => line.id), ['jupiter-lend:USDC'], 'opened from a row: only that row is on — a position that appears later is not');
   assert.deepEqual(exitPicked(lines, ['jupiter-lend:USDC'], ['jupiter-lend:USDC', 'meteora-dlmm:P1']).map((line) => line.id), ['meteora-dlmm:P1']);
   assert.deepEqual(exitPicked(lines, [], ['kamino:O1:borrow']), [], 'naming a line an exit cannot take does not pick it');
+});
+
+test('a position the engine builds no step for is never «coming» — it closes in its own app, one tap away', () => {
+  const lines = exitLines(groupsOf(ANSWER));
+  const where = (id) => closeWhere(lines.find((line) => line.id === id));
+  assert.deepEqual(where('kamino:O1:deposit'), { name: 'Kamino', url: 'https://app.kamino.finance/' });
+  assert.deepEqual(where('kamino:O1:borrow'), { name: 'Kamino', url: 'https://app.kamino.finance/' });
+  assert.deepEqual(where('other:orca:1'), { name: 'Orca', url: 'https://www.orca.so/portfolio' });
+  assert.equal(where('meteora-dlmm:P1'), null, 'what the exit takes has no other door');
+  assert.equal(where('native-stake:S1'), null, 'a stake waits for its epoch here, not elsewhere');
+  const unknown = { can: 'no', reason: 'PROJECTION', row: { position: { protocol: 'other', platform: 'some-new-dex' } } };
+  assert.deepEqual(closeWhere(unknown), { name: 'Some New Dex', url: null }, 'an unknown platform is named, never given a guessed address');
+  for (const lang of [ALL.en, ALL.uk]) {
+    for (const code of ['NO_ROUTE', 'PROJECTION']) assert.doesNotMatch(lang.reason(code), /coming|soon|скоро/i);
+  }
 });
 
 test('a coin Jupiter carries no route for is not offered as one that sells — the overview names it, the panel says it in one line', () => {

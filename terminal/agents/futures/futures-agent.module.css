@@ -232,3 +232,43 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* «Trade from the day's plan»: the switch, her two numbers, and the journal behind its last line. */
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.planFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.journal > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.journal > summary::-webkit-details-marker {
+  display: none;
+}
+
+.journalList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-small);
+}
+
+.journalList > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}

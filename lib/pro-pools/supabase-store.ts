@@ -11,10 +11,15 @@
  * `supabase/migrations/20261123120000_pro_pools_flags_v2.sql`) may not be there yet: a function the database does not
  * know is answered with null — the callers count from `pro_pool_txs_recent` as before — and is not asked again for
  * `MISSING_MS`.
+ *
+ * From v8 (`supabase/migrations/20261208210000_pro_pools_hours_v8.sql`) the day is summed in hours where it is
+ * read (`hours: true`, `from`, `truncated`), `pro_pool_txs_recent` gives a pool's rows still to read (`pendingTxs`), and
+ * an alarm's state is kept in the database (`pro_pool_alarm`). Each is read only where the answer holds it: the same
+ * code runs before and after the migration.
  */
 
 import type { ProPoolNetwork } from "./model.ts";
-import { ProStoreUnavailable, type DayCount, type PendingTx, type PoolState, type PoolSummary, type ProStore, type StoreHealth } from "./store.ts";
+import { ProStoreUnavailable, type AlarmState, type DayCount, type PendingTx, type PoolState, type PoolSummary, type ProStore, type StoreHealth } from "./store.ts";
 import { isTapeDepth, type DayTally, type TapeTxRecords, type TwoRaw } from "./tape.ts";
 
 export type ProStoreRpc = (fn: string, args: Record<string, unknown>) => Promise<{ ok: true; data: unknown } | { ok: false; error: string }>;
@@ -90,6 +95,8 @@ function dayOfAnswer(data: Answer): DayCount | null {
   const newest = data.newest === null ? null : num(data.newest);
   if (!tally || transactions === null || pending === null || refused === null || typeof data.created !== "boolean") return null;
   if ((data.oldest !== null && oldest === null) || (data.newest !== null && newest === null)) return null;
+  /* v8: summed in hours — the first hour counted, and whether the broom let go of a transaction of the day unread. */
+  if (data.hours === true) return { transactions, created: data.created, oldest, newest, pending, refused, truncated: data.truncated === true, tally, hourly: true, from: num(data.from) };
   return { transactions, created: data.created, oldest, newest, pending, refused, truncated: false, tally };
 }
 
@@ -169,7 +176,10 @@ export function createSupabaseProStore(rpc: ProStoreRpc, clock: () => number = D
       const pending = num(data.pending);
       const refused = num(data.refused);
       if (!Array.isArray(data.txs) || pending === null || refused === null) throw new ProStoreUnavailable("pro_pool_txs_recent: unreadable");
-      return { txs: data.txs.map(recordsOfRow).filter((records): records is TapeTxRecords => records !== null), pending, refused };
+      const txs = data.txs.map(recordsOfRow).filter((records): records is TapeTxRecords => records !== null);
+      /* v8: the pool's rows still to read, where the answer holds them. */
+      if (!Array.isArray(data.pendingTxs)) return { txs, pending, refused };
+      return { txs, pending, refused, pendingTxs: data.pendingTxs.map(pendingOfRow).filter((tx): tx is PendingTx => tx !== null) };
     },
 
     async day(network, pool, query) {
@@ -211,7 +221,15 @@ export function createSupabaseProStore(rpc: ProStoreRpc, clock: () => number = D
         num(data.unreadRows),
       ];
       if (tableBytes === null || dbBytes === null || liveRows === null || deadRows === null || unreadRows === null) return null;
-      return { tableBytes, dbBytes, liveRows, deadRows, unreadRows, oldestSec: num(data.oldestSec) };
+      const tables = isRecord(data.tables) ? Object.fromEntries(Object.entries(data.tables).filter((entry): entry is [string, number] => num(entry[1]) !== null)) : null;
+      return { tableBytes, dbBytes, liveRows, deadRows, unreadRows, oldestSec: num(data.oldestSec), ...(tables ? { tables } : {}) };
+    },
+
+    async alarm(network, name, on): Promise<AlarmState | null> {
+      const data = await callNew("pro_pool_alarm", network, { p_name: name, p_on: on });
+      if (data === null) return null;
+      if (typeof data.changed !== "boolean" || typeof data.on !== "boolean") throw new ProStoreUnavailable("pro_pool_alarm: unreadable");
+      return { changed: data.changed, on: data.on, since: num(data.since) };
     },
   };
 }

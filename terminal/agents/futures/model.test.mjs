@@ -103,3 +103,31 @@ test("the words: the same keys in both languages; no promise of a result, no tec
   assert.equal(FUT_AGENT.uk.days("7"), "7 днів");
   assert.equal(FUT_AGENT.uk.days("3"), "3 дні");
 });
+
+test("«Trade from the day's plan» as she types it: a risk above zero when on, a gap above 0 and under 100 %", async () => {
+  const { planModeTyped } = await import("./model.ts");
+  assert.deepEqual(planModeTyped(true, "25", "1"), { on: true, riskUsd: 25, gapPercent: 1 });
+  assert.deepEqual(planModeTyped(true, "12,5", "0,5"), { on: true, riskUsd: 12.5, gapPercent: 0.5 });
+  assert.deepEqual(planModeTyped(false, "", "2"), { on: false, riskUsd: null, gapPercent: 2 });
+  assert.equal(planModeTyped(true, "", "1"), null, "on needs her risk");
+  assert.equal(planModeTyped(true, "0", "1"), null);
+  assert.equal(planModeTyped(false, "", "0"), null);
+  assert.equal(planModeTyped(false, "", "100"), null);
+});
+
+test("«Trade from the day's plan» on the form: off by default; on — her risk and gap go with the start; a TWAP keeps its schedule", () => {
+  const draft = { ...DEFAULT_DRAFT, usd: "50" };
+  assert.equal(DEFAULT_DRAFT.plan, false, "off until she turns it on");
+  assert.equal(draftFromSaid(readFuturesAgent("торгуй SOL-PERP на 50 USDC з плечем 3")).plan, false, "a sentence does not turn it on");
+  assert.equal(checkDraft(draft, OWNER, MARKET).body.plan, undefined, "off: the start carries nothing of it");
+  const on = checkDraft({ ...draft, plan: true, planRisk: "3", planGap: "0,5" }, OWNER, MARKET);
+  assert.deepEqual(on.body.plan, { on: true, riskUsd: 3, gapPercent: 0.5 });
+  assert.equal(on.body.stopPercent, 5, "her terms stay as she set them: the plan is not in a byte she signs");
+  const noRisk = checkDraft({ ...draft, plan: true, planRisk: "" }, OWNER, MARKET);
+  assert.equal(noRisk.issue, "plan");
+  assert.equal(noRisk.body, null, "no start with the plan on and no risk named");
+  assert.equal(checkDraft({ ...draft, plan: true, planRisk: "3", planGap: "100" }, OWNER, MARKET).issue, "plan");
+  const twap = checkDraft({ ...draft, mode: "twap", termSeconds: 86_400, plan: true, planRisk: "3" }, OWNER, MARKET);
+  assert.equal(twap.issue, null);
+  assert.equal(twap.body.plan, undefined, "a TWAP enters by its schedule");
+});

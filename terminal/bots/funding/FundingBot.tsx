@@ -21,6 +21,8 @@ import { connectOrPick } from '@/terminal/coin/parts';
 import { WalletPick } from '@/terminal/coin/WalletPick';
 import { dollars } from '@/terminal/futures/figures';
 import { marketLogo } from '@/terminal/futures/market';
+import { fundingElsewhere } from '@/terminal/futures/today/market-context';
+import { useMarketContext } from '@/terminal/futures/today/useMarketContext';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import {
   Action,
@@ -36,6 +38,7 @@ import {
   Quiet,
   Search,
   Shares,
+  SourceCredit,
   Table,
   TableHead,
   TableRow,
@@ -242,6 +245,29 @@ function formatRemaining(ms: number | null, w: FundingWords, lang: 'en' | 'uk'):
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
   return w.hoursLeft(digits(String(days), lang), digits(String(hours), lang));
+}
+
+/** Five minutes: the context is read again at most this often for one market. */
+const CONTEXT_ROUND_MS = 5 * 60_000;
+
+/**
+ * The same market's funding on the other exchanges, by CoinGecko: one quiet line under the pair with its credit. Its
+ * height is held while it reads; nothing came — the line stays empty, never an error.
+ */
+function Elsewhere({ symbol }: { symbol: string }) {
+  const w = useWords(FUNDING_BOT);
+  const lang = useLang();
+  const round = useMemo(() => Math.floor(Date.now() / CONTEXT_ROUND_MS), []);
+  const symbols = useMemo(() => [symbol], [symbol]);
+  const around = useMarketContext(round, symbols);
+  const context = around.of(symbol);
+  const funding = context ? fundingElsewhere(context) : null;
+  return (
+    <div className={f.elsewhere} data-funding-elsewhere={funding ? 'shown' : around.status}>
+      <span>{funding ? digits(w.elsewhere(`${funding.approximate ? '≈' : ''}${fmtSignedPct(funding.median, lang)}`, String(funding.venues)), lang) : ''}</span>
+      <SourceCredit shown={funding !== null} />
+    </div>
+  );
 }
 
 export function FundingBot() {
@@ -654,6 +680,7 @@ function FundingBotInner() {
             ) : (
               <p className={f.emptyLine}>{loadingOpp ? w.loadingRadar : w.pickMarket}</p>
             )}
+            {selected ? <Elsewhere symbol={selected.symbol} /> : null}
 
             {selected && liveEconomics ? (
               <div className={f.gateBox} data-state={gateState} data-funding-gate={gateState}>

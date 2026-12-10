@@ -257,7 +257,7 @@ function ReportPane({
                     <span className={r.who} translate="no">
                       {who}
                     </span>
-                    <span className={r.amount}>{`${row.kind === 'invoice' ? '+' : ''}${fig(row.amount)} ${row.coin}`}</span>
+                    <span className={r.amount}>{`${row.kind === 'invoice' ? '+' : row.kind === 'refund' ? '−' : ''}${fig(row.amount)} ${row.coin}`}</span>
                     {canReceipt(row) ? (
                       // One payment's link: it carries this payment only, in the `#fragment` no server sees.
                       <Quiet

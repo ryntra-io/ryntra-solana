@@ -65,10 +65,14 @@ const addressOf = (text: string | undefined | null): PublicKey | null => {
   }
 };
 
-/** Open only where the switch names a network and the executor's address is known — on mainnet, the registry's only. */
+/**
+ * Open by default: `RYNTRA_AUTOPAY=closed` is the emergency stop, `devnet` rehearses on devnet,
+ * anything else — unset included — is mainnet. The executor's address must be known: on mainnet, the registry's only.
+ */
 export function autopayGate(env: Env = process.env): AutopayGate {
-  const network = env[AUTOPAY_ENV]?.trim().toLowerCase();
-  if (network !== "devnet" && network !== "mainnet") return { open: false };
+  const switched = env[AUTOPAY_ENV]?.trim().toLowerCase() ?? "";
+  if (switched === "closed") return { open: false };
+  const network: AutopayNetwork = switched === "devnet" ? "devnet" : "mainnet";
   const named = addressOf(env[AUTOPAY_AGENT_ENV]);
   if (network === "mainnet") {
     const registry = registryAgent();

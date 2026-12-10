@@ -26,7 +26,7 @@ function built(value) {
   );
 }
 
-const closed = built("");
+const closed = built("closed"); // The emergency stop: an empty switch is open.
 const open = built("open");
 const plain = (rows) => rows.filter((row) => !row.has);
 
@@ -43,12 +43,19 @@ test("closed: `/` is the city, nothing is rewritten, no row of the terminal's ho
   assert.deepEqual(asTerminalHome(rows, "closed", BUILT), rows);
 });
 
-test("open: `/` answers with the Market's page, `/market` leads back to `/`, the city stands at `/city`", () => {
+test("open: `/` answers with the Market's page, `/market` leads back to `/`, the city is hidden", () => {
   assert.deepEqual(open.w.beforeFiles.filter((row) => !row.has), [{ source: "/", destination: HOME_PAGE }]);
   assert.ok(plain(open.r).some((row) => row.source === HOME_PAGE && row.destination === "/" && !row.permanent));
-  assert.ok(!plain(open.r).some((row) => row.source === CITY_PATH), "nothing leads /city away: the city is there");
+  /* The city is hidden. `/city` leads to the Market, for now (307); only the link an early
+     launch's creator hands their people (`?early=<mint>`) still reaches its window there. */
+  const city = plain(open.r).filter((row) => row.source === CITY_PATH);
+  assert.equal(city.length, 1, "one row for /city");
+  assert.equal(city[0].destination, "/");
+  assert.equal(city[0].permanent, false, "never a 308: the city's page stays in the code");
+  assert.deepEqual(city[0].missing, [{ type: "query", key: "early" }], "the early launch's link passes");
   assert.equal(cityHome("open", BUILT), CITY_PATH);
-  assert.match(read("app/city/page.tsx"), /<CityApp initial=\{BUNDLED_CITY\} \/>/, "the city's page at /city is the city as it was");
+  assert.match(read("app/city/page.tsx"), /<CityApp initial=\{BUNDLED_CITY\} \/>/, "the city's page stays in the code, as it was");
+  assert.match(read("app/city/page.tsx"), /robots: \{ index: false, follow: false \}/, "out of every index");
 });
 
 test("open: every old address leads to a section in one hop, never back to the city's home ask", () => {
@@ -66,23 +73,24 @@ test("open: every old address leads to a section in one hop, never back to the c
   assert.equal(at("/c/:mint([1-9A-HJ-NP-Za-km-z]{32,44})"), "/coin/:mint");
   assert.equal(at(`/app/token/:mint([1-9A-HJ-NP-Za-km-z]{32,44})`), "/coin/:mint");
   assert.equal(at("/launches"), "/launch");
-  assert.equal(at("/map"), CITY_PATH);
-  assert.ok(open.r.some((row) => row.source === CITY_PATH && row.has && row.destination === `https://ryntra.io${CITY_PATH}`), "the app host's /city opens the city");
+  assert.equal(at("/map"), "/", "the city's short address leads to the Market: the city is hidden");
+  assert.ok(open.r.some((row) => row.source === CITY_PATH && row.has && row.destination === "https://ryntra.io/"), "the app host's /city opens the Market");
+  for (const row of open.r) assert.ok(!/^(https:\/\/ryntra\.io)?\/city(\?|$)/.test(row.destination), `${row.source} leads into the hidden city: ${row.destination}`);
   // A coin named in the query of an old address: its screen.
   assert.ok(open.r.some((row) => row.source === "/app/spot" && row.destination === "/coin/:mint"));
   // Futures stand on their own shelf behind its switch: the old addresses lead there, `/futures` is the shelf's
-  // own. Closed, the addresses keep opening the city's windows, never a 404.
-  for (const source of ["/perps", "/exchange", "/app/perps/:path*"]) assert.equal(at(source), SHELVES.futures.ready ? "/futures" : "/city?open=exchange", source);
-  assert.equal(at("/futures"), SHELVES.futures.ready ? undefined : "/city?open=exchange", "the shelf answers at its own address");
+  // own. Closed, the addresses lead to the Market, never a 404 and never the hidden city.
+  for (const source of ["/perps", "/exchange", "/app/perps/:path*"]) assert.equal(at(source), SHELVES.futures.ready ? "/futures" : "/", source);
+  assert.equal(at("/futures"), SHELVES.futures.ready ? undefined : "/", "the shelf answers at its own address");
   // Predictions stand on their own shelf: the old addresses lead there, `/predictions` is the shelf's own.
-  for (const source of ["/oracle", "/predict/:path*"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle", source);
-  assert.equal(at("/predictions"), SHELVES.predict.ready ? undefined : "/city?open=oracle", "the shelf answers at its own address");
-  assert.equal(at("/predict/:eventId"), SHELVES.predict.ready ? "/predictions" : "/city?open=oracle&market=:eventId");
+  for (const source of ["/oracle", "/predict/:path*"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions" : "/", source);
+  assert.equal(at("/predictions"), SHELVES.predict.ready ? undefined : "/", "the shelf answers at its own address");
+  assert.equal(at("/predict/:eventId"), SHELVES.predict.ready ? "/predictions" : "/");
   // The old positions pages open «My predictions», the shelf's own page of what a wallet holds.
-  for (const source of ["/predict/portfolio", "/app/predictions/portfolio"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions/mine" : "/city?open=oracle&page=positions", source);
+  for (const source of ["/predict/portfolio", "/app/predictions/portfolio"]) assert.equal(at(source), SHELVES.predict.ready ? "/predictions/mine" : "/", source);
   assert.ok(!rows.some((row) => row.source === "/rewards"), "«Rewards» answers at its own address: the city's row gives way");
-  assert.equal(at("/hall"), SHELVES.portfolio.ready ? "/rewards" : "/city?open=hall", "the city's Hall is «Rewards»");
-  assert.equal(at("/app/rewards/:path*"), SHELVES.portfolio.ready ? "/rewards" : "/city?open=hall");
+  assert.equal(at("/hall"), SHELVES.portfolio.ready ? "/rewards" : "/", "the city's Hall is «Rewards»");
+  assert.equal(at("/app/rewards/:path*"), SHELVES.portfolio.ready ? "/rewards" : "/");
   for (const row of open.r) {
     assert.ok(!/^(https:\/\/ryntra\.io)?\/\?open=/.test(row.destination), `${row.source} still asks the city's home: ${row.destination}`);
   }
@@ -126,10 +134,11 @@ test("the city's windows and Money's tabs: the section that does the same work",
   assert.equal(shelfOfWindow("settings"), null);
   assert.equal(shelfOfWindow("hall"), "portfolio");
   assert.equal(terminalDestination("/?open=hall", "open", BUILT), "/rewards", "the Hall is a page of the Portfolio shelf, at its own address");
-  assert.equal(terminalDestination("/?open=hall", "open", READY(["market"])), "/city?open=hall", "with the shelf off the city keeps it");
+  assert.equal(terminalDestination("/?open=hall", "open", READY(["market"])), "/", "with the shelf off: the Market, never the hidden city");
   assert.equal(terminalDestination("https://ryntra.io/?open=harbor", "open", BUILT), "https://ryntra.io/earn");
   assert.equal(terminalDestination("/docs", "open", BUILT), "/docs");
-  assert.equal(terminalDestination("/?open=oracle&page=positions", "open", READY(["market"])), "/city?open=oracle&page=positions");
+  assert.equal(terminalDestination("/?open=oracle&page=positions", "open", READY(["market"])), "/");
+  assert.equal(terminalDestination("/?open=settings", "open", BUILT), "/", "no Settings in the terminal: the Market");
 });
 
 test("a link to the home page that asks for a window or a coin: its section, the rest of the query kept", () => {
@@ -138,12 +147,14 @@ test("a link to the home page that asks for a window or a coin: its section, the
   assert.deepEqual(homeAsk("?open=agent", "open", BUILT), { path: "/agent", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk("?open=earn&tab=mine", "open", BUILT), { path: "/earn", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk("?open=hall", "open", BUILT), { path: "/rewards", drop: ["open", "tab", "market", "page"] });
-  assert.deepEqual(homeAsk("?open=hall", "open", READY(["market"])), { path: CITY_PATH, drop: [] });
-  /* The link an early launch's creator hands their people opens their window in the city, whole. */
+  assert.deepEqual(homeAsk("?open=hall", "open", READY(["market"])), { path: "/", drop: ["open", "tab", "market", "page"] }, "the Market, never the hidden city");
+  /* The link an early launch's creator hands their people opens their window in the city, whole — the one way
+     into the hidden city that is left. */
   assert.deepEqual(homeAsk(`?early=${mint}`, "open", BUILT), { path: CITY_PATH, drop: [] });
   assert.equal(homeAsk("?early=not-a-coin", "open", BUILT), null);
   assert.equal(homeAsk(`?early=${mint}`, "closed", BUILT), null, "with the terminal closed the city is the home page itself");
-  assert.deepEqual(homeAsk("?open=settings", "open", BUILT), { path: CITY_PATH, drop: [] });
+  assert.deepEqual(homeAsk("?open=settings", "open", BUILT), { path: "/", drop: ["open", "tab", "market", "page"] }, "no Settings in the terminal: the Market");
+  assert.deepEqual(homeAsk("?open=arena", "open", BUILT), { path: "/", drop: ["open", "tab", "market", "page"] }, "a window of the city alone: the Market");
   assert.deepEqual(homeAsk("?open=oracle&page=positions", "open", READY(["market", "predict"])), { path: "/predictions/mine", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk("?open=oracle", "open", READY(["market", "predict"])), { path: "/predictions", drop: ["open", "tab", "market", "page"] });
   assert.deepEqual(homeAsk(`?coin=${mint}`, "open", BUILT), { path: `/coin/${mint}`, drop: ["coin"] });
@@ -153,4 +164,5 @@ test("a link to the home page that asks for a window or a coin: its section, the
   assert.match(mw, /homeAsk\(request\.nextUrl\.search\)/);
   assert.match(mw, /\{ source: "\/", has: \[\{ type: "query", key: "open" \}\] \}/);
   assert.match(mw, /\{ source: "\/", has: \[\{ type: "query", key: "coin" \}\] \}/);
+  assert.match(mw, /\{ source: "\/", has: \[\{ type: "query", key: "early" \}\] \}/, "the early launch's link reaches the address layer");
 });

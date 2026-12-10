@@ -121,7 +121,7 @@ test("the signature of a stock opens with the engine's narrow rule — a stock's
 test("a coin that is no stock keeps the card as it was: the same fields, the same signature, no line of a stock", () => {
   const card = source("../agents/NewAgent.tsx");
   assert.match(card, /\{parts\?\.budget \?\? <Budget \/>\}/u, "without the page's fields, the day's own");
-  assert.match(card, /disabled=\{!budget \|\| \(needsCoin && !coin\) \|\| short \|\| Boolean\(parts\?\.closed\)\}/u, "the signature's conditions, and the stock's one more");
+  assert.match(card, /disabled=\{!budget \|\| \(needsCoin && !coin\) \|\| short \|\| Boolean\(parts\?\.closed\) \|\| slippage === null\}/u, "the signature's conditions, the stock's one more: no slippage she may sign, no signature");
   assert.match(card, /agentCoins\(book, Number\.MAX_SAFE_INTEGER\)\.filter\(\(c\) => passesForStock\(c\) === null\)/u, "the search never offers a coin passing for a stock");
   const budget = source("./StockBuys.tsx");
   assert.match(budget, /create<UnitState>\(\(set\) => \(\{\s*unit: 'day',/u, "a day, as before, until she picks a week");
@@ -161,11 +161,11 @@ test("a stock's budget is signed with the sale: the three gates that kept the ag
   const card = source("../agents/NewAgent.tsx");
   const exit = source("../agents/Exit.tsx");
   /* 1 · The bot's card no longer says «this one only holds» for a stock. */
-  /* The gate is gone; what stands in its place is her own switch — hers to turn on. */
+  /* The gate is gone; what stands in its place is her own switch — on as it starts, hers to turn off. */
   assert.doesNotMatch(budget, /exit: !isStock,/u);
   assert.match(budget, /exit: !isStock \|\| stockSell,/u);
-  /* Hers to turn on: until a stock's sale from her vault has run on a fork of mainnet, a stock's budget starts as it always was. */
-  assert.match(budget, /const \[stockSell, setStockSell\] = useState\(false\);/u);
+  /* A stock's budget starts with the sale on her stop; its mainnet run without a signature is the simulation script. */
+  assert.match(budget, /const \[stockSell, setStockSell\] = useState\(true\);/u);
   assert.doesNotMatch(budget.slice(budget.indexOf("coins: <StockPicks")), /\bexit: false\b/u);
   /* 2 · The shelf's mints group the stocks and name the ticket a stock's — they hold back no sale. */
   assert.match(budget, /apart: stockMints,/u);
@@ -176,12 +176,12 @@ test("a stock's budget is signed with the sale: the three gates that kept the ag
   /* The ticket of a stock: the stock's rules on the line, and the very same word to the signature — one figure for both. */
   assert.match(card, /const stock = stockTicket\(coin\?\.mint \?\? null, parts\?\.apart\) \|\| plan\?\.hours === true;/u);
   assert.match(card, /\{sells \? <ExitLine rules=\{exitRulesOf\(plan, stock, scout\)\} stock=\{stock \? \{ hours: plan\?\.hours === true \} : null\} \/> : null\}/u);
-  assert.match(card, /void signTrade\(who, \{ exit: sells, stock, scout \}\);/u);
-  assert.ok(card.indexOf("<ExitLine ") < card.indexOf("void signTrade(who, { exit: sells, stock, scout })"), "the exit is read before the signature");
+  assert.match(card, /void signTrade\(who, \{ exit: sells, stock, scout, slippageBps: slippage \}\);/u);
+  assert.ok(card.indexOf("<ExitLine ") < card.indexOf("void signTrade(who, { exit: sells, stock, scout, slippageBps: slippage })"), "the exit is read before the signature");
   assert.match(exit, /return coin !== null && \(STOCKS\.has\(coin\) \|\| shelf\?\.has\(coin\) === true\);/u, "a stock by the book of known stocks, or by the card's own shelf");
   /* The word reaches the book's rules through the mandate's own flow. */
   const store = source("../../city/lib/autopilot/store.ts");
-  assert.match(store, /exit: options\.exit === true, \.\.\.\(options\.stock === true \? \{ stock: true \} : \{\}\), \.\.\.\(options\.scout === true \? \{ scout: true \} : \{\}\) \}\)/u);
+  assert.match(store, /exit: options\.exit === true, \.\.\.\(options\.stock === true \? \{ stock: true \} : \{\}\), \.\.\.\(options\.scout === true \? \{ scout: true \} : \{\}\), \.\.\.\(options\.slippageBps !== undefined \? \{ slippageBps: options\.slippageBps \} : \{\}\) \}\)/u);
   assert.match(source("../../city/lib/bots/mandate-sign.ts"), /exitText\(exitRulesOf\(ask\.plan \? planFrom\(ask\.plan\) : null, ask\.stock === true, ask\.scout === true\)\)/u);
   /* The hours she buys in are the hours the agent sells in: the switch's plan is the one the rules and the engine read. */
   assert.equal(exitRulesOf(planWithHours(STEADY, true)), STOCK_EXIT);
@@ -211,11 +211,11 @@ test("the stock's exit on the ticket: one short line, the stop alone, the hours 
   assert.deepEqual(Object.keys(AGENTS.en).sort(), Object.keys(AGENTS.uk).sort());
 });
 
-test("the stocks' group stands behind the build's switch: closed, the card, the picker and the chart are the ones they always were", () => {
+test("the stocks' group stands behind the build's emergency switch: closed, the card, the picker and the chart are the ones they always were", () => {
   assert.equal(stockPartsOn(false, { coins: "group" }), undefined);
   assert.deepEqual(stockPartsOn(true, { coins: "group" }), { coins: "group" });
   const model = readFileSync(new URL("./stock-buys.ts", import.meta.url), "utf8");
-  assert.match(model, /export const BOTS_STOCKS_OPEN = process\.env\.NEXT_PUBLIC_RYNTRA_BOTS_STOCKS === 'open';/);
+  assert.match(model, /export const BOTS_STOCKS_OPEN = process\.env\.NEXT_PUBLIC_RYNTRA_BOTS_STOCKS\?\.trim\(\)\.toLowerCase\(\) !== 'closed';/);
   const card = readFileSync(new URL("./Budget.tsx", import.meta.url), "utf8");
   // The AI trader's plan (`agent`) is the same card without the bot's own parts: no stocks' group there either.
   assert.match(card, /const stocks = useBotStocks\(BOTS_STOCKS_OPEN && !agent\);/, "closed, the shelf is not read");

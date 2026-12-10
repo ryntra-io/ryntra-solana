@@ -40,6 +40,8 @@ export async function POST(request: Request) {
   if (input.action === 'zap_in') {
     const admitted = admitPierAdd(owner, input.venue, process.env);
     if (!admitted.ok) return liquidityFailure(403, admitted.code, 'The Harbor takes no new money from this wallet now.', door.rate);
+    // A Zap is paid in SOL alone: it needs SOL on a side (an add of a pool's own two coins goes through `../review`).
+    if (!pool || !isSolPair(pool.x.mint, pool.y.mint)) return liquidityFailure(403, 'PIER_PAIR', 'Only SOL piers open from here.', door.rate);
     // The most a Zap puts in is the SOL it takes: priced on SOL's side of the pool, against the ceiling.
     const solOnX = pool?.x.mint === SOL_MINT;
     const check = checkPierAdd({ amountX: solOnX ? input.request.amountIn : '0', amountY: solOnX ? '0' : input.request.amountIn }, pool);

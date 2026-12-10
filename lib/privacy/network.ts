@@ -1,11 +1,12 @@
 /**
- * One flag, `NEXT_PUBLIC_RYNTRA_PRIVATE`, read at build time like the terminal's own:
- * - `devnet` opens the private balance, the wallet check and the claim page on Solana devnet, as since 21.11;
- * - `mainnet` opens them on Solana mainnet — only when the build also saw the mainnet relay's Helius key
+ * Open by default: every build that holds the mainnet relay's Helius key runs the private balance
+ * on Solana mainnet, with no switch to set. `NEXT_PUBLIC_RYNTRA_PRIVATE`, read at build time, is only the emergency stop
+ * and the stand's rehearsal:
+ * - `closed` shuts the private balance, the wallet check and the claim page, and the Portfolio shows its «Soon» block;
+ * - `devnet` runs them on Solana devnet — for a stand or a rehearsal only, never a step before a release;
+ * - no value, `mainnet` and anything else run them on mainnet — when the build also saw the mainnet relay's Helius key
  *   (`RYNTRA_PRIVATE_MAINNET_KEY_SEEN`, set by `next.config.ts` from the key's presence, never its value). Without the key
- *   `mainnet` reads as no value at all;
- * - any other value, and no value, keeps them shut, and the Portfolio shows its «Soon» block as before.
- * Setting `mainnet` and the key is that word.
+ *   there is no relay to talk to, and the private balance stays shut, as a build without a database has no book.
  *
  * The browser never talks to Helius itself. The SDK's every HTTP call goes to Ryntra's relay under
  * `/api/v1/privacy/<network>/**`, which adds the network's Helius key server-side (`?api-key=`, the only form the prover
@@ -21,13 +22,19 @@ export const PRIVATE_NETWORKS: readonly PrivateNetwork[] = Object.freeze(['devne
 /** Whether the build saw the mainnet relay's key — its presence only (`next.config.ts`); on the server the relay reads the key itself. */
 const MAINNET_KEY_SEEN = process.env.RYNTRA_PRIVATE_MAINNET_KEY_SEEN === '1';
 
+/** The value of `NEXT_PUBLIC_RYNTRA_PRIVATE` that stops the private balance — the only one. */
+export const PRIVATE_CLOSED = 'closed';
+
 /**
- * The network the private balance runs on, or null while it is shut. `mainnet` opens only with its key; on the server
- * the relay (`relay-key.server.ts`) checks the key again at the moment of each call.
+ * The network the private balance runs on, or null while it is shut: `closed` shuts it, `devnet` rehearses on devnet,
+ * anything else — the switch unset included — runs on mainnet when the build saw its key. On the server the relay
+ * (`relay-key.server.ts`) checks the key again at the moment of each call.
  */
 export function privateNetwork(value: string | undefined = process.env.NEXT_PUBLIC_RYNTRA_PRIVATE, mainnetKey: boolean = MAINNET_KEY_SEEN): PrivateNetwork | null {
-  if (value === 'devnet') return 'devnet';
-  return value === 'mainnet' && mainnetKey ? 'mainnet' : null;
+  const switched = value?.trim().toLowerCase() ?? '';
+  if (switched === PRIVATE_CLOSED) return null;
+  if (switched === 'devnet') return 'devnet';
+  return mainnetKey ? 'mainnet' : null;
 }
 
 /**

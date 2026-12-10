@@ -474,9 +474,13 @@ class Tally {
   }
 }
 
-/** The span a day's numbers cover: from (unix seconds; null — nothing was read), and whether it is the whole day. */
-export function spanOf(depth: TapeDepth, now: number): Readonly<{ since: number | null; whole: boolean }> {
-  const dayStart = Math.floor(now / 1000) - STATS_HOURS * 3600;
+/**
+ * The span a day's numbers cover: from (unix seconds; null — nothing was read), and whether it is the whole day.
+ * `start` — where the day's count begins when that is not 24 hours ago: a day of hourly sums begins at the hour its
+ * start falls in.
+ */
+export function spanOf(depth: TapeDepth, now: number, start?: number): Readonly<{ since: number | null; whole: boolean }> {
+  const dayStart = start ?? Math.floor(now / 1000) - STATS_HOURS * 3600;
   if (depth.whole) return { since: dayStart, whole: true };
   const from = depth.from === null ? null : Math.floor(Date.parse(depth.from) / 1000);
   return { since: from === null ? null : Math.max(dayStart, from), whole: false };
@@ -590,10 +594,11 @@ const twoOf = (pool: Pick<TapePool, "x" | "y">, two: TwoRaw): TwoCoins => ({ xRa
 
 /**
  * The day of the pool in numbers from a tally of the span's transactions — the dollars at the coins' price now. A span
- * with nothing read (`spanOf` gives no start) counts nothing, whatever the tally holds.
+ * with nothing read (`spanOf` gives no start) counts nothing, whatever the tally holds. `since` (unix seconds) — where
+ * the day's count really starts when it is not 24 hours ago: a day of hourly sums starts at the hour its start falls in.
  */
-export function statsOfTally(pool: TapePool, depth: TapeDepth, counted: DayTally, now: number): ProPoolStats {
-  const span = spanOf(depth, now);
+export function statsOfTally(pool: TapePool, depth: TapeDepth, counted: DayTally, now: number, since?: number): ProPoolStats {
+  const span = spanOf(depth, now, since);
   const tally = span.since === null ? EMPTY_TALLY : counted;
   const coinVolume = BigInt(tally.coinRaw);
   const quoteVolume = BigInt(tally.quoteRaw);

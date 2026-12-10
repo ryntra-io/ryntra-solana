@@ -50,6 +50,7 @@ const SCREENS = {
   "terminal/futures/journal/JournalScreen.tsx": "cabinet",
   "terminal/pool/ProScreen.tsx": "list",
   "terminal/pool/PoolScreen.tsx": "chart",
+  "terminal/pool/create/CreatePoolScreen.tsx": "form",
   "terminal/watch/WatchScreen.tsx": "cabinet",
   "terminal/watch/WalletScreen.tsx": "cabinet",
   "terminal/agents/drive/PulseScreen.tsx": "form",

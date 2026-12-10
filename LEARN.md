@@ -105,7 +105,7 @@ ticket offers to earn on the coin where it has a pool.
 
 **Futures** — perpetual contracts on **Phoenix** on Solana mainnet: a live candlestick chart, the on-chain order book, the funding rate and up to 25× leverage. One ticket takes market and limit orders, **Scale** — 2 to 100 limit orders across a price range under one wallet approval — and **TWAP**, a perps agent that enters a size in equal parts at the pace you set. **TP / SL** stand on the position; the **Safety stop** closes it at the market 80 % of the way to liquidation — a stop on Phoenix itself, working with the tab closed; **Before entry** takes one line — why, where the idea is wrong, how much you risk — and counts the size from that risk to your stop. **One tap** lets a key held in your browser place, close and cancel without the wallet window, locked so it can never withdraw or swap your collateral.
 
-Beside the desk stand three views. **Today** reads Phoenix's markets and shows up to five worth a look, each with a plan sized from your risk per trade — or says plainly that it is better not to trade today. **Screener** sorts every Phoenix market, stocks and commodities among them, by its move, a burst of volume, volatility, funding a year, open interest and the slippage at your size. **Journal** builds itself from a wallet's own fills on Phoenix: the result after fees and funding, the days, each trade on its chart.
+Beside the desk stand three views. **Today** reads Phoenix's markets and shows up to five worth a look, each with a plan sized from your risk per trade — or says plainly that it is better not to trade today. Under each plan stands the market around it, by CoinGecko API: the same market's funding and open interest on the other exchanges, the coin among the day's biggest movers, the last day's news that names it and CoinGecko's insight on why it moves. **Screener** sorts every Phoenix market, stocks and commodities among them, by its move, a burst of volume, volatility, funding a year, open interest and the slippage at your size, with the other exchanges' median funding under Phoenix's own. **Journal** builds itself from a wallet's own fills on Phoenix: the result after fees and funding, the days, each trade on its chart.
 
 **With a floor.** Tick *With a floor* on the ticket, or say *“long SOL 5x with $50 with a floor”*: the approval that
 opens the perp also buys a bet on a market of the SOL price ladder — **No** on a level under a long's entry, **Yes**
@@ -132,6 +132,8 @@ loss to your stop, with the outcomes at each price — the bet itself is signed 
 - Phoenix engine, orders, collateral and delegate: [`lib/phoenix/`](lib/phoenix), [`app/api/solana/futures/`](app/api/solana/futures)
 - The floor — the count, the ticket's panel, the picture of the outcome: [`terminal/futures/hedge/`](terminal/futures/hedge) — `floor.ts`, `FloorPanel.tsx`, `PayoffChart.tsx`
 - The floor's line and the ladder's odds on the chart: [`terminal/futures/chart-floor.ts`](terminal/futures/chart-floor.ts)
+- Today and its plans: [`terminal/futures/today/`](terminal/futures/today), [`lib/futures-brief/`](lib/futures-brief); the market around a plan, by CoinGecko API: [`lib/coingecko/`](lib/coingecko)
+- The Perps agent and trading from the day's plan: [`lib/futures-agent/`](lib/futures-agent), [`terminal/agents/futures/`](terminal/agents/futures)
 
 </details>
 

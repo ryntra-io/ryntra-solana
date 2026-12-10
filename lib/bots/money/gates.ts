@@ -1,10 +1,11 @@
 /**
- * The switches of «Сітка» and «Сигнали» with money. Each bot opens by its own
- * server switch or by the shared one, and only by `on`; anything else, unset included, keeps it closed:
+ * The switches of «Сітка» and «Сигнали» with money. Open by default: each
+ * switch is the emergency stop alone — `off` or `closed` stops, `on` opens, anything else, unset included, leaves the
+ * bot's money open:
  *
- * - `RYNTRA_BOTS_GRID_MONEY` — the grid's: `on` opens, `off` closes whatever the shared switch says;
+ * - `RYNTRA_BOTS_GRID_MONEY` — the grid's: `on` opens and `off` closes whatever the shared switch says;
  * - `RYNTRA_BOTS_SIGNALS_MONEY` — the signals', the same way;
- * - `RYNTRA_BOTS_MONEY` — both at once, where a bot's own switch is unset.
+ * - `RYNTRA_BOTS_MONEY` — both at once, where a bot's own switch says neither.
  *
  * Closed, a budget is not signed for the bot's plan and the agent's book takes no new one (`app/api/bots/mandate/*`);
  * the week on paper stays open. The engine's own switch: the cron's route reads the same switches and hands
@@ -34,14 +35,17 @@ type Env = Readonly<Record<string, string | undefined>>;
 
 const word = (value: string | undefined): "on" | "off" | null => {
   const text = value?.trim().toLowerCase();
-  return text === "on" ? "on" : text === "off" ? "off" : null;
+  return text === "on" ? "on" : text === "off" || text === "closed" ? "off" : null;
 };
 
-/** Whether the bot's money is open on this deployment: its own switch, or — unset — the shared one; only `on` opens. */
+/**
+ * Whether the bot's money is open on this deployment: its own switch where it says `on` or `off` (`closed`), else the
+ * shared one the same way; neither saying `off` — open.
+ */
 export function botMoneyOn(bot: MoneyBot, env: Env): boolean {
   const own = word(env[OWN_ENV[bot]]);
   if (own !== null) return own === "on";
-  return word(env[BOTS_MONEY_ENV]) === "on";
+  return word(env[BOTS_MONEY_ENV]) !== "off";
 }
 
 /**

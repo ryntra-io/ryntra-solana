@@ -58,7 +58,66 @@ export type PrivateInvoice = Readonly<{
   /** When it was made and until when it is paid, in milliseconds. */
   createdAt: number;
   expiresAt: number;
+  /**
+   * The seller's lines: what was sold, how many, at what price each, in the coin's smallest units.
+   * Absent on a plain invoice; when present, `amount` is exactly their total — the link refuses any other.
+   */
+  items?: readonly CartItem[];
 }>;
+
+/** One line of the till: a name, how many, the price of one in the coin's smallest units. */
+export type CartItem = Readonly<{ name: string; qty: number; price: bigint }>;
+
+/** The most lines one invoice carries, the longest name of a line, the most of one line. */
+export const ITEMS_MAX = 20;
+export const ITEM_NAME_MAX = 48;
+export const QTY_MAX = 999;
+
+/** A line's name as the invoice keeps it: cleaned as «what it is for», cut to `ITEM_NAME_MAX`; null when nothing is left. */
+export function cleanItemName(text: string | null | undefined): string | null {
+  const clean = cleanForWhat(text);
+  if (!clean) return null;
+  const cut = [...clean].slice(0, ITEM_NAME_MAX).join('').trim();
+  return cut === '' ? null : cut;
+}
+
+/** Whether a line is one an invoice may carry. */
+export function itemValid(item: CartItem): boolean {
+  return (
+    typeof item.name === 'string' &&
+    cleanItemName(item.name) === item.name &&
+    Number.isInteger(item.qty) &&
+    item.qty >= 1 &&
+    item.qty <= QTY_MAX &&
+    typeof item.price === 'bigint' &&
+    item.price > 0n &&
+    item.price <= MAX_UNITS
+  );
+}
+
+/** The till's total in smallest units, or null when a line is not valid, there are none or too many, or it passes the ring's bound. */
+export function cartTotal(items: readonly CartItem[]): bigint | null {
+  if (items.length === 0 || items.length > ITEMS_MAX || !items.every(itemValid)) return null;
+  const total = items.reduce((sum, item) => sum + item.price * BigInt(item.qty), 0n);
+  return total > 0n && total <= MAX_UNITS ? total : null;
+}
+
+/** A line as the form holds it: the name, how many and the price as typed. */
+export type TypedItem = Readonly<{ name: string; qty: string; price: string }>;
+
+/** The form's lines as the invoice's, or null while one of them is not a line yet. Empty rows are left out. */
+export function itemsFrom(typed: readonly TypedItem[], decimals: number): CartItem[] | null {
+  const out: CartItem[] = [];
+  for (const row of typed) {
+    if (row.name.trim() === '' && row.price.trim() === '') continue;
+    const name = cleanItemName(row.name);
+    const qty = /^\d{1,3}$/.test(row.qty.trim()) ? Number(row.qty.trim()) : NaN;
+    const price = amountUnits(row.price, decimals);
+    if (!name || price === null || !(qty >= 1 && qty <= QTY_MAX)) return null;
+    out.push(Object.freeze({ name, qty, price }));
+  }
+  return out.length ? out : null;
+}
 
 export const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 export const INVOICE_ID = /^[0-9a-f]{16}$/;
@@ -103,13 +162,17 @@ export function invoiceId(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export type NewInvoice = Readonly<{ to: string; mint: string; typed: string; forWhat: string; expiry: Expiry }>;
+export type NewInvoice = Readonly<{ to: string; mint: string; typed: string; forWhat: string; expiry: Expiry; items?: readonly TypedItem[] }>;
 
 /** A new invoice from the form, or null when the form does not hold one. `now` and `random` are the caller's. */
 export function makeInvoice(input: NewInvoice, now: number, random: Uint8Array): PrivateInvoice | null {
   const coin = coinOf(input.mint);
   if (!coin || !ADDRESS.test(input.to) || !EXPIRIES.includes(input.expiry)) return null;
-  const amount = amountUnits(input.typed, coin.decimals);
+  // The till: with lines, the sum is theirs — never a typed one beside them.
+  const typedItems = input.items?.some((row) => row.name.trim() !== '' || row.price.trim() !== '') ? input.items : undefined;
+  const items = typedItems ? itemsFrom(typedItems, coin.decimals) : null;
+  if (typedItems && !items) return null;
+  const amount = items ? cartTotal(items) : amountUnits(input.typed, coin.decimals);
   if (amount === null) return null;
   return Object.freeze({
     id: invoiceId(random),
@@ -119,6 +182,7 @@ export function makeInvoice(input: NewInvoice, now: number, random: Uint8Array):
     forWhat: cleanForWhat(input.forWhat),
     createdAt: now,
     expiresAt: now + EXPIRY_MS[input.expiry],
+    ...(items ? { items: Object.freeze(items) } : {}),
   });
 }
 

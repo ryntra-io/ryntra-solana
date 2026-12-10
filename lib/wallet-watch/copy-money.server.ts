@@ -25,7 +25,7 @@
  * written down so.
  *
  * One pass at a time over a network's book (`copyPassKey`), at most `COPY_PASS_MAX` turns
- * and none begun past `COPY_PASS_MS`; her bounds — one copy of a wallet, `COPY_MONEY_PER_OWNER` at most — kept where her
+ * and none begun past `COPY_PASS_MS`; her bound — one copy of a wallet (as many copies as she starts) — kept where her
  * copy is written (`registerCopy`), under her own hold; a start that landed only in part kept as under way
  * (`copyPendingKey`) — to finish (`reviewCopyFinish`) or to take home — and what stands after a stop read (`copyStanding`).
  *
@@ -1087,8 +1087,8 @@ export async function registerCopy(
   const refusal = await copyChainRefusal(kept, agent, deps.connection);
   if (refusal) return { ok: false, code: "REFUSED", reason: now - reviewed.at > COPY_REVIEW_KEPT_MS ? "The review is too old — review it again." : `Not a copy for this agent: ${refusal}.` };
   /*
-   * Her bounds are kept where the copy is written, not only where it was reviewed — one
-   * copy of a wallet, `COPY_MONEY_PER_OWNER` at most — read and written under her own hold (`copyOwnerKey`), so two starts
+   * Her bound is kept where the copy is written, not only where it was reviewed — one
+   * copy of a wallet — read and written under her own hold (`copyOwnerKey`), so two starts
    * of hers at once never both pass. A start refused here leaves what she signed on chain: her stop from the review takes it
    * home (`../wallet-watch/copy-money-door.server.ts`).
    */
@@ -1098,7 +1098,6 @@ export async function registerCopy(
   try {
     const working = (await listCopyRows(deps.store, input.cluster)).filter((row) => row.owner === input.owner && row.status === "working" && row.mandate.policy !== input.policy);
     if (working.some((row) => row.leader === kept.leader)) return { ok: false, code: "ALREADY", reason: "This wallet is copied with money already." };
-    if (working.length >= COPY_MONEY_PER_OWNER) return { ok: false, code: "LIMIT", reason: `${COPY_MONEY_PER_OWNER} copies with money at most.` };
     const nowIso = new Date(now).toISOString();
     const row: CopyMoneyRow = { ...kept, since: nowIso, updatedAt: nowIso };
     /*
@@ -1121,8 +1120,6 @@ export async function registerCopy(
   }
 }
 
-/** Copies with money one wallet keeps at work at once — the paper copies' own bound. */
-export const COPY_MONEY_PER_OWNER = 5;
 /** How long her start holds her bounds, ms — a hold left by a start cut off frees itself. */
 export const COPY_OWNER_LEASE_MS = 20_000;
 

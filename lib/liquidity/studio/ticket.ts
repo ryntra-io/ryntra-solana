@@ -49,9 +49,9 @@ const PURPOSE = "liquidity.review.v1";
 /** A Zap (`zap.ts`): SOL into a pier in one approval, taking the rest back, single-position Zap Out to SOL, or one-ticket Reposition. */
 export type ZapAction = "zap_in" | "zap_rest" | "zap_out" | "reposition";
 
-/** What a ticket seals: a pool action, a limit order (`limit-orders.ts`), or a Zap (`zap.ts`). */
-export type TicketAction = GatedAction | LimitAction | ZapAction;
-const TICKET_ACTIONS: ReadonlySet<string> = new Set<TicketAction>(["add", "remove", "claim", "limit_place", "limit_cancel", "limit_roll", "zap_in", "zap_rest", "zap_out", "reposition"]);
+/** What a ticket seals: a pool action, a limit order (`limit-orders.ts`), a Zap (`zap.ts`), or a new pool (`damm-create.ts`). */
+export type TicketAction = GatedAction | LimitAction | ZapAction | "pool_create";
+const TICKET_ACTIONS: ReadonlySet<string> = new Set<TicketAction>(["add", "remove", "claim", "limit_place", "limit_cancel", "limit_roll", "zap_in", "zap_rest", "zap_out", "reposition", "pool_create"]);
 /** The most address lookup tables one sealed build may name. */
 export const MAX_TICKET_LOOKUPS = 8;
 

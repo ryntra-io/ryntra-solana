@@ -128,7 +128,8 @@ const WORDS = {
       "/brief — ранковий огляд",
       "/credits — кредити",
       "/settings — налаштування",
-      "Я не купую, не продаю й не підписую — лише читаю й пояснюю.",
+      "/do — доручення агентові: відкрию заповненим у Ryntra",
+      "Я не купую, не продаю й не підписую — підписуєш ти у своєму гаманці.",
     ].join("\n"),
     why: (price: number) => `Чому? · ${credits("uk", price)}`,
     myPlan: "Мій план",
@@ -136,6 +137,10 @@ const WORDS = {
     open: "Відкрити",
     openRyntra: "Відкрити в Ryntra",
     noteGone: "Цього сповіщення вже немає у Вхідних.",
+    taskFilled: "Готово — усе заповнено в Ryntra.\nВідкрий і підпиши у своєму гаманці.",
+    taskSaid: "Відкрий у Ryntra — агент уже має твоє речення.\nПідписуєш лише ти, у своєму гаманці.",
+    taskSelf: "Таке посиланням не відкриваю.\nСкажи це агентові сам у Ryntra.",
+    taskHow: "Напиши, що зробити агентові:\n/do торгуй на 1 SOL на день",
   },
   en: {
     hello: "Hi! I'm Ryntra — your market assistant for Solana.",
@@ -237,7 +242,8 @@ const WORDS = {
       "/brief — the morning brief",
       "/credits — credits",
       "/settings — settings",
-      "I don't buy, sell or sign — I only read and explain.",
+      "/do — a task for the agent: it opens filled in Ryntra",
+      "I don't buy, sell or sign — you sign in your own wallet.",
     ].join("\n"),
     why: (price: number) => `Why? · ${credits("en", price)}`,
     myPlan: "My plan",
@@ -245,6 +251,10 @@ const WORDS = {
     open: "Open",
     openRyntra: "Open in Ryntra",
     noteGone: "This notification is no longer in the Inbox.",
+    taskFilled: "Ready — it's all filled in, in Ryntra.\nOpen it and sign in your own wallet.",
+    taskSaid: "Open it in Ryntra — your agent already has the sentence.\nOnly you sign, in your own wallet.",
+    taskSelf: "This one doesn't open from a link.\nSay it to your agent in Ryntra yourself.",
+    taskHow: "Tell the agent what to do:\n/do trade 1 SOL a day",
   },
 } as const;
 
@@ -263,6 +273,7 @@ export const BOT_COMMANDS: Readonly<Record<TgLocale, readonly Readonly<{ command
     { command: "brief", description: "Ранковий огляд" },
     { command: "credits", description: "Кредити" },
     { command: "settings", description: "Налаштування" },
+    { command: "do", description: "Доручити агентові" },
     { command: "help", description: "Що я вмію" },
   ],
   en: [
@@ -272,6 +283,7 @@ export const BOT_COMMANDS: Readonly<Record<TgLocale, readonly Readonly<{ command
     { command: "brief", description: "Morning brief" },
     { command: "credits", description: "Credits" },
     { command: "settings", description: "Settings" },
+    { command: "do", description: "Hand a task to the agent" },
     { command: "help", description: "What I can do" },
   ],
 };
@@ -280,12 +292,12 @@ export const BOT_COMMANDS: Readonly<Record<TgLocale, readonly Readonly<{ command
 export const BOT_PROFILE: Readonly<Record<TgLocale, Readonly<{ name: string; description: string; short: string }>>> = {
   uk: {
     name: "Ryntra",
-    description: "Ryntra — ринковий помічник для Solana. Питай текстом або голосом: ціни, токени, новини, твої плани. Стеження й ранковий огляд — сюди. Ryntra не торгує й не підписує — лише читає й пояснює. Підключи Telegram у Налаштуваннях ryntra.io.",
+    description: "Ryntra — ринковий помічник для Solana. Питай текстом або голосом: ціни, токени, новини, твої плани. Стеження й ранковий огляд — сюди. Доручення агентові відкривається заповненим у Ryntra, підписуєш ти у своєму гаманці. Тут Ryntra не торгує й не підписує. Підключи Telegram у Налаштуваннях ryntra.io.",
     short: "Ринковий помічник для Solana: питання, голос, стеження й ранковий огляд.",
   },
   en: {
     name: "Ryntra",
-    description: "Ryntra is a market assistant for Solana. Ask by text or voice: prices, tokens, news, your plans. Watches and the morning brief arrive here. Ryntra never trades or signs — it reads and explains. Connect Telegram in Settings on ryntra.io.",
+    description: "Ryntra is a market assistant for Solana. Ask by text or voice: prices, tokens, news, your plans. Watches and the morning brief arrive here. A task for the agent opens filled in Ryntra, and you sign in your own wallet. Here Ryntra never trades or signs. Connect Telegram in Settings on ryntra.io.",
     short: "A market assistant for Solana: questions, voice, watches and the morning brief.",
   },
 };

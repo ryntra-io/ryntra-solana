@@ -341,6 +341,8 @@ export const LIQUIDITY_REFUSALS = [
   "COIN_PAUSED",
   "COIN_STEP_HOLD",
   "COIN_FEE",
+  /** «Create a pool» (`damm-create.ts`): the pair has its customizable pool already — the detail is its address; a position goes there. */
+  "POOL_EXISTS",
 ] as const;
 export type LiquidityRefusalCode = (typeof LIQUIDITY_REFUSALS)[number];
 

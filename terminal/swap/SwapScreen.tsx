@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,10 +22,6 @@ import { coinHref, shelfOn } from '@/terminal/shell/shelves';
 import { useAskHere } from '@/terminal/shell/useAskHere';
 import { useMarket } from '@/terminal/shell/useMarket';
 import { ActionBody, CoinLogo, Icon, Page, PageHead, Panel, Tabs, changeText, changeTone, priceText, usdText } from '@/terminal/ui';
-import { BridgeForm } from './BridgeForm';
-import { BridgeRoutes } from './BridgeRoutes';
-import { BridgeTransfers } from './BridgeTransfers';
-import { loadChains, loadTransfers, startFollowing } from './bridge-store';
 import { RELAY_BRIDGE } from './bridge-words';
 import { swapDoors, type Place } from './doors';
 import { lookalikeOf } from '@/lib/world/text-safety/lookalike';
@@ -36,6 +33,13 @@ import { useDepthCoins } from './useDepthCoins';
 import { useLeave } from './useLeave';
 import { SWAP } from './words';
 import s from './swap.module.css';
+
+/* The bridge comes with its tab: its other networks' wallets and routes (viem, Relay) were a third of the swap's
+   first code, on a phone the seconds before the form could take a tap. A page opened on the bridge draws it on the
+   server as before; a swap's page fetches it once the screen is idle, so the tab switches at once. */
+const BridgeForm = dynamic(() => import('./BridgeForm').then((m) => m.BridgeForm));
+const BridgeRoutes = dynamic(() => import('./BridgeRoutes').then((m) => m.BridgeRoutes));
+const BridgeTransfers = dynamic(() => import('./BridgeTransfers').then((m) => m.BridgeTransfers));
 
 /** The form's two tabs: a coin for a coin on Solana, or money between networks. */
 export type TradeTab = 'swap' | 'bridge';
@@ -73,10 +77,27 @@ export function SwapScreen({ tab: start = 'swap' }: { tab?: TradeTab } = {}) {
   // The bridge's networks and the person's transfers are read while its tab stands open.
   useEffect(() => {
     if (tab !== 'bridge') return;
-    void loadChains();
-    loadTransfers();
-    return startFollowing();
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void import('./bridge-store').then(({ loadChains, loadTransfers, startFollowing }) => {
+      if (gone) return;
+      void loadChains();
+      loadTransfers();
+      stop = startFollowing();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
   }, [tab]);
+  // The bridge's code, fetched once the swap has drawn and the browser is idle: the tab then switches without a wait.
+  useEffect(() => {
+    if (!bridgeOpen) return;
+    const warm = () => void import('./BridgeForm').then(() => import('./BridgeTransfers')).then(() => import('./BridgeRoutes'));
+    const idle = typeof window.requestIdleCallback === 'function';
+    const id = idle ? window.requestIdleCallback(warm, { timeout: 8_000 }) : window.setTimeout(warm, 2_000);
+    return () => (idle ? window.cancelIdleCallback(id) : window.clearTimeout(id));
+  }, [bridgeOpen]);
   // No USDC to pay with: the bridge into Solana, a tab away.
   const topUp = deposit
     ? () => {

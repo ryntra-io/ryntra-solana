@@ -13,6 +13,7 @@ import { takenByTerminal } from "./terminal/shell/shelves.ts";
 import { asTerminalHome, terminalHomeRedirects, terminalHomeRewrites } from "./terminal/shell/home.ts";
 import { RETIRED_PAGE_REDIRECTS, retiredPage } from "./lib/site/retired-pages.ts";
 import { withPureBigintBuffer } from "./lib/build/bigint-buffer.ts";
+import { withBundleMap } from "./lib/build/bundle-map.ts";
 import { proverKeyRewrites } from "./lib/privacy/prover-keys.ts";
 
 /* The landing is a page again — English at `/`, Ukrainian at `/uk`. What stays of it is the language map of the
@@ -201,7 +202,7 @@ const nextConfig: NextConfig = {
    * pure-JavaScript entry, the code functions already ran, without the «Failed to load bindings» line it printed on
    * every cold start. Why this way and not another — `lib/build/bigint-buffer.ts`.
    */
-  webpack: (config, { isServer }) => withPureBigintBuffer(config, isServer),
+  webpack: (config, { isServer }) => withBundleMap(withPureBigintBuffer(config, isServer), isServer),
   /*
    * Where the build lands, overridable for verification builds.
    *
@@ -258,6 +259,9 @@ const nextConfig: NextConfig = {
    * checks the types as before. The compiled output is the same either way.
    */
   typescript: { ignoreBuildErrors: process.env.RYNTRA_BUILD_TYPES_CHECKED === "1" },
+  /* The Solana Pay request of a private invoice builds the ring's deposit on the server with the very SDK
+     bundle the page loads (`lib/privacy/sdk.server.ts`): it is read from the deployment's files, so the route carries it. */
+  outputFileTracingIncludes: { "/api/v1/privacy/pay": ["./public/privacy/spr-0.9.0-alpha.mjs"] },
   /* The icon set is imported through its barrel in most client components, which
      pulls far more of the package into a route than the handful of glyphs it
      actually renders. Rewriting every import to a deep path would work too, but

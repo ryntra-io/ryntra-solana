@@ -8,11 +8,15 @@ import { presetTerms } from "../../../lib/core/launch/preset-terms.ts";
 import { PARTNER_TERMS, termsRows } from "./terms.ts";
 import { PARTNERS } from "../../components/partners/words.ts";
 import { calculate, countShort, DEFAULT_INPUT, GROWTH, logPosition, logValue, MONTHS, usdShort } from "./calc.ts";
-import { CREATOR, CREATOR_CURVE_PERCENT, CREATOR_POOL_PERCENT, creatorEarns, feePer1000, GUILD_ROLES, MIXES, OFFER, offerOf, PAYOUTS, percent, PRODUCTS, receivedPer1000 } from "./facts.ts";
+import { CREATOR, CREATOR_CURVE_PERCENT, CREATOR_POOL_PERCENT, creatorEarns, feePer1000, GUILD_ROLES, MIXES, OFFER, offerOf, percent, PRODUCTS, receivedPer1000 } from "./facts.ts";
+import { PARTNER_FACTS_PATH, payoutsNow, payoutsOf, readPayouts } from "./payouts.ts";
+import { paidAsStatus } from "../../../lib/rewards/partner-facts.ts";
 import { agoIn, bare, channelLink, DEMO_ANSWER, districtOf, funnelEmpty, receiptsCsv, withEarnings } from "./district.ts";
 import { devAskOf, invitationOf } from "./landing.ts";
 import { streetPoints, streetsTo } from "./streets.ts";
 import { setPartnersEnv, usePartners } from "./store.ts";
+
+const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
 // «Ryntra Partners»: the operator's terms, the fees from
 // the fee policy and the launch preset, the referrer's calculator, «Мій район» from `/api/rewards`, the friend's landing.
@@ -25,10 +29,26 @@ test("the offer is read from the partner terms — never typed in the city", () 
   assert.equal(OFFER.afterPercent, PARTNER_TERMS.share.afterBps / 100);
   assert.equal(OFFER.discountPercent, PARTNER_TERMS.refereeDiscountBps / 100);
   assert.equal(offerOf({ ...PARTNER_TERMS, share: null }), null, "no share decided: no offer drawn");
-  assert.equal(PAYOUTS, "counting", "nothing is paid until the revenue ledger runs");
   assert.equal(percent(40, "en"), "40%");
   assert.equal(percent(40, "uk"), "40\u00a0%");
   assert.equal(percent(0.32, "uk"), "0,32\u00a0%");
+});
+
+test("where payouts stand is the server's word, never typed: open only where its weekly payouts run", async () => {
+  /* The server's own status, as `/api/rewards/partner-facts` answers it. */
+  assert.equal(payoutsOf({ payouts: { paidAs: paidAsStatus(true) } }), "open");
+  assert.equal(payoutsOf({ payouts: { paidAs: paidAsStatus(false) } }), "counting", "counted and kept, not paid: never «open»");
+  for (const odd of [null, undefined, "OPEN", {}, { payouts: null }, { payouts: { paidAs: "open" } }, { error: "unavailable" }]) assert.equal(payoutsOf(odd), "counting", JSON.stringify(odd));
+  assert.doesNotMatch(read("city/lib/partners/facts.ts"), /export const PAYOUTS\b/, "no hard-coded state of payouts");
+  assert.match(read("city/components/partners/bits.tsx"), /const said = usePayouts\(\);/, "the status pill reads the server's word");
+  /* Asked once for the page; null until it answers. */
+  assert.equal(payoutsNow(), null);
+  const asked = [];
+  const state = await readPayouts(async (url) => (asked.push(url), { ok: true, json: async () => ({ payouts: { paidAs: "OPEN" } }) }));
+  assert.equal(state, "open");
+  assert.equal(payoutsNow(), "open");
+  assert.equal(await readPayouts(async () => assert.fail("asked twice")), "open");
+  assert.deepEqual(asked, [PARTNER_FACTS_PATH]);
 });
 
 test("the city holds none of the old programme's numbers, and no number of its own", () => {

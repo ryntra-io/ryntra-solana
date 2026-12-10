@@ -28,6 +28,7 @@ const PAGES: readonly (readonly [path: string, key: TabKey])[] = [
   ['/launch', 'launch'],
   ['/earn', 'earn'],
   ['/pro', 'pro'],
+  ['/pool/new', 'poolNew'],
   ['/pool', 'pool'],
   ['/agent/pulse', 'pulse'],
   ['/agent', 'agents'],

@@ -150,7 +150,7 @@ export function MoneyScreen({ payoutFee }: { payoutFee?: PayoutFeeSetting } = {}
               // No wallet yet: each tab says what it does, and the one press connects one.
               <NoWallet tab={tab} onConnect={connect} />
             ) : tab === 'send' ? (
-              privateSend ? <PrivateSend /> : <SendPanel bare />
+              privateSend ? <PrivateSend feeSetting={payoutFee} /> : <SendPanel bare />
             ) : tab === 'receive' ? (
               <Receive owner={owner} bridge={bridge} privately={privateReceive} />
             ) : privately ? (

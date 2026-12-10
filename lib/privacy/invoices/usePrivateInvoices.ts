@@ -10,13 +10,14 @@
 
 import { create } from 'zustand';
 import { loadPrivate } from '../sdk.client.ts';
-import { PRIVATE_NET } from '../network.ts';
+import { PRIVATE_NET, RING_SOL } from '../network.ts';
+import { usePrivate } from '../usePrivate.ts';
 import { dropBook, invoiceSlot, payerOf, readInbound, takesPrivate } from './chain.client.ts';
-import { encodeInvoice, payUrl } from './code.ts';
+import { encodeInvoice, invoiceFits, payUrl } from './code.ts';
 import { checkMark, decideMark, findMarked, type MarkRefusal } from './mark.ts';
 import { makeInvoice, type NewInvoice } from './model.ts';
-import { settle, type Paid, type Settled } from './status.ts';
-import { keepInvoice, keptInvoices, markPaid, type KeptInvoice } from './store.client.ts';
+import { mayHaveSent, refundTo, settle, type Paid, type Settled } from './status.ts';
+import { dropKeptRefund, holdKeptRefund, keepInvoice, keptInvoices, landKeptRefund, markPaid, type KeptInvoice } from './store.client.ts';
 
 /** How the private history was last read: not yet, now, fine, no keys in this browser, or it did not answer. */
 export type InboundRead = 'idle' | 'reading' | 'ready' | 'nokeys' | 'failed';
@@ -31,7 +32,8 @@ export type Confirmed =
   | Readonly<{ state: 'nokeys' }>
   | Readonly<{ state: 'refused'; why: Exclude<MarkRefusal, 'already'> }>;
 
-export type Made = Readonly<{ ok: true; kept: KeptInvoice; url: string }> | Readonly<{ ok: false; reason: 'closed' | 'invalid' | 'failed' }>;
+/** `long` — the invoice would not fit in its link (`invoiceFits`): too many lines, or names too long; nothing was kept. */
+export type Made = Readonly<{ ok: true; kept: KeptInvoice; url: string }> | Readonly<{ ok: false; reason: 'closed' | 'invalid' | 'long' | 'failed' }>;
 
 type State = Readonly<{
   owner: string | null;
@@ -53,7 +55,17 @@ type Actions = Readonly<{
    */
   confirm: (markText: string, invoiceId: string) => Promise<Confirmed>;
   make: (form: Omit<NewInvoice, 'to'>) => Promise<Made>;
+  /**
+   * The till's refund: what is left of a paid invoice goes back to the payer the mark named, as a private
+   * transfer from this wallet's private balance — one signature. What is left is reserved first, under the seal's lock
+   * (`holdKeptRefund`), so two tabs, a second press or a reload never send it twice. 'unregistered' — the payer has no
+   * private balance to take it; 'nopayer' — the invoice was sealed before marks, so no payer is known; 'unsaved' — it
+   * landed but could not be written here; 'unsure' — it may still land: either way the hold stays, nothing is sent again.
+   */
+  refund: (invoiceId: string) => Promise<RefundOutcome>;
 }>;
+
+export type RefundOutcome = 'done' | 'failed' | 'nopayer' | 'unregistered' | 'unsaved' | 'unsure';
 
 let ticket = 0;
 
@@ -151,6 +163,7 @@ export const usePrivateInvoices = create<State & Actions>((set, get) => {
         const sinceSlot = await invoiceSlot(ctx);
         const invoice = makeInvoice({ ...form, to: owner }, Date.now(), crypto.getRandomValues(new Uint8Array(8)));
         if (!invoice) return { ok: false, reason: 'invalid' };
+        if (!invoiceFits(invoice)) return { ok: false, reason: 'long' };
         const fragment = await encodeInvoice(invoice);
         const kept = await keepInvoice(owner, invoice, sinceSlot, fragment);
         if (mine === ticket) resettle([...get().kept, kept]);
@@ -160,6 +173,50 @@ export const usePrivateInvoices = create<State & Actions>((set, get) => {
       } finally {
         if (mine === ticket) set({ making: false });
       }
+    },
+
+    refund: async (invoiceId) => {
+      const owner = get().owner;
+      const kept = get().kept.find((one) => one.invoice.id === invoiceId);
+      if (!owner || !kept) return 'failed';
+      const to = refundTo(kept);
+      if (!to) return 'nopayer';
+      const priv = usePrivate.getState();
+      if (priv.owner !== owner || priv.phase !== 'ready') return 'failed';
+      const shown = async () => {
+        if (get().owner === owner) resettle(await keptInvoices(owner).catch(() => get().kept));
+      };
+      // Reserved before anything is signed, against the invoice as it is kept now and under the seal's lock: another
+      // tab, a second press or a reload finds the hold and sends nothing. A hold that cannot be sealed sends nothing.
+      const hold = await holdKeptRefund(owner, invoiceId, Date.now()).catch(() => null);
+      if (!hold) {
+        await shown();
+        return 'failed';
+      }
+      const left = hold.amount;
+      const sent = await priv.send(to, left, kept.invoice.mint === RING_SOL ? undefined : kept.invoice.mint);
+      const after = usePrivate.getState();
+      if (sent !== 'sent') {
+        // It may be on its way: the hold stays and says so on the row; nothing is offered to send again.
+        if (sent === null && mayHaveSent(after.failure)) {
+          await shown();
+          return 'unsure';
+        }
+        // Nothing moved: what was held is free again.
+        await dropKeptRefund(owner, invoiceId, hold.id).catch(() => false);
+        await shown();
+        return sent === 'link' ? 'unregistered' : 'failed';
+      }
+      const last = after.last;
+      if (!last || last.action !== 'send') {
+        await shown();
+        return 'unsure';
+      }
+      // Landed: written to the invoice, so the list, the receipt and the accountant's report all show it. Not written —
+      // the hold stays (nothing is sent twice) and one line says so.
+      const saved = await landKeptRefund(owner, invoiceId, hold.id, last.signature, Date.now()).catch(() => false);
+      await shown();
+      return saved ? 'done' : 'unsaved';
     },
   };
 });

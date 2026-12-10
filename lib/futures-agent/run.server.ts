@@ -27,6 +27,7 @@ import { AGENT_SLIPPAGE_BPS, nextMove, type Facts, type Move } from "./decide.ts
 import { vaultCollateral, type FuturesAgent } from "./enable.ts";
 import { RETURN, delegateInstruction, toHerInstruction } from "./policy.ts";
 import type { ChainPort, MarketInfo, PhoenixPort } from "./ports.ts";
+import { lookingAgainLater, planModeOf, planOpen, priceCheck, withDecision, type Decision, type DecisionFigure, type PlanRound, type ReferencePrice } from "./plan-mode.ts";
 import { agentOf, clusterPrefix, openedJson, openedOf, readRecord, twapProgressOf, withAction, type ActionKind, type FuturesRecord } from "./record.ts";
 import { BOOK, futuresGate, liveOf, saveRecord } from "./service.server.ts";
 
@@ -54,6 +55,13 @@ export type PassDeps = Readonly<{
   journal: AgentJournal;
   /** The trader account and the market now; the chain's own read unless a test hands one. */
   live?: (agent: FuturesAgent) => ReturnType<typeof liveOf>;
+  /** The day's analysis now — its plans — for an agent that trades from it; null when it could not be read. */
+  plans?: () => Promise<PlanRound | null>;
+  /**
+   * CoinGecko's price of the agent's asset, for the price check before every entry. Without it, or when it answers
+   * none, the agent does not enter.
+   */
+  reference?: (symbol: string) => Promise<ReferencePrice | null>;
 }>;
 
 export type PassLine = Readonly<{ policy: string; move: Move["kind"]; outcome: "sent" | "refused" | "failed" | "held" | "skipped"; note?: string }>;
@@ -346,7 +354,7 @@ export async function runOne(record: FuturesRecord, deps: PassDeps): Promise<Pas
     current = { ...current, closed: { at: deps.now(), reason: "leg" }, status: "returning" };
     await saveRecord(deps.store, current);
   }
-  const move = nextMove(agent.terms, { ...facts, status: current.status, opened: openedOf(current.opened), twap: twapProgressOf(current.twap) });
+  let move = nextMove(agent.terms, { ...facts, status: current.status, opened: openedOf(current.opened), twap: twapProgressOf(current.twap) });
   const note = (text: string | null) => saveRecord(deps.store, { ...current, note: text });
   if (move.kind === "wait" || move.kind === "hold") {
     const nextNote = move.kind === "wait" ? move.reason : move.reason === "priceLimit" || move.reason === "pendingSlice" ? move.reason : null;
@@ -361,6 +369,48 @@ export async function runOne(record: FuturesRecord, deps: PassDeps): Promise<Pas
   if ((move.kind === "open" || move.kind === "slice") && (!gate.open || !gate.newPositions)) {
     await note("paused");
     return { policy, move: move.kind, outcome: "held", note: "paused" };
+  }
+
+  /*
+   * Before an entry, and only before one: the day's plan, when she trades from it, and the price check against
+   * CoinGecko's. A skip is written with its reason and numbers, and the agent looks again a little later; a close, a stop
+   * and the way home never pass through here. The check stops her own rule and TWAP only on a gap past hers: with no
+   * fresh price at CoinGecko they enter as they did before it, and the journal says nothing was there to check against.
+   */
+  let took: Omit<Decision, "at" | "verdict"> | null = null;
+  if (move.kind === "open" || move.kind === "slice") {
+    const nowMs = deps.now();
+    const mode = planModeOf(current.plan);
+    const fromPlan = mode.on && move.kind === "open" && !agent.terms.twap;
+    const symbol = agent.terms.symbol;
+    if (lookingAgainLater(current.decisions, nowMs)) {
+      if (current.note !== "lookingAgain") await note("lookingAgain");
+      return { policy, move: move.kind, outcome: "held", note: "lookingAgain" };
+    }
+    const skip = async (code: Decision["code"], figures: Readonly<Record<string, DecisionFigure>>, round: number | null): Promise<PassLine> => {
+      const decision: Decision = { at: nowMs, verdict: "skipped", code, symbol, round, mode: fromPlan ? "plan" : "own", figures };
+      await saveRecord(deps.store, { ...current, note: code, decisions: withDecision(current.decisions, decision) });
+      return { policy, move: move.kind, outcome: "held", note: code };
+    };
+    let figures: Readonly<Record<string, DecisionFigure>> = {};
+    let round: number | null = null;
+    if (fromPlan) {
+      if (!facts.market) return { policy, move: move.kind, outcome: "held", note: "unread" };
+      const plans = deps.plans ? await deps.plans().catch(() => null) : null;
+      const opened = planOpen({ terms: agent.terms, mode, round: plans, market: facts.market, freeMicro: facts.freeMicro, nowMs });
+      if (!opened.ok) return skip(opened.code, opened.figures, opened.round);
+      move = opened.move;
+      figures = opened.figures;
+      round = opened.round;
+    }
+    const markUsd = facts.market?.markUsd ?? null;
+    if (markUsd === null) return { policy, move: move.kind, outcome: "held", note: "unread" };
+    const reference = deps.reference ? await deps.reference(symbol).catch(() => null) : null;
+    const check = priceCheck({ entryUsd: markUsd, reference, gapPercent: mode.gapPercent, nowMs });
+    if (!check.ok && (fromPlan || check.code === "PRICE_GAP")) return skip(check.code, { ...figures, ...check.figures }, round);
+    took = check.ok
+      ? { code: "TOOK", symbol, round, mode: fromPlan ? "plan" : "own", figures: { ...figures, ...check.figures } }
+      : { code: "TOOK_UNCHECKED", symbol, round, mode: "own", figures: { ...figures, ...check.figures, unchecked: { value: 1, source: check.code, at: nowMs } } };
   }
 
   let instructions: readonly TransactionInstruction[];
@@ -473,6 +523,7 @@ export async function runOne(record: FuturesRecord, deps: PassDeps): Promise<Pas
       next = { ...next, opened: openedJson({ side: move.side, lots: move.lots, entryUsd: move.entryUsd, stopUsd: move.stopUsd, takeUsd: move.takeUsd, at: deps.now() }) };
     }
   }
+  if (took) next = { ...next, decisions: withDecision(current.decisions, { ...took, at: deps.now(), verdict: "took" }) };
   if (move.kind === "close") next = { ...next, status: "returning", closed: next.closed ?? { at: deps.now(), reason: move.reason } };
   if (move.kind === "withdraw" || move.kind === "send") next = { ...next, status: next.status === "working" ? "returning" : next.status, homeMicro: (BigInt(next.homeMicro) + move.homeMicro).toString() };
   if (move.kind === "handBack") next = { ...next, status: "done" };

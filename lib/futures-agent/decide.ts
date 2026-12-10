@@ -89,7 +89,8 @@ const PRICE_DECIMALS = 12;
 const PRICE_MICRO_DIV = 1_000_000n;
 
 const priceText = (usd: number) => (usd > 0 && Number.isFinite(usd) ? usd.toFixed(PRICE_DECIMALS).replace(/\.?0+$/, "") : null);
-const ticksAt = (usd: number, units: PerpUnits, rounding: "floor" | "ceil"): bigint | null => {
+/** A price in the market's ticks, rounded the way asked; null for a price that is not one. */
+export const ticksAt = (usd: number, units: PerpUnits, rounding: "floor" | "ceil"): bigint | null => {
   const text = priceText(usd);
   return text ? ticksFromUsd(text, units, rounding) : null;
 };

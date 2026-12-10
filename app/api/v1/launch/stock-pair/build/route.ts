@@ -15,8 +15,8 @@ export const maxDuration = 60;
  * `POST /api/v1/launch/stock-pair/build` — the config of one coin launched against a stock:
  * the stock read now (the register, Meteora's badge, the shelf), the curve sized in the stock's units, and the bytes the
  * creator signs first and pays the rent of — as «Розширений»'s config, sent by `advanced/config/submit`, its fresh key
- * sealed on the server until then. Beside them, the facts of the line before the signature. Served only where
- * `RYNTRA_LAUNCH_STOCK_PAIR=open`; elsewhere CAPABILITY_UNAVAILABLE.
+ * sealed on the server until then. Beside them, the facts of the line before the signature. Served unless
+ * `RYNTRA_LAUNCH_STOCK_PAIR=closed`; closed, CAPABILITY_UNAVAILABLE.
  */
 export async function POST(request: Request) {
   const refused = apiMajorRefusal(request.headers);

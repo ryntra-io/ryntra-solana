@@ -14,7 +14,7 @@
 
 import { forget, ids, seal, unseal } from '../vault.client.ts';
 import type { PrivateInvoice } from './model.ts';
-import type { Kept, Paid } from './status.ts';
+import { dropRefund, holdRefund, landRefund, type Kept, type Paid, type RefundHold } from './status.ts';
 import { PRIVATE_NET } from '../network.ts';
 
 const NETWORK = PRIVATE_NET;
@@ -24,7 +24,11 @@ const keptId = (owner: string, id: string) => `${keptPrefix(owner)}${id}`;
 const paidHereId = (id: string) => `invoice-paid:${NETWORK}:${id}`;
 
 type StoredInvoice = Readonly<{
-  invoice: Readonly<{ id: string; to: string; mint: string; amount: string; forWhat: string | null; createdAt: number; expiresAt: number }>;
+  invoice: Readonly<{ id: string; to: string; mint: string; amount: string; forWhat: string | null; createdAt: number; expiresAt: number; items?: readonly (readonly [string, number, string])[] }>;
+  /** The seller's refunds of this invoice: each a private transfer back to the payer. */
+  refunds?: readonly Readonly<{ signature: string; amount: string; at: number }>[];
+  /** The refund on its way (`RefundHold`): reserved before it was signed, until it is written or moved nothing. */
+  held?: Readonly<{ id: string; amount: string; at: number }>;
   sinceSlot: string;
   fragment: string;
   /** `by` and `payer` — sealed by the payer's mark; absent on a record from before the mark. */
@@ -48,11 +52,14 @@ export type KeptInvoice = Kept & Readonly<{ fragment: string }>;
 function fromStored(stored: StoredInvoice): KeptInvoice | null {
   try {
     const { invoice } = stored;
+    const { items, ...plain } = invoice;
     return {
-      invoice: Object.freeze({ ...invoice, amount: BigInt(invoice.amount) }),
+      invoice: Object.freeze({ ...plain, amount: BigInt(invoice.amount), ...(items?.length ? { items: Object.freeze(items.map(([name, qty, price]) => Object.freeze({ name, qty, price: BigInt(price) }))) } : {}) }),
       sinceSlot: BigInt(stored.sinceSlot),
       fragment: stored.fragment,
       paid: stored.paid ? paidFrom(stored.paid) : null,
+      ...(stored.refunds?.length ? { refunds: Object.freeze(stored.refunds.map((one) => Object.freeze({ signature: one.signature, amount: BigInt(one.amount), at: one.at }))) } : {}),
+      ...(stored.held ? { held: Object.freeze({ id: stored.held.id, amount: BigInt(stored.held.amount), at: stored.held.at }) } : {}),
     };
   } catch {
     return null;
@@ -62,10 +69,21 @@ function fromStored(stored: StoredInvoice): KeptInvoice | null {
 function toStored(kept: KeptInvoice): StoredInvoice {
   const { invoice } = kept;
   return {
-    invoice: { id: invoice.id, to: invoice.to, mint: invoice.mint, amount: invoice.amount.toString(), forWhat: invoice.forWhat, createdAt: invoice.createdAt, expiresAt: invoice.expiresAt },
+    invoice: {
+      id: invoice.id,
+      to: invoice.to,
+      mint: invoice.mint,
+      amount: invoice.amount.toString(),
+      forWhat: invoice.forWhat,
+      createdAt: invoice.createdAt,
+      expiresAt: invoice.expiresAt,
+      ...(invoice.items?.length ? { items: invoice.items.map((item) => [item.name, item.qty, item.price.toString()] as const) } : {}),
+    },
     sinceSlot: kept.sinceSlot.toString(),
     fragment: kept.fragment,
     paid: kept.paid ? paidTo(kept.paid) : null,
+    ...(kept.refunds?.length ? { refunds: kept.refunds.map((one) => ({ signature: one.signature, amount: one.amount.toString(), at: one.at })) } : {}),
+    ...(kept.held ? { held: { id: kept.held.id, amount: kept.held.amount.toString(), at: kept.held.at } } : {}),
   };
 }
 
@@ -104,6 +122,42 @@ export async function markPaid(owner: string, id: string, paid: Paid): Promise<b
   };
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   return locks ? locks.request(`ryntra-invoice-seal:${NETWORK}:${owner}`, sealIt) : sealIt();
+}
+
+/**
+ * One change to one kept invoice, read again at that very moment and sealed under the same lock as the seal of «paid»:
+ * two tabs never both pass the check. `change` gives the invoice as it is to be kept, or null — nothing is written.
+ */
+async function changeKept(owner: string, id: string, change: (kept: KeptInvoice) => KeptInvoice | null): Promise<KeptInvoice | null> {
+  const write = async (): Promise<KeptInvoice | null> => {
+    const kept = (await keptInvoices(owner)).find((one) => one.invoice.id === id);
+    const next = kept ? change(kept) : null;
+    if (!next) return null;
+    await seal(keptId(owner, id), toStored(next));
+    return next;
+  };
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? locks.request(`ryntra-invoice-seal:${NETWORK}:${owner}`, write) : write();
+}
+
+/**
+ * Reserves what is left of a paid invoice for one refund, before anything is signed: sealed with the
+ * invoice, so a second tab, a second press or a reload finds it and sends nothing. Null — nothing may be refunded now
+ * (not paid by a mark, nothing left, a refund already on its way). A seal that fails throws: nothing is sent then.
+ */
+export async function holdKeptRefund(owner: string, id: string, at: number): Promise<RefundHold | null> {
+  const hold = crypto.getRandomValues(new Uint8Array(8)).reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '');
+  return (await changeKept(owner, id, (kept) => holdRefund(kept, hold, at)))?.held ?? null;
+}
+
+/** The held refund landed: written as a refund with its transaction, so the list, the receipt and the report show it. */
+export async function landKeptRefund(owner: string, id: string, hold: string, signature: string, at: number): Promise<boolean> {
+  return (await changeKept(owner, id, (kept) => landRefund(kept, hold, signature, at))) !== null;
+}
+
+/** The held refund moved nothing: the hold goes, what is left is as it was. */
+export async function dropKeptRefund(owner: string, id: string, hold: string): Promise<boolean> {
+  return (await changeKept(owner, id, (kept) => dropRefund(kept, hold))) !== null;
 }
 
 export async function forgetInvoice(owner: string, id: string): Promise<void> {

@@ -47,6 +47,8 @@ const RecordSchema = z
     incomeHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     /* The fee wallet her policy pins for Ryntra's fee (checked on chain); absent — a budget of before 2026-12-01. */
     feeWallet: Base58.optional(),
+    /* The slippage her policy holds, basis points; absent — 1 %. */
+    slippageBps: z.string().regex(/^\d{1,4}$/).optional(),
   })
   .strict();
 const BodySchema = z.object({ record: RecordSchema, strategy: z.enum(STRATEGIES), plan: z.string().max(80).nullish(), said: z.string().max(140).nullish(), coin: Base58.nullish(), exit: z.string().max(40).nullish() }).strict();

@@ -5,6 +5,8 @@ import { launchNetwork } from "@/lib/launch/config.server";
 import { convictionOpenFor } from "@/lib/launch/conviction.server";
 import { LaunchScreen } from "@/terminal/launch/LaunchScreen";
 import { shelfOn } from "@/terminal/shell/shelves";
+import { LAUNCH_EARLY } from "@/terminal/shell/early";
+import { EarlyReads } from "@/terminal/shell/EarlyReads";
 
 import { terminalMetadata } from "@/terminal/shell/metadata.server";
 
@@ -17,5 +19,11 @@ export default function Page() {
   if (!shelfOn("launch")) notFound();
   const network = launchNetwork();
   const convictionOpen = Boolean(network && convictionOpenFor(network, process.env));
-  return <LaunchScreen convictionOpen={convictionOpen} />;
+  return (
+    <>
+      {/* Launch's first reads, asked as the page arrives. */}
+      <EarlyReads urls={LAUNCH_EARLY} />
+      <LaunchScreen convictionOpen={convictionOpen} />
+    </>
+  );
 }

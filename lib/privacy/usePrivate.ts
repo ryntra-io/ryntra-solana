@@ -56,6 +56,7 @@ import {
   type Ctx,
   type Held,
   type Landed,
+  type SendFee,
   type OwnSecrets,
   type WalletKeys,
 } from './flows.ts';
@@ -134,7 +135,8 @@ type Actions = Readonly<{
   /** `tokenProgram` — a Token-2022 coin's program, for the wallet's account of it. */
   giveBack: (amount: bigint, mint?: string, tokenProgram?: string) => Promise<boolean>;
   /** 'sent' — privately to a wallet with a private balance; 'link' — that wallet has none, a link carries any ring coin. */
-  send: (to: string, amount: bigint, mint?: string) => Promise<'sent' | 'link' | null>;
+  /** `fee` — Ryntra's fee as the transfer's second output; none while the setting is empty. */
+  send: (to: string, amount: bigint, mint?: string, fee?: SendFee | null) => Promise<'sent' | 'link' | null>;
   makeLink: (amount: bigint, mint?: string, meta?: Readonly<{ symbol?: string; decimals?: number }>) => Promise<string | null>;
   takeBack: (address: string) => Promise<boolean>;
   clearFailure: () => void;
@@ -582,7 +584,7 @@ export const usePrivate = create<State & Actions>((set, get) => {
     hide: (amount, mint, setup, tokenProgram) => step('hide', () => hide(ctx!, signer(), book!, amount, mint, setup, tokenProgram)),
     giveBack: (amount, mint, tokenProgram) => step('return', () => giveBack(ctx!, signer(), book!, amount, mint, tokenProgram)),
 
-    send: async (to, amount, mint) => {
+    send: async (to, amount, mint, fee) => {
       if (!ctx || !book) return null;
       // Busy from the first moment: the recipient is read inside the step, so a second tap changes nothing.
       let needsLink = false;
@@ -591,7 +593,7 @@ export const usePrivate = create<State & Actions>((set, get) => {
           needsLink = true;
           return null;
         }
-        return send(ctx!, signer(), book!, to, amount, mint);
+        return send(ctx!, signer(), book!, to, amount, mint, fee);
       });
       return needsLink ? 'link' : ok ? 'sent' : null;
     },

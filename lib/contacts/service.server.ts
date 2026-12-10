@@ -20,12 +20,12 @@ import { ContactsUnavailable, contactsStore, type ChangeRefused, type ContactsSt
 export const CONTACTS_ENV = "RYNTRA_CONTACTS";
 
 /**
- * The server's switch for the address book (`RYNTRA_CONTACTS` — `1`, `on` or `true`): closed, `/api/v1/contacts` answers
- * that it is not open here and calls nothing. The screen's own switch (`NEXT_PUBLIC_RYNTRA_CONTACTS`) only shows the tab.
+ * The server's switch for the address book, open by default: only `RYNTRA_CONTACTS=closed` — the
+ * emergency stop — makes `/api/v1/contacts` answer that it is not open here and call nothing. The screen's own switch
+ * (`NEXT_PUBLIC_RYNTRA_CONTACTS`) only shows the tab.
  */
 export function contactsOpen(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
-  const value = env[CONTACTS_ENV]?.trim().toLowerCase();
-  return value === "1" || value === "on" || value === "true";
+  return (env[CONTACTS_ENV]?.trim().toLowerCase() ?? "") !== "closed";
 }
 
 export type ContactsDeps = Readonly<{ store?: ContactsStore; now?: () => number }>;

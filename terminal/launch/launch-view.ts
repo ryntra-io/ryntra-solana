@@ -6,7 +6,7 @@ import { wordsNow, type Same } from '../../city/lib/i18n/dict.ts';
 import { EARLY_ACCESS_POOL_FEE } from '../../lib/core/launch/early-access.ts';
 import { POOL_FEE, POOL_LADDER, POOL_SPLIT, phaseAt, poolChoiceOf, type PoolChoice, type PoolListed } from '../../city/lib/launch/pool.ts';
 import { poolAskOf, withoutPoolWords } from '../../city/lib/launch/pool-ask.ts';
-import { readRefusal, type LaunchFailure, type Refusal } from '../../city/lib/launch/refusal.ts';
+import { STOCK_HALF_WAY, readRefusal, type LaunchFailure, type Refusal } from '../../city/lib/launch/refusal.ts';
 import { sameOriginImage } from '../../city/lib/launch/towers.ts';
 import { REFUSAL_WORDS } from '../../city/lib/launch/words.ts';
 import type { Tower } from '../../city/lib/market/types.ts';
@@ -26,24 +26,25 @@ import type { LAUNCH_SCREEN } from './words.ts';
 
 type W = Same<(typeof LAUNCH_SCREEN)['en']>;
 
-export type Format = 'curve' | 'pool' | 'early';
+export type Format = 'curve' | 'pool' | 'early' | 'stock';
 
 /**
- * The way the launch goes: with the creator's people first while that door is open here and the creator chose it; into
- * a pool while that door is open and chosen; on its curve otherwise. The two doors never stand together: early access
- * is its own launch.
+ * The way the launch goes: with the creator's people first while that door is open here and the creator chose it; on a
+ * stock while that door is open and chosen; into a pool while that door is open and chosen; on its curve otherwise. The
+ * doors never stand together: each is its own launch.
  */
-export function formatOf(choice: PoolChoice | null, poolOpen: boolean, early: unknown = null, earlyOpen = false): Format {
+export function formatOf(choice: PoolChoice | null, poolOpen: boolean, early: unknown = null, earlyOpen = false, stock: unknown = null, stockOpen = false): Format {
   if (earlyOpen && early !== null) return 'early';
+  if (stockOpen && stock !== null) return 'stock';
   return poolOpen && choice !== null ? 'pool' : 'curve';
 }
 
 /**
  * How many times the creator's wallet is asked: once on the curve; the coin, the pool and the supply for a pool; once
- * for early access — its three transactions go under one approval.
+ * for early access — its three transactions go under one approval; twice on a stock — its pair, then its coin.
  */
 export function signaturesOf(format: Format): number {
-  return format === 'pool' ? 3 : 1;
+  return format === 'pool' ? 3 : format === 'stock' ? 2 : 1;
 }
 
 /** The fee the first public buyers pay after an early-access window: the engine's own schedule, falling with the minutes. */
@@ -57,6 +58,8 @@ export function shareBpsOf(format: Format, preset: Pick<LaunchPresetView, 'terms
   if (format === 'pool') return POOL_SPLIT.creatorBps;
   /* Early access: the locked pool's fees are the creator's, and Ryntra takes none — said in words behind «i», not as a figure of a split. */
   if (format === 'early') return null;
+  /* On a stock the creator's part is the preset's own, said behind «i» from the engine's answer — never another preset's figure. */
+  if (format === 'stock') return null;
   return preset?.terms?.curveSplit.creatorBps ?? null;
 }
 
@@ -68,8 +71,10 @@ export function lineShareBpsOf(preset: Pick<LaunchPresetView, 'terms'> | null): 
 /** What the first buyers pay: a fee that falls over the first seconds on the curve, or as the price grows in a pool. */
 export type Sniper = Readonly<{ startBps: number; endBps: number; seconds: number | null; multiple: number | null }>;
 
-export function sniperOf(format: Format, preset: Pick<LaunchPresetView, 'sniperFee'> | null): Sniper | null {
+export function sniperOf(format: Format, preset: Pick<LaunchPresetView, 'sniperFee'> | null, stock: Readonly<{ sniperFee: Readonly<{ startBps: number; endBps: number; seconds: number }> }> | null = null): Sniper | null {
   if (format === 'early') return { ...EARLY_FEE, multiple: null };
+  /* On a stock: the engine's own preset for it, or nothing said until it answered. */
+  if (format === 'stock') return stock ? { startBps: stock.sniperFee.startBps, endBps: stock.sniperFee.endBps, seconds: stock.sniperFee.seconds, multiple: null } : null;
   if (format === 'pool') return { startBps: POOL_FEE.startBps, endBps: POOL_FEE.endBps, seconds: null, multiple: POOL_FEE.priceMultiple };
   return preset ? { startBps: preset.sniperFee.startBps, endBps: preset.sniperFee.endBps, seconds: preset.sniperFee.seconds, multiple: null } : null;
 }
@@ -88,8 +93,9 @@ export const POOL_COST_ABOUT_LAMPORTS = '100000000';
 
 /** The network deposit a tile shows: the pool's step figure (or about it), the curve's simulated cost — null until said. */
 export function costOf(format: Format, curve: string | null, pool: string | null): string | null {
-  /* Early access is its own creation: neither the curve's simulated figure nor a pool step's is its cost. */
-  if (format === 'early') return null;
+  /* Early access is its own creation: neither the curve's simulated figure nor a pool step's is its cost. On a stock the
+     pair's rent is its own figure, said at its signature. */
+  if (format === 'early' || format === 'stock') return null;
   if (format === 'pool') return pool !== null && /^\d+$/.test(pool) ? pool : POOL_COST_ABOUT_LAMPORTS;
   return curve !== null && /^\d+$/.test(curve) ? curve : null;
 }
@@ -445,6 +451,8 @@ export function refusalOf(w: W, failure: LaunchFailure, wallet: string | null, a
   const base = readRefusal(failure, wallet, at);
   // A pool's later step refused for SOL stops the launch half-way: it waits for «Continue», and says what it needs.
   const lowHalfWay = failure.code === 'POOL_HALF_WAY' && /^LAUNCH_BALANCE_LOW\b/.test(failure.message);
+  /* The pair of a stock-paired launch landed and the coin did not — its rent is spent; the press goes on with it. */
+  if (failure.code === STOCK_HALF_WAY) return { ...base, kind: 'unknown', what: w.stockHalf, money: w.stockHalfMoney, moneyKind: 'partLanded', action: 'retry', act: w.stockHalfAct };
   const said =
     failure.code === 'LAUNCH_BALANCE_LOW'
       ? { ...base, kind: 'lowSol' as const, what: w.lowSol, action: 'topUp' as const, act: wordsNow(REFUSAL_WORDS).actTopUp }

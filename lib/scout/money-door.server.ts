@@ -23,6 +23,7 @@ import { LAMPORTS_PER_SOL, type AgentBudget } from "../mandate/budget.ts";
 import { ownerProof, type ProveOwner } from "../mandate/http.server.ts";
 import { mandateGate, registryAgent, relayMandate, type MandateGate } from "../mandate/service.server.ts";
 import { SSA_PROGRAM_ID, readSettings } from "../mandate/ssa.ts";
+import { SLIPPAGE_MAX_BPS } from "../mandate/terms.ts";
 import { mutationOriginAllowed } from "../security.ts";
 import { SCOUT_MONEY_PUBLIC_ENV, scoutMoneyOpen } from "./flag.ts";
 import { scoutMoneyView, type ScoutMoneyRow, type ScoutMoneyView } from "./money.ts";
@@ -86,6 +87,8 @@ export const SCOUT_REVIEW_SCHEMA = z
     perDaySol: z.number().positive().finite().max(1e9),
     perTradeSol: z.number().positive().finite().max(1e9),
     days: z.number().int().min(1),
+    /** The slippage of her trades, basis points — hers to pick; absent — 1 %. */
+    slippageBps: z.number().int().min(1).max(SLIPPAGE_MAX_BPS).optional(),
   })
   .strict();
 
@@ -194,7 +197,7 @@ export async function reviewScoutMoney(door: OpenScoutDoor<z.output<typeof SCOUT
   );
   if (working === null) return scoutFailure(503, "UNAVAILABLE", "The Scout's book did not answer.", rate);
   if (working) return scoutFailure(409, "ALREADY", "The Scout works with your money already.", rate);
-  const review = await reviewScoutEnable({ owner: body.owner, budget: scoutBudgetOf(body) }, gate, deps.connection, { store, ...(deps.now ? { now: deps.now } : {}) }).catch(() => null);
+  const review = await reviewScoutEnable({ owner: body.owner, budget: scoutBudgetOf(body), ...(body.slippageBps !== undefined ? { slippageBps: body.slippageBps } : {}) }, gate, deps.connection, { store, ...(deps.now ? { now: deps.now } : {}) }).catch(() => null);
   if (!review) return scoutFailure(503, "UNAVAILABLE", "The chain did not answer.", rate);
   if (!review.ok) return scoutFailure(review.code === "VALIDATION_ERROR" ? 400 : review.code === "UNAVAILABLE" ? 503 : 422, review.code, review.reason, rate);
   return answer(

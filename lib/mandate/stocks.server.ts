@@ -12,11 +12,11 @@
  * - The shelf not read is no stock: the coin is judged by the strict rule, and a stock is then refused — never the
  *   other way round. A copy of the shelf older than `SHELF_MAX_AGE_MS` is a shelf not read.
  * - A coin the strict rule takes never touches the shelf: the agent's other coins do not wait on it.
- * - The whole path stands behind two switches, both exactly `open`: the server's own, `RYNTRA_BOTS_STOCKS`, read when
- *   it is asked — so the engine and the signer close without a new build — and the form's,
- *   `NEXT_PUBLIC_RYNTRA_BOTS_STOCKS`, which only decides whether the card offers a stock. The form's alone arms
- *   nothing here: a budget for a stock is then refused before a signature (`./service.server.ts`). With either closed
- *   no coin is a stock and the engine is the one it always was.
+ * - The whole path is open. Two emergency switches, each exactly `closed`: the server's own,
+ *   `RYNTRA_BOTS_STOCKS`, read when it is asked — so the engine and the signer close without a new build — and the
+ *   form's, `NEXT_PUBLIC_RYNTRA_BOTS_STOCKS`, which only decides whether the card offers a stock. With either closed no
+ *   coin is a stock and the engine is the one it always was; a budget for a stock is then refused before a signature
+ *   (`./service.server.ts`).
  */
 
 import type { PublicKey } from "@solana/web3.js";
@@ -31,15 +31,17 @@ export type StockShelf = (mint: string) => Promise<boolean>;
 /** No coin is a stock: devnet, a test's own chain, a switch closed. */
 export const NO_STOCKS: StockShelf = async () => false;
 
-/** The server's switch: the engine and the signer take a stock only where a deployment sets it to `open` (exactly). */
+/** The server's emergency switch: the engine and the signer take no stock where a deployment sets it to `closed`. */
 export const STOCKS_SERVER_ENV = "RYNTRA_BOTS_STOCKS";
-/** The form's switch (`terminal/bots/stock-buys.ts` `BOTS_STOCKS_OPEN`): whether the card offers a stock. */
+/** The form's emergency switch (`terminal/bots/stock-buys.ts` `BOTS_STOCKS_OPEN`): `closed` — the card offers no stock. */
 export const STOCKS_FORM_ENV = "NEXT_PUBLIC_RYNTRA_BOTS_STOCKS";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-/** Both switches open, read now: the server's own and the form's. */
-export const stocksOpen = (env: Env = process.env): boolean => env[STOCKS_SERVER_ENV] === "open" && env[STOCKS_FORM_ENV] === "open";
+const shut = (value: string | undefined): boolean => value?.trim().toLowerCase() === "closed";
+
+/** Neither emergency switch shut, read now: the server's own and the form's. */
+export const stocksOpen = (env: Env = process.env): boolean => !shut(env[STOCKS_SERVER_ENV]) && !shut(env[STOCKS_FORM_ENV]);
 
 /** The oldest copy of the shelf the engine takes a stock by: what the stocks engine itself calls stale. */
 export const SHELF_MAX_AGE_MS = 15 * 60_000;
@@ -63,7 +65,7 @@ export const shelfStock: StockShelf = async (mint) => {
   return shelfHolds(read.universe, mint, Date.now());
 };
 
-/** The shelf of this network's engine: mainnet's with both switches open, none anywhere else. */
+/** The shelf of this network's engine: mainnet's unless a switch is shut, none anywhere else. */
 export const stocksOf = (network: string, env: Env = process.env): StockShelf => (network === "mainnet" && stocksOpen(env) ? shelfStock : NO_STOCKS);
 
 /**

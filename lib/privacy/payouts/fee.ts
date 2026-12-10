@@ -29,6 +29,12 @@ export type PayoutFeeSetting = Readonly<{ bps: number; to: string | null }>;
 
 export const PAYOUT_FEE_ENV = Object.freeze({ bps: 'RYNTRA_PRIVATE_PAYOUT_FEE_BPS', to: 'RYNTRA_PRIVATE_PAYOUT_FEE_TO' });
 
+/**
+ * The one setting for every private payment that carries the fee as its own output — payouts, private transfers, a
+ * private invoice paid from a private balance. Read first; the payouts' older names are read when it is unset.
+ */
+export const PRIVATE_FEE_ENV = Object.freeze({ bps: 'RYNTRA_PRIVATE_FEE_BPS', to: 'RYNTRA_PRIVATE_FEE_TO' });
+
 /** The highest rate the setting accepts — 10 %. Anything above reads as a mistake and charges nothing. */
 export const PAYOUT_FEE_MAX_BPS = 1_000;
 
@@ -39,10 +45,13 @@ export const PAYOUT_FEE_CAP: bigint | null = null;
 
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-/** The fee as the server's settings set it: both readable, or no fee at all. */
+/**
+ * The fee as the server's settings set it: both readable, or no fee at all. Each field on its own — the general name
+ * first, the payouts' older name when the general one is unset — so setting one new name never drops the other old one.
+ */
 export function payoutFeeSetting(env: Readonly<Record<string, string | undefined>>): PayoutFeeSetting {
-  const rate = env[PAYOUT_FEE_ENV.bps]?.trim() ?? '';
-  const to = env[PAYOUT_FEE_ENV.to]?.trim() ?? '';
+  const rate = env[PRIVATE_FEE_ENV.bps]?.trim() || env[PAYOUT_FEE_ENV.bps]?.trim() || '';
+  const to = env[PRIVATE_FEE_ENV.to]?.trim() || env[PAYOUT_FEE_ENV.to]?.trim() || '';
   const bps = /^\d{1,5}$/.test(rate) ? Number(rate) : 0;
   if (!(bps > 0 && bps <= PAYOUT_FEE_MAX_BPS) || !ADDRESS.test(to)) return NO_PAYOUT_FEE;
   return { bps, to };
@@ -76,6 +85,33 @@ export function chargesFee(rule: FeeRule): boolean {
 /** The rate as a person reads it, in per cent: 20 → «0.2», 25 → «0.25», 100 → «1». */
 export function feePercent(bps: number): string {
   return String(Math.round(bps) / 100);
+}
+
+/**
+ * Ryntra's fee on one private transfer of `sum`: the output it adds, or null — no setting, no address, or a
+ * sum so small the fee rounds to nothing. The sender pays it on top; the line before the signature says how much.
+ */
+export function sendFeeOf(sum: bigint | null, setting: PayoutFeeSetting = NO_PAYOUT_FEE): Readonly<{ to: string; amount: bigint; bps: number }> | null {
+  if (sum === null) return null;
+  const rule = payoutFee(setting);
+  const amount = feeOf(sum, rule);
+  return amount > 0n && rule.to ? { to: rule.to, amount, bps: rule.bps } : null;
+}
+
+/**
+ * The fee one private transfer really carries, as `send` (`../flows.ts`) adds it: only while the ring has said Ryntra's
+ * address takes private transfers (`payableFee`), never when that address is the sender's or the recipient's. Until
+ * then null — the line before the signature never shows a fee the transfer would not charge.
+ */
+export function payableSendFee(
+  sum: bigint | null,
+  setting: PayoutFeeSetting | undefined,
+  registered: ReadonlyMap<string, boolean>,
+  parties: Readonly<{ from: string; to: string | null }>,
+): Readonly<{ to: string; amount: bigint; bps: number }> | null {
+  const rule = payableFee(payoutFee(setting ?? NO_PAYOUT_FEE), registered);
+  if (!rule.to || rule.to === parties.from || rule.to === parties.to) return null;
+  return sendFeeOf(sum, { bps: rule.bps, to: rule.to });
 }
 
 /** The fee on `sum`: rounded down, capped; 0 while there is no rate or no address to pay it to. */

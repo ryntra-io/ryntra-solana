@@ -37,6 +37,8 @@ const RecordSchema = z
     incomeHash: z.string().regex(/^[0-9a-f]{64}$/),
     /* The fee wallet the rules were signed with (checked on chain); absent — a budget of before 2026-12-01. */
     feeWallet: Base58.optional(),
+    /* The slippage her policy holds, basis points; absent — 1 %. */
+    slippageBps: z.string().regex(/^\d{1,4}$/).optional(),
   })
   .strict();
 const BodySchema = z.discriminatedUnion("action", [z.object({ action: z.literal("review"), owner: Base58, policy: Base58 }).strict(), z.object({ action: z.literal("carry"), from: Base58, record: RecordSchema }).strict()]);

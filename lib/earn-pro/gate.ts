@@ -1,16 +1,16 @@
 /**
  * Where earning on Meteora DLMM Pro is served.
  *
- * One switch on the server, `RYNTRA_EARN_PRO`:
+ * Every switch here reads «open, until `closed`». One switch on the server, `RYNTRA_EARN_PRO`:
  *
  * | Value | What it opens |
  * |---|---|
- * | `devnet` | the piers, positions and an agent's care on devnet — the stand the operator tries it on |
- * | `mainnet` | Until then a deployment that sets it opens nothing |
- * | anything else | closed: every route answers 404, the city draws nothing |
+ * | unset, `mainnet`, anything else | mainnet — where the venue's own constant says it is served (`DLMM_PRO_EARN_ON_MAINNET`, D-M4) |
+ * | `devnet` | the piers, positions and an agent's care on devnet — a stand only |
+ * | `closed` (exactly, any case) | the emergency switch: every route answers 404, the city draws nothing |
  *
- * The city's own switch (`NEXT_PUBLIC_RYNTRA_CITY_EARN_PRO=open`, `city/lib/earn/pro.ts`) only decides whether the
- * window asks; what is served is decided here.
+ * The city's own switch (`NEXT_PUBLIC_RYNTRA_CITY_EARN_PRO`, `city/lib/earn/pro.ts`) only decides whether the window
+ * asks; what is served is decided here.
  *
  * Pure: no I/O, no clock.
  */
@@ -26,11 +26,14 @@ export type EarnProGate = Readonly<{ open: true; network: EarnProNetwork }> | Re
 
 type Env = Readonly<Record<string, string | undefined>>;
 
+/** Whether a switch of this file is set to its emergency value: `closed`, exactly, in any case. */
+const isClosed = (value: string | undefined): boolean => value?.trim().toLowerCase() === "closed";
+
 export function earnProGate(env: Env, ownerWord: boolean = DLMM_PRO_EARN_ON_MAINNET): EarnProGate {
   const value = env[EARN_PRO_ENV]?.trim().toLowerCase();
+  if (isClosed(value)) return { open: false, reason: "closed" };
   if (value === "devnet") return { open: true, network: "devnet" };
-  if (value === "mainnet") return ownerWord ? { open: true, network: "mainnet" } : { open: false, reason: "owner-word" };
-  return { open: false, reason: "closed" };
+  return ownerWord ? { open: true, network: "mainnet" } : { open: false, reason: "owner-word" };
 }
 
 /** Whether new money is stopped: the stop never holds money in. */
@@ -42,15 +45,15 @@ export const earnProStopped = (env: Env): boolean => Boolean(env[EARN_PRO_STOP_E
  * The terminal's own switch (`NEXT_PUBLIC_RYNTRA_EARN_PRO_SHAPE`) is open the same way.
  */
 export const EARN_PRO_SHAPE_ENV = "RYNTRA_EARN_PRO_SHAPE";
-export const earnProShapeOpen = (env: Env): boolean => env[EARN_PRO_SHAPE_ENV]?.trim().toLowerCase() !== "closed";
+export const earnProShapeOpen = (env: Env): boolean => !isClosed(env[EARN_PRO_SHAPE_ENV]);
 
 /**
- * Meteora's Wave as a goal (SDK 0.1.3): a new shape of money, so it waits for its own rehearsal. Closed unless a
- * deployment sets it to `open` (exactly); closed, a Review of it is refused as a closed shape of one's own is. The
- * terminal's own switch (`NEXT_PUBLIC_RYNTRA_EARN_PRO_WAVE=open`) only decides whether the ticket offers it.
+ * Meteora's Wave as a goal (SDK 0.1.3; rehearsed on mainnet's bytes, 97 of 97). Open — the code's own state; `closed`
+ * (exactly, any case) is only the emergency switch, and closed, a Review of it is refused as a closed shape of one's
+ * own is. The terminal's own switch (`NEXT_PUBLIC_RYNTRA_EARN_PRO_WAVE`) only decides whether the ticket offers it.
  */
 export const EARN_PRO_WAVE_ENV = "RYNTRA_EARN_PRO_WAVE";
-export const earnProWaveOpen = (env: Env): boolean => env[EARN_PRO_WAVE_ENV]?.trim() === "open";
+export const earnProWaveOpen = (env: Env): boolean => !isClosed(env[EARN_PRO_WAVE_ENV]);
 
 /**
  * A position of one's own in any pool of SOL against another coin (MET/SOL and the like), not only
@@ -60,41 +63,29 @@ export const earnProWaveOpen = (env: Env): boolean => env[EARN_PRO_WAVE_ENV]?.tr
  * (`NEXT_PUBLIC_RYNTRA_EARN_PRO_ANY_POOL`, `city/lib/earn/pro.ts`) is open the same way.
  */
 export const EARN_PRO_ANY_POOL_ENV = "RYNTRA_EARN_PRO_ANY_POOL";
-export const earnProAnyPool = (env: Env): boolean => env[EARN_PRO_ANY_POOL_ENV]?.trim().toLowerCase() !== "closed";
+export const earnProAnyPool = (env: Env): boolean => !isClosed(env[EARN_PRO_ANY_POOL_ENV]);
 
 /**
  * A position of one's own in a DLMM Pro pool of SOL against a **checked stock** of the stocks engine's shelf
  * (`lib/stocks/**`: a listed company's token the venue verified and its issuer names — Anthropic's ANT by Backpack
- * Securities was the first), without opening every pool of SOL (`RYNTRA_EARN_PRO_ANY_POOL`). Closed unless a deployment
- * sets it to `open` (exactly). No agent looks after such a position (`./coins.ts` does not know the coin); taking out
- * stays open whatever this says. The terminal's own switch (`NEXT_PUBLIC_RYNTRA_EARN_PRO_STOCKS=open`) only decides
+ * Securities was the first). Open — the code's own state; `closed` (exactly, any case) is only the emergency switch.
+ * Taking out stays open whatever this says. The terminal's own switch (`NEXT_PUBLIC_RYNTRA_EARN_PRO_STOCKS`) only decides
  * whether a screen offers it.
  */
 export const EARN_PRO_STOCKS_ENV = "RYNTRA_EARN_PRO_STOCKS";
-export const earnProStocks = (env: Env): boolean => env[EARN_PRO_STOCKS_ENV]?.trim() === "open";
+export const earnProStocks = (env: Env): boolean => !isClosed(env[EARN_PRO_STOCKS_ENV]);
 
 /**
  * An opening from SOL in **one** transaction, through Meteora's Zap (`zap_in_dlmm_pro`): the swap and the
- * deposit land together or not at all. Closed unless a deployment sets it to `open` (exactly); closed — or where an
- * opening does not fit one transaction — the opening is the two transactions it always was. Opening it is a release
- * with a way back, the operator's own try, then his word.
+ * deposit land together or not at all. Open for every wallet — the code's own state; `closed` (exactly, any case) is only
+ * the emergency switch: closed — or where an opening does not fit one transaction — the opening is the two transactions
+ * it always was. A list of wallets is no state a function is left in: any other value is open.
+ *
+ * `wallet` stays in the signature for the callers that name the Review's owner; nothing here depends on it.
  */
 export const EARN_PRO_ZAP_ENV = "RYNTRA_EARN_PRO_ZAP";
-const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-/**
- * `open` — for every wallet; `wallets:<address>,<address>` — only for the wallets named (the operator's own try on the
- * live site), closed for everyone else; anything else — closed. An entry that is not an address names nobody.
- *
- * `wallet` is the owner the Review's request names — the client says it; nothing here ties it to a session. Nothing
- * needs to: the bytes are built for that wallet, only its own signature lands them, and the relay checks it. A request
- * that names a listed wallet it does not hold gets bytes it cannot sign.
- */
-export function earnProZapOpen(env: Env, wallet: string | null = null): boolean {
-  const value = env[EARN_PRO_ZAP_ENV]?.trim() ?? "";
-  if (value === "open") return true;
-  if (!value.startsWith("wallets:") || wallet === null) return false;
-  const named = value.slice("wallets:".length).split(",").map((entry) => entry.trim()).filter((entry) => ADDRESS.test(entry));
-  return named.includes(wallet);
+export function earnProZapOpen(env: Env, _wallet: string | null = null): boolean {
+  return !isClosed(env[EARN_PRO_ZAP_ENV]);
 }
 
 /** The actions a person's wallet signs here. The first three put money in or give a right; the rest take out or take back. */

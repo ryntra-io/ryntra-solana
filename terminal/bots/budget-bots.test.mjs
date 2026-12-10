@@ -43,8 +43,9 @@ test("a bot's row stands on its own page; regular buys and every plan of before 
   assert.equal(rowBot({ role: 'keeper', stop: { care: 'p' } }, views), null);
 });
 
-test("the window's switch: closed by default, «on» opens, a bot's own word over the shared one", () => {
-  assert.equal(botMoneyShown('grid', {}), false);
+test("the window's switch: open unless `closed`, a bot's own word over the shared one", () => {
+  assert.equal(botMoneyShown('grid', {}), true);
+  assert.equal(botMoneyShown('grid', { RYNTRA_BOTS_MONEY: 'closed' }), false);
   assert.equal(botMoneyShown('grid', { RYNTRA_BOTS_MONEY: 'on' }), true);
   assert.equal(botMoneyShown('signals', { RYNTRA_BOTS_MONEY: 'on', RYNTRA_BOTS_SIGNALS_MONEY: 'off' }), false);
   const source = read('./budget-bots.ts');

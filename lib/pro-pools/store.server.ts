@@ -9,9 +9,12 @@
 
 import "server-only";
 
+import { after } from "next/server";
+
 import type { EarnProNetwork } from "../earn-pro/gate.ts";
 import { reportError } from "../monitor.ts";
 import { rpcResult, type RpcTarget } from "../supabase-rpc.ts";
+import { createSizeAlarm } from "./alarm.ts";
 import { createProStoreBackoff, poolSlow } from "./backoff.ts";
 import { indexerStep, stepLine, type StepReport } from "./indexer.server.ts";
 import { readProPools } from "./read.server.ts";
@@ -20,9 +23,6 @@ import { createSupabaseProStore } from "./supabase-store.ts";
 import { nodeTapeSource } from "./tape.server.ts";
 
 const HEALTH_EVERY_MS = 10 * 60_000;
-/* 26 hours of every pool's transactions stand under 450 MB on mainnet at 06.12's pace (~430 thousand a day); the alert is for growth past that, not for the steady size. */
-const TABLE_ALERT_BYTES = 450 * 1024 * 1024;
-const DB_ALERT_BYTES = 1_200 * 1024 * 1024;
 const SLOW_STEP_MS = 35_000;
 const PURGE_LAG_CEILING = 2_000;
 
@@ -40,6 +40,21 @@ const backoff = createProStoreBackoff();
 let consecutivePurgeLag = 0;
 let lastHealthAt = 0;
 let lastHealth: StoreHealth | null = null;
+/* The store's size alarm: told when it changes, not each check (`./alarm.ts`). */
+const sizeAlarm = createSizeAlarm();
+
+/**
+ * An alert sent off the indexer's path: after the answer, while the function still lives (`after`), so a slow Telegram
+ * neither holds the step nor dies with a frozen function; outside a request, simply not awaited.
+ */
+function alert(where: string, error: Error, extra: Record<string, unknown>): void {
+  const send = () => reportError(where, error, extra).catch(() => undefined);
+  try {
+    after(send);
+  } catch {
+    void send();
+  }
+}
 
 /** Dedicated market-data Supabase target when set (`PRO_POOLS_SUPABASE_*`), else the shared deployment DB. */
 export function proStoreTarget(env: NodeJS.ProcessEnv = process.env): Readonly<{ target?: RpcTarget; dedicated: boolean }> | null {
@@ -104,14 +119,14 @@ export async function runProPoolsStep(network: EarnProNetwork): Promise<StepRepo
 
   /* Alert operator (throttled in lib/monitor.ts) on DB trouble, slow steps, backlog, or purge lag. */
   if (report.failed) {
-    void reportError("pro-pools:indexer-failed", new Error(`pro-pools step failed (${network}): ${report.failed}`), {
+    alert("pro-pools:indexer-failed", new Error(`pro-pools step failed (${network}): ${report.failed}`), {
       network,
       ms: report.ms,
       uncounted: report.uncounted ?? 0,
       unwritten: report.unwritten ?? 0,
     });
   } else if (report.ran && (report.ms >= SLOW_STEP_MS || (report.uncounted ?? 0) > 5 || (report.unwritten ?? 0) > 5)) {
-    void reportError("pro-pools:indexer-slow", new Error(`pro-pools step slow/backlog (${network}): ${report.ms}ms`), {
+    alert("pro-pools:indexer-slow", new Error(`pro-pools step slow/backlog (${network})`), {
       network,
       ms: report.ms,
       uncounted: report.uncounted ?? 0,
@@ -121,7 +136,7 @@ export async function runProPoolsStep(network: EarnProNetwork): Promise<StepRepo
   if (report.ran && report.purged >= PURGE_LAG_CEILING * 3) {
     consecutivePurgeLag += 1;
     if (consecutivePurgeLag >= 3) {
-      void reportError("pro-pools:purge-lag", new Error(`pro-pools purge lagging (${network}): ${report.purged} rows/step`), {
+      alert("pro-pools:purge-lag", new Error(`pro-pools purge lagging (${network})`), {
         network,
         purged: report.purged,
         consecutivePurgeLag,
@@ -137,12 +152,9 @@ export async function runProPoolsStep(network: EarnProNetwork): Promise<StepRepo
     lastHealthAt = Date.now();
     health = await kept.health(network).catch(() => null);
     lastHealth = health;
-    if (health && (health.tableBytes > TABLE_ALERT_BYTES || health.dbBytes > DB_ALERT_BYTES)) {
-      void reportError("pro-pools:db-size", new Error(`pro_pool_txs=${Math.round(health.tableBytes / 1048576)}MB db=${Math.round(health.dbBytes / 1048576)}MB`), {
-        network,
-        ...health,
-      });
-    }
+    /* Once when the store crosses its budget, once when it is back under: never each check. */
+    const changed = health ? await sizeAlarm.check(kept, network, health) : null;
+    if (changed && health) alert("pro-pools:db-size", new Error(changed.message), { network, on: changed.on, ...health });
   }
 
   /* One line a step in the function's log: that the indexer runs, and what it costs. */

@@ -58,8 +58,8 @@ export type Opened = Readonly<{ mint: string; name: string; symbol: string; pict
 export type Phase =
   | Readonly<{ step: 'upload' }>
   | Readonly<{ step: 'build' }>
-  | Readonly<{ step: 'sign'; wallet: string; costLamports: string | null; again: boolean; shared?: boolean; early?: boolean; /** The step of a launch into a pool the wallet is asked for, and when its trading opens — said at the prompt, so a moved opening is seen before the signature. */ pool?: Readonly<{ stage: 'COIN' | 'POOL' | 'SUPPLY'; opensAt?: number }> }>
-  | Readonly<{ step: 'send'; pool?: Readonly<{ stage: 'COIN' | 'POOL' | 'SUPPLY' }> }>
+  | Readonly<{ step: 'sign'; wallet: string; costLamports: string | null; again: boolean; shared?: boolean; early?: boolean; /** The step of a launch into a pool the wallet is asked for, and when its trading opens — said at the prompt, so a moved opening is seen before the signature. */ pool?: Readonly<{ stage: 'COIN' | 'POOL' | 'SUPPLY'; opensAt?: number }>; /** The step of a launch paired with a stock — its pair, then its coin. */ stock?: Readonly<{ stage: 'PAIR' | 'COIN' }> }>
+  | Readonly<{ step: 'send'; pool?: Readonly<{ stage: 'COIN' | 'POOL' | 'SUPPLY' }>; stock?: Readonly<{ stage: 'PAIR' | 'COIN' }> }>
   | Readonly<{ step: 'done'; liftoff: Liftoff }>
   /** An early-access launch is set — its people get in at `opensAt`, everyone trades from `publicAt`. */
   | Readonly<{ step: 'opened'; opened: Opened }>

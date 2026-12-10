@@ -32,8 +32,71 @@ export type Paid = Readonly<{ signature: string; slot: bigint; key: string; by?:
 /** A payment of the invoice's coin and sum that came in with no mark: shown, never taken as «paid». */
 export type Came = Readonly<{ signature: string; slot: bigint; key: string }>;
 
-/** An invoice as its recipient keeps it: the invoice, the slot it was made at, and its payment once matched. */
-export type Kept = Readonly<{ invoice: PrivateInvoice; sinceSlot: bigint; paid: Paid | null }>;
+/** A refund the seller sent back to the payer: the transaction, how much, when. */
+export type Refund = Readonly<{ signature: string; amount: bigint; at: number }>;
+
+/**
+ * A refund reserved before its transfer is signed: its own id, how much, since when. Sealed with the invoice,
+ * so another tab, a second press or a reload finds it and sends nothing more; it becomes a `Refund` once the transfer
+ * landed and goes only when nothing moved. One at a time per invoice.
+ */
+export type RefundHold = Readonly<{ id: string; amount: bigint; at: number }>;
+
+/**
+ * An invoice as its recipient keeps it: the invoice, the slot it was made at, its payment once matched, its refunds,
+ * and the refund on its way, if any.
+ */
+export type Kept = Readonly<{ invoice: PrivateInvoice; sinceSlot: bigint; paid: Paid | null; refunds?: readonly Refund[]; held?: RefundHold | null }>;
+
+/** What of a paid invoice may still be refunded: the sum less every refund and the one on its way; 0 while it is not paid. */
+export function refundLeft(kept: Pick<Kept, 'invoice' | 'paid' | 'refunds' | 'held'>): bigint {
+  if (!kept.paid) return 0n;
+  const back = (kept.refunds ?? []).reduce((sum, one) => sum + one.amount, 0n) + (kept.held?.amount ?? 0n);
+  return back >= kept.invoice.amount ? 0n : kept.invoice.amount - back;
+}
+
+/** Whether a refund of the invoice is on its way, or went and was not written: no other refund passes it. */
+export function refundHeld(kept: Pick<Kept, 'held'>): boolean {
+  return Boolean(kept.held);
+}
+
+/**
+ * The invoice with what is left of it reserved for one refund, before anything is signed — or null: not paid by a
+ * mark (no payer known), a refund already on its way, nothing left.
+ */
+export function holdRefund<K extends Kept>(kept: K, id: string, at: number): K | null {
+  if (!refundTo(kept) || kept.held) return null;
+  const amount = refundLeft(kept);
+  return amount > 0n ? { ...kept, held: { id, amount, at } } : null;
+}
+
+/** The invoice once the held refund landed: written as a refund with its transaction. Null — the hold is not this one. */
+export function landRefund<K extends Kept>(kept: K, id: string, signature: string, at: number): K | null {
+  if (!kept.held || kept.held.id !== id || !signature) return null;
+  return { ...kept, held: null, refunds: [...(kept.refunds ?? []), { signature, amount: kept.held.amount, at }] };
+}
+
+/** The invoice once the held refund moved nothing: the hold goes. Null — the hold is not this one. */
+export function dropRefund<K extends Kept>(kept: K, id: string): K | null {
+  return kept.held && kept.held.id === id ? { ...kept, held: null } : null;
+}
+
+/**
+ * Whether a private step that failed may still have sent its transaction: only a confirmation that did not come
+ * (`CLIENT_RPC`, the SDK's «signature not confirmed») or a failure nothing names. Every other failure — the wallet said
+ * no, a rule before money, the relay's ceiling, a build the SDK refused — came before anything was sent.
+ */
+export function mayHaveSent(failure: Readonly<{ code: string }> | null): boolean {
+  return failure !== null && (failure.code === 'CLIENT_RPC' || failure.code === 'UNKNOWN');
+}
+
+/**
+ * Whom a refund goes to: the payer the mark named and signed for — never a guess from the chain. Null while the
+ * invoice is not paid by a mark (sealed before marks existed), so there is no one to send it back to.
+ */
+export function refundTo(kept: Pick<Kept, 'paid'>): string | null {
+  return kept.paid?.by === 'mark' && kept.paid.payer ? kept.paid.payer : null;
+}
 
 export type InvoiceState = 'waiting' | 'came' | 'paid' | 'expired';
 

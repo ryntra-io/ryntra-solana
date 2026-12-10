@@ -2,11 +2,13 @@ import { TERMINAL_MODE, terminalOpen, type TerminalMode } from './flag.ts';
 import { BRIDGE_ON, BRIDGE_PATH, CITY_PATH, COIN_PATH, HOME_PAGE, HOME_PATH, REWARDS_PATH, SHELVES, shelfOn, type ShelfId, type Shelves } from './shelves.ts';
 
 /**
- * The terminal as the home page: with the switch open, `/` is the Market and the city moves to `/city`.
- * Every address that led into the city — the old interface's, the short ones a person types, a coin's `/c/<mint>`, the
- * links in posts, notes and reports (`/?open=<window>`) — leads to the terminal's section that does the same work, in
- * one hop. What the terminal has no shelf for yet (Futures, Predictions, Settings) keeps opening its window in the city,
- * which still works at its own address. With the switch closed none of this applies: `/` is the city.
+ * The terminal as the home page: with the switch open, `/` is the Market. Every address that led into the
+ * city — the old interface's, the short ones a person types, a coin's `/c/<mint>`, the links in posts, notes and reports
+ * (`/?open=<window>`) — leads to the terminal's section that does the same work, in one hop; what the terminal has no
+ * shelf for leads to the Market. The city is hidden from people: its page
+ * stays in the code at `/city`, but `/city` itself leads to the Market, and only the link an early launch's creator
+ * hands their people (`?early=<mint>`) still opens its window there. With the switch closed none of this applies: `/` is
+ * the city.
  *
  * Pure data and pure functions, no imports but the switch and the shelves: the build's config and the address layer
  * (`middleware.ts`) read this file before anything is compiled.
@@ -67,15 +69,10 @@ function windowPath(window: string, tab: string | null, mode: TerminalMode, shel
   return shelfPath(shelfOfWindow(window, tab), mode, shelves);
 }
 
-/** A city address that names a window (`/?open=…&…`), led into the city at its own address with the same ask. */
-function inCity(query: string): string {
-  return `${CITY_PATH}${query ? `?${query}` : ''}`;
-}
-
 /**
  * Where a destination of the city's redirect table leads once the terminal is the home page. A coin's tower is the
- * coin's screen; the city's home is the Market; a window is its shelf, or the city's window where no shelf does its work;
- * a document of the site stays where it is. An origin in front (the application host's rows) is kept.
+ * coin's screen; the city's home is the Market; a window is its shelf, or the Market where no shelf does its work (the
+ * city is hidden); a document of the site stays where it is. An origin in front (the application host's rows) is kept.
  */
 export function terminalDestination(destination: string, mode: TerminalMode = TERMINAL_MODE, shelves: Shelves = SHELVES, bridgeOn: boolean = BRIDGE_ON): string {
   const origin = destination.match(/^https?:\/\/[^/]+/)?.[0] ?? '';
@@ -89,11 +86,10 @@ export function terminalDestination(destination: string, mode: TerminalMode = TE
   // The bridge has its own page in «Trade» where money moves between networks.
   if (window === 'money' && query.get('tab') === 'bridge' && bridgeOn && shelfOn('swap', mode, shelves)) return `${origin}${BRIDGE_PATH}`;
   const own = windowPath(window, query.get('tab'), mode, shelves, query.get('page'));
-  // The query keeps its `:eventId` and the like as Next writes them: rebuilt by hand, never re-encoded.
-  return `${origin}${own ?? inCity(local.slice(2))}`;
+  return `${origin}${own ?? HOME_PATH}`;
 }
 
-/** The short addresses that name the city itself. */
+/** The short addresses that named the city itself: they lead to the Market now. */
 const CITY_SOURCES: ReadonlySet<string> = new Set([CITY_PATH, '/map']);
 
 /** SOL's mint: the coin the menu's «Spot» opens. */
@@ -115,20 +111,23 @@ function namesSpot(row: Row): boolean {
 type Condition = Readonly<{ type: string; key?: string; value?: string }>;
 type Row = Readonly<{ source: string; destination: string; permanent: boolean; has?: readonly Condition[]; missing?: readonly Condition[] }>;
 
+/** The early launch's link (`?early=<mint>`): the one ask the city's page still answers. */
+const EARLY_ASK: Condition = { type: 'query', key: 'early' };
+
 /**
- * The city's redirect table as the terminal's home page needs it: each row's destination led to its section; the short
- * `/city` — which led to the city's home at `/` — gone, since the city stands at `/city` now, and `/map` leading there. With the switch
- * closed the table is returned as it is.
+ * The city's redirect table as the terminal's home page needs it: each row's destination led to its section, and the
+ * city's own short addresses (`/city`, `/map`) to the Market — the city is hidden. `/city` on ryntra.io lets
+ * through only the link an early launch's creator hands their people (`/city?early=<mint>`), whose window
+ * stands there. With the switch closed the table is returned as it is.
  */
 export function asTerminalHome<T extends Row>(rows: readonly T[], mode: TerminalMode = TERMINAL_MODE, shelves: Shelves = SHELVES): T[] {
   if (!terminalOpen(mode)) return [...rows];
   const hosted = (row: Row) => Boolean(row.has?.some((c) => c.type === 'host'));
   return rows
-    .filter((row) => !(row.source === CITY_PATH && !hosted(row)))
     .map((row) => {
-      // The city's own short addresses (`/city` on the application's host, `/map`) lead to the city where it stands now.
       const origin = row.destination.match(/^https?:\/\/[^/]+/)?.[0] ?? '';
-      if (CITY_SOURCES.has(row.source)) return { ...row, destination: `${origin}${CITY_PATH}`, permanent: false };
+      if (row.source === CITY_PATH && !hosted(row)) return { ...row, destination: HOME_PATH, permanent: false, missing: [...(row.missing ?? []), EARLY_ASK] };
+      if (CITY_SOURCES.has(row.source)) return { ...row, destination: `${origin}${HOME_PATH}`, permanent: false };
       if (namesSpot(row) && shelfOn('market', mode, shelves)) return { ...row, destination: `${origin}${SPOT_HREF}`, permanent: false };
       const destination = terminalDestination(row.destination, mode, shelves);
       // A row that led into the city for good now leads to a section that may still move: never a 308 it cannot take back.
@@ -165,8 +164,8 @@ export function terminalHomeRewrites(mode: TerminalMode = TERMINAL_MODE, shelves
 
 /**
  * A link to the home page that asks the city for something (`/?open=<window>`, `/?coin=<mint>`): the section that does
- * it, or the city at its own address with the same ask. Null when the home page is just the Market. Read by the address
- * layer (`middleware.ts`), which keeps the rest of the query.
+ * it, or the Market where no section does (the city is hidden). Null when the home page is just the Market.
+ * Read by the address layer (`middleware.ts`), which keeps the rest of the query.
  */
 export function homeAsk(search: string, mode: TerminalMode = TERMINAL_MODE, shelves: Shelves = SHELVES): Readonly<{ path: string; drop: readonly string[] }> | null {
   if (!terminalOpen(mode) || !shelfOn('market', mode, shelves)) return null;
@@ -174,14 +173,13 @@ export function homeAsk(search: string, mode: TerminalMode = TERMINAL_MODE, shel
   const coin = query.get('coin');
   if (coin && new RegExp(`^${MINT}$`).test(coin)) return { path: `${COIN_PATH}/${coin}`, drop: ['coin'] };
   // The link an early launch's creator hands their people (`earlyLink`) is the city's own ask — the people's
-  // window stands there, so the city gets it whole.
+  // window stands there, so the city gets it whole. The one way into the hidden city that is left.
   const early = query.get('early');
   if (early && new RegExp(`^${MINT}$`).test(early)) return { path: CITY_PATH, drop: [] };
   const window = query.get('open');
   if (!window) return null;
-  const own = windowPath(window, query.get('tab'), mode, shelves, query.get('page'));
-  // The city keeps the ask whole: its window reads `open`, `tab`, `market` and `page` from its own address.
-  return own ? { path: own, drop: ['open', 'tab', 'market', 'page'] } : { path: CITY_PATH, drop: [] };
+  // A window no section does the work of leads to the Market: the city is hidden.
+  return { path: windowPath(window, query.get('tab'), mode, shelves, query.get('page')) ?? HOME_PATH, drop: ['open', 'tab', 'market', 'page'] };
 }
 
 /** The city's own home address: `/city` once the terminal is the home page, `/` until then. */

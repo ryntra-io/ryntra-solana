@@ -15,12 +15,14 @@ import { runEarlyAccess } from '@/city/lib/launch/early-flow';
 import { cityLaunchOpen, cityPresets } from '@/city/lib/launch/gate';
 import { POOL_DEFAULT, poolDoorOpen, usePool, type PoolChoice, type PoolListed } from '@/city/lib/launch/pool';
 import { POOL_HALF_WAY, runPoolLaunch } from '@/city/lib/launch/pool-flow';
+import { runStockPairLaunch, type StockMade } from '@/city/lib/launch/stock-flow';
 import { FIELDS_REFUSED, NO_ABOUT, fieldsKey, type About, type PrepFields } from '@/city/lib/launch/prepare';
 import { othersOf, shareOpen, shareProblem, sharesOf, type ShareRow } from '@/city/lib/launch/share';
 import { cityShieldOpen, shieldServed } from '@/city/lib/launch/shield';
 import { tickerAfterName } from '@/city/lib/launch/ticker';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { costOf, formatOf, problemOf, refusalOf, type Format, type Shown } from './launch-view';
+import { STOCK_UNREAD, stockChosen, stockReadOf, type StockRead } from './stock-view';
 import { LAUNCH_SCREEN } from './words';
 
 /** The fields stay still this long before they go to the engine's store in the background (the city's own wait). */
@@ -40,6 +42,28 @@ export type Connection = Readonly<{ wallet: string; address: string }>;
  * picture: `typed` as the person types them, `left` as of the last field they left, `touched` the fields they left.
  */
 const useAbout = create<{ typed: About; left: About; touched: ReadonlySet<string> }>(() => ({ typed: NO_ABOUT, left: NO_ABOUT, touched: new Set() }));
+
+/**
+ * «Paired with a stock»: the engine's stocks, read once for the page; whether the creator chose the way; the
+ * stock picked; and a pair this creator made and has not launched on yet — the next press takes it up.
+ */
+const useStock = create<{ read: StockRead; on: boolean; mint: string | null; made: StockMade | null }>(() => ({ read: STOCK_UNREAD, on: false, mint: null, made: null }));
+
+let stockAsked = false;
+
+/** The stocks a coin may be paired with now, once for the page; a failed read leaves the way shut. */
+function readStocks() {
+  if (stockAsked) return;
+  stockAsked = true;
+  const ask = launchEngine().stockPairs;
+  if (!ask) {
+    useStock.setState({ read: stockReadOf({ ok: false, code: 'CAPABILITY_UNAVAILABLE', message: '' }) });
+    return;
+  }
+  void ask()
+    .then((answer) => useStock.setState({ read: stockReadOf(answer) }))
+    .catch(() => useStock.setState({ read: stockReadOf({ ok: false, code: 'UNAVAILABLE', message: '' }) }));
+}
 
 /** The words about the coin as the engine reads them: the line trimmed, each link whole or none. */
 function cleanAboutOf(check: FormCheck): About {
@@ -88,12 +112,20 @@ export function useLaunchModel() {
   // The engine's presets, once for the page: the district's own read, without the city's feed, towers and moments.
   useEffect(() => {
     void readLaunchPresets();
+    readStocks();
   }, []);
 
   const poolOpen = poolDoorOpen(network, poolSwitch);
   // «Your people first» shows where the engine names the format's bounds here — the city's own door.
   const earlyOpen = earlyDoorOpen(network as Network | null, earlyBounds, earlySwitch);
-  const format: Format = formatOf(choice, poolOpen, early, earlyOpen);
+  // «Paired with a stock» shows where the engine offers at least one stock here and launching is open.
+  const stockRead = useStock((st) => st.read);
+  const stockOn = useStock((st) => st.on);
+  const stockMint = useStock((st) => st.mint);
+  const stockMade = useStock((st) => st.made);
+  const stockOpen = stockRead.door === 'open' && cityLaunchOpen(network as Network | null);
+  const stock = stockOpen ? stockChosen(stockRead.offers, stockMint) : null;
+  const format: Format = formatOf(choice, poolOpen, early, earlyOpen, stockOn ? stock : null, stockOpen);
   const open = status === 'ready' && preset !== null && cityLaunchOpen(network as Network | null);
   const working = phase !== null && phase.step !== 'failed' && phase.step !== 'done' && phase.step !== 'pooled' && phase.step !== 'opened';
   const settled = phase?.step === 'done' || phase?.step === 'pooled' || phase?.step === 'opened';
@@ -184,12 +216,14 @@ export function useLaunchModel() {
   const setAbout = (next: Partial<About>) => useAbout.setState((st) => ({ typed: { ...st.typed, ...next } }));
   /** A field about the coin left: its link may now be said wrong, and the words go to the background's store. */
   const leave = (field: keyof About) => useAbout.setState((st) => ({ left: st.typed, touched: st.touched.has(field) ? st.touched : new Set([...st.touched, field]) }));
-  /** One way at a time: the pool's choice and the early goal never stand together. */
+  /** One way at a time: the pool's choice, the early goal and the stock never stand together. */
   const chooseFormat = (next: Format) => {
+    useStock.setState({ on: next === 'stock' });
     usePool.getState().setChoice(next === 'pool' ? (choice ?? POOL_DEFAULT) : null);
     useLaunch.getState().setEarly(next === 'early' ? (early ?? (caps.length ? { capUsd: caps[Math.min(1, caps.length - 1)]! } : null)) : null);
   };
   const setEarly = (next: EarlyChoice) => useLaunch.getState().setEarly(next);
+  const chooseStock = (mint: string) => useStock.setState({ mint });
   const setTeam = (rows: readonly ShareRow[]) => useLaunch.getState().setShares(rows);
   const setChoice = (next: PoolChoice) => usePool.getState().setChoice(next);
   const chooseShield = (on: boolean) => useLaunch.getState().choosePreset(on ? 'protected' : 'classic');
@@ -224,6 +258,22 @@ export function useLaunchModel() {
         const goal = early;
         const bounds = earlyBounds;
         await runEarlyAccess({ engine: launchEngine(), signer, fields: coin, network, bounds, rulesAt: (now) => earlyRules(goal, bounds, now), onPhase, earlySwitch, stored: prep.store(pressFields) });
+        return;
+      }
+      // A coin paired with a stock — its pair, then its coin, on the engine's own routes, each read back first.
+      if (!half && format === 'stock' && stock && pressFields) {
+        const made = useStock.getState().made;
+        await runStockPairLaunch({
+          engine: launchEngine(),
+          signer,
+          fields: coin,
+          network,
+          quoteMint: stock.mint,
+          onPhase,
+          made,
+          onMade: (next) => useStock.setState({ made: next }),
+          stored: prep.store(pressFields),
+        });
         return;
       }
       if (half || (format === 'pool' && choice)) {
@@ -293,7 +343,11 @@ export function useLaunchModel() {
     clearPhase();
   };
 
-  const free = format === 'pool' || format === 'early' || (preset !== null && LAUNCH_PRESETS[preset.id as keyof typeof LAUNCH_PRESETS]?.poolCreationFeeLamports === 0);
+  const free =
+    format === 'pool' ||
+    format === 'early' ||
+    // A coin on a stock launches on a config of its own, «Розширений»'s, whose launch fee is its own.
+    (format === 'stock' ? LAUNCH_PRESETS.advanced.poolCreationFeeLamports === 0 : preset !== null && LAUNCH_PRESETS[preset.id as keyof typeof LAUNCH_PRESETS]?.poolCreationFeeLamports === 0);
 
   return {
     w,
@@ -313,6 +367,15 @@ export function useLaunchModel() {
     settled,
     poolOpen,
     earlyOpen,
+    stockOpen,
+    /** Whether the engine is still asked for its stocks: the ways' cards hold their place meanwhile. */
+    stockReading: stockRead.door === 'reading',
+    stocks: stockRead.offers,
+    stockPreset: stockRead.preset,
+    stock,
+    chooseStock,
+    /** A pair this wallet made for the stock picked and did not launch on: the press goes on with it. */
+    stockMade: stockMade && stock && connection && stockMade.quoteMint === stock.mint && stockMade.creator === connection.address ? stockMade : null,
     early,
     earlyBounds,
     caps,

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useWords } from '@/city/lib/i18n/dict';
 import { useLang } from '@/city/lib/i18n/lang';
+import { usePayouts } from '@/city/lib/partners/payouts';
 import { solPrice } from '@/city/lib/scouts/view';
 import { useWallet } from '@/city/lib/trade/wallet';
 import { useTabInAddress } from '@/terminal/shell/address';
@@ -15,7 +16,7 @@ import { connectWallet } from '@/terminal/shell/Wallet';
 import { MENU_WORDS } from '@/terminal/shell/words';
 import { Action, ActionBody, Figure, Info, Kick, Page, PageHead, Panel, Quiet, Tabs, Tile } from '@/terminal/ui';
 import { Ask, EarnPanel, Failed, LatestPanel, RankPanel, Reading, SharesPanel, Top } from './parts';
-import { PARTNERS_CADENCE, PARTNERS_OFFER, PARTNERS_OPEN, PARTNERS_PAGE } from './partners';
+import { PARTNERS_CADENCE, PARTNERS_OFFER, PARTNERS_PAGE, partnersOpen } from './partners';
 import { useRewardsRead } from './store';
 import {
   along,
@@ -37,14 +38,12 @@ import {
 import { REWARDS } from './words';
 import r from './rewards.module.css';
 
-const TABS = tabsShown(PARTNERS_OPEN);
-
 /**
  * «Rewards»: the menu's last group as one page with its tabs — «Points» (points,
  * level, place, rank and cashback) and «Invite a friend» (the link to copy and share, who came and what they brought in
- * SOL); «For partners» only while the partner programme is open. Everything is the Growth line's engine, read once for
- * the wallet behind its one signature (`./store.ts`); before a wallet, one line of what earns and «Connect wallet», and
- * the rules beside it. Nothing here pays, binds or changes a rule.
+ * SOL); «For partners» only while the partner programme is open, as the server says its payouts run. Everything is the
+ * Growth line's engine, read once for the wallet behind its one signature (`./store.ts`); before a wallet, one line of
+ * what earns and «Connect wallet», and the rules beside it. Nothing here pays, binds or changes a rule.
  */
 export function RewardsScreen() {
   const w = useWords(REWARDS);
@@ -53,8 +52,16 @@ export function RewardsScreen() {
   const phone = useNarrow();
   const router = useRouter();
   const [tab, setTab] = useState<RewardsTab>('points');
+  // «For partners» stands only once the server says partner payouts run here; until it answers, an address that names
+  // it waits, and a «no» opens «Points».
+  const payouts = usePayouts();
+  const open = partnersOpen(payouts);
+  const shown = tabsShown(open);
   // The menu leads to a tab: `/rewards?tab=invite`; every turn of the tabs is written back.
-  useTabInAddress(tab, setTab, TABS, 'points');
+  useTabInAddress(tab, setTab, payouts === null ? tabsShown(PARTNERS_OFFER !== null) : shown, 'points');
+  useEffect(() => {
+    if (payouts !== null && !open && tab === 'partners') setTab('points');
+  }, [payouts, open, tab]);
 
   const connection = useWallet((st) => st.connection);
   const owner = connection?.address ?? null;
@@ -98,7 +105,7 @@ export function RewardsScreen() {
       label={w.views}
       value={tab}
       onChange={setTab}
-      items={TABS.map((id) => ({
+      items={shown.map((id) => ({
         id,
         label: menu[id],
         ...(id === 'invite' && friends > 0 ? { count: countShown(friends, lang) } : {}),
@@ -134,11 +141,11 @@ export function RewardsScreen() {
         >
           <InviteMain screen={screen} view={view} solUsd={solUsd} busy={status === 'proving'} message={message} phone={phone} onConnect={connect} onProve={prove} onAgain={again} />
         </ActionBody>
-      ) : (
+      ) : open ? (
         <ActionBody side={<PayoutsPanel />}>
           <PartnersMain onJoin={() => router.push(PARTNERS_PAGE)} />
         </ActionBody>
-      )}
+      ) : null}
     </Page>
   );
 }

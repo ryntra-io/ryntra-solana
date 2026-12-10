@@ -31,7 +31,7 @@ export type ReceiptWords = Readonly<{
 
 /** Only a payment that surely went, with its transaction, gets a receipt. */
 export function canReceipt(row: Pick<ReportRow, 'state' | 'signature' | 'kind'>): boolean {
-  return row.kind !== 'fee' && row.state === 'paid' && !!row.signature;
+  return (row.kind === 'payout' || row.kind === 'invoice') && row.state === 'paid' && !!row.signature;
 }
 
 /**

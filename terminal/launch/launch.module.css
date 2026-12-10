@@ -623,6 +623,24 @@
   align-self: flex-start;
 }
 
+/* «Paired with a stock»: the one line of what the stock's issuer can do, said plainly before the signature. */
+.stockRisk {
+  margin: 0;
+  font-size: var(--type-small);
+  font-weight: 600;
+  color: var(--flare);
+}
+
+/* The team's own row: who signs, said quietly under the team's name. */
+.teamFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-small);
+  color: var(--soft);
+}
+
 /* The launch in one row: its price and the creator's share, the rest behind «i». */
 .termsBlock {
   display: flex;

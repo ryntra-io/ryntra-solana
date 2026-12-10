@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { admitPierAdd, admitPierExit, checkPierAdd, isCityPair, isSolPair, pierMode, pierStates, pierStopped, withinCeiling } from "./pier-gate.ts";
+import { admitPierAdd, admitPierExit, checkPierAdd, isCityPair, isPair, isSolPair, pierMode, pierStates, pierStopped, withinCeiling } from "./pier-gate.ts";
 
 const OWNER = "4EeXyPQ1u3bWMZ3C3BaG2Tn9z8W1E6uN9rT5aS8dPGWw";
 const OTHER = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
@@ -9,29 +9,27 @@ const on = { status: "on" };
 const later = { status: "later" };
 const engineOpen = { add: on, remove: on, claim: on, maxDepositUsd: null };
 
-test("the Harbor's switch has three states; anything else is closed", () => {
-  assert.equal(pierMode(undefined), "closed");
-  assert.equal(pierMode(""), "closed");
-  assert.equal(pierMode("yes"), "closed");
-  assert.equal(pierMode(" Canary "), "canary");
+test("the Harbor's switch is open until `closed` — a missing variable means open; the canary is retired", () => {
+  assert.equal(pierMode(undefined), "open", "a missing variable means open");
+  assert.equal(pierMode(""), "open");
+  assert.equal(pierMode("yes"), "open");
+  assert.equal(pierMode(" Canary "), "open", "«only the owner's wallet» is no state a function is left in");
   assert.equal(pierMode("OPEN"), "open");
+  assert.equal(pierMode("closed"), "closed");
+  assert.equal(pierMode(" CLOSED "), "closed");
 });
 
-test("closed admits nobody; canary only its own wallet, with no sum of Ryntra's", () => {
-  assert.deepEqual(admitPierAdd(OWNER, "meteora-dlmm", {}), { ok: false, code: "PIER_CLOSED" });
-  const canary = { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "canary", RYNTRA_CITY_HARBOR_CANARY_WALLET: OWNER };
-  assert.deepEqual(admitPierAdd(OWNER, "meteora-dlmm", canary), { ok: true, mode: "canary" });
-  assert.deepEqual(admitPierAdd(OTHER, "meteora-dlmm", canary), { ok: false, code: "PIER_CLOSED" });
-  assert.deepEqual(admitPierAdd(null, "meteora-dlmm", canary), { ok: false, code: "PIER_CLOSED" });
-  // A canary with no wallet configured admits nobody.
-  assert.deepEqual(admitPierAdd(OWNER, "meteora-dlmm", { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "canary" }), { ok: false, code: "PIER_CLOSED" });
-});
-
-test("open admits everyone, with no sum of Ryntra's; a venue the city does not build on takes no add", () => {
-  const open = { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "open" };
-  assert.deepEqual(admitPierAdd(OTHER, "meteora-dlmm", open), { ok: true, mode: "open" });
-  assert.deepEqual(admitPierAdd(OTHER, "meteora-damm2", open), { ok: false, code: "PIER_VENUE" });
-  assert.deepEqual(admitPierAdd(OTHER, "__proto__", open), { ok: false, code: "PIER_VENUE" });
+test("open admits every wallet, with no sum of Ryntra's; DLMM and DAMM v2 both take an add", () => {
+  for (const env of [{}, { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "open" }, { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "canary" }]) {
+    assert.deepEqual(admitPierAdd(OTHER, "meteora-dlmm", env), { ok: true, mode: "open" });
+    assert.deepEqual(admitPierAdd(null, "meteora-dlmm", env), { ok: true, mode: "open" });
+    assert.deepEqual(admitPierAdd(OTHER, "meteora-damm2", env), { ok: true, mode: "open" }, "DAMM v2 adds, not only shows");
+    assert.equal(admitPierExit(OTHER, env), true);
+  }
+  assert.deepEqual(admitPierAdd(OTHER, "__proto__", {}), { ok: false, code: "PIER_VENUE" });
+  const closed = { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "closed" };
+  assert.deepEqual(admitPierAdd(OWNER, "meteora-dlmm", closed), { ok: false, code: "PIER_CLOSED" });
+  assert.equal(admitPierExit(OWNER, closed), false);
 });
 
 test("the stop holds new money at once and never holds anyone's money in", () => {
@@ -39,15 +37,10 @@ test("the stop holds new money at once and never holds anyone's money in", () =>
   assert.equal(pierStopped({ RYNTRA_CITY_HARBOR_STOP: "0" }), false);
   assert.equal(pierStopped({ RYNTRA_CITY_HARBOR_STOP: "off" }), false);
   assert.equal(pierStopped({ RYNTRA_CITY_HARBOR_STOP: "1" }), true);
-  const stopped = { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "open", RYNTRA_CITY_HARBOR_STOP: "stop" };
+  const stopped = { RYNTRA_CITY_HARBOR_STOP: "stop" };
   assert.deepEqual(admitPierAdd(OTHER, "meteora-dlmm", stopped), { ok: false, code: "PIER_STOPPED" });
+  assert.deepEqual(admitPierAdd(OTHER, "meteora-damm2", stopped), { ok: false, code: "PIER_STOPPED" });
   assert.equal(admitPierExit(OTHER, stopped), true);
-  // A stranger under a stopped canary still hears «closed», not «stopped».
-  const canary = { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "canary", RYNTRA_CITY_HARBOR_CANARY_WALLET: OWNER, RYNTRA_CITY_HARBOR_STOP: "1" };
-  assert.deepEqual(admitPierAdd(OTHER, "meteora-dlmm", canary), { ok: false, code: "PIER_CLOSED" });
-  assert.equal(admitPierExit(OWNER, canary), true);
-  assert.equal(admitPierExit(OTHER, canary), false);
-  assert.equal(admitPierExit(OWNER, {}), false);
 });
 
 test("a deposit without a price is never within the ceiling", () => {
@@ -65,7 +58,8 @@ test("the window's states join the city's word with the engine's: both on, the e
   assert.deepEqual(pierStates(OTHER, open, engineOpen), { add: "on", exit: "on", ceilingUsd: null, stopped: false });
   assert.deepEqual(pierStates(OTHER, open, { ...engineOpen, maxDepositUsd: 5 }), { add: "on", exit: "on", ceilingUsd: 5, stopped: false });
   assert.deepEqual(pierStates(OTHER, open, { add: later, remove: later, claim: later, maxDepositUsd: null }), { add: "off", exit: "off", ceilingUsd: null, stopped: false });
-  assert.deepEqual(pierStates(OTHER, {}, engineOpen), { add: "off", exit: "off", ceilingUsd: null, stopped: false });
+  assert.deepEqual(pierStates(OTHER, {}, engineOpen), { add: "on", exit: "on", ceilingUsd: null, stopped: false }, "a missing variable means open");
+  assert.deepEqual(pierStates(OTHER, { NEXT_PUBLIC_RYNTRA_CITY_HARBOR: "closed" }, engineOpen), { add: "off", exit: "off", ceilingUsd: null, stopped: false });
   assert.deepEqual(pierStates(OTHER, { ...open, RYNTRA_CITY_HARBOR_STOP: "1" }, engineOpen), { add: "off", exit: "on", ceilingUsd: null, stopped: true });
 });
 
@@ -84,6 +78,11 @@ test("a pier builds on SOL against any other coin; the city's own list stays SOL
   assert.equal(isCityPair(SOL, USDC), true);
   assert.equal(isCityPair(JITOSOL, SOL), true);
   assert.equal(isCityPair(SOL, HYPE), false, "the city's list keeps its own pairs");
+  /* An add of a pool's own two coins needs no SOL. */
+  assert.equal(isPair(USDC, JITOSOL), true);
+  assert.equal(isPair(HYPE, USDC), true);
+  assert.equal(isPair(USDC, USDC), false);
+  assert.equal(isPair("", USDC), false);
 });
 
 test("an add is held to its ceiling by the most it can put in, at the venue's prices", () => {
@@ -96,7 +95,9 @@ test("an add is held to its ceiling by the most it can put in, at the venue's pr
   assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "1800000" }, { ...pool, y: { ...pool.y, priceUsd: null } }), { ok: true, usd: null });
   assert.deepEqual(checkPierAdd({ amountX: "10000000", amountY: "0" }, { ...pool, y: { mint: HYPE, decimals: null, priceUsd: null } }), { ok: true, usd: null }, "decimals not read: no bound needs them");
   assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, { ...pool, y: { mint: HYPE, decimals: 6, priceUsd: 30 } }, 5), { ok: true, usd: 0.00003018 }, "SOL against any coin: priced, it goes in");
-  assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, { x: { mint: USDC, decimals: 6, priceUsd: 1 }, y: { mint: HYPE, decimals: 6, priceUsd: 30 } }, 5), { ok: false, code: "PIER_PAIR" });
+  /* A pool without SOL takes an add of its own two coins (USDC · HYPE, JitoSOL · USDC). */
+  assert.deepEqual(checkPierAdd({ amountX: "1000000", amountY: "0" }, { x: { mint: USDC, decimals: 6, priceUsd: 1 }, y: { mint: HYPE, decimals: 6, priceUsd: 30 } }), { ok: true, usd: 1 });
+  assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, { x: { mint: USDC, decimals: 6, priceUsd: 1 }, y: { mint: USDC, decimals: 6, priceUsd: 1 } }), { ok: false, code: "PIER_PAIR" }, "one coin twice is no pair");
   assert.deepEqual(checkPierAdd({ amountX: "1", amountY: "1" }, null, 5), { ok: false, code: "PIER_PAIR" });
   // No sum of Ryntra's: without a bound of the engine's, a large add is the person's.
   assert.deepEqual(checkPierAdd({ amountX: "100000000000", amountY: "18000000000" }, pool), { ok: true, usd: 36_000 });

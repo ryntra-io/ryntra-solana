@@ -29,6 +29,7 @@ export type RefusalWhy =
   | 'launchedHere'
   | 'nameCoin'
   | 'notBudget'
+  | 'slippage'
   | 'otherWallet'
   | 'changed'
   | 'feeSide'
@@ -55,6 +56,8 @@ const KNOWN: readonly (readonly [RegExp, RefusalWhy])[] = [
   [/does not buy coins launched on Ryntra/iu, 'launchedHere'],
   [/name the coin the agent buys/iu, 'nameCoin'],
   [/^not a budget/iu, 'notBudget'],
+  /* The slippage she picks is hers — out of range only when it is no slippage at all. */
+  [/^not a slippage/iu, 'slippage'],
   [/not a wallet address|agent is not the person|another wallet/iu, 'otherWallet'],
   [/budget is not the one shown|wallet changed the transaction|unexpected|outside the mandate|not a mandate transaction|unreadable transaction/iu, 'changed'],
   /* The fee wallet of 2026-12-01: Ryntra's own side of the budget is not ready yet — never the coin's fault. */
@@ -91,6 +94,7 @@ export const REFUSAL = words(
     launchedHere: 'The bot doesn’t buy coins launched on Ryntra.',
     nameCoin: 'Pick the coin the bot buys.',
     notBudget: 'These numbers aren’t a budget yet — check the day, the trade and the term.',
+    slippage: 'Pick a slippage under 100%.',
     otherWallet: 'Another wallet — connect the one the budget is for.',
     changed: 'Stopped: it wasn’t the budget shown — nothing was sent.',
     feeSide: 'Ryntra’s side of the budget isn’t ready yet — try again in a minute.',
@@ -114,6 +118,7 @@ export const REFUSAL = words(
     launchedHere: 'Бот не купує монети, запущені на Ryntra.',
     nameCoin: 'Обери монету, яку купує бот.',
     notBudget: 'Ці числа ще не бюджет — глянь на день, угоду й строк.',
+    slippage: 'Обери прослизання менше за 100%.',
     otherWallet: 'Інший гаманець — підключи той, для якого бюджет.',
     changed: 'Зупинено: це був не той бюджет, що на екрані, — нічого не надіслано.',
     feeSide: 'Бік Ryntra для цього бюджету ще не готовий — спробуй за хвилину.',

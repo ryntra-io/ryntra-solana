@@ -8,8 +8,8 @@
  * On devnet the stand names its own test coin beside devnet's SOL (`RYNTRA_EARN_PRO_DEVNET_COIN=<mint>:<symbol>`).
  *
  * Where a deployment opens any pool (`RYNTRA_EARN_PRO_ANY_POOL=open`, `./gate.ts`), a pool of SOL against
- * any other coin is a pier as well — a position of the person's own, which no agent looks after (`coinKindOf` is null
- * for that coin, and a care is refused).
+ * any other coin is a pier as well — a position of the person's own (`coinKindOf` is null for that coin).
+ * An agent looks after it too, watching that coin's price in SOL; a stock's pool is the one it does not.
  *
  * Pure: no I/O.
  */
@@ -20,7 +20,7 @@ export const SOL_MINT = "So11111111111111111111111111111111111111112";
 
 /**
  * `other` — a coin nobody checked, in a pool of SOL a deployment opened to any coin (`RYNTRA_EARN_PRO_ANY_POOL`):
- * named from the catalogue, never looked after by an agent.
+ * named from the catalogue; an agent looks after it as its price in SOL.
  */
 export type EarnProCoin = Readonly<{ mint: string; symbol: string; kind: "sol" | "dollar" | "staked-sol" | "test" | "other" }>;
 

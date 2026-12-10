@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { REWARD_RULES_CURRENT } from "../../lib/rewards/rules.ts";
 import { POINTS_POLICY_V1 } from "../../lib/points/policy.ts";
-import { PARTNERS_OFFER, PARTNERS_OPEN } from "./partners.ts";
+import { PARTNERS_OFFER, partnersOpen } from "./partners.ts";
 import { setRewardsEnv, useRewardsRead } from "./store.ts";
 import {
   along,
@@ -143,7 +143,15 @@ test("what a tab shows: a wallet to connect, its one signature, the read, the fi
 test("«For partners» stands only while the programme is open: its terms set and its payouts running", () => {
   assert.deepEqual(tabsShown(false), ["points", "invite"]);
   assert.deepEqual(tabsShown(true), ["points", "invite", "partners"]);
-  assert.equal(PARTNERS_OPEN, PARTNERS_OFFER !== null && read("city/lib/partners/facts.ts").includes("export const PAYOUTS: 'counting' | 'open' = 'open';"));
+  /* «Running» is the server's word (`city/lib/partners/payouts.ts`), never a constant: not read yet, or counting — no tab. */
+  assert.equal(partnersOpen("open"), PARTNERS_OFFER !== null);
+  assert.equal(partnersOpen("counting"), false);
+  assert.equal(partnersOpen(null), false, "nothing is promised before the server answers");
+  assert.equal(partnersOpen("open", null), false, "no terms, no tab");
+  const screen = read("terminal/rewards/RewardsScreen.tsx");
+  assert.match(screen, /const payouts = usePayouts\(\);/);
+  assert.match(screen, /const open = partnersOpen\(payouts\);/);
+  assert.match(screen, /const shown = tabsShown\(open\);/);
 });
 
 test("the read: a proven wallet's figures; the one signature asked for only by a tap; another wallet's answer dropped", async () => {
