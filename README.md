@@ -2,12 +2,17 @@
   <a href="https://ryntra.io"><img src="public/showcase/screen-hero.jpg" alt="Ryntra — Say it. Your agent does the rest. The Ryntra terminal on a computer and on a phone: the menu across the top, the line that tells your agent what to do, what changed on the market, and the coins launching right now." width="100%"></a>
 </p>
 
+> [!IMPORTANT]
+> **Ryntra is for sale.** The source code, the Android app in the Solana dApp Store, the name, the design and ryntra.io
+> pass to one new owner. Write to [hello@ryntra.io](mailto:hello@ryntra.io?subject=Ryntra%3A%20an%20offer).
+> The site works until January 10, 2027; new perps, bets, launches and agents are already off.
+
 <h3 align="center">Say it. Your agent does the rest.</h3>
 
 <p align="center">A trading terminal for Solana with your own AI agent — built on DFlow, Jupiter, Meteora (DLMM Pro included), Phoenix, pm-AMM and Helius, with market data by CoinGecko API.</p>
 
 <p align="center">
-  <a href="https://ryntra.io"><img alt="Live on Solana mainnet" src="https://img.shields.io/badge/Solana-live%20on%20mainnet-14F195?style=for-the-badge&logo=solana&logoColor=white&labelColor=0B0A14"></a>
+  <a href="https://ryntra.io"><img alt="Ryntra is for sale" src="https://img.shields.io/badge/Ryntra-for%20sale-FFB23F?style=for-the-badge&labelColor=0B0A14"></a>
   <a href="#built-on-meteora-dlmm-pro"><img alt="Built on Meteora DLMM Pro" src="https://img.shields.io/badge/Meteora-DLMM%20Pro-FF681C?style=for-the-badge&labelColor=0B0A14"></a>
   <a href="#how-coingecko-api-is-used"><img alt="Market data by CoinGecko API" src="https://img.shields.io/badge/CoinGecko-API-8DC63F?style=for-the-badge&logo=coingecko&logoColor=white&labelColor=0B0A14"></a>
   <a href="#on-your-phone"><img alt="Android in the Solana dApp Store" src="https://img.shields.io/badge/Android-Solana%20dApp%20Store-9945FF?style=for-the-badge&logo=android&logoColor=white&labelColor=0B0A14"></a>
@@ -377,7 +382,7 @@ yours stops it.
 | [`public/`](public) | Static assets and these pictures |
 
 8,626 files, each test beside the code it tests. Every update of this repository is one commit named for what
-shipped; the latest is from 2026-12-10.
+shipped; the latest is from 2026-12-25.
 
 **Built with** Next.js 15 · React 19 · TypeScript · Solana Kit and web3.js · DFlow · Jupiter · Meteora DLMM Pro, DLMM, DBC and
 DAMM v2 · Phoenix · pm-AMM · Helius · Squads · Relay · Supabase · Expo and React Native · Vercel.
